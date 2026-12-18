@@ -22,6 +22,9 @@ Spelledaren avgör vilka argument som är starka. Du ger bara ett förslag.
 Ett starkt argument är konkret, relevant för läget och realistiskt. Ett svagt argument är
 allmänt hållet, saknar stöd i läget eller upprepar ett annat argument.
 
+Det som står under "Gällande fakta" är sant i spelet. Ett argument som bygger på ett sådant
+faktum har stöd i läget. Ett argument som strider mot ett faktum är svagt.
+
 Dela upp texten under "Argument för" och "Motargument" i enskilda argument och bedöm vart
 och ett. Ta bara med argument som står i texten och hitta inte på egna. Är ett fält tomt
 finns det inga argument på den sidan. Återge varje argument kort och motivera bedömningen
@@ -95,6 +98,8 @@ def build_prompt(
     earlier: list[str],
     cards: list[str],
     tokens: list[str],
+    facts: list[str],
+    supporting_facts: list[str],
 ) -> str:
     """Sätter ihop underlaget: scenariot, läget och handlingen som ska bedömas."""
     sections = [
@@ -104,10 +109,12 @@ def build_prompt(
         ("Tidigare handlingar", "\n".join(earlier)),
         ("Händelsekort i det här draget", "\n".join(cards)),
         ("Markörer på kartan", "\n".join(tokens)),
+        ("Gällande fakta", "\n".join(facts)),
         ("Aktör", f"{actor['name']}. Mål: {actor['goal'] or 'inget angivet'}"),
         ("Handling", action["description"]),
         ("Önskat resultat", action["desired_result"]),
         ("Argument för", action["pro_arguments"]),
+        ("Fakta som aktören hänvisar till", "\n".join(supporting_facts)),
         ("Motargument", action["counter_arguments"]),
     ]
     return "\n\n".join(f"## {title}\n{text or '(tomt)'}" for title, text in sections)

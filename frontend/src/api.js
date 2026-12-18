@@ -60,6 +60,17 @@ export const createInsight = (scenarioId, insight) =>
 
 export const deleteInsight = (insightId) => request(`/insights/${insightId}`, 'DELETE')
 
+// fact = { text, source_action_id }. source_action_id är null när spelledaren lägger till det.
+export const createFact = (scenarioId, fact) =>
+  request(`/scenarios/${scenarioId}/facts`, 'POST', fact)
+
+// actionId är handlingen som gjorde att faktumet inte gäller längre, eller null.
+export const revokeFact = (factId, actionId) =>
+  request(`/facts/${factId}/revoke`, 'POST', { action_id: actionId })
+
+// Bara för fakta som lades till i det aktuella draget.
+export const deleteFact = (factId) => request(`/facts/${factId}`, 'DELETE')
+
 // Börjar om från drag 1. Går inte att ångra.
 export const resetScenario = (scenarioId) => request(`/scenarios/${scenarioId}/reset`, 'POST')
 

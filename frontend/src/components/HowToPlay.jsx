@@ -40,6 +40,10 @@ function HowToPlay({ startOpen }) {
         ger plus på slaget. Blixt förbrukas, sköld kan användas flera gånger.
       </p>
       <p className="mt-4 text-sm text-muted">
+        <strong className="text-ink">Lyckade handlingar blir fakta.</strong> Hänvisa till fakta i
+        era argument. De står under Läget.
+      </p>
+      <p className="mt-4 text-sm text-muted">
         <strong className="text-ink">Markera insikt</strong> sparar en lärdom, risk eller fråga
         medan ni spelar. De samlas överst i efterhandsanalysen.
       </p>

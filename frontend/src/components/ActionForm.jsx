@@ -1,23 +1,29 @@
 import { useState } from 'react'
 import Button from './Button.jsx'
+import FactPicker from './FactPicker.jsx'
 import TextField from './TextField.jsx'
 
 const EMPTY_ACTION = {
   description: '',
   desired_result: '',
   pro_arguments: '',
+  supporting_fact_ids: [],
 }
 
 // Används både för en ny handling och för att redigera en befintlig (skicka in action).
 // Motargumenten skrivs senare, i CounterArguments, när alla har lagt sina handlingar.
 // onSave sparar och ger tillbaka true om det gick bra. onCancel är valfri.
 // places är aktörens markörer med zon. De kan läggas in som argument med ett klick.
-function ActionForm({ action = EMPTY_ACTION, places = [], onSave, onCancel }) {
+// facts är de fakta som gäller och som argumenten kan bygga på.
+function ActionForm({ action = EMPTY_ACTION, places = [], facts, onSave, onCancel }) {
   const [fields, setFields] = useState({
     description: action.description,
     desired_result: action.desired_result,
     pro_arguments: action.pro_arguments,
   })
+  const [factIds, setFactIds] = useState(action.supporting_fact_ids)
+  // Ett valt faktum kan ha upphävts medan formuläret var öppet.
+  const validIds = factIds.filter((id) => facts.some((fact) => fact.id === id))
   const [saving, setSaving] = useState(false)
 
   const setField = (name) => (value) => setFields((current) => ({ ...current, [name]: value }))
@@ -30,7 +36,7 @@ function ActionForm({ action = EMPTY_ACTION, places = [], onSave, onCancel }) {
   async function handleSubmit(event) {
     event.preventDefault() // hindrar webbläsaren från att ladda om sidan
     setSaving(true)
-    await onSave(fields)
+    await onSave({ ...fields, supporting_fact_ids: validIds })
     setSaving(false)
   }
 
@@ -75,6 +81,9 @@ function ActionForm({ action = EMPTY_ACTION, places = [], onSave, onCancel }) {
               </Button>
             ))}
         </div>
+      )}
+      {facts.length > 0 && (
+        <FactPicker facts={facts} chosenIds={validIds} onChange={setFactIds} />
       )}
       <div className="flex items-center gap-3">
         <Button disabled={saving}>Spara handling</Button>

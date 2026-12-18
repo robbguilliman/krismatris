@@ -4,17 +4,20 @@ import AdjudicateForm from './AdjudicateForm.jsx'
 import Button from './Button.jsx'
 import CapabilityChip from './CapabilityChip.jsx'
 import CounterArguments from './CounterArguments.jsx'
+import FactResult from './FactResult.jsx'
 import InsightButton from './InsightButton.jsx'
 import MoveList from './MoveList.jsx'
 import MoveToken from './MoveToken.jsx'
 import Narrative from './Narrative.jsx'
 import Outcome from './Outcome.jsx'
+import SupportingFacts from './SupportingFacts.jsx'
 
 // canAdjudicate är true när alla aktörer har lagt sina handlingar i draget.
 // capabilities är aktörens förmågekort, både använda och oanvända.
 // cardEffect är händelsekortens sammanlagda effekt för aktören i draget.
 // moves är förflyttningarna som följde av handlingen.
 // moving finns bara i det aktuella draget: markörerna som kan flyttas, se MoveToken.
+// facts är alla fakta i scenariot. onAddFact och onRevokeFact finns bara i det aktuella draget.
 // Utan onUpdate och onAddInsight går kortet bara att läsa (i efterhandsanalysen).
 function ActionCard({
   action,
@@ -24,6 +27,9 @@ function ActionCard({
   moves = [],
   moving,
   places,
+  facts,
+  onAddFact,
+  onRevokeFact,
   onUpdate,
   onAdjudicate,
   onAddInsight,
@@ -31,6 +37,7 @@ function ActionCard({
   const [editing, setEditing] = useState(false)
   const adjudicated = action.roll !== null
   const [wasAdjudicated] = useState(adjudicated) // läget när kortet först visades
+  const [settled, setSettled] = useState(adjudicated) // false medan tärningarna rullar
 
   async function handleSave(fields) {
     const saved = await onUpdate(action.id, fields)
@@ -43,6 +50,7 @@ function ActionCard({
       <ActionForm
         action={action}
         places={places}
+        facts={facts.filter((fact) => fact.revoked_turn === null)}
         onSave={handleSave}
         onCancel={() => setEditing(false)}
       />
@@ -71,6 +79,9 @@ function ActionCard({
             </div>
           ),
       )}
+      <SupportingFacts
+        facts={facts.filter((fact) => action.supporting_fact_ids.includes(fact.id))}
+      />
       <CounterArguments
         text={action.counter_arguments}
         onSave={
@@ -105,12 +116,21 @@ function ActionCard({
               </div>
             </div>
           )}
-          <Outcome action={action} animate={!wasAdjudicated} />
+          <Outcome action={action} animate={!wasAdjudicated} onSettled={setSettled} />
           <Narrative
             actionId={action.id}
             narrative={action.narrative}
             onSave={onUpdate && ((narrative) => onUpdate(action.id, { narrative }))}
           />
+          {/* Visas först när tärningarna har stannat, annars avslöjar fältet utfallet. */}
+          {action.success && settled && (
+            <FactResult
+              actionId={action.id}
+              facts={facts}
+              onAdd={onAddFact}
+              onRevoke={onRevokeFact}
+            />
+          )}
           <MoveList title="Förflyttning" moves={moves} />
           {moving?.options.length > 0 && (
             <MoveToken

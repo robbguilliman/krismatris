@@ -1,5 +1,6 @@
 """Krigsspelsledaren – API:ets startpunkt."""
 
+import json
 import random
 import sqlite3
 from collections.abc import AsyncIterator
@@ -168,6 +169,7 @@ class ActionCreate(BaseModel):
     desired_result: str = ""
     pro_arguments: str = ""
     counter_arguments: str = ""
+    supporting_fact_ids: list[int] = []  # fakta som argumenten bygger på
 
 
 class ActionUpdate(BaseModel):
@@ -177,6 +179,7 @@ class ActionUpdate(BaseModel):
     desired_result: str = ""
     pro_arguments: str = ""
     counter_arguments: str = ""
+    supporting_fact_ids: list[int] = []
     narrative: str = ""
 
 
@@ -197,6 +200,7 @@ class Action(BaseModel):
     desired_result: str
     pro_arguments: str
     counter_arguments: str
+    supporting_fact_ids: list[int]
     # None tills handlingen är avgjord. modifier är summan, begränsad till -3..+3.
     # De tre andra är delarna före begränsningen.
     modifier: int | None
@@ -267,6 +271,27 @@ class Insight(InsightCreate):
     created_at: str
 
 
+class FactCreate(BaseModel):
+    """Något som har blivit sant i spelet. Draget sätts av servern."""
+
+    text: Annotated[RequiredText, StringConstraints(max_length=120)]
+    source_action_id: int | None = None  # None = lagt av spelledaren
+
+
+class FactRevoke(BaseModel):
+    action_id: int | None = None  # handlingen som gjorde att faktumet inte gäller längre
+
+
+class Fact(FactCreate):
+    """Ett lägesfaktum. created_turn 0 = startläget, revoked_turn None = gäller."""
+
+    id: int
+    scenario_id: int
+    created_turn: int
+    revoked_turn: int | None
+    revoked_by_action_id: int | None
+
+
 class ScenarioDetail(Scenario):
     """Ett scenario med allt som spelvyn behöver."""
 
@@ -275,6 +300,7 @@ class ScenarioDetail(Scenario):
     tokens: list[Token]
     moves: list[Move]
     insights: list[Insight]
+    facts: list[Fact]  # även upphävda
     cards: list[Card]  # bara dragna kort, så att leken förblir hemlig
     cards_left: int
     zones: list[Zone]  # tom om scenariot saknar karta
@@ -291,6 +317,8 @@ class ReportTurn(BaseModel):
     actions: list[Action]
     moves: list[Move]
     insights: list[Insight]
+    new_facts: list[Fact]
+    revoked_facts: list[Fact]
 
 
 class Report(BaseModel):
@@ -300,6 +328,7 @@ class Report(BaseModel):
     actors: list[ActorResult]
     turns: list[ReportTurn]
     tokens: list[Token]
+    facts: list[Fact]  # alla, även startläget
 
 
 # --- Hjälpfunktioner ---
@@ -373,6 +402,20 @@ def fetch_insight(connection: sqlite3.Connection, insight_id: int) -> sqlite3.Ro
     return row
 
 
+def fetch_facts(connection: sqlite3.Connection, scenario_id: int) -> list[sqlite3.Row]:
+    return connection.execute(
+        "SELECT * FROM facts WHERE scenario_id = ? ORDER BY id", (scenario_id,)
+    ).fetchall()
+
+
+def fetch_fact(connection: sqlite3.Connection, fact_id: int) -> sqlite3.Row:
+    """Hämtar ett faktum, eller svarar 404 om det inte finns."""
+    row = connection.execute("SELECT * FROM facts WHERE id = ?", (fact_id,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Faktumet finns inte")
+    return row
+
+
 def fetch_drawn_cards(connection: sqlite3.Connection, scenario_id: int) -> list[sqlite3.Row]:
     return connection.execute(
         """SELECT * FROM cards WHERE scenario_id = ? AND drawn_turn IS NOT NULL
@@ -441,7 +484,26 @@ def build_advice_prompt(connection: sqlite3.Connection, action: sqlite3.Row) -> 
     for token in fetch_tokens(connection, scenario["id"]):
         owner = actors[token["actor_id"]]["name"] if token["actor_id"] else "neutral"
         tokens.append(f"{token['label']} ({owner}): {zone_name(token['x'], token['y'])}")
-    return build_prompt(scenario, actors[action["actor_id"]], action, earlier, cards, tokens)
+    all_facts = fetch_facts(connection, scenario["id"])
+    # Läget i handlingens drag, även om berättelsen skrivs senare.
+    facts = [
+        fact["text"]
+        for fact in all_facts
+        if fact["created_turn"] <= action["turn"]
+        and (fact["revoked_turn"] is None or fact["revoked_turn"] > action["turn"])
+    ]
+    supporting_ids = json.loads(action["supporting_fact_ids"])
+    supporting_facts = [fact["text"] for fact in all_facts if fact["id"] in supporting_ids]
+    return build_prompt(
+        scenario,
+        actors[action["actor_id"]],
+        action,
+        earlier,
+        cards,
+        tokens,
+        facts,
+        supporting_facts,
+    )
 
 
 def is_adjudicated(action: sqlite3.Row) -> bool:
@@ -489,6 +551,7 @@ def build_action(connection: sqlite3.Connection, row: sqlite3.Row) -> Action:
         )
     ]
     fields = dict(row)
+    fields["supporting_fact_ids"] = json.loads(row["supporting_fact_ids"])
     if is_adjudicated(row):
         # Antingen en gammal förmåga eller nya förmågekort, aldrig båda.
         fields["ability_modifier"] = (row["ability_modifier"] or 0) + sum(
@@ -520,6 +583,33 @@ def choose_capabilities(
             continue
         raise HTTPException(status_code=400, detail=problem)
     return chosen
+
+
+def require_facts_valid(
+    connection: sqlite3.Connection, scenario_id: int, fact_ids: list[int]
+) -> None:
+    """Argument får bara bygga på fakta som finns i scenariot och fortfarande gäller."""
+    facts = {fact["id"]: fact for fact in fetch_facts(connection, scenario_id)}
+    for fact_id in fact_ids:
+        if fact_id not in facts:
+            raise HTTPException(status_code=400, detail="Faktumet finns inte i scenariot")
+        if facts[fact_id]["revoked_turn"] is not None:
+            raise HTTPException(
+                status_code=400, detail=f"Faktumet är upphävt: {facts[fact_id]['text']}"
+            )
+
+
+def require_successful_action(
+    connection: sqlite3.Connection, scenario_id: int, action_id: int
+) -> None:
+    """Bara en lyckad handling kan ändra läget."""
+    action = fetch_action(connection, action_id)
+    if action["scenario_id"] != scenario_id:
+        raise HTTPException(status_code=400, detail="Handlingen hör till ett annat scenario")
+    if not is_adjudicated(action):
+        raise HTTPException(status_code=400, detail="Handlingen är inte avgjord än")
+    if not action["success"]:
+        raise HTTPException(status_code=400, detail="Bara en lyckad handling kan ändra läget")
 
 
 def require_turn_open(connection: sqlite3.Connection, scenario: sqlite3.Row) -> None:
@@ -617,6 +707,7 @@ def get_scenario(scenario_id: int) -> ScenarioDetail:
             tokens=tokens,
             moves=[Move(**row) for row in fetch_moves(connection, scenario_id)],
             insights=[Insight(**row) for row in fetch_insights(connection, scenario_id)],
+            facts=[Fact(**row) for row in fetch_facts(connection, scenario_id)],
             cards=[Card(**row) for row in fetch_drawn_cards(connection, scenario_id)],
             cards_left=len(fetch_deck(connection, scenario_id)),
             zones=ZONES if tokens else [],
@@ -684,10 +775,11 @@ def create_action(scenario_id: int, action: ActionCreate) -> Action:
         if action.actor_id not in actor_ids:
             raise HTTPException(status_code=400, detail="Aktören finns inte i scenariot")
         require_turn_open(connection, scenario)
+        require_facts_valid(connection, scenario_id, action.supporting_fact_ids)
         cursor = connection.execute(
-            """INSERT INTO actions (scenario_id, actor_id, turn, description,
-                                    desired_result, pro_arguments, counter_arguments)
-               VALUES (?, ?, ?, ?, ?, ?, ?)""",
+            """INSERT INTO actions (scenario_id, actor_id, turn, description, desired_result,
+                                    pro_arguments, counter_arguments, supporting_fact_ids)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 scenario_id,
                 action.actor_id,
@@ -696,6 +788,7 @@ def create_action(scenario_id: int, action: ActionCreate) -> Action:
                 action.desired_result,
                 action.pro_arguments,
                 action.counter_arguments,
+                json.dumps(action.supporting_fact_ids),
             ),
         )
         return build_action(connection, fetch_action(connection, cursor.lastrowid))
@@ -715,6 +808,10 @@ def update_action(action_id: int, update: ActionUpdate) -> Action:
             raise HTTPException(
                 status_code=400, detail="Berättelsen skrivs när handlingen är avgjord"
             )
+        if "supporting_fact_ids" in changes:
+            fact_ids = changes["supporting_fact_ids"]
+            require_facts_valid(connection, action["scenario_id"], fact_ids)
+            changes["supporting_fact_ids"] = json.dumps(fact_ids)
         # Kolumnnamnen kommer från ActionUpdate, aldrig direkt från användaren.
         for column, value in changes.items():
             connection.execute(
@@ -839,6 +936,61 @@ def delete_insight(insight_id: int) -> Insight:
         return insight
 
 
+@app.post("/api/scenarios/{scenario_id}/facts", status_code=201)
+def create_fact(scenario_id: int, fact: FactCreate) -> Fact:
+    """Lägger till ett faktum i det aktuella draget."""
+    with open_db() as connection:
+        scenario = fetch_scenario(connection, scenario_id)
+        if fact.source_action_id is not None:
+            require_successful_action(connection, scenario_id, fact.source_action_id)
+        new_id = connection.execute(
+            """INSERT INTO facts (scenario_id, text, source_action_id, created_turn)
+               VALUES (?, ?, ?, ?)""",
+            (scenario_id, fact.text, fact.source_action_id, scenario["current_turn"]),
+        ).lastrowid
+        return Fact(**fetch_fact(connection, new_id))
+
+
+@app.post("/api/facts/{fact_id}/revoke")
+def revoke_fact(fact_id: int, revoke: FactRevoke = FactRevoke()) -> Fact:
+    """Upphäver ett faktum som inte stämmer längre. Det finns kvar i historiken."""
+    with open_db() as connection:
+        fact = fetch_fact(connection, fact_id)
+        if fact["revoked_turn"] is not None:
+            raise HTTPException(status_code=400, detail="Faktumet är redan upphävt")
+        if revoke.action_id is not None:
+            require_successful_action(connection, fact["scenario_id"], revoke.action_id)
+        scenario = fetch_scenario(connection, fact["scenario_id"])
+        connection.execute(
+            "UPDATE facts SET revoked_turn = ?, revoked_by_action_id = ? WHERE id = ?",
+            (scenario["current_turn"], revoke.action_id, fact_id),
+        )
+        return Fact(**fetch_fact(connection, fact_id))
+
+
+@app.delete("/api/facts/{fact_id}")
+def delete_fact(fact_id: int) -> Fact:
+    """Tar bort ett felskrivet faktum från det aktuella draget och returnerar det."""
+    with open_db() as connection:
+        fact = Fact(**fetch_fact(connection, fact_id))
+        scenario = fetch_scenario(connection, fact.scenario_id)
+        if fact.created_turn != scenario["current_turn"]:
+            raise HTTPException(
+                status_code=400,
+                detail="Bara fakta från det aktuella draget kan tas bort. Upphäv det i stället",
+            )
+        if any(
+            fact_id in json.loads(action["supporting_fact_ids"])
+            for action in fetch_actions(connection, fact.scenario_id)
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail="En handling hänvisar till faktumet. Upphäv det i stället",
+            )
+        connection.execute("DELETE FROM facts WHERE id = ?", (fact_id,))
+        return fact
+
+
 @app.post("/api/scenarios/{scenario_id}/reset")
 def reset(scenario_id: int) -> Scenario:
     """Börjar om spelet från drag 1. Scenariot och aktörerna finns kvar."""
@@ -858,6 +1010,7 @@ def get_report(scenario_id: int) -> Report:
         moves = [Move(**row) for row in fetch_moves(connection, scenario_id)]
         cards = [Card(**row) for row in fetch_drawn_cards(connection, scenario_id)]
         insights = [Insight(**row) for row in fetch_insights(connection, scenario_id)]
+        facts = [Fact(**row) for row in fetch_facts(connection, scenario_id)]
 
     actor_results = []
     for actor in actors:
@@ -874,6 +1027,8 @@ def get_report(scenario_id: int) -> Report:
         {action.turn for action in actions}
         | {card.drawn_turn for card in cards}
         | {insight.turn for insight in insights}
+        | {fact.created_turn for fact in facts if fact.created_turn > 0}
+        | {fact.revoked_turn for fact in facts if fact.revoked_turn is not None}
     )
     turns = [
         ReportTurn(
@@ -882,10 +1037,14 @@ def get_report(scenario_id: int) -> Report:
             actions=[action for action in actions if action.turn == number],
             moves=[move for move in moves if move.turn == number],
             insights=[insight for insight in insights if insight.turn == number],
+            new_facts=[fact for fact in facts if fact.created_turn == number],
+            revoked_facts=[fact for fact in facts if fact.revoked_turn == number],
         )
         for number in sorted(turn_numbers)
     ]
-    return Report(scenario=scenario, actors=actor_results, turns=turns, tokens=tokens)
+    return Report(
+        scenario=scenario, actors=actor_results, turns=turns, tokens=tokens, facts=facts
+    )
 
 
 @app.patch("/api/tokens/{token_id}")

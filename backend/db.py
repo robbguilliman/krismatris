@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS actions (
     desired_result    TEXT NOT NULL DEFAULT '',
     pro_arguments     TEXT NOT NULL DEFAULT '',
     counter_arguments TEXT NOT NULL DEFAULT '',
+    supporting_fact_ids TEXT NOT NULL DEFAULT '[]',  -- JSON-lista med id från facts
     modifier          INTEGER,
     argument_modifier INTEGER,
     card_modifier     INTEGER,
@@ -119,12 +120,31 @@ CREATE TABLE IF NOT EXISTS insights (
     text        TEXT NOT NULL CHECK (length(text) BETWEEN 1 AND 200),
     created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP  -- UTC
 );
+
+-- Lägesfakta: det som är sant i spelet. created_turn 0 = startläget.
+-- source_action_id NULL = startfaktum eller lagt av spelledaren. revoked_turn NULL = gäller.
+CREATE TABLE IF NOT EXISTS facts (
+    id                   INTEGER PRIMARY KEY,
+    scenario_id          INTEGER NOT NULL REFERENCES scenarios(id),
+    text                 TEXT NOT NULL CHECK (length(text) BETWEEN 1 AND 120),
+    source_action_id     INTEGER REFERENCES actions(id),
+    created_turn         INTEGER NOT NULL,
+    revoked_turn         INTEGER,
+    revoked_by_action_id INTEGER REFERENCES actions(id)
+);
 """
 
 # Tabeller som har fått nya kolumner efter hand. init_db kompletterar äldre databaser.
 MIGRATED_TABLES = ("actors", "actions")
 
 MAX_CAPABILITY_NAME = 30  # tecken
+
+# Det som är sant när exempelscenariot börjar.
+SEED_FACTS = [
+    "Elen är ute i Norra byarna och Hamnen",
+    "Bron är öppen",
+    "Rykten om att bron är skadad sprids i sociala medier",
+]
 
 # Exempelscenariot från docs/exempelscenario.md.
 SEED_SCENARIO = {
@@ -362,6 +382,7 @@ def init_db() -> None:
             add_missing_columns(connection, table)
         fill_modifier_parts(connection)
         migrate_abilities(connection)
+        add_missing_start_facts(connection)
 
 
 def fetch_columns(connection: sqlite3.Connection, table: str) -> dict[str, sqlite3.Row]:
@@ -452,6 +473,26 @@ def migrate_abilities(connection: sqlite3.Connection) -> None:
         )
 
 
+def insert_start_facts(connection: sqlite3.Connection, scenario_id: int) -> None:
+    connection.executemany(
+        "INSERT INTO facts (scenario_id, text, created_turn) VALUES (?, ?, 0)",
+        [(scenario_id, text) for text in SEED_FACTS],
+    )
+
+
+def add_missing_start_facts(connection: sqlite3.Connection) -> None:
+    """Ger ett exempelscenario från före lägesfakta sina startfakta."""
+    # Bara exempelscenariot har markörer, så ett eget scenario med samma titel påverkas inte.
+    scenarios = connection.execute(
+        """SELECT id FROM scenarios
+           WHERE title = ? AND id IN (SELECT scenario_id FROM tokens)
+                 AND id NOT IN (SELECT scenario_id FROM facts WHERE created_turn = 0)""",
+        (SEED_SCENARIO["title"],),
+    ).fetchall()
+    for scenario in scenarios:
+        insert_start_facts(connection, scenario["id"])
+
+
 def seed_db() -> None:
     """Lägger in exempelscenariot, men bara om det inte finns några scenarier."""
     with open_db() as connection:
@@ -495,11 +536,13 @@ def seed_db() -> None:
                 for card in SEED_CARDS
             ],
         )
+        insert_start_facts(connection, scenario_id)
 
 
 def reset_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
     """Börjar om från drag 1: tömmer handlingar, förflyttningar, insikter och slutsatser,
-    lägger tillbaka alla kort och markörer. Förmågekorten blir oanvända igen."""
+    lägger tillbaka alla kort och markörer. Förmågekorten blir oanvända igen, och bara
+    startfakta finns kvar."""
     # Allt som pekar på handlingarna måste tas bort före dem.
     connection.execute(
         """DELETE FROM action_capabilities
@@ -508,6 +551,14 @@ def reset_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
     )
     connection.execute("DELETE FROM moves WHERE scenario_id = ?", (scenario_id,))
     connection.execute("DELETE FROM insights WHERE scenario_id = ?", (scenario_id,))
+    connection.execute(
+        "DELETE FROM facts WHERE scenario_id = ? AND created_turn > 0", (scenario_id,)
+    )
+    connection.execute(
+        """UPDATE facts SET revoked_turn = NULL, revoked_by_action_id = NULL
+           WHERE scenario_id = ?""",
+        (scenario_id,),
+    )
     connection.execute("DELETE FROM actions WHERE scenario_id = ?", (scenario_id,))
     connection.execute("UPDATE cards SET drawn_turn = NULL WHERE scenario_id = ?", (scenario_id,))
     connection.execute(
