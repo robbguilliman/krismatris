@@ -3,9 +3,9 @@ import Button from './Button.jsx'
 
 const MAX_TEXT = 120 // samma gräns som i backend
 
-// En rad text som blir ett faktum. onAdd(text) returnerar true om det sparades.
-function FactForm({ label, autoFocus = false, onAdd }) {
-  const [text, setText] = useState('')
+// En rad text som blir ett faktum. initialText är ett förslag som går att skriva om. onAdd(text) returnerar true om det sparades.
+function FactForm({ label, initialText = '', autoFocus = false, onAdd }) {
+  const [text, setText] = useState(initialText)
   const [saving, setSaving] = useState(false)
 
   async function handleSubmit(event) {

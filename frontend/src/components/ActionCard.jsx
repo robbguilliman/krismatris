@@ -20,6 +20,7 @@ import SupportingFacts from './SupportingFacts.jsx'
 // moving finns bara i det aktuella draget: markörerna som kan flyttas, se MoveToken.
 // facts är alla fakta i scenariot. onAddFact och onRevokeFact finns bara i det aktuella draget.
 // indicators är scenariots indikatorer. onChangeIndicator finns bara i det aktuella draget.
+// suggestionsFor(actionId) ger förslag på fakta när handlingen fick en indikator att byta nivå.
 // Utan onUpdate och onAddInsight går kortet bara att läsa (i efterhandsanalysen).
 function ActionCard({
   action,
@@ -35,6 +36,7 @@ function ActionCard({
   indicators,
   onChangeIndicator,
   onDeleteIndicatorChange,
+  suggestionsFor,
   onUpdate,
   onAdjudicate,
   onAddInsight,
@@ -145,6 +147,7 @@ function ActionCard({
               onDelete={onDeleteIndicatorChange}
             />
           )}
+          {settled && suggestionsFor?.(action.id)}
           <MoveList title="Förflyttning" moves={moves} />
           {moving?.options.length > 0 && (
             <MoveToken

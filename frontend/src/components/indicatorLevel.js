@@ -19,3 +19,28 @@ export const formatDelta = (delta) => `${delta > 0 ? '▲' : '▼'}${Math.abs(de
 // Grönt om ändringen gjorde läget bättre, rött om den gjorde det sämre.
 export const deltaColor = (delta, higherIsBetter) =>
   delta > 0 === higherIsBetter ? 'text-green-400' : 'text-red-400'
+
+// Har indikatorn bytt nivå under draget? Ger nivån före och nu och ändringen som orsakade
+// bytet, annars null.
+export function levelShift(indicator, turn) {
+  const levelAt = (value) => indicatorLevel({ ...indicator, value })
+  const turnChanges = indicator.changes.filter((change) => change.turn === turn)
+  const startValue = indicator.value - turnChanges.reduce((sum, { delta }) => sum + delta, 0)
+  const before = levelAt(startValue)
+  const now = levelAt(indicator.value)
+  if (before === now) return null
+
+  let cause = null
+  let value = startValue
+  for (const change of turnChanges) {
+    if (levelAt(value) !== levelAt(value + change.delta)) cause = change
+    value += change.delta
+  }
+  return { indicator, before, now, change: cause }
+}
+
+// Mellannivån ger inget att bygga argument på. Bra och Dåligt kan bli fakta.
+export const isClear = (level) => level.label !== 'Osäkert'
+
+export const suggestedFact = ({ indicator, now }) =>
+  `${indicator.name}: ${now.label.toLowerCase()} läge`

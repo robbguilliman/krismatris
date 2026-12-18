@@ -206,11 +206,17 @@ Mätare från 0 till 10 som visar hur läget utvecklas, kopplade till analysfrå
 - **Hur ändras de?** Efter ett avgörande öppnar spelledaren **Påverkan på läget**, väljer −2 till +2
   och skriver varför. Även en misslyckad handling kan påverka. Vill ni ändra efter ett
   händelsekort, använd **Justera** i lägesfältet.
+- **Vad gör de i spelet?** De ändrar inte slaget direkt. När en indikator når **Bra** eller
+  **Dåligt** föreslår appen ett faktum, till exempel "Förtroende för kommunen: dåligt läge".
+  Spelledaren sparar det, skriver om det eller hoppar över. Faktumet kan sedan stödja argument
+  (+1) eller motargument (−1). Kedjan är: **handling → indikator → faktum → argument → slag**.
+- **När läget vänder:** lämnar en indikator Bra eller Dåligt frågar appen om äldre fakta
+  fortfarande stämmer. Förslagen finns kvar till draget är slut.
 - **Varför:** gruppen ser vart läget är på väg, och efterhandsanalysen visar det i ett diagram med
   alla motiveringar.
 - **Egna scenarier:** **Lägg till indikator** finns tills den första handlingen är sparad. Högst
   tre per scenario.
-- **Bra att veta:** indikatorerna ger **inga automatiska plus**. Ett felklick kan tas bort i samma
+- **Bra att veta:** indikatorerna ger **inga automatiska plus**, spelledaren bedömer. Ett felklick kan tas bort i samma
   drag.
 
 ### Insikter
