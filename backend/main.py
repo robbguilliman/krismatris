@@ -10,7 +10,14 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, StringConstraints
 
-from ai_advisor import Advice, AdvisorError, ask_advisor, build_prompt
+from ai_advisor import (
+    Advice,
+    AdvisorError,
+    NarrativeDraft,
+    ask_advisor,
+    build_prompt,
+    draft_narrative,
+)
 from db import init_db, open_db, reset_scenario, seed_db
 from game_logic import (
     add_ability,
@@ -473,6 +480,20 @@ def advise_action(action_id: int) -> Advice:
     # Databasen är stängd här, så att den inte är upptagen medan Claude svarar.
     try:
         return ask_advisor(prompt)
+    except AdvisorError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+
+
+@app.post("/api/actions/{action_id}/narrative-draft")
+def draft_action_narrative(action_id: int) -> NarrativeDraft:
+    """Ber AI:n om ett utkast till berättelse. Inget sparas."""
+    with open_db() as connection:
+        action = fetch_action(connection, action_id)
+        if not is_adjudicated(action):
+            raise HTTPException(status_code=400, detail="Handlingen är inte avgjord än")
+        prompt = build_advice_prompt(connection, action)
+    try:
+        return draft_narrative(prompt, bool(action["success"]))
     except AdvisorError as error:
         raise HTTPException(status_code=503, detail=str(error)) from error
 

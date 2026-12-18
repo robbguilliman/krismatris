@@ -43,6 +43,10 @@ export const adjudicateAction = (actionId, strong) =>
 // AI-rådgivarens förslag. Det sparas inte och påverkar inget slag.
 export const getAdvice = (actionId) => request(`/actions/${actionId}/advice`, 'POST')
 
+// AI:ns utkast till vad som hände. Det sparas först när spelledaren väljer det.
+export const getNarrativeDraft = (actionId) =>
+  request(`/actions/${actionId}/narrative-draft`, 'POST')
+
 // Lägger tillbaka ett kort i leken, innan något i draget är avgjort.
 export const returnCard = (cardId) => request(`/cards/${cardId}/return`, 'POST')
 

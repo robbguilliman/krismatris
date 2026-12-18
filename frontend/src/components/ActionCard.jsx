@@ -80,6 +80,7 @@ function ActionCard({
         <>
           <Outcome action={action} animate={!wasAdjudicated} />
           <Narrative
+            actionId={action.id}
             narrative={action.narrative}
             onSave={onUpdate && ((narrative) => onUpdate(action.id, { narrative }))}
           />
