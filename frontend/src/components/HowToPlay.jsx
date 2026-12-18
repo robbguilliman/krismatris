@@ -1,14 +1,14 @@
 import { useState } from 'react'
+import { STEP_NAMES } from './turnPhase.js'
 
-const STEPS = [
-  ['Läs läget', 'Spelledaren kan dra ett händelsekort. Det ändrar förutsättningarna i draget.'],
-  ['Välj handling', 'Varje aktör skriver vad den gör och varför det borde lyckas.'],
-  ['Invänd', 'När alla har sparat säger övriga vad som talar emot. Lägg till det som motargument.'],
-  [
-    'Avgör',
-    'Spelledaren räknar starka argument, +1 för och −1 mot. Två tärningar slås. 7 eller mer lyckas.',
-  ],
-  ['Berätta och flytta', 'Skriv vad som hände. Flytta markörerna som påverkades och gå till nästa drag.'],
+// En text per steg, i samma ordning som STEP_NAMES.
+const STEP_TEXTS = [
+  'Spelledaren kan dra ett händelsekort. Det ändrar förutsättningarna i draget.',
+  'Varje aktör skriver vad den gör och varför det borde lyckas.',
+  'När alla har sparat säger övriga vad som talar emot. Lägg till det som motargument.',
+  'Spelledaren räknar starka argument, +1 för och −1 mot. Två tärningar slås. 7 eller mer lyckas.',
+  'Skriv vad som hände. Flytta markörerna som påverkades.',
+  'Gå vidare när alla är klara. Utfallet blir det nya läget.',
 ]
 
 // Kort genomgång, så att gruppen kan börja utan regelgenomgång. Öppen när spelet är nytt.
@@ -24,13 +24,13 @@ function HowToPlay({ startOpen }) {
       <summary className="cursor-pointer font-mono text-lg font-bold text-accent">
         Så spelar ni
       </summary>
-      <ol className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        {STEPS.map(([title, text], index) => (
-          <li key={title}>
+      <ol className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {STEP_NAMES.map((name, index) => (
+          <li key={name}>
             <h3 className="font-mono font-bold">
-              {index + 1}. {title}
+              {index + 1}. {name}
             </h3>
-            <p className="mt-1 text-sm text-muted">{text}</p>
+            <p className="mt-1 text-sm text-muted">{STEP_TEXTS[index]}</p>
           </li>
         ))}
       </ol>

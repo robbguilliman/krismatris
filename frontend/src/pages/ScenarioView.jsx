@@ -20,7 +20,9 @@ import ResetScenario from '../components/ResetScenario.jsx'
 import SituationBar from '../components/SituationBar.jsx'
 import Timeline from '../components/Timeline.jsx'
 import TurnStatus from '../components/TurnStatus.jsx'
+import TurnStepper from '../components/TurnStepper.jsx'
 import SectionTitle from '../components/SectionTitle.jsx'
+import { turnPhase } from '../components/turnPhase.js'
 
 const MIN_ACTORS = 2
 const MAX_ACTORS = 4
@@ -63,6 +65,11 @@ function ScenarioView({ scenarioId }) {
   const turnCards = scenario.cards.filter((card) => card.drawn_turn === scenario.current_turn)
   const hasCards = scenario.cards.length > 0 || scenario.cards_left > 0
   const hasMap = scenario.tokens.length > 0
+  const phase = turnPhase(scenario.actors, turnActions, turnCards, {
+    hasDeck: hasCards,
+    canDraw: scenario.cards_left > 0,
+    hasMap,
+  })
 
   async function handleReset() {
     if (await runAndReload(() => resetScenario(scenarioId))) setResets(resets + 1)
@@ -102,6 +109,8 @@ function ScenarioView({ scenarioId }) {
         </div>
       </SituationBar>
 
+      <TurnStepper phase={phase} />
+
       {error && <p className="text-red-400">{error}</p>}
 
       {/* Med karta: kartan till vänster och spelet till höger. Utan karta: hela bredden. */}
@@ -109,13 +118,13 @@ function ScenarioView({ scenarioId }) {
         className={hasMap ? 'grid items-start gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]' : ''}
       >
         {hasMap && (
-          <section className="lg:sticky lg:top-6">
+          <section className="lg:sticky lg:top-6 lg:[@media(min-height:700px)]:top-36">
             <SectionTitle>Karta</SectionTitle>
             <Map
               key={resets}
               tokens={scenario.tokens}
               zones={scenario.zones}
-              turnOpen={turnOpen}
+              step={phase.step}
               actors={scenario.actors}
               onMoveToken={(id, position) => runAndReload(() => updateToken(id, position))}
             />
@@ -151,6 +160,7 @@ function ScenarioView({ scenarioId }) {
           </section>
 
           <TurnStatus
+            phase={phase}
             actors={scenario.actors}
             turnActions={turnActions}
             onNextTurn={() => runAndReload(() => nextTurn(scenarioId))}
