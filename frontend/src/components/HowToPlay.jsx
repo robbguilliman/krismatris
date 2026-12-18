@@ -40,6 +40,10 @@ function HowToPlay({ startOpen }) {
         ger plus på slaget. Blixt förbrukas, sköld kan användas flera gånger.
       </p>
       <p className="mt-4 text-sm text-muted">
+        <strong className="text-ink">Markera insikt</strong> sparar en lärdom, risk eller fråga
+        medan ni spelar. De samlas överst i efterhandsanalysen.
+      </p>
+      <p className="mt-4 text-sm text-muted">
         Målet är inte att vinna, utan att få svar på analysfrågan. Allt loggas till
         efterhandsanalysen.
       </p>

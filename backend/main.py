@@ -250,6 +250,23 @@ class Card(BaseModel):
     drawn_turn: int | None  # None = ligger i leken
 
 
+class InsightCreate(BaseModel):
+    """En lärdom som ska sparas. Draget sätts av servern."""
+
+    kind: Literal["insikt", "risk", "fråga"]
+    text: Annotated[RequiredText, StringConstraints(max_length=200)]
+    action_id: int | None = None  # None = gäller hela draget
+
+
+class Insight(InsightCreate):
+    """En sparad lärdom. turn är draget då den skrevs."""
+
+    id: int
+    scenario_id: int
+    turn: int
+    created_at: str
+
+
 class ScenarioDetail(Scenario):
     """Ett scenario med allt som spelvyn behöver."""
 
@@ -257,6 +274,7 @@ class ScenarioDetail(Scenario):
     actions: list[Action]
     tokens: list[Token]
     moves: list[Move]
+    insights: list[Insight]
     cards: list[Card]  # bara dragna kort, så att leken förblir hemlig
     cards_left: int
     zones: list[Zone]  # tom om scenariot saknar karta
@@ -272,6 +290,7 @@ class ReportTurn(BaseModel):
     cards: list[Card]
     actions: list[Action]
     moves: list[Move]
+    insights: list[Insight]
 
 
 class Report(BaseModel):
@@ -338,6 +357,20 @@ def fetch_moves(connection: sqlite3.Connection, scenario_id: int) -> list[sqlite
     return connection.execute(
         "SELECT * FROM moves WHERE scenario_id = ? ORDER BY id", (scenario_id,)
     ).fetchall()
+
+
+def fetch_insights(connection: sqlite3.Connection, scenario_id: int) -> list[sqlite3.Row]:
+    return connection.execute(
+        "SELECT * FROM insights WHERE scenario_id = ? ORDER BY id", (scenario_id,)
+    ).fetchall()
+
+
+def fetch_insight(connection: sqlite3.Connection, insight_id: int) -> sqlite3.Row:
+    """Hämtar en insikt, eller svarar 404 om den inte finns."""
+    row = connection.execute("SELECT * FROM insights WHERE id = ?", (insight_id,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Insikten finns inte")
+    return row
 
 
 def fetch_drawn_cards(connection: sqlite3.Connection, scenario_id: int) -> list[sqlite3.Row]:
@@ -583,6 +616,7 @@ def get_scenario(scenario_id: int) -> ScenarioDetail:
             ],
             tokens=tokens,
             moves=[Move(**row) for row in fetch_moves(connection, scenario_id)],
+            insights=[Insight(**row) for row in fetch_insights(connection, scenario_id)],
             cards=[Card(**row) for row in fetch_drawn_cards(connection, scenario_id)],
             cards_left=len(fetch_deck(connection, scenario_id)),
             zones=ZONES if tokens else [],
@@ -777,6 +811,34 @@ def next_turn(scenario_id: int) -> Scenario:
         return Scenario(**fetch_scenario(connection, scenario_id))
 
 
+@app.post("/api/scenarios/{scenario_id}/insights", status_code=201)
+def create_insight(scenario_id: int, insight: InsightCreate) -> Insight:
+    """Sparar en lärdom i det aktuella draget."""
+    with open_db() as connection:
+        scenario = fetch_scenario(connection, scenario_id)
+        if insight.action_id is not None:
+            action = fetch_action(connection, insight.action_id)
+            if action["scenario_id"] != scenario_id:
+                raise HTTPException(
+                    status_code=400, detail="Handlingen hör till ett annat scenario"
+                )
+        new_id = connection.execute(
+            """INSERT INTO insights (scenario_id, turn, action_id, kind, text)
+               VALUES (?, ?, ?, ?, ?)""",
+            (scenario_id, scenario["current_turn"], insight.action_id, insight.kind, insight.text),
+        ).lastrowid
+        return Insight(**fetch_insight(connection, new_id))
+
+
+@app.delete("/api/insights/{insight_id}")
+def delete_insight(insight_id: int) -> Insight:
+    """Tar bort en insikt och returnerar den."""
+    with open_db() as connection:
+        insight = Insight(**fetch_insight(connection, insight_id))
+        connection.execute("DELETE FROM insights WHERE id = ?", (insight_id,))
+        return insight
+
+
 @app.post("/api/scenarios/{scenario_id}/reset")
 def reset(scenario_id: int) -> Scenario:
     """Börjar om spelet från drag 1. Scenariot och aktörerna finns kvar."""
@@ -795,6 +857,7 @@ def get_report(scenario_id: int) -> Report:
         tokens = [Token(**row) for row in fetch_tokens(connection, scenario_id)]
         moves = [Move(**row) for row in fetch_moves(connection, scenario_id)]
         cards = [Card(**row) for row in fetch_drawn_cards(connection, scenario_id)]
+        insights = [Insight(**row) for row in fetch_insights(connection, scenario_id)]
 
     actor_results = []
     for actor in actors:
@@ -807,13 +870,18 @@ def get_report(scenario_id: int) -> Report:
             )
         )
 
-    turn_numbers = {action.turn for action in actions} | {card.drawn_turn for card in cards}
+    turn_numbers = (
+        {action.turn for action in actions}
+        | {card.drawn_turn for card in cards}
+        | {insight.turn for insight in insights}
+    )
     turns = [
         ReportTurn(
             turn=number,
             cards=[card for card in cards if card.drawn_turn == number],
             actions=[action for action in actions if action.turn == number],
             moves=[move for move in moves if move.turn == number],
+            insights=[insight for insight in insights if insight.turn == number],
         )
         for number in sorted(turn_numbers)
     ]

@@ -179,12 +179,20 @@ Formuläret visar uträkningen och vad tärningarna måste visa innan ni klickar
   eller strunta i förslaget. Använd den efter att motargumenten är inskrivna. Texterna
   skickas till Anthropic, så skriv inte in känsliga uppgifter.
 
+### Insikter
+- **Gör:** **Markera insikt** (glödlampan) sparar en insikt, risk eller fråga medan spelet
+  pågår. Knappen i lägesfältet gäller hela draget, knappen på en handling gäller handlingen.
+- **Varför:** lärdomar glöms lätt bort under spelet. Här samlas de direkt till
+  efterhandsanalysen, per typ och drag.
+- **Bra att veta:** räknaren i lägesfältet visar dragets insikter. Där går det också att ta
+  bort en.
+
 ### Tidslinje
 - **Gör:** visar tidigare drag med kort, handlingar, slag, berättelser och förflyttningar.
 - **Varför:** gruppen kan bygga vidare på det som har hänt.
 
 ### Efterhandsanalys (AAR)
-- **Gör:** samlar scenariot, alla drag, utfall per aktör, kartans slutläge och slutsatser.
+- **Gör:** samlar scenariot, insikter, alla drag, utfall per aktör, kartans slutläge och slutsatser.
 - **Varför:** det är **spelets egentliga resultat**. Här besvarar gruppen analysfrågan.
 
 Frågor att diskutera:
@@ -193,8 +201,8 @@ Frågor att diskutera:
 - Vad hade kunnat förberedas före krisen?
 
 ### Nollställ scenariot
-- **Gör:** börjar om från drag 1. Handlingar och slutsatser tas bort, korten läggs tillbaka
-  och markörerna återställs.
+- **Gör:** börjar om från drag 1. Handlingar, insikter och slutsatser tas bort, korten
+  läggs tillbaka och markörerna återställs.
 - **Varför:** samma scenario kan spelas av flera grupper och jämföras.
 - **Bra att veta:** det går inte att ångra.
 

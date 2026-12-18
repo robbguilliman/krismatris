@@ -108,6 +108,17 @@ CREATE TABLE IF NOT EXISTS action_capabilities (
     value         INTEGER NOT NULL,
     PRIMARY KEY (action_id, capability_id)
 );
+
+-- Lärdomar som fångas medan spelet pågår. action_id NULL = gäller hela draget.
+CREATE TABLE IF NOT EXISTS insights (
+    id          INTEGER PRIMARY KEY,
+    scenario_id INTEGER NOT NULL REFERENCES scenarios(id),
+    turn        INTEGER NOT NULL,
+    action_id   INTEGER REFERENCES actions(id),
+    kind        TEXT NOT NULL CHECK (kind IN ('insikt', 'risk', 'fråga')),
+    text        TEXT NOT NULL CHECK (length(text) BETWEEN 1 AND 200),
+    created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP  -- UTC
+);
 """
 
 # Tabeller som har fått nya kolumner efter hand. init_db kompletterar äldre databaser.
@@ -487,15 +498,16 @@ def seed_db() -> None:
 
 
 def reset_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
-    """Börjar om från drag 1: tömmer handlingar, förflyttningar och slutsatser, lägger
-    tillbaka alla kort och markörer. Förmågekorten blir oanvända igen."""
-    # Använda förmågekort och förflyttningar pekar på handlingarna och måste tas bort först.
+    """Börjar om från drag 1: tömmer handlingar, förflyttningar, insikter och slutsatser,
+    lägger tillbaka alla kort och markörer. Förmågekorten blir oanvända igen."""
+    # Allt som pekar på handlingarna måste tas bort före dem.
     connection.execute(
         """DELETE FROM action_capabilities
            WHERE action_id IN (SELECT id FROM actions WHERE scenario_id = ?)""",
         (scenario_id,),
     )
     connection.execute("DELETE FROM moves WHERE scenario_id = ?", (scenario_id,))
+    connection.execute("DELETE FROM insights WHERE scenario_id = ?", (scenario_id,))
     connection.execute("DELETE FROM actions WHERE scenario_id = ?", (scenario_id,))
     connection.execute("UPDATE cards SET drawn_turn = NULL WHERE scenario_id = ?", (scenario_id,))
     connection.execute(

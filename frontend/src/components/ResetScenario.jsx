@@ -20,7 +20,7 @@ function ResetScenario({ onReset }) {
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <p className="text-sm">Alla handlingar och slutsatser tas bort. Det går inte att ångra.</p>
+      <p className="text-sm">Alla handlingar, insikter och slutsatser tas bort. Det går inte att ångra.</p>
       <Button secondary onClick={handleReset}>
         Ja, nollställ
       </Button>

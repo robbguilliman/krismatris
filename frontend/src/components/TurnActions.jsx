@@ -2,8 +2,9 @@ import ActionCard from './ActionCard.jsx'
 import EventCard from './EventCard.jsx'
 import MoveList from './MoveList.jsx'
 
-// Händelsekort, handlingar och förflyttningar i ett drag. Utan onUpdateAction går de bara att läsa.
-function TurnActions({ turn, actors, actions, cards, moves, onUpdateAction }) {
+// Händelsekort, handlingar och förflyttningar i ett drag. Utan onUpdateAction och
+// onAddInsight går de bara att läsa.
+function TurnActions({ turn, actors, actions, cards, moves, onUpdateAction, onAddInsight }) {
   const actorOf = (action) => actors.find((actor) => actor.id === action.actor_id)
 
   return (
@@ -20,7 +21,9 @@ function TurnActions({ turn, actors, actions, cards, moves, onUpdateAction }) {
         {actions.map((action) => (
           <div
             key={action.id}
-            className="space-y-2 border-l-8 pl-3"
+            id={`action-${action.id}`} // länkarna i InsightReport leder hit
+            tabIndex={-1}
+            className="space-y-2 border-l-8 pl-3 focus:outline-2 focus:outline-offset-4 focus:outline-accent"
             style={{ borderLeftColor: actorOf(action).color, '--actor': actorOf(action).color }}
           >
             <p className="font-mono font-bold">{actorOf(action).name}</p>
@@ -29,6 +32,7 @@ function TurnActions({ turn, actors, actions, cards, moves, onUpdateAction }) {
               capabilities={actorOf(action).capabilities}
               moves={moves.filter((move) => move.action_id === action.id)}
               onUpdate={onUpdateAction}
+              onAddInsight={onAddInsight}
             />
           </div>
         ))}

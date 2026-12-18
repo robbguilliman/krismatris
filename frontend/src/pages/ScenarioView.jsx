@@ -4,6 +4,8 @@ import {
   createAction,
   createActor,
   createCapability,
+  createInsight,
+  deleteInsight,
   drawCard,
   getScenario,
   nextTurn,
@@ -16,6 +18,8 @@ import ActorColumn from '../components/ActorColumn.jsx'
 import ActorForm from '../components/ActorForm.jsx'
 import EventDeck from '../components/EventDeck.jsx'
 import HowToPlay from '../components/HowToPlay.jsx'
+import InsightButton from '../components/InsightButton.jsx'
+import InsightCounter from '../components/InsightCounter.jsx'
 import Map from '../components/Map.jsx'
 import ResetScenario from '../components/ResetScenario.jsx'
 import SituationBar from '../components/SituationBar.jsx'
@@ -113,6 +117,13 @@ function ScenarioView({ scenarioId }) {
     if (await runAndReload(() => resetScenario(scenarioId))) setResets(resets + 1)
   }
 
+  const handleAddInsight = (insight) => runAndReload(() => createInsight(scenarioId, insight))
+
+  function actorNameOf(actionId) {
+    const action = scenario.actions.find((item) => item.id === actionId)
+    return scenario.actors.find((actor) => actor.id === action.actor_id).name
+  }
+
   const handleUpdateAction = (id, changes) => runAndReload(() => updateAction(id, changes))
 
   return (
@@ -136,7 +147,16 @@ function ScenarioView({ scenarioId }) {
           )
         }
       >
-        <div className="flex flex-wrap items-center gap-4">
+        {/* relative: insikternas rutor placeras under raden */}
+        <div className="relative flex flex-wrap items-center gap-4">
+          <InsightButton onAdd={handleAddInsight} />
+          <InsightCounter
+            insights={scenario.insights.filter(
+              (insight) => insight.turn === scenario.current_turn,
+            )}
+            actorNameOf={actorNameOf}
+            onDelete={(id) => runAndReload(() => deleteInsight(id))}
+          />
           <a
             href={`#/scenarios/${scenarioId}/report`}
             className="font-mono text-sm text-accent underline underline-offset-4"
@@ -196,6 +216,7 @@ function ScenarioView({ scenarioId }) {
                   }
                   onUpdateAction={handleUpdateAction}
                   onAdjudicate={(id, strong) => runAndReload(() => adjudicateAction(id, strong))}
+                  onAddInsight={handleAddInsight}
                 />
               ))}
             </div>
@@ -214,6 +235,7 @@ function ScenarioView({ scenarioId }) {
             cards={scenario.cards}
             moves={moves}
             onUpdateAction={handleUpdateAction}
+            onAddInsight={handleAddInsight}
           />
 
           {scenario.actors.length < MAX_ACTORS && turnOpen && (
