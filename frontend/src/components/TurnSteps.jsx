@@ -1,4 +1,12 @@
-import { CardsIcon, DieIcon, FlagIcon, ForwardIcon, ObjectionIcon, PinIcon } from './icons.jsx'
+import {
+  CardsIcon,
+  DieIcon,
+  FlagIcon,
+  ForwardIcon,
+  ObjectionIcon,
+  PinIcon,
+  RevealIcon,
+} from './icons.jsx'
 import SectionTitle from './SectionTitle.jsx'
 import { STEP_NAMES } from './turnPhase.js'
 
@@ -6,6 +14,7 @@ import { STEP_NAMES } from './turnPhase.js'
 const STEPS = [
   [CardsIcon, 'Läs läget. Dra ett händelsekort om ni vill.'],
   [FlagIcon, 'Varje part säger vad den gör och varför det borde lyckas.'],
+  [RevealIcon, 'Spelledaren visar alla handlingar samtidigt.'],
   [ObjectionIcon, 'De andra parterna invänder mot varje handling.'],
   [DieIcon, 'Starka argument ger plus. Två tärningar: 7 eller mer lyckas.'],
   [PinIcon, 'Spelledaren berättar utfallet och flyttar markörerna.'],
@@ -17,7 +26,7 @@ function TurnSteps() {
   return (
     <section>
       <SectionTitle>Så går ett drag till</SectionTitle>
-      <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+      <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-7">
         {STEP_NAMES.map((name, index) => {
           const [StepIcon, text] = STEPS[index]
           return (

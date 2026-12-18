@@ -111,6 +111,14 @@ export const deleteOwnCounter = (id) => sendAsPlayer(`/counters/${id}`, 'DELETE'
 // Bara ett nummer som ökar när något har ändrats.
 export const getRevision = (id) => send(`/scenarios/${id}/revision`, 'GET')
 
+// Visar dragets handlingar för alla, när alla aktörer har lagt sina.
+export const revealActions = (scenarioId) =>
+  request(`/scenarios/${scenarioId}/reveal-actions`, 'POST')
+
+// En bekräftad markör syns för alla, en dold bara för spelledaren och ägaren.
+export const confirmToken = (tokenId) => request(`/tokens/${tokenId}/confirm`, 'POST')
+export const hideToken = (tokenId) => request(`/tokens/${tokenId}/hide`, 'POST')
+
 export const revealGoals = (scenarioId) =>
   request(`/scenarios/${scenarioId}/reveal-goals`, 'POST')
 

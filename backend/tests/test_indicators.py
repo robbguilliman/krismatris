@@ -33,11 +33,13 @@ def change(indicator_id: int, delta: int, action_id: int | None = None) -> main.
 
 
 def add_actions() -> list[int]:
-    """Lägger en handling per aktör och returnerar deras id."""
-    return [
+    """Lägger en handling per aktör avslöjar dem och returnerar deras id."""
+    action_ids = [
         main.create_action(1, main.ActionCreate(actor_id=actor.id, description="Gör något"), GM).id
         for actor in main.get_scenario(1, GM).actors
     ]
+    main.reveal_actions(1)
+    return action_ids
 
 
 def decide(monkeypatch: pytest.MonkeyPatch, action_id: int, roll: int = 12) -> None:

@@ -85,9 +85,10 @@ def require_own_scenario(role: Role, scenario_id: int) -> None:
         raise HTTPException(status_code=403, detail="Din länk gäller ett annat scenario")
 
 
-def owns_actor(role: Role, actor_id: int) -> bool:
+def owns_actor(role: Role, actor_id: int | None) -> bool:
     """Spelledaren får se och göra allt. En spelare bara det som hör till den egna aktören."""
-    return role.name == "gm" or role.actor_id == actor_id
+    # En neutral markör har ingen ägare, och publiken har ingen aktör. None är inte en träff.
+    return role.name == "gm" or (actor_id is not None and role.actor_id == actor_id)
 
 
 def require_own_actor(role: Role, actor_id: int) -> None:

@@ -33,13 +33,16 @@ def move(position: dict[str, float], action_id: int | None = None) -> main.Token
 
 
 def add_actions(scenario_id: int = 1) -> list[int]:
-    """Lägger en handling per aktör och returnerar deras id."""
-    return [
+    """Lägger en handling per aktör, avslöjar dem och returnerar deras id."""
+    action_ids = [
         main.create_action(
             scenario_id, main.ActionCreate(actor_id=actor.id, description="Gör något"), GM
         ).id
         for actor in main.get_scenario(scenario_id, GM).actors
     ]
+    if len(action_ids) > 1:  # ett scenario med en aktör går inte att spela
+        main.reveal_actions(scenario_id)
+    return action_ids
 
 
 def decide(action_id: int) -> None:

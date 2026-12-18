@@ -31,21 +31,23 @@ pröva dem.
 |---|---|---|
 | 1. Läget och kort | Spelledaren | Sammanfattar läget och drar eventuellt ett händelsekort. |
 | 2. Handlingar | Varje aktör | Anger handling, önskat resultat och argument för. Inga motargument än. |
-| 3. Motargument | Övriga aktörer | När alla handlingar är sparade går gruppen igenom dem en i taget och invänder. |
-| 4. Avgörande | Spelledaren | Räknar starka argument och slår tärningarna. |
-| 5. Berättelse och karta | Spelledaren | Skriver vad som hände. Flyttar markörerna och justerar indikatorerna som påverkades. |
-| 6. Nästa drag | Spelledaren | Går vidare när alla är klara. |
+| 3. Avslöja | Spelledaren | Visar alla handlingar samtidigt när alla har lämnat in. |
+| 4. Motargument | Övriga aktörer | Gruppen går igenom handlingarna en i taget och invänder. |
+| 5. Avgörande | Spelledaren | Räknar starka argument och slår tärningarna. |
+| 6. Berättelse och karta | Spelledaren | Skriver vad som hände. Flyttar markörerna och justerar indikatorerna som påverkades. |
+| 7. Nästa drag | Spelledaren | Går vidare när alla är klara. |
 
 **Stegraden** överst visar var i draget ni är och vad som ska göras nu. Den följer med när ni
-rullar på sidan. Steg 5 är klart när alla berättelser är sparade och någon
+rullar på sidan. Steg 6 är klart när alla berättelser är sparade och någon
 indikator har justerats. Påverkades inget går det bra att gå vidare ändå. Appen vet inte vilka
 markörer som borde flyttas, så det kontrollerar ni själva.
 
 ### När skrivs motargumenten?
 
-**Efter att alla aktörer har sparat sina handlingar, men innan någon handling avgörs.**
+**Efter att spelledaren har avslöjat handlingarna, men innan någon handling avgörs.**
 
-1. Alla sparar sina handlingar. Då visas knappen **Lägg till motargument** på varje handling.
+1. När alla har lämnat in klickar spelledaren **Avslöja handlingar**. Då visas knappen
+   **Lägg till motargument** på varje handling.
 2. Aktören läser upp sin handling och sina argument.
 3. De andra säger vad som talar emot.
 4. Spelledaren klickar på **Lägg till motargument**, skriver in invändningarna och sparar.
@@ -73,9 +75,9 @@ läget, med stor text och utan knappar.
 
 - **På projektorn syns:** steget i draget, läget, indikatorerna, händelsekortet, kartan och varje
   aktörs handling, argument, utfall och berättelse.
-- **Handlingar visas först när alla har lagt sina.** Innan dess står det "Har lagt sin handling".
-  Då kan ingen anpassa sig efter de andra.
-- **Syns aldrig där:** spelledarens anteckningar. Insikter visas inte heller. Dolda mål skickas
+- **Handlingar visas först när spelledaren avslöjar dem.** Innan dess står det "Har lagt sin
+  handling" och "Väntar på handlingar (3 av 4)". Då kan ingen anpassa sig efter de andra.
+- **Syns aldrig där:** spelledarens anteckningar. Dolda markörer syns inte heller, se Karta. Insikter visas inte heller. Dolda mål skickas
   till projektorvyn först när de har avslöjats.
 - **Bra att veta:** projektorvyn kräver ingen kod. Spelledarvyn gör det, se nedan.
 
@@ -124,8 +126,9 @@ fel vy, inte för att stoppa någon som försöker fuska.
 Spelarens egen skärm. Den är valfri: saknar någon dator skriver spelledaren in handlingen i stället.
 
 1. **Lämna in:** fyll i handling, önskat resultat och argument. Välj fakta och de förmågekort ni
-   vill använda. Klicka **Lämna in handlingen**. Den går att ändra tills alla har lagt sina.
-2. **Avslöjad:** när den sista har lagt sin visas alla handlingar samtidigt. Nu är de låsta för
+   vill använda. Klicka **Lämna in handlingen**. Den går att ändra tills spelledaren
+   avslöjar handlingarna.
+2. **Avslöjad:** spelledaren visar alla handlingar samtidigt. Nu är de låsta för
    spelarna. Är något fel rättar spelledaren det.
 3. **Motargument:** klicka **Skriv motargument** vid en annan aktörs handling. Spelledaren ser det
    direkt. De andra ser det när handlingen är avgjord. Det går att ta bort fram till dess.
@@ -135,14 +138,18 @@ Spelarens egen skärm. Den är valfri: saknar någon dator skriver spelledaren i
 - **Förmågekort:** spelaren önskar, spelledaren bestämmer. Önskade kort är märkta **Önskas** när
   spelledaren avgör. Ett önskat kort förbrukas inte förrän spelledaren använder det.
 - **Motargumenten ger inget minus i sig.** Spelledaren räknar de starka, precis som tidigare.
-- **Kartan:** bara att titta på. De egna markörerna har vit ram.
+- **Kartan:** bara att titta på. De egna markörerna har vit ram. Är ramen streckad är markören dold
+  för de andra.
 
 ### Motargument
 - **Gör:** de andra aktörerna pekar ut svagheter i handlingen.
 - **Varför:** det är här risker och sårbarheter kommer fram.
 
 ### Alla lägger först, sedan avgörs det
-- **Gör:** ingen handling kan avgöras förrän alla aktörer har lagt en.
+- **Gör:** ingen handling kan avgöras förrän alla aktörer har lagt en och spelledaren har klickat
+  **Avslöja handlingar**. Bredvid knappen står hur många som har lämnat in.
+- **Går det att ångra?** Nej, alla har ju redan sett handlingarna. Därför frågar knappen en gång till.
+- **Saknas en spelare?** Skriv in handlingen åt aktören i spelledarvyn.
 - **Varför:** i verkligheten agerar parterna samtidigt, utan att veta vad de andra gör.
 
 ### Avgörande och tärningar
@@ -214,6 +221,12 @@ Formuläret visar uträkningen och vad tärningarna måste visa innan ni klickar
 | Hamnen | bränsle och transporter |
 | Bron | hjälp och trafik från fastlandet |
 
+- **Dolda markörer:** en markör kan vara obekräftad. Då har den streckad ram och ett överstruket
+  öga, och syns bara för spelledaren och aktören som äger den. "Falska konton" börjar så.
+  - Klicka på markören och välj **Bekräfta position** när de andra har upptäckt den, till exempel
+    efter en lyckad granskning. **Dölj** gör den osynlig igen.
+  - Markörens förflyttningar döljs också. Bekräftas den syns även de tidigare.
+  - I efterhandsanalysen visas dolda markörer först när de dolda målen har avslöjats.
 - **När flyttar man?** En flytt är en följd av något som har hänt, inte ett eget drag:
   1. **Uppställning:** innan spelets första handling är sparad får allt flyttas fritt.
   2. **Därefter** är markörerna låsta tills minst en handling i draget är avgjord. Det gäller

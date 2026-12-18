@@ -3,7 +3,7 @@ import Outcome from './Outcome.jsx'
 import SupportingFacts from './SupportingFacts.jsx'
 
 // En handling på projektorn eller i spelarvyn, bara för läsning. Servern skickar tomma texter
-// tills alla aktörer har lagt sina handlingar.
+// tills spelledaren har avslöjat handlingarna.
 // animate är true när handlingen avgjordes alldeles nyss. follow rullar sidan till utfallet.
 // onSettled(true) anropas när tärningarna har stannat.
 function ProjectorAction({ action, facts, animate, follow = false, onSettled }) {

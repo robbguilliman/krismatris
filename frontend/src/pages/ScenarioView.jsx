@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
   adjudicateAction,
+  confirmToken,
   createAction,
   createActor,
   createCapability,
@@ -15,10 +16,12 @@ import {
   drawCard,
   getRevision,
   getScenario,
+  hideToken,
   nextTurn,
   refreshScenario,
   resetScenario,
   returnCard,
+  revealActions,
   revokeFact,
   updateAction,
   updateScenario,
@@ -38,6 +41,7 @@ import InsightCounter from '../components/InsightCounter.jsx'
 import InvitePlayers from '../components/InvitePlayers.jsx'
 import Map from '../components/Map.jsx'
 import ResetScenario from '../components/ResetScenario.jsx'
+import RevealActions from '../components/RevealActions.jsx'
 import SituationBar from '../components/SituationBar.jsx'
 import SituationFacts from '../components/SituationFacts.jsx'
 import Timeline from '../components/Timeline.jsx'
@@ -46,7 +50,7 @@ import TurnStepper from '../components/TurnStepper.jsx'
 import SectionTitle from '../components/SectionTitle.jsx'
 import { contradicts, isClear, levelShift, suggestedFact } from '../components/indicatorLevel.js'
 import { withLabels } from '../components/moveLabels.js'
-import { phaseOf } from '../components/turnPhase.js'
+import { countReady, isRevealed, phaseOf } from '../components/turnPhase.js'
 import { POLL_TIME } from '../usePolledScenario.js'
 
 const MIN_ACTORS = 2
@@ -109,9 +113,10 @@ function ScenarioView({ scenarioId }) {
   const turnActions = scenario.actions.filter((action) => action.turn === scenario.current_turn)
   const pastActions = scenario.actions.filter((action) => action.turn < scenario.current_turn)
   const turnOpen = turnActions.every((action) => action.roll === null)
-  const canAdjudicate =
-    scenario.actors.length >= MIN_ACTORS &&
-    scenario.actors.every((actor) => turnActions.some((action) => action.actor_id === actor.id))
+  const readyCount = countReady(scenario.actors, turnActions)
+  const revealed = isRevealed(scenario)
+  // En aktör som läggs till efter avslöjandet måste också lägga sin handling.
+  const canAdjudicate = revealed && readyCount === scenario.actors.length
 
   const turnCards = scenario.cards.filter((card) => card.drawn_turn === scenario.current_turn)
   const hasCards = scenario.cards.length > 0 || scenario.cards_left > 0
@@ -328,7 +333,7 @@ function ScenarioView({ scenarioId }) {
         className={hasMap ? 'grid items-start gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]' : ''}
       >
         {hasMap && (
-          <section className="lg:sticky lg:top-6 lg:[@media(min-height:700px)]:top-36">
+          <section className="lg:sticky lg:top-6 lg:[@media(min-height:700px)]:top-52 xl:[@media(min-height:700px)]:top-36">
             <SectionTitle>Karta</SectionTitle>
             <Map
               key={resets}
@@ -339,6 +344,9 @@ function ScenarioView({ scenarioId }) {
               onSelect={setSelection}
               actors={scenario.actors}
               onMoveToken={handleMoveToken}
+              onConfirmToken={(id, confirmed) =>
+                runAndReload(() => (confirmed ? confirmToken(id) : hideToken(id)))
+              }
             />
           </section>
         )}
@@ -348,6 +356,14 @@ function ScenarioView({ scenarioId }) {
             <SectionTitle>Aktörer</SectionTitle>
             {scenario.actors.length === 0 && (
               <p className="text-muted">Inga aktörer än. Det behövs minst två.</p>
+            )}
+            {scenario.actors.length >= MIN_ACTORS && !revealed && (
+              <RevealActions
+                key={`${scenario.current_turn}-${resets}`}
+                count={readyCount}
+                total={scenario.actors.length}
+                onReveal={() => runAndDeselect(() => revealActions(scenarioId))}
+              />
             )}
             <div className="grid items-start gap-4 @xl:grid-cols-2 @5xl:grid-cols-4">
               {scenario.actors.map((actor) => (

@@ -8,9 +8,9 @@ const STEP_STYLE = {
 // Följer med när sidan rullas, om skärmen är tillräckligt stor.
 function TurnStepper({ phase }) {
   return (
-    <div className="z-20 md:[@media(min-height:700px)]:sticky md:[@media(min-height:700px)]:top-0">
+    <div className="@container z-20 md:[@media(min-height:700px)]:sticky md:[@media(min-height:700px)]:top-0">
       <section className="panel px-4 py-3" aria-label="Steg i draget">
-        <ol className="grid grid-cols-2 gap-2 font-mono leading-tight sm:grid-cols-3 lg:grid-cols-6">
+        <ol className="grid grid-cols-2 gap-2 font-mono leading-tight @xl:grid-cols-4 @5xl:grid-cols-7">
           {phase.names.map((name, index) => {
             const number = index + 1
             const state =

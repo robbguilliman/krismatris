@@ -14,7 +14,7 @@ import Outcome from './Outcome.jsx'
 import PlayerCounters from './PlayerCounters.jsx'
 import SupportingFacts from './SupportingFacts.jsx'
 
-// canAdjudicate är true när alla aktörer har lagt sina handlingar i draget.
+// canAdjudicate är true när dragets handlingar är avslöjade.
 // capabilities är aktörens förmågekort, både använda och oanvända.
 // cardEffect är händelsekortens sammanlagda effekt för aktören i draget.
 // moves är förflyttningarna som följde av handlingen.

@@ -65,6 +65,9 @@ def play_to(stage: str) -> None:
         lay_actions((1,))
         return
     lay_actions()
+    if stage == "ready":
+        return
+    gm("POST", "/api/scenarios/1/reveal-actions")
     if stage == "counter":  # motargument 1, skrivet av aktör 1 mot handling 2
         path = "/api/actions/2/counters"
         assert request("POST", path, player_codes()[0], {"text": "Nej"})[0] == 201
@@ -94,6 +97,7 @@ GM_WRITES = [
     ("POST", "/api/scenarios", "start", {"title": "Nytt"}, {}),
     ("PATCH", SCENARIO, "start", {"conclusions": "X"}, {}),
     ("POST", SCENARIO + "/reveal-goals", "start", {}, {}),
+    ("POST", SCENARIO + "/reveal-actions", "ready", {}, {}),
     ("PATCH", "/api/actors/{actor_id}", "revealed", {"goal_result": "delvis"}, {}),
     ("POST", SCENARIO + "/actors", "start", {"name": "B", "color": "#000000"}, OWN),
     (
@@ -117,6 +121,8 @@ GM_WRITES = [
     ("DELETE", "/api/indicator-changes/{change_id}", "notes", {}, {}),
     ("POST", SCENARIO + "/reset", "start", {}, {}),
     ("PATCH", "/api/tokens/{token_id}", "start", {"x": 1, "y": 1}, {}),
+    ("POST", "/api/tokens/{token_id}/confirm", "start", {}, {}),
+    ("POST", "/api/tokens/{token_id}/hide", "start", {}, {}),
     ("POST", SCENARIO + "/draw-card", "start", {}, {}),
     ("POST", "/api/cards/{card_id}/return", "card", {}, {}),
 ]
@@ -190,9 +196,12 @@ def test_player_cannot_write_the_gm_fields(field: str) -> None:
 
 def test_player_cannot_change_after_the_reveal() -> None:
     codes = player_codes()
-    lay_actions((1, 2, 3))
-    assert request("PUT", "/api/actions/1", codes[0], {"description": "Ny"})[0] == 200
-    lay_actions((4,))
+    lay_actions()
+    # Den som lämnade in sist får också ändra sig, fram till avslöjandet.
+    for action_id, code in ((1, codes[0]), (4, codes[3])):
+        path = f"/api/actions/{action_id}"
+        assert request("PUT", path, code, {"description": "Ny"})[0] == 200
+    gm("POST", "/api/scenarios/1/reveal-actions")
     status, answer = request("PUT", "/api/actions/1", codes[0], {"description": "Nyare"})
     assert (status, "avslöjade" in answer["detail"]) == (400, True)
     assert request("POST", "/api/scenarios/1/actions", codes[0], action_of(1))[0] == 400
@@ -228,6 +237,7 @@ def test_player_chooses_own_cards_and_facts() -> None:
     assert chosen_by(None) == chosen_by(player_codes()[1]) == []
 
     # Valet är bara en önskan: kortet förbrukas först om spelledaren väljer det.
+    gm("POST", "/api/scenarios/1/reveal-actions")
     decided = gm("POST", "/api/actions/1/adjudicate")
     assert decided["capabilities"] == []
 
@@ -266,8 +276,13 @@ def test_reading_hides_what_the_role_may_not_see(path: str) -> None:
     assert [len(actor["capabilities"]) for actor in own["actors"]] == [3, 0, 0, 0]
     assert request("GET", path, "fel")[0] == 401
 
-    # När alla har lagt sina syns handlingarna för alla, men inte målen.
+    # Alla har lagt sina, men spelledaren har inte avslöjat dem.
     lay_actions((3, 4))
+    for viewer, hidden_plan in ((None, "Plan 1"), (code, "Plan 4")):
+        assert hidden_plan not in json.dumps(request("GET", path, viewer)[1])
+
+    # Efter avslöjandet syns handlingarna för alla, men inte målen.
+    gm("POST", "/api/scenarios/1/reveal-actions")
     text = json.dumps(request("GET", path, code)[1], ensure_ascii=False)
     assert all(f"Plan {i}" in text for i in (1, 2, 3, 4)) and SECRETS[1] not in text
 
@@ -301,7 +316,7 @@ def test_card_count_falls_when_a_card_is_used() -> None:
         for card in gm("GET", "/api/scenarios/1")["actors"][0]["capabilities"]
         if card["uses"] == 1
     )
-    lay_actions()
+    play_to("laid")
     gm("POST", "/api/actions/1/adjudicate", {"capability_ids": [card["id"]]})
     public = request("GET", "/api/scenarios/1")[1]
     assert public["actors"][0]["capability_count"] == 2

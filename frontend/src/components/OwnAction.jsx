@@ -7,7 +7,7 @@ import ProjectorAction from './ProjectorAction.jsx'
 
 // Spelarens egen handling och hur långt den har kommit:
 // Inlämnad -> Avslöjad -> LYCKAD eller MISSLYCKAD.
-// revealed är true när alla aktörer har lagt sina handlingar. Då går den inte att ändra.
+// revealed är true när spelledaren har avslöjat handlingarna. Då går den inte att ändra.
 function OwnAction({ action, revealed, animate, places, facts, cards, onSave }) {
   const [editing, setEditing] = useState(false)
   const [settled, setSettled] = useState(false) // true när tärningarna har stannat
@@ -80,7 +80,7 @@ function OwnAction({ action, revealed, animate, places, facts, cards, onSave }) 
                 Ändra handlingen
               </Button>
               <p className="text-sm text-muted">
-                Går att ändra tills alla har lagt sina handlingar. Då avslöjas de samtidigt.
+                Går att ändra tills spelledaren avslöjar handlingarna.
               </p>
             </>
           )}

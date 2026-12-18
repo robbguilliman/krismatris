@@ -10,15 +10,16 @@ Byggd under en endags-hackathon.
 
 ## Så fungerar det
 
-Ett drag har sex steg. En stegrad i spelet visar var gruppen är och vad som ska göras nu.
+Ett drag har sju steg. En stegrad i spelet visar var gruppen är och vad som ska göras nu.
 
 1. **Läget och kort:** läs läget. Spelledaren kan dra ett händelsekort som ändrar det.
 2. **Handlingar:** alla aktörer lägger sina handlingar innan något avgörs.
-3. **Motargument:** övriga aktörer säger vad som talar emot.
-4. **Avgörande:** spelledaren bedömer argumenten och två tärningar slås. **7 eller mer lyckas.**
-5. **Berättelse och karta:** spelledaren skriver vad som hände och flyttar markörerna som
+3. **Avslöja:** när alla har lämnat in visar spelledaren handlingarna för alla samtidigt.
+4. **Motargument:** övriga aktörer säger vad som talar emot.
+5. **Avgörande:** spelledaren bedömer argumenten och två tärningar slås. **7 eller mer lyckas.**
+6. **Berättelse och karta:** spelledaren skriver vad som hände och flyttar markörerna som
    påverkades.
-6. **Nästa drag:** utfallet blir det nya läget.
+7. **Nästa drag:** utfallet blir det nya läget.
 
 ![Spelvyn: stegraden överst, karta med radar till vänster och aktörernas handlingar till höger](screenshots/spelvy.png)
 
@@ -52,6 +53,9 @@ ett eget fönster, med stor text och utan knappar.
 Det gör **dolda mål** möjliga: servern skickar dem inte till projektorvyn förrän spelledaren
 avslöjar dem i efterhandsanalysen.
 
+Samma sak gäller **dolda markörer** på kartan. En obekräftad markör syns bara för spelledaren och
+aktören som äger den, tills spelledaren bekräftar positionen.
+
 ### Roller
 
 | Roll | Kommer in med | Får göra |
@@ -72,7 +76,7 @@ Så gör ni: [Spelledarkoden](#spelledarkoden-steg-för-steg) och
 
 Varje spelare kan ha sin egen skärm, öppnad med spelarlänken. Där lämnar spelaren in sin handling,
 följer den från Inlämnad till utfallet, ser sitt dolda mål och sina förmågekort, och skriver
-motargument när alla handlingar är avslöjade. Spelledaren ser allt inom några sekunder och avgör
+motargument när spelledaren har avslöjat handlingarna. Spelledaren ser allt inom några sekunder och avgör
 som vanligt. Spelarvyn är valfri: spelledaren kan också skriva in handlingar åt en aktör.
 
 ![Spelarvyn: den egna handlingen med utfall, de andras handlingar, det dolda målet, läget och kartan](screenshots/spelare.png)

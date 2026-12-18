@@ -10,7 +10,7 @@ import SectionTitle from '../components/SectionTitle.jsx'
 import SituationBar from '../components/SituationBar.jsx'
 import StatusLamp from '../components/StatusLamp.jsx'
 import TurnStepper from '../components/TurnStepper.jsx'
-import { phaseOf } from '../components/turnPhase.js'
+import { countReady, isRevealed, phaseOf } from '../components/turnPhase.js'
 import { usePolledScenario } from '../usePolledScenario.js'
 
 // Det gemensamma läget för den delade skärmen. Bara läsning: spelledaren styr allt i sin vy.
@@ -36,6 +36,7 @@ function Projector({ scenarioId }) {
 
   const hasMap = scenario.tokens.length > 0
   const turnActions = scenario.actions.filter((action) => action.turn === turn)
+  const readyCount = countReady(scenario.actors, turnActions)
   const turnCards = scenario.cards.filter((card) => card.drawn_turn === turn)
 
   return (
@@ -79,6 +80,13 @@ function Projector({ scenarioId }) {
           <IndicatorMeters indicators={scenario.indicators} turn={turn} />
           <section className="@container">
             <SectionTitle>Aktörer</SectionTitle>
+            {!isRevealed(scenario) && (
+              <p className="mb-4 font-mono text-xl font-bold text-accent" aria-live="polite">
+                {readyCount < scenario.actors.length || readyCount === 0
+                  ? `Väntar på handlingar (${readyCount} av ${scenario.actors.length})`
+                  : 'Alla har lämnat in. Väntar på avslöjandet.'}
+              </p>
+            )}
             <div className="grid items-start gap-4 @xl:grid-cols-2 @7xl:grid-cols-4">
               {scenario.actors.map((actor) => {
                 const actions = turnActions.filter((action) => action.actor_id === actor.id)

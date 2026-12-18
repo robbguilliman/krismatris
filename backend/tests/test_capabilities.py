@@ -25,13 +25,15 @@ def card(name: str) -> main.Capability:
 
 
 def add_actions() -> dict[str, int]:
-    """Lägger en handling per aktör. Nyckeln är aktörens namn, värdet handlingens id."""
-    return {
+    """Lägger och avslöjar en handling per aktör. Nyckeln är namnet, värdet handlingens id."""
+    action_ids = {
         actor.name: main.create_action(
             1, main.ActionCreate(actor_id=actor.id, description="Gör något"), GM
         ).id
         for actor in main.get_scenario(1, GM).actors
     }
+    main.reveal_actions(1)
+    return action_ids
 
 
 def decide(

@@ -63,7 +63,7 @@ function Report({ scenarioId }) {
             <ConfirmButton
               label="Avslöja dolda mål"
               confirmLabel="Ja, avslöja för alla"
-              note="Målen visas då även på projektorn. Bara en nollställning döljer dem igen."
+              note="Målen visas då även på projektorn, och dolda markörer visas i analysen. Bara en nollställning döljer dem igen."
               onConfirm={() => runAndReload(() => revealGoals(scenarioId))}
             />
           </p>
