@@ -102,6 +102,17 @@ SEED_ACTORS = [
     },
 ]
 
+# Startmarkörer. x och y är procent av kartans storlek. Utan aktör är markören neutral.
+SEED_TOKENS = [
+    {"actor": "Västerö kommun", "label": "Krisledning", "x": 47, "y": 49},
+    {"actor": "Kraftbolaget", "label": "Reparationslag 1", "x": 15, "y": 54},
+    {"actor": "Kraftbolaget", "label": "Reparationslag 2", "x": 43, "y": 80},
+    {"actor": "Lokalredaktionen", "label": "Reporter", "x": 47, "y": 58},
+    {"actor": "Okänd påverkansaktör", "label": "Falska konton", "x": 5, "y": 93},
+    {"actor": None, "label": "Strömavbrott", "x": 43, "y": 25},
+    {"actor": None, "label": "Strömavbrott", "x": 43, "y": 87},
+]
+
 
 def get_connection() -> sqlite3.Connection:
     """Öppnar databasen. Den som anropar ansvarar för att stänga anslutningen."""
@@ -139,4 +150,15 @@ def seed_db() -> None:
             """INSERT INTO actors (scenario_id, name, goal, color)
                VALUES (:scenario_id, :name, :goal, :color)""",
             [{"scenario_id": scenario_id, **actor} for actor in SEED_ACTORS],
+        )
+        rows = connection.execute(
+            "SELECT name, id FROM actors WHERE scenario_id = ?", (scenario_id,)
+        )
+        actor_ids = {row["name"]: row["id"] for row in rows}
+        connection.executemany(
+            "INSERT INTO tokens (scenario_id, actor_id, label, x, y) VALUES (?, ?, ?, ?, ?)",
+            [
+                (scenario_id, actor_ids.get(token["actor"]), token["label"], token["x"], token["y"])
+                for token in SEED_TOKENS
+            ],
         )

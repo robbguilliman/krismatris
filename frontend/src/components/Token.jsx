@@ -1,0 +1,45 @@
+const NEUTRAL_COLOR = '#e8f2f7'
+
+// En markör. x och y är procent av kartans storlek och pekar på symbolens mitt.
+function Token({ token, actor, selected, onSelect }) {
+  const color = actor?.color ?? NEUTRAL_COLOR
+  const labelOnLeft = token.x > 65 // så att namnet inte hamnar utanför kartan
+
+  return (
+    <button
+      type="button"
+      disabled={!onSelect}
+      aria-pressed={selected}
+      onClick={(event) => {
+        event.stopPropagation() // annars räknas det också som ett klick på kartan
+        onSelect()
+      }}
+      className={`absolute flex items-center gap-2 font-mono text-sm font-bold whitespace-nowrap transition-[left,top] duration-500 enabled:cursor-pointer ${
+        labelOnLeft ? 'flex-row-reverse' : ''
+      } ${selected ? 'z-10' : ''}`}
+      style={{
+        left: `${token.x}%`,
+        top: `${token.y}%`,
+        transform: labelOnLeft ? 'translate(calc(-100% + 12px), -50%)' : 'translate(-12px, -50%)',
+      }}
+    >
+      <span className="flex size-6 items-center justify-center">
+        <span
+          className={`size-4.5 rotate-45 border-2 border-white ${selected ? 'motion-safe:animate-pulse' : ''}`}
+          style={{
+            backgroundColor: actor ? color : 'var(--color-night)',
+            boxShadow: `0 0 ${selected ? '18px 6px' : '8px 1px'} ${color}`,
+          }}
+        />
+      </span>
+      <span
+        className={`border bg-night/85 px-1.5 text-ink ${selected ? 'outline-2 outline-white' : ''}`}
+        style={{ borderColor: color }}
+      >
+        {token.label}
+      </span>
+    </button>
+  )
+}
+
+export default Token
