@@ -4,7 +4,7 @@ import random
 
 import pytest
 
-from game_logic import adjudicate, calculate_modifier, roll_2d6
+from game_logic import add_card_modifier, adjudicate, calculate_modifier, roll_2d6
 
 
 @pytest.mark.parametrize(
@@ -36,6 +36,26 @@ def test_adjudicate(roll: int, modifier: int, expected: bool) -> None:
 )
 def test_calculate_modifier(strong_pro: int, strong_counter: int, expected: int) -> None:
     assert calculate_modifier(strong_pro, strong_counter) == expected
+
+
+@pytest.mark.parametrize(
+    ("argument_modifier", "card_modifier", "expected"),
+    [
+        (0, 0, 0),  # inget kort
+        (1, 1, 2),
+        (1, -1, 0),  # kortet tar ut argumentet
+        (3, 1, 3),  # taket gäller även med kort
+        (-3, -1, -3),
+        (3, -1, 2),
+    ],
+)
+def test_add_card_modifier(argument_modifier: int, card_modifier: int, expected: int) -> None:
+    assert add_card_modifier(argument_modifier, card_modifier) == expected
+
+
+def test_card_can_change_the_outcome() -> None:
+    assert adjudicate(6, add_card_modifier(0, 0)) is False
+    assert adjudicate(6, add_card_modifier(0, 1)) is True
 
 
 def test_roll_2d6_stays_between_2_and_12() -> None:

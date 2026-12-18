@@ -55,6 +55,7 @@ function ScenarioView({ scenarioId }) {
     scenario.actors.length >= MIN_ACTORS &&
     scenario.actors.every((actor) => turnActions.some((action) => action.actor_id === actor.id))
 
+  const turnCards = scenario.cards.filter((card) => card.drawn_turn === scenario.current_turn)
   const hasCards = scenario.cards.length > 0 || scenario.cards_left > 0
   const hasMap = scenario.tokens.length > 0
 
@@ -68,7 +69,9 @@ function ScenarioView({ scenarioId }) {
         footer={
           hasCards && (
             <EventDeck
-              cards={scenario.cards.filter((card) => card.drawn_turn === scenario.current_turn)}
+              cards={turnCards}
+              actors={scenario.actors}
+              turnOpen={turnOpen}
               cardsLeft={scenario.cards_left}
               onDraw={() => runAndReload(() => drawCard(scenarioId))}
             />
@@ -112,6 +115,7 @@ function ScenarioView({ scenarioId }) {
                   key={`${actor.id}-${scenario.current_turn}`} // nytt drag ger tomma formulär
                   actor={actor}
                   actions={turnActions.filter((action) => action.actor_id === actor.id)}
+                  cards={turnCards}
                   turnOpen={turnOpen}
                   canAdjudicate={canAdjudicate}
                   onCreateAction={(action) => runAndReload(() => createAction(scenarioId, action))}
