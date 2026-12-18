@@ -1,6 +1,7 @@
 """Databasanslutning, tabeller och exempeldata (SQLite)."""
 
 import sqlite3
+import textwrap
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from pathlib import Path
@@ -25,12 +26,13 @@ CREATE TABLE IF NOT EXISTS actors (
     name        TEXT NOT NULL,
     goal        TEXT NOT NULL DEFAULT '',
     color       TEXT NOT NULL,
-    ability     TEXT NOT NULL DEFAULT ''  -- ger +1 på ett slag, en gång per spel
+    ability     TEXT NOT NULL DEFAULT ''  -- används inte längre, se capabilities
 );
 
 -- Modifierarna, roll och success är NULL tills handlingen är avgjord.
 -- modifier är summan som lades till slaget, begränsad till -3..+3. argument_modifier,
--- card_modifier och ability_modifier är delarna före begränsningen.
+-- card_modifier och förmågekorten i action_capabilities är delarna före begränsningen.
+-- ability_modifier finns bara för handlingar som avgjordes innan förmågekorten.
 CREATE TABLE IF NOT EXISTS actions (
     id                INTEGER PRIMARY KEY,
     scenario_id       INTEGER NOT NULL REFERENCES scenarios(id),
@@ -82,10 +84,36 @@ CREATE TABLE IF NOT EXISTS moves (
     from_zone   TEXT NOT NULL,
     to_zone     TEXT NOT NULL
 );
+
+-- Aktörernas förmågekort. uses är antal gånger per spel, NULL = obegränsat.
+-- deck är 'core' för aktörens fasta kort. 'pool' är förberett för senare.
+CREATE TABLE IF NOT EXISTS capabilities (
+    id          INTEGER PRIMARY KEY,
+    scenario_id INTEGER NOT NULL REFERENCES scenarios(id),
+    actor_id    INTEGER NOT NULL REFERENCES actors(id),
+    name        TEXT NOT NULL,
+    text        TEXT NOT NULL DEFAULT '',
+    kind        TEXT NOT NULL CHECK (kind IN ('bonus', 'privileged')),
+    value       INTEGER NOT NULL CHECK (value BETWEEN 1 AND 3),
+    uses        INTEGER,
+    deck        TEXT NOT NULL DEFAULT 'core' CHECK (deck IN ('core', 'pool')),
+    in_hand     INTEGER NOT NULL DEFAULT 1  -- 1 = aktören har kortet
+);
+
+-- Korten som användes när en handling avgjordes. En rad = kortet är använt en gång.
+-- value är 0 för gamla förmågor, där +1 redan finns i handlingens ability_modifier.
+CREATE TABLE IF NOT EXISTS action_capabilities (
+    action_id     INTEGER NOT NULL REFERENCES actions(id),
+    capability_id INTEGER NOT NULL REFERENCES capabilities(id),
+    value         INTEGER NOT NULL,
+    PRIMARY KEY (action_id, capability_id)
+);
 """
 
 # Tabeller som har fått nya kolumner efter hand. init_db kompletterar äldre databaser.
 MIGRATED_TABLES = ("actors", "actions")
+
+MAX_CAPABILITY_NAME = 30  # tecken
 
 # Exempelscenariot från docs/exempelscenario.md.
 SEED_SCENARIO = {
@@ -108,27 +136,120 @@ SEED_ACTORS = [
         "name": "Västerö kommun",
         "goal": "Återställa samhällsviktiga funktioner och behålla invånarnas förtroende",
         "color": "#3b82f6",  # blå
-        "ability": "Krisstab: samlar kommunens resurser kring en insats",
     },
     {
         "name": "Kraftbolaget",
         "goal": "Få tillbaka strömmen så snabbt som möjligt, prioritera kritiska anläggningar",
         "color": "#eab308",  # gul
-        "ability": "Reservaggregat: ger tillfällig ström på en plats",
     },
     {
         "name": "Lokalredaktionen",
         "goal": "Ge invånarna korrekt och snabb information, granska kommunens hantering",
         "color": "#22c55e",  # grön
-        "ability": "Extrasändning: når alla invånare samtidigt",
     },
     {
         "name": "Okänd påverkansaktör",
         "goal": "Underminera förtroendet för kommunen och skapa oro och splittring",
         "color": "#ef4444",  # röd
-        "ability": "Botnät: får ett budskap att spridas snabbt",
     },
 ]
+
+# Förmågekorten för varje aktör. 'bonus' förbrukas, 'privileged' går att använda flera gånger.
+# Spelledaren bedömer om kortets text passar handlingen.
+SEED_CAPABILITIES = {
+    "Västerö kommun": [
+        {
+            "name": "Krisledningsstab",
+            "text": "En samordnande handling som berör flera aktörer",
+            "kind": "bonus",
+            "value": 2,
+            "uses": 1,
+        },
+        {
+            "name": "Kommunens kanaler",
+            "text": "Officiell information till invånarna",
+            "kind": "privileged",
+            "value": 1,
+            "uses": None,
+        },
+        {
+            "name": "Frivilligorganisation",
+            "text": "Handlingar som kräver många händer",
+            "kind": "bonus",
+            "value": 1,
+            "uses": 1,
+        },
+    ],
+    "Kraftbolaget": [
+        {
+            "name": "Nätägare",
+            "text": "Handlingar som rör elnätet",
+            "kind": "privileged",
+            "value": 1,
+            "uses": None,
+        },
+        {
+            "name": "Reservaggregat",
+            "text": "Återställa ström till en enskild anläggning",
+            "kind": "bonus",
+            "value": 2,
+            "uses": 1,
+        },
+        {
+            "name": "Beredskapsavtal",
+            "text": "Ta in extra personal eller material",
+            "kind": "bonus",
+            "value": 1,
+            "uses": 1,
+        },
+    ],
+    "Lokalredaktionen": [
+        {
+            "name": "Reporter på plats",
+            "text": "Granska något i samma zon som reportern",
+            "kind": "privileged",
+            "value": 1,
+            "uses": None,
+        },
+        {
+            "name": "Källnätverk",
+            "text": "Få fram information som andra döljer",
+            "kind": "bonus",
+            "value": 1,
+            "uses": 1,
+        },
+        {
+            "name": "Förstasida",
+            "text": "Nå hela ön med ett budskap",
+            "kind": "bonus",
+            "value": 2,
+            "uses": 1,
+        },
+    ],
+    "Okänd påverkansaktör": [
+        {
+            "name": "Falska konton",
+            "text": "Sprida rykten i sociala medier",
+            "kind": "privileged",
+            "value": 1,
+            "uses": None,
+        },
+        {
+            "name": "Djupförfalskning",
+            "text": "Ett trovärdigt falskt bild- eller ljudklipp",
+            "kind": "bonus",
+            "value": 2,
+            "uses": 1,
+        },
+        {
+            "name": "Lokal medlöpare",
+            "text": "Handlingar som kräver någon på plats på ön",
+            "kind": "bonus",
+            "value": 1,
+            "uses": 1,
+        },
+    ],
+}
 
 # Startmarkörer. x och y är procent av kartans storlek. Utan aktör är markören neutral.
 SEED_TOKENS = [
@@ -229,6 +350,7 @@ def init_db() -> None:
         for table in MIGRATED_TABLES:
             add_missing_columns(connection, table)
         fill_modifier_parts(connection)
+        migrate_abilities(connection)
 
 
 def fetch_columns(connection: sqlite3.Connection, table: str) -> dict[str, sqlite3.Row]:
@@ -268,6 +390,57 @@ def fill_modifier_parts(connection: sqlite3.Connection) -> None:
     )
 
 
+def insert_capability(
+    connection: sqlite3.Connection,
+    actor: sqlite3.Row,
+    name: str,
+    text: str,
+    kind: str,
+    value: int,
+    uses: int | None,
+) -> int:
+    """Ger aktören ett förmågekort och returnerar kortets id."""
+    return connection.execute(
+        """INSERT INTO capabilities (scenario_id, actor_id, name, text, kind, value, uses)
+           VALUES (?, ?, ?, ?, ?, ?, ?)""",
+        (actor["scenario_id"], actor["id"], name, text, kind, value, uses),
+    ).lastrowid
+
+
+def split_ability(ability: str) -> tuple[str, str]:
+    """Gör en förmåga i fritext till namn och text: 'Krisstab: samlar ...' delas vid kolon."""
+    name, _, text = (part.strip() for part in ability.partition(":"))
+    if 0 < len(name) <= MAX_CAPABILITY_NAME:
+        return name, text
+    # För långt för ett namn: korta det, och behåll hela förmågan som text.
+    short = textwrap.shorten(ability, MAX_CAPABILITY_NAME, placeholder="…")
+    if short == "…":  # ett enda långt ord
+        short = ability[: MAX_CAPABILITY_NAME - 1] + "…"
+    return short, ability
+
+
+def insert_ability_card(connection: sqlite3.Connection, actor: sqlite3.Row, ability: str) -> int:
+    """En förmåga i fritext blir ett bonuskort: +1, en gång per spel."""
+    name, text = split_ability(ability)
+    return insert_capability(connection, actor, name, text, "bonus", value=1, uses=1)
+
+
+def migrate_abilities(connection: sqlite3.Connection) -> None:
+    """Gör om varje gammal förmåga till ett kort, om aktören inte redan har fått sina kort."""
+    actors = connection.execute(
+        """SELECT * FROM actors
+           WHERE TRIM(ability) <> '' AND id NOT IN (SELECT actor_id FROM capabilities)"""
+    ).fetchall()
+    for actor in actors:
+        capability_id = insert_ability_card(connection, actor, actor["ability"].strip())
+        # Är förmågan redan använd ska kortet vara förbrukat.
+        connection.execute(
+            """INSERT INTO action_capabilities (action_id, capability_id, value)
+               SELECT id, ?, 0 FROM actions WHERE actor_id = ? AND ability_modifier > 0""",
+            (capability_id, actor["id"]),
+        )
+
+
 def seed_db() -> None:
     """Lägger in exempelscenariot, men bara om det inte finns några scenarier."""
     with open_db() as connection:
@@ -279,14 +452,17 @@ def seed_db() -> None:
             SEED_SCENARIO,
         ).lastrowid
         connection.executemany(
-            """INSERT INTO actors (scenario_id, name, goal, color, ability)
-               VALUES (:scenario_id, :name, :goal, :color, :ability)""",
+            """INSERT INTO actors (scenario_id, name, goal, color)
+               VALUES (:scenario_id, :name, :goal, :color)""",
             [{"scenario_id": scenario_id, **actor} for actor in SEED_ACTORS],
         )
-        rows = connection.execute(
-            "SELECT name, id FROM actors WHERE scenario_id = ?", (scenario_id,)
-        )
-        actor_ids = {row["name"]: row["id"] for row in rows}
+        actors = connection.execute(
+            "SELECT * FROM actors WHERE scenario_id = ?", (scenario_id,)
+        ).fetchall()
+        actor_ids = {actor["name"]: actor["id"] for actor in actors}
+        for actor in actors:
+            for capability in SEED_CAPABILITIES[actor["name"]]:
+                insert_capability(connection, actor, **capability)
         connection.executemany(
             "INSERT INTO tokens (scenario_id, actor_id, label, x, y) VALUES (?, ?, ?, ?, ?)",
             [
@@ -312,8 +488,13 @@ def seed_db() -> None:
 
 def reset_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
     """Börjar om från drag 1: tömmer handlingar, förflyttningar och slutsatser, lägger
-    tillbaka alla kort och markörer."""
-    # Förflyttningarna pekar på handlingarna och måste tas bort först.
+    tillbaka alla kort och markörer. Förmågekorten blir oanvända igen."""
+    # Använda förmågekort och förflyttningar pekar på handlingarna och måste tas bort först.
+    connection.execute(
+        """DELETE FROM action_capabilities
+           WHERE action_id IN (SELECT id FROM actions WHERE scenario_id = ?)""",
+        (scenario_id,),
+    )
     connection.execute("DELETE FROM moves WHERE scenario_id = ?", (scenario_id,))
     connection.execute("DELETE FROM actions WHERE scenario_id = ?", (scenario_id,))
     connection.execute("UPDATE cards SET drawn_turn = NULL WHERE scenario_id = ?", (scenario_id,))
