@@ -5,19 +5,20 @@ import { formatModifier } from './cardEffect.js'
 const isSpent = (card) => card.uses_left === 0 // null betyder obegränsat
 
 // Aktörens förmågekort. Klick på en bricka visar texten, ett kort i taget.
-function CapabilityHand({ cards }) {
+function CapabilityHand({ cards, title = 'Förmågekort', showUses = false }) {
   const [openId, setOpenId] = useState(null)
   const open = cards.find((card) => card.id === openId)
 
   return (
     <div className="mt-3">
-      <h4 className="font-mono text-sm text-muted">Förmågekort</h4>
+      <h4 className="font-mono text-sm text-muted">{title}</h4>
       <div className="mt-1 flex flex-wrap gap-2">
         {cards.map((card) => (
           <CapabilityChip
             key={card.id}
             card={card}
             spent={isSpent(card)}
+            showUses={showUses}
             aria-expanded={card.id === openId}
             onClick={() => setOpenId(card.id === openId ? null : card.id)}
           />

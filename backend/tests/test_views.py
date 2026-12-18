@@ -10,7 +10,7 @@ from pydantic import ValidationError
 
 import db
 import main
-from roles import GM, PUBLIC
+from roles import GM, PUBLIC, Role
 
 SECRETS = [actor["secret_goal"] for actor in db.SEED_ACTORS]
 
@@ -158,6 +158,8 @@ def test_every_change_raises_the_revision() -> None:
     notes = main.ScenarioUpdate(gm_notes="X")
     counter = main.ActionUpdate(counter_arguments="Nej")
     insight = main.InsightCreate(kind="risk", text="X")
+    objection = main.PlayerCounterCreate(text="Nej")
+    player = Role("player", actor_id=1, scenario_id=1)
     step = main.IndicatorChangeCreate(delta=1, reason="Därför")
     # (adressens funktion, scenariot, anropet), i en ordning som följer ett spel
     steps: list[tuple[Callable, int, Callable]] = [
@@ -169,6 +171,8 @@ def test_every_change_raises_the_revision() -> None:
         (main.return_card, 1, lambda: main.return_card(main.get_scenario(1, GM).cards[0].id)),
         (main.update_token, 1, lambda: main.update_token(1, main.TokenUpdate(x=1, y=1))),
         (main.create_action, 1, lambda: [add_action(actor_id) for actor_id in (1, 2, 3, 4)]),
+        (main.create_counter, 1, lambda: main.create_counter(2, objection, player)),
+        (main.delete_counter, 1, lambda: main.delete_counter(1, player)),
         (main.update_action, 1, lambda: main.update_action(1, counter, GM)),
         (
             main.adjudicate_action,

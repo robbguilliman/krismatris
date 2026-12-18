@@ -90,6 +90,24 @@ export const getScenario = (id) => requestAsGm(`/scenarios/${id}`)
 // utelämnar dolda mål och anteckningar.
 export const getProjectorScenario = (id) => send(`/scenarios/${id}`, 'GET')
 
+// Spelledarvyns egen kontroll var tredje sekund. Misslyckas den visas ingen dialog.
+export const refreshScenario = (id) => send(`/scenarios/${id}`, 'GET', undefined, readCode())
+
+// Spelarvyn. Spelarkoden skickas med, och ett nekat anrop frågar aldrig efter spelledarkoden.
+const sendAsPlayer = (path, method, body) => send(path, method, body, readCode())
+
+export const getPlayerScenario = (id) => sendAsPlayer(`/scenarios/${id}`, 'GET')
+
+export const createOwnAction = (scenarioId, action) =>
+  sendAsPlayer(`/scenarios/${scenarioId}/actions`, 'POST', action)
+
+export const updateOwnAction = (id, changes) => sendAsPlayer(`/actions/${id}`, 'PUT', changes)
+
+export const createCounter = (actionId, text) =>
+  sendAsPlayer(`/actions/${actionId}/counters`, 'POST', { text })
+
+export const deleteOwnCounter = (id) => sendAsPlayer(`/counters/${id}`, 'DELETE')
+
 // Bara ett nummer som ökar när något har ändrats.
 export const getRevision = (id) => send(`/scenarios/${id}/revision`, 'GET')
 
@@ -110,6 +128,9 @@ export const createCapability = (scenarioId, actorId, capability) =>
 
 export const createAction = (scenarioId, action) =>
   request(`/scenarios/${scenarioId}/actions`, 'POST', action)
+
+// Spelledaren tar bort ett motargument som en spelare har skrivit.
+export const deleteCounter = (id) => request(`/counters/${id}`, 'DELETE')
 
 export const updateAction = (actionId, changes) => request(`/actions/${actionId}`, 'PUT', changes)
 

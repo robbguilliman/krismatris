@@ -44,7 +44,7 @@ function InviteLinks({ scenarioId }) {
   return (
     <div className="mt-4 space-y-4">
       <p className="text-sm text-muted">
-        Ge varje spelare sin egen länk. Spelarens dator eller mobil måste vara på samma nätverk.
+        Ge varje spelare sin egen länk. Där lämnar de in sina handlingar. Spelarens dator eller mobil måste vara på samma nätverk.
       </p>
       {addresses.length === 0 && (
         <p>Datorn har inget nätverk, så länkarna fungerar bara här på datorn.</p>

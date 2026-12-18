@@ -85,62 +85,64 @@ function IndicatorMeters({
         </p>
       )}
       {indicators.length > 0 && (
-        <ul className="mt-2 grid gap-x-8 gap-y-3 md:grid-cols-3">
-          {indicators.map((indicator) => {
-            const level = indicatorLevel(indicator)
-            const latest = indicator.changes.at(-1)
-            const share =
-              (indicator.value - indicator.min_value) / (indicator.max_value - indicator.min_value)
-            return (
-              <li key={indicator.id} title={indicator.description}>
-                <p className="wrap-anywhere">{indicator.name}</p>
-                <p className="flex flex-wrap items-baseline gap-x-3 font-mono">
-                  <span className="text-2xl font-bold">
-                    {indicator.value}/{indicator.max_value}
-                  </span>
-                  <span className={`text-sm font-bold ${level.text}`}>{level.label}</span>
-                  {latest && (
-                    <span title={latest.reason}>
-                      <span className="font-sans text-sm text-muted">Senaste ändring: </span>
-                      <span
-                        className={`font-bold ${deltaColor(latest.delta, indicator.higher_is_better)}`}
-                      >
-                        {formatDelta(latest.delta)}
+        <div className="@container">
+          <ul className="mt-2 grid gap-x-8 gap-y-3 @lg:grid-cols-3">
+            {indicators.map((indicator) => {
+              const level = indicatorLevel(indicator)
+              const latest = indicator.changes.at(-1)
+              const share =
+                (indicator.value - indicator.min_value) / (indicator.max_value - indicator.min_value)
+              return (
+                <li key={indicator.id} title={indicator.description}>
+                  <p className="wrap-anywhere">{indicator.name}</p>
+                  <p className="flex flex-wrap items-baseline gap-x-3 font-mono">
+                    <span className="text-2xl font-bold">
+                      {indicator.value}/{indicator.max_value}
+                    </span>
+                    <span className={`text-sm font-bold ${level.text}`}>{level.label}</span>
+                    {latest && (
+                      <span title={latest.reason}>
+                        <span className="font-sans text-sm text-muted">Senaste ändring: </span>
+                        <span
+                          className={`font-bold ${deltaColor(latest.delta, indicator.higher_is_better)}`}
+                        >
+                          {formatDelta(latest.delta)}
+                        </span>
                       </span>
-                    </span>
-                  )}
-                  {onDelete && latest?.turn === turn && (
-                    <ConfirmButton
-                      key={latest.id} // nästa ändring kräver ett eget andra klick
-                      label="Ångra"
-                      confirmLabel={`Ja, tillbaka till ${indicator.value - latest.delta}`}
-                      onConfirm={() => onDelete(latest.id)}
+                    )}
+                    {onDelete && latest?.turn === turn && (
+                      <ConfirmButton
+                        key={latest.id} // nästa ändring kräver ett eget andra klick
+                        label="Ångra"
+                        confirmLabel={`Ja, tillbaka till ${indicator.value - latest.delta}`}
+                        onConfirm={() => onDelete(latest.id)}
+                      />
+                    )}
+                  </p>
+                  <div aria-hidden="true" className="mt-1 h-2.5 bg-line">
+                    <div
+                      className={`h-full transition-[width] ${level.bar}`}
+                      style={{ width: `${share * 100}%` }}
                     />
-                  )}
-                </p>
-                <div aria-hidden="true" className="mt-1 h-2.5 bg-line">
-                  <div
-                    className={`h-full transition-[width] ${level.bar}`}
-                    style={{ width: `${share * 100}%` }}
-                  />
-                </div>
-                <div className="mt-1 flex text-center text-xs text-muted">
-                  {levelRanges(indicator).map(({ level: range, from, to }) => (
-                    <span
-                      key={from}
-                      style={{ flexGrow: to - from + 1 }}
-                      className={`basis-0 border-l border-line first:border-l-0 ${
-                        range === level ? `font-bold ${level.text}` : ''
-                      }`}
-                    >
-                      {range.label} <span className="whitespace-nowrap">{`${from}–${to}`}</span>
-                    </span>
-                  ))}
-                </div>
-              </li>
-            )
-          })}
-        </ul>
+                  </div>
+                  <div className="mt-1 flex text-center text-xs text-muted">
+                    {levelRanges(indicator).map(({ level: range, from, to }) => (
+                      <span
+                        key={from}
+                        style={{ flexGrow: to - from + 1 }}
+                        className={`basis-0 border-l border-line first:border-l-0 ${
+                          range === level ? `font-bold ${level.text}` : ''
+                        }`}
+                      >
+                        {range.label} <span className="whitespace-nowrap">{`${from}–${to}`}</span>
+                      </span>
+                    ))}
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
       )}
       {suggestions.length > 0 && <div className="mt-3 max-w-xl space-y-3">{suggestions}</div>}
     </section>

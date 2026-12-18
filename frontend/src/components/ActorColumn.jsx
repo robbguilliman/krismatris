@@ -37,6 +37,7 @@ function ActorColumn({
   onChangeIndicator,
   onDeleteIndicatorChange,
   suggestionsFor,
+  onDeleteCounter,
 }) {
   const [addingExtra, setAddingExtra] = useState(false)
   const cardEffect = cardEffectFor(actor.id, cards)
@@ -110,6 +111,7 @@ function ActorColumn({
             onUpdate={onUpdateAction}
             onAdjudicate={onAdjudicate}
             onAddInsight={onAddInsight}
+            onDeleteCounter={onDeleteCounter}
           />
         ))}
         {showForm && (

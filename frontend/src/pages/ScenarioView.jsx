@@ -8,12 +8,15 @@ import {
   createIndicator,
   createIndicatorChange,
   createInsight,
+  deleteCounter,
   deleteFact,
   deleteIndicatorChange,
   deleteInsight,
   drawCard,
+  getRevision,
   getScenario,
   nextTurn,
+  refreshScenario,
   resetScenario,
   returnCard,
   revokeFact,
@@ -44,6 +47,7 @@ import SectionTitle from '../components/SectionTitle.jsx'
 import { contradicts, isClear, levelShift, suggestedFact } from '../components/indicatorLevel.js'
 import { withLabels } from '../components/moveLabels.js'
 import { phaseOf } from '../components/turnPhase.js'
+import { POLL_TIME } from '../usePolledScenario.js'
 
 const MIN_ACTORS = 2
 const MAX_ACTORS = 4
@@ -62,6 +66,28 @@ function ScenarioView({ scenarioId }) {
       .then(setScenario)
       .catch((err) => setError(err.message))
   }, [scenarioId])
+
+  // Spelarna skriver på sina egna datorer, så vyn frågar efter ändringar var tredje sekund.
+  // Det du håller på att skriva finns kvar, för formulären sparar sin text själva.
+  const shownRevision = scenario?.revision
+  useEffect(() => {
+    if (shownRevision === undefined) return
+    let stopped = false // true när ett nyare läge visas eller sidan stängs
+    const timer = setInterval(async () => {
+      try {
+        const { revision } = await getRevision(scenarioId)
+        if (stopped || revision === shownRevision) return
+        const next = await refreshScenario(scenarioId)
+        if (!stopped) setScenario(next)
+      } catch {
+        // Nästa försök kommer om tre sekunder. Egna ändringar visar sina fel själva.
+      }
+    }, POLL_TIME)
+    return () => {
+      stopped = true
+      clearInterval(timer)
+    }
+  }, [scenarioId, shownRevision])
 
   // Gör en ändring och hämtar sedan scenariot på nytt, så att vyn visar det som är sparat.
   async function runAndReload(change) {
@@ -350,6 +376,7 @@ function ScenarioView({ scenarioId }) {
                   onChangeIndicator={handleChangeIndicator}
                   onDeleteIndicatorChange={handleDeleteIndicatorChange}
                   suggestionsFor={suggestionsFor}
+                  onDeleteCounter={(id) => runAndReload(() => deleteCounter(id))}
                 />
               ))}
             </div>

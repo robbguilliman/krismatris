@@ -1,0 +1,43 @@
+import CounterForm from './CounterForm.jsx'
+import PlayerCounters from './PlayerCounters.jsx'
+import ProjectorAction from './ProjectorAction.jsx'
+
+// En annan aktör i spelarvyn. Handlingen visas när alla har lagt sina.
+// news är det som hände medan sidan var öppen, se usePolledScenario.
+function OtherActor({
+  actor,
+  actions,
+  facts,
+  revealed,
+  news,
+  ownActorId,
+  onAddCounter,
+  onDeleteCounter,
+}) {
+  return (
+    <section className="actor-surface space-y-3 p-4" style={{ '--actor': actor.color }}>
+      <h3 className="font-mono text-lg font-bold">{actor.name}</h3>
+      {actions.length === 0 && <p className="text-muted">Har inte lagt sin handling än.</p>}
+      {actions.map((action) => {
+        const open = revealed && action.roll === null
+        return (
+          <div key={action.id} className="space-y-3">
+            <ProjectorAction
+              action={action}
+              facts={facts}
+              animate={news.includes(`action-${action.id}`)}
+            />
+            <PlayerCounters
+              counters={action.player_counters}
+              ownActorId={ownActorId}
+              onDelete={open ? onDeleteCounter : undefined}
+            />
+            {open && <CounterForm onSave={(text) => onAddCounter(action.id, text)} />}
+          </div>
+        )
+      })}
+    </section>
+  )
+}
+
+export default OtherActor

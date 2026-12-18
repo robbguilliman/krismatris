@@ -73,6 +73,12 @@ def require_participant(role: Annotated[Role, Depends(get_role)]) -> None:
         raise HTTPException(status_code=403, detail="Det här kräver en kod")
 
 
+def require_player(role: Annotated[Role, Depends(get_role)]) -> None:
+    """Släpper bara igenom spelare. Spelledaren har ett eget fält för motargument."""
+    if role.name != "player":
+        raise HTTPException(status_code=403, detail="Det här är bara för spelare")
+
+
 def require_own_scenario(role: Role, scenario_id: int) -> None:
     """En spelare hör bara till ett scenario."""
     if role.name == "player" and role.scenario_id != scenario_id:
@@ -93,6 +99,7 @@ def require_own_actor(role: Role, actor_id: int) -> None:
 GM_ONLY = [Depends(require_gm)]
 # Adresser som även en spelare får använda. Där kontrollerar funktionen själv aktören.
 PARTICIPANTS = [Depends(require_participant)]
+PLAYERS_ONLY = [Depends(require_player)]
 # Skrivs som role: CurrentRole i funktioner som behöver veta vem som frågar.
 CurrentRole = Annotated[Role, Depends(get_role)]
 

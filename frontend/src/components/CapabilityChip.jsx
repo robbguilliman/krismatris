@@ -3,9 +3,20 @@ import { BoltIcon, ShieldIcon } from './icons.jsx'
 
 // Ett förmågekort som bricka, med aktörens färg som kant (--actor). Med onClick blir den en
 // knapp. spent = förbrukat, pressed = valt, disabled = ger
-// ingen effekt just nu, showValue = visa effekten. Övriga egenskaper, till exempel
+// ingen effekt just nu, showValue = visa effekten, showUses = visa hur många gånger kortet
+// kan användas, note = en kort märkning. Övriga egenskaper, till exempel
 // aria-expanded, hamnar på knappen.
-function CapabilityChip({ card, spent, pressed, showValue, disabled, onClick, ...rest }) {
+function CapabilityChip({
+  card,
+  spent,
+  pressed,
+  showValue,
+  showUses,
+  note,
+  disabled,
+  onClick,
+  ...rest
+}) {
   const Tag = onClick ? 'button' : 'span'
   const CardIcon = card.kind === 'privileged' ? ShieldIcon : BoltIcon
 
@@ -28,6 +39,12 @@ function CapabilityChip({ card, spent, pressed, showValue, disabled, onClick, ..
       <CardIcon />
       <span className={spent ? 'line-through' : ''}>{card.name}</span>
       {showValue && <span className="font-mono font-bold">{formatModifier(card.value)}</span>}
+      {showUses && (
+        <span className="text-sm">
+          {card.uses_left === null ? 'obegränsat' : `${card.uses_left} kvar`}
+        </span>
+      )}
+      {note && <span className="border border-current px-1 text-sm">{note}</span>}
       {spent && <span className="sr-only">(förbrukat)</span>}
     </Tag>
   )

@@ -49,7 +49,9 @@ export function turnPhase(
   if (missing) return phase(2, `Väntar på handling från: ${missing}`)
 
   const nothingDecided = turnActions.every((action) => action.roll === null)
-  if (nothingDecided && turnActions.some((action) => !action.counter_arguments)) {
+  // counter_count är motargumenten som spelarna har skrivit själva.
+  const unopposed = (action) => !action.counter_arguments && !action.counter_count
+  if (nothingDecided && turnActions.some(unopposed)) {
     return phase(3, 'Alla har lagt sina handlingar. Gå igenom motargumenten innan ni avgör.')
   }
 
@@ -74,7 +76,7 @@ export function turnPhase(
   return phase(6, `Alla handlingar är avgjorda. ${check} till nästa drag.`)
 }
 
-// Samma sak för ett helt scenario från API:et. Används av spelledarvyn och projektorvyn.
+// Samma sak för ett helt scenario från API:et. Används av alla tre vyerna.
 export function phaseOf(scenario) {
   const isCurrent = (turn) => turn === scenario.current_turn
   return turnPhase(
