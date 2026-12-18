@@ -59,8 +59,8 @@ function Report({ scenarioId }) {
         <SectionTitle>Händelseförlopp</SectionTitle>
         {turns.length === 0 && <p className="text-muted">Inga handlingar än.</p>}
         <ol className="space-y-6">
-          {turns.map(({ turn, actions }) => (
-            <TurnActions key={turn} turn={turn} actors={actors} actions={actions} />
+          {turns.map(({ turn, actions, cards }) => (
+            <TurnActions key={turn} turn={turn} actors={actors} actions={actions} cards={cards} />
           ))}
         </ol>
       </section>
