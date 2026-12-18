@@ -5,8 +5,11 @@ import {
   createActor,
   createCapability,
   createFact,
+  createIndicator,
+  createIndicatorChange,
   createInsight,
   deleteFact,
+  deleteIndicatorChange,
   deleteInsight,
   drawCard,
   getScenario,
@@ -21,6 +24,7 @@ import ActorColumn from '../components/ActorColumn.jsx'
 import ActorForm from '../components/ActorForm.jsx'
 import EventDeck from '../components/EventDeck.jsx'
 import HowToPlay from '../components/HowToPlay.jsx'
+import IndicatorMeters from '../components/IndicatorMeters.jsx'
 import InsightButton from '../components/InsightButton.jsx'
 import InsightCounter from '../components/InsightCounter.jsx'
 import Map from '../components/Map.jsx'
@@ -82,6 +86,11 @@ function ScenarioView({ scenarioId }) {
     hasDeck: hasCards,
     canDraw: scenario.cards_left > 0,
     hasMap,
+    needsIndicators:
+      scenario.indicators.length > 0 &&
+      !scenario.indicators.some(({ changes }) =>
+        changes.some((change) => change.turn === scenario.current_turn),
+      ),
   })
 
   const moves = withLabels(scenario.moves, scenario.tokens)
@@ -126,6 +135,10 @@ function ScenarioView({ scenarioId }) {
   const handleAddFact = (fact) => runAndReload(() => createFact(scenarioId, fact))
   const handleRevokeFact = (id, actionId) => runAndReload(() => revokeFact(id, actionId))
 
+  const handleChangeIndicator = (id, change) =>
+    runAndReload(() => createIndicatorChange(id, change))
+  const handleDeleteIndicatorChange = (id) => runAndReload(() => deleteIndicatorChange(id))
+
   function actorNameOf(actionId) {
     const action = scenario.actions.find((item) => item.id === actionId)
     return scenario.actors.find((actor) => actor.id === action.actor_id).name
@@ -141,15 +154,27 @@ function ScenarioView({ scenarioId }) {
         label={`DRAG ${scenario.current_turn}`}
         scenario={scenario}
         situation={
-          <SituationFacts
-            key={resets}
-            facts={scenario.facts.filter((fact) => fact.revoked_turn === null)}
-            turn={scenario.current_turn}
-            usedIds={scenario.actions.flatMap((action) => action.supporting_fact_ids)}
-            onAdd={handleAddFact}
-            onRevoke={handleRevokeFact}
-            onDelete={(id) => runAndReload(() => deleteFact(id))}
-          />
+          <>
+            <IndicatorMeters
+              key={`indicators-${resets}`}
+              indicators={scenario.indicators}
+              turn={scenario.current_turn}
+              canAdd={scenario.actions.length === 0}
+              onAdd={(indicator) => runAndReload(() => createIndicator(scenarioId, indicator))}
+              onChange={handleChangeIndicator}
+              onDelete={handleDeleteIndicatorChange}
+            />
+            <SituationFacts
+              key={`facts-${resets}`}
+              facts={scenario.facts.filter((fact) => fact.revoked_turn === null)}
+              revoked={scenario.facts.filter((fact) => fact.revoked_turn !== null)}
+              turn={scenario.current_turn}
+              usedIds={scenario.actions.flatMap((action) => action.supporting_fact_ids)}
+              onAdd={handleAddFact}
+              onRevoke={handleRevokeFact}
+              onDelete={(id) => runAndReload(() => deleteFact(id))}
+            />
+          </>
         }
         footer={
           hasCards && (
@@ -238,6 +263,9 @@ function ScenarioView({ scenarioId }) {
                   onAddInsight={handleAddInsight}
                   onAddFact={handleAddFact}
                   onRevokeFact={handleRevokeFact}
+                  indicators={scenario.indicators}
+                  onChangeIndicator={handleChangeIndicator}
+                  onDeleteIndicatorChange={handleDeleteIndicatorChange}
                 />
               ))}
             </div>
@@ -256,6 +284,7 @@ function ScenarioView({ scenarioId }) {
             cards={scenario.cards}
             moves={moves}
             facts={scenario.facts}
+            indicators={scenario.indicators}
             onUpdateAction={handleUpdateAction}
             onAddInsight={handleAddInsight}
           />

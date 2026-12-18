@@ -24,6 +24,7 @@ from db import (
     init_db,
     insert_ability_card,
     insert_capability,
+    insert_indicator,
     open_db,
     reset_scenario,
     seed_db,
@@ -38,6 +39,7 @@ from zones import ZONES, Zone, zone_name
 
 MIN_ACTORS = 2
 MAX_ACTORS = 4
+MAX_INDICATORS = 3
 MAX_CAPABILITIES = 4  # per aktör
 
 # Text som måste fyllas i. Mellanslag i början och slutet tas bort.
@@ -292,6 +294,51 @@ class Fact(FactCreate):
     revoked_by_action_id: int | None
 
 
+class IndicatorCreate(BaseModel):
+    """En mätare från 0 till 10 som visar hur läget utvecklas."""
+
+    name: Annotated[RequiredText, StringConstraints(max_length=30)]
+    description: str = ""
+    start_value: int = Field(default=5, ge=0, le=10)
+    higher_is_better: bool = True
+
+
+class IndicatorChangeCreate(BaseModel):
+    """Ett steg upp eller ned på en indikator. Draget sätts av servern."""
+
+    delta: Literal[-2, -1, 1, 2]
+    reason: Annotated[RequiredText, StringConstraints(max_length=120)]
+    action_id: int | None = None  # None = till exempel ett händelsekort
+
+
+class IndicatorChange(IndicatorChangeCreate):
+    id: int
+    indicator_id: int
+    turn: int
+
+
+class Indicator(IndicatorCreate):
+    """En indikator med värdet just nu och alla ändringar, den äldsta först."""
+
+    id: int
+    scenario_id: int
+    min_value: int
+    max_value: int
+    value: int
+    changes: list[IndicatorChange]
+
+
+class TurnValue(BaseModel):
+    turn: int  # 0 = start
+    value: int
+
+
+class IndicatorResult(Indicator):
+    """En indikator i rapporten, med värdet efter varje drag."""
+
+    values: list[TurnValue]
+
+
 class ScenarioDetail(Scenario):
     """Ett scenario med allt som spelvyn behöver."""
 
@@ -301,6 +348,7 @@ class ScenarioDetail(Scenario):
     moves: list[Move]
     insights: list[Insight]
     facts: list[Fact]  # även upphävda
+    indicators: list[Indicator]
     cards: list[Card]  # bara dragna kort, så att leken förblir hemlig
     cards_left: int
     zones: list[Zone]  # tom om scenariot saknar karta
@@ -329,6 +377,7 @@ class Report(BaseModel):
     turns: list[ReportTurn]
     tokens: list[Token]
     facts: list[Fact]  # alla, även startläget
+    indicators: list[IndicatorResult]
 
 
 # --- Hjälpfunktioner ---
@@ -414,6 +463,71 @@ def fetch_fact(connection: sqlite3.Connection, fact_id: int) -> sqlite3.Row:
     if row is None:
         raise HTTPException(status_code=404, detail="Faktumet finns inte")
     return row
+
+
+def fetch_indicator(connection: sqlite3.Connection, indicator_id: int) -> sqlite3.Row:
+    """Hämtar en indikator, eller svarar 404 om den inte finns."""
+    row = connection.execute("SELECT * FROM indicators WHERE id = ?", (indicator_id,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Indikatorn finns inte")
+    return row
+
+
+def fetch_indicator_change(connection: sqlite3.Connection, change_id: int) -> sqlite3.Row:
+    """Hämtar en ändring, eller svarar 404 om den inte finns."""
+    row = connection.execute(
+        "SELECT * FROM indicator_changes WHERE id = ?", (change_id,)
+    ).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Ändringen finns inte")
+    return row
+
+
+def build_indicators(connection: sqlite3.Connection, scenario_id: int) -> list[Indicator]:
+    """Scenariots indikatorer, var och en med sina ändringar."""
+    indicators = connection.execute(
+        "SELECT * FROM indicators WHERE scenario_id = ? ORDER BY id", (scenario_id,)
+    ).fetchall()
+    return [
+        Indicator(
+            **indicator,
+            changes=[
+                IndicatorChange(**change)
+                for change in connection.execute(
+                    "SELECT * FROM indicator_changes WHERE indicator_id = ? ORDER BY id",
+                    (indicator["id"],),
+                )
+            ],
+        )
+        for indicator in indicators
+    ]
+
+
+def values_per_turn(indicator: Indicator, last_turn: int) -> list[TurnValue]:
+    """Värdet vid start (drag 0) och efter varje drag."""
+    return [
+        TurnValue(
+            turn=turn,
+            value=indicator.start_value
+            + sum(change.delta for change in indicator.changes if change.turn <= turn),
+        )
+        for turn in range(last_turn + 1)
+    ]
+
+
+def set_indicator_value(
+    connection: sqlite3.Connection, indicator: sqlite3.Row, value: int, advice: str = ""
+) -> None:
+    """Sparar ett nytt värde, men bara om det ryms på skalan."""
+    if not indicator["min_value"] <= value <= indicator["max_value"]:
+        raise HTTPException(
+            status_code=400,
+            detail=f"{indicator['name']} måste vara mellan {indicator['min_value']} "
+            f"och {indicator['max_value']}{advice}",
+        )
+    connection.execute(
+        "UPDATE indicators SET value = ? WHERE id = ?", (value, indicator["id"])
+    )
 
 
 def fetch_drawn_cards(connection: sqlite3.Connection, scenario_id: int) -> list[sqlite3.Row]:
@@ -599,15 +713,23 @@ def require_facts_valid(
             )
 
 
-def require_successful_action(
+def require_decided_action(
     connection: sqlite3.Connection, scenario_id: int, action_id: int
-) -> None:
-    """Bara en lyckad handling kan ändra läget."""
+) -> sqlite3.Row:
+    """Hämtar en handling som måste vara avgjord och höra till scenariot."""
     action = fetch_action(connection, action_id)
     if action["scenario_id"] != scenario_id:
         raise HTTPException(status_code=400, detail="Handlingen hör till ett annat scenario")
     if not is_adjudicated(action):
         raise HTTPException(status_code=400, detail="Handlingen är inte avgjord än")
+    return action
+
+
+def require_successful_action(
+    connection: sqlite3.Connection, scenario_id: int, action_id: int
+) -> None:
+    """Bara en lyckad handling kan skapa eller upphäva fakta."""
+    action = require_decided_action(connection, scenario_id, action_id)
     if not action["success"]:
         raise HTTPException(status_code=400, detail="Bara en lyckad handling kan ändra läget")
 
@@ -708,6 +830,7 @@ def get_scenario(scenario_id: int) -> ScenarioDetail:
             moves=[Move(**row) for row in fetch_moves(connection, scenario_id)],
             insights=[Insight(**row) for row in fetch_insights(connection, scenario_id)],
             facts=[Fact(**row) for row in fetch_facts(connection, scenario_id)],
+            indicators=build_indicators(connection, scenario_id),
             cards=[Card(**row) for row in fetch_drawn_cards(connection, scenario_id)],
             cards_left=len(fetch_deck(connection, scenario_id)),
             zones=ZONES if tokens else [],
@@ -991,6 +1114,73 @@ def delete_fact(fact_id: int) -> Fact:
         return fact
 
 
+@app.post("/api/scenarios/{scenario_id}/indicators", status_code=201)
+def create_indicator(scenario_id: int, indicator: IndicatorCreate) -> Indicator:
+    """Lägger till en indikator, innan spelets första handling är sparad."""
+    with open_db() as connection:
+        fetch_scenario(connection, scenario_id)
+        if len(build_indicators(connection, scenario_id)) >= MAX_INDICATORS:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Ett scenario kan ha högst {MAX_INDICATORS} indikatorer",
+            )
+        if fetch_actions(connection, scenario_id):
+            raise HTTPException(
+                status_code=400, detail="Indikatorer läggs till före den första handlingen"
+            )
+        insert_indicator(connection, scenario_id, **indicator.model_dump())
+        return build_indicators(connection, scenario_id)[-1]  # den senast tillagda
+
+
+@app.post("/api/indicators/{indicator_id}/changes", status_code=201)
+def create_indicator_change(indicator_id: int, change: IndicatorChangeCreate) -> IndicatorChange:
+    """Flyttar indikatorn ett eller två steg i det aktuella draget."""
+    with open_db() as connection:
+        indicator = fetch_indicator(connection, indicator_id)
+        scenario = fetch_scenario(connection, indicator["scenario_id"])
+        if change.action_id is not None:
+            action = require_decided_action(connection, scenario["id"], change.action_id)
+            if action["turn"] != scenario["current_turn"]:
+                raise HTTPException(
+                    status_code=400, detail="Handlingen hör inte till det aktuella draget"
+                )
+        set_indicator_value(connection, indicator, indicator["value"] + change.delta)
+        new_id = connection.execute(
+            """INSERT INTO indicator_changes (indicator_id, turn, action_id, delta, reason)
+               VALUES (?, ?, ?, ?, ?)""",
+            (
+                indicator_id,
+                scenario["current_turn"],
+                change.action_id,
+                change.delta,
+                change.reason,
+            ),
+        ).lastrowid
+        return IndicatorChange(**fetch_indicator_change(connection, new_id))
+
+
+@app.delete("/api/indicator-changes/{change_id}")
+def delete_indicator_change(change_id: int) -> IndicatorChange:
+    """Tar bort en felklickad ändring från det aktuella draget och returnerar den."""
+    with open_db() as connection:
+        change = IndicatorChange(**fetch_indicator_change(connection, change_id))
+        indicator = fetch_indicator(connection, change.indicator_id)
+        scenario = fetch_scenario(connection, indicator["scenario_id"])
+        if change.turn != scenario["current_turn"]:
+            raise HTTPException(
+                status_code=400,
+                detail="Bara ändringar från det aktuella draget kan tas bort",
+            )
+        set_indicator_value(
+            connection,
+            indicator,
+            indicator["value"] - change.delta,
+            advice=". Ta bort den senaste ändringen först",
+        )
+        connection.execute("DELETE FROM indicator_changes WHERE id = ?", (change_id,))
+        return change
+
+
 @app.post("/api/scenarios/{scenario_id}/reset")
 def reset(scenario_id: int) -> Scenario:
     """Börjar om spelet från drag 1. Scenariot och aktörerna finns kvar."""
@@ -1011,6 +1201,7 @@ def get_report(scenario_id: int) -> Report:
         cards = [Card(**row) for row in fetch_drawn_cards(connection, scenario_id)]
         insights = [Insight(**row) for row in fetch_insights(connection, scenario_id)]
         facts = [Fact(**row) for row in fetch_facts(connection, scenario_id)]
+        indicators = build_indicators(connection, scenario_id)
 
     actor_results = []
     for actor in actors:
@@ -1029,6 +1220,7 @@ def get_report(scenario_id: int) -> Report:
         | {insight.turn for insight in insights}
         | {fact.created_turn for fact in facts if fact.created_turn > 0}
         | {fact.revoked_turn for fact in facts if fact.revoked_turn is not None}
+        | {change.turn for indicator in indicators for change in indicator.changes}
     )
     turns = [
         ReportTurn(
@@ -1042,8 +1234,19 @@ def get_report(scenario_id: int) -> Report:
         )
         for number in sorted(turn_numbers)
     ]
+    last_turn = max(turn_numbers, default=0)
     return Report(
-        scenario=scenario, actors=actor_results, turns=turns, tokens=tokens, facts=facts
+        scenario=scenario,
+        actors=actor_results,
+        turns=turns,
+        tokens=tokens,
+        facts=facts,
+        indicators=[
+            IndicatorResult(
+                **indicator.model_dump(), values=values_per_turn(indicator, last_turn)
+            )
+            for indicator in indicators
+        ],
     )
 
 

@@ -132,12 +132,56 @@ CREATE TABLE IF NOT EXISTS facts (
     revoked_turn         INTEGER,
     revoked_by_action_id INTEGER REFERENCES actions(id)
 );
+
+-- Lägesindikatorer: mätare som visar hur läget utvecklas. value är värdet just nu.
+CREATE TABLE IF NOT EXISTS indicators (
+    id               INTEGER PRIMARY KEY,
+    scenario_id      INTEGER NOT NULL REFERENCES scenarios(id),
+    name             TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 30),
+    description      TEXT NOT NULL DEFAULT '',
+    min_value        INTEGER NOT NULL DEFAULT 0,
+    max_value        INTEGER NOT NULL DEFAULT 10,
+    start_value      INTEGER NOT NULL,
+    value            INTEGER NOT NULL CHECK (value BETWEEN min_value AND max_value),
+    higher_is_better INTEGER NOT NULL DEFAULT 1  -- 0 = ett högt värde är dåligt
+);
+
+CREATE TABLE IF NOT EXISTS indicator_changes (
+    id           INTEGER PRIMARY KEY,
+    indicator_id INTEGER NOT NULL REFERENCES indicators(id),
+    turn         INTEGER NOT NULL,
+    action_id    INTEGER REFERENCES actions(id),  -- NULL = hör inte till någon handling
+    delta        INTEGER NOT NULL CHECK (delta BETWEEN -2 AND 2 AND delta <> 0),
+    reason       TEXT NOT NULL CHECK (length(reason) BETWEEN 1 AND 120)
+);
 """
 
 # Tabeller som har fått nya kolumner efter hand. init_db kompletterar äldre databaser.
 MIGRATED_TABLES = ("actors", "actions")
 
 MAX_CAPABILITY_NAME = 30  # tecken
+
+# Mätarna i exempelscenariot. De hör ihop med analysfrågan.
+SEED_INDICATORS = [
+    {
+        "name": "Förtroende för kommunen",
+        "description": "Hur mycket invånarna litar på kommunens besked.",
+        "start_value": 6,
+        "higher_is_better": True,
+    },
+    {
+        "name": "Elförsörjning",
+        "description": "Hur stor del av ön som har el.",
+        "start_value": 4,
+        "higher_is_better": True,
+    },
+    {
+        "name": "Oro bland invånarna",
+        "description": "Hur rädda och osäkra invånarna är.",
+        "start_value": 5,
+        "higher_is_better": False,
+    },
+]
 
 # Det som är sant när exempelscenariot börjar.
 SEED_FACTS = [
@@ -383,6 +427,7 @@ def init_db() -> None:
         fill_modifier_parts(connection)
         migrate_abilities(connection)
         add_missing_start_facts(connection)
+        add_missing_indicators(connection)
 
 
 def fetch_columns(connection: sqlite3.Connection, table: str) -> dict[str, sqlite3.Row]:
@@ -493,6 +538,36 @@ def add_missing_start_facts(connection: sqlite3.Connection) -> None:
         insert_start_facts(connection, scenario["id"])
 
 
+def insert_indicator(
+    connection: sqlite3.Connection,
+    scenario_id: int,
+    name: str,
+    description: str,
+    start_value: int,
+    higher_is_better: bool,
+) -> int:
+    """Skapar en indikator som står på sitt startvärde och returnerar dess id."""
+    return connection.execute(
+        """INSERT INTO indicators
+               (scenario_id, name, description, start_value, value, higher_is_better)
+           VALUES (?, ?, ?, ?, ?, ?)""",
+        (scenario_id, name, description, start_value, start_value, higher_is_better),
+    ).lastrowid
+
+
+def add_missing_indicators(connection: sqlite3.Connection) -> None:
+    """Ger ett exempelscenario från före indikatorerna sina tre indikatorer."""
+    scenarios = connection.execute(
+        """SELECT id FROM scenarios
+           WHERE title = ? AND id IN (SELECT scenario_id FROM tokens)
+                 AND id NOT IN (SELECT scenario_id FROM indicators)""",
+        (SEED_SCENARIO["title"],),
+    ).fetchall()
+    for scenario in scenarios:
+        for indicator in SEED_INDICATORS:
+            insert_indicator(connection, scenario["id"], **indicator)
+
+
 def seed_db() -> None:
     """Lägger in exempelscenariot, men bara om det inte finns några scenarier."""
     with open_db() as connection:
@@ -537,12 +612,14 @@ def seed_db() -> None:
             ],
         )
         insert_start_facts(connection, scenario_id)
+        for indicator in SEED_INDICATORS:
+            insert_indicator(connection, scenario_id, **indicator)
 
 
 def reset_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
     """Börjar om från drag 1: tömmer handlingar, förflyttningar, insikter och slutsatser,
     lägger tillbaka alla kort och markörer. Förmågekorten blir oanvända igen, och bara
-    startfakta finns kvar."""
+    startfakta finns kvar. Indikatorerna får tillbaka sina startvärden."""
     # Allt som pekar på handlingarna måste tas bort före dem.
     connection.execute(
         """DELETE FROM action_capabilities
@@ -551,6 +628,14 @@ def reset_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
     )
     connection.execute("DELETE FROM moves WHERE scenario_id = ?", (scenario_id,))
     connection.execute("DELETE FROM insights WHERE scenario_id = ?", (scenario_id,))
+    connection.execute(
+        """DELETE FROM indicator_changes
+           WHERE indicator_id IN (SELECT id FROM indicators WHERE scenario_id = ?)""",
+        (scenario_id,),
+    )
+    connection.execute(
+        "UPDATE indicators SET value = start_value WHERE scenario_id = ?", (scenario_id,)
+    )
     connection.execute(
         "DELETE FROM facts WHERE scenario_id = ? AND created_turn > 0", (scenario_id,)
     )

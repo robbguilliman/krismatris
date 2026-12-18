@@ -5,6 +5,7 @@ import Button from './Button.jsx'
 import CapabilityChip from './CapabilityChip.jsx'
 import CounterArguments from './CounterArguments.jsx'
 import FactResult from './FactResult.jsx'
+import IndicatorImpact from './IndicatorImpact.jsx'
 import InsightButton from './InsightButton.jsx'
 import MoveList from './MoveList.jsx'
 import MoveToken from './MoveToken.jsx'
@@ -18,6 +19,7 @@ import SupportingFacts from './SupportingFacts.jsx'
 // moves är förflyttningarna som följde av handlingen.
 // moving finns bara i det aktuella draget: markörerna som kan flyttas, se MoveToken.
 // facts är alla fakta i scenariot. onAddFact och onRevokeFact finns bara i det aktuella draget.
+// indicators är scenariots indikatorer. onChangeIndicator finns bara i det aktuella draget.
 // Utan onUpdate och onAddInsight går kortet bara att läsa (i efterhandsanalysen).
 function ActionCard({
   action,
@@ -30,6 +32,9 @@ function ActionCard({
   facts,
   onAddFact,
   onRevokeFact,
+  indicators,
+  onChangeIndicator,
+  onDeleteIndicatorChange,
   onUpdate,
   onAdjudicate,
   onAddInsight,
@@ -81,6 +86,7 @@ function ActionCard({
       )}
       <SupportingFacts
         facts={facts.filter((fact) => action.supporting_fact_ids.includes(fact.id))}
+        showHint={!adjudicated && Boolean(onUpdate)}
       />
       <CounterArguments
         text={action.counter_arguments}
@@ -129,6 +135,14 @@ function ActionCard({
               facts={facts}
               onAdd={onAddFact}
               onRevoke={onRevokeFact}
+            />
+          )}
+          {settled && (
+            <IndicatorImpact
+              actionId={action.id}
+              indicators={indicators}
+              onChange={onChangeIndicator}
+              onDelete={onDeleteIndicatorChange}
             />
           )}
           <MoveList title="Förflyttning" moves={moves} />

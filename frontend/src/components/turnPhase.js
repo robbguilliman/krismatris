@@ -11,12 +11,13 @@ export const STEP_NAMES = [
 
 // Räknar ut var i draget gruppen är och vad som ska göras nu. Ren funktion utan React.
 // turnActions och turnCards är handlingarna och händelsekorten i det aktuella draget.
+// needsIndicators är true när scenariot har indikatorer som inte har ändrats i draget.
 // hasDeck, canDraw och hasMap: egna scenarier saknar kort och karta, och leken kan ta slut.
 export function turnPhase(
   actors,
   turnActions,
   turnCards,
-  { hasDeck = true, canDraw = hasDeck, hasMap = true } = {},
+  { hasDeck = true, canDraw = hasDeck, hasMap = true, needsIndicators = false } = {},
 ) {
   const names = [...STEP_NAMES]
   if (!hasDeck) names[0] = 'Läget'
@@ -58,8 +59,16 @@ export function turnPhase(
   // Appen vet inte vilka markörer som borde flyttas. Därför påminner texten bara om dem.
   const untold = actorsWith((action) => !action.narrative)
   if (untold) {
+    const adjust = needsIndicators ? ' Justera indikatorerna.' : ''
     const move = hasMap ? '. Flytta markörerna som påverkades.' : ''
-    return phase(5, `Alla handlingar är avgjorda. Berättelse saknas för: ${untold}${move}`)
+    return phase(5, `Alla handlingar är avgjorda. Berättelse saknas för: ${untold}${move || '.'}${adjust}`)
+  }
+  // Ibland påverkas inget, så det här är en påminnelse. Nästa drag går att klicka på ändå.
+  if (needsIndicators) {
+    return phase(
+      5,
+      'Alla berättelser är sparade. Justera indikatorerna om läget har påverkats, eller gå till nästa drag.',
+    )
   }
   const check = hasMap ? 'Kontrollera att markörerna står rätt och gå' : 'Gå'
   return phase(6, `Alla handlingar är avgjorda. ${check} till nästa drag.`)

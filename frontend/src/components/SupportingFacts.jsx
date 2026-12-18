@@ -1,5 +1,6 @@
+// showHint visar hur spelledaren använder dem, innan handlingen är avgjord.
 // Fakta som handlingens argument bygger på. Ett faktum som har upphävts efteråt står kvar.
-function SupportingFacts({ facts }) {
+function SupportingFacts({ facts, showHint }) {
   if (facts.length === 0) return null
 
   return (
@@ -20,6 +21,11 @@ function SupportingFacts({ facts }) {
           </li>
         ))}
       </ul>
+      {showHint && (
+        <p className="mt-1 text-sm text-muted">
+          Bygger argumentet verkligen på detta? Då talar det för att räkna det som starkt, +1.
+        </p>
+      )}
     </div>
   )
 }
