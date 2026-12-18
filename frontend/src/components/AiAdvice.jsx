@@ -30,6 +30,12 @@ function AiAdvice({ actionId, onUse }) {
       <Button type="button" secondary disabled={loading} onClick={handleAsk}>
         {loading ? 'Rådgivaren läser' : advice ? 'Fråga AI-rådgivaren igen' : 'Fråga AI-rådgivaren'}
       </Button>
+      {!advice && (
+        <p className="text-sm text-muted">
+          För spelledaren: föreslår vilka argument som är starka. Fråga när motargumenten är
+          inskrivna.
+        </p>
+      )}
       {error && <p className="text-sm text-red-400">{error}</p>}
       {advice && (
         <div className="space-y-3 border border-dashed border-accent p-3 text-sm">
@@ -57,8 +63,14 @@ function AiAdvice({ actionId, onUse }) {
             <h4 className="font-mono text-muted">Fråga till gruppen</h4>
             <p>{advice.question}</p>
           </div>
+          <p>
+            Starka argument: <strong>{advice.strong_pro} för</strong> och{' '}
+            <strong>{advice.strong_counter} mot</strong>.
+            {advice.strong_pro + advice.strong_counter === 0 &&
+              ' AI:n hittade inga starka argument, så de ger varken plus eller minus.'}
+          </p>
           <Button type="button" secondary onClick={() => onUse(advice)}>
-            Använd {advice.strong_pro} för och {advice.strong_counter} mot
+            Fyll i antalen nedan
           </Button>
         </div>
       )}

@@ -35,6 +35,18 @@ def test_missing_key_gives_clear_error(tmp_path: Path, monkeypatch: pytest.Monke
         ask_advisor("underlag")
 
 
+@pytest.mark.parametrize(("success", "expected"), [(True, "lyckades"), (False, "misslyckades")])
+def test_draft_tells_the_outcome(
+    monkeypatch: pytest.MonkeyPatch, success: bool, expected: str
+) -> None:
+    prompts = []
+    monkeypatch.setattr(
+        ai_advisor, "ask_claude", lambda system, prompt, answer_format: prompts.append(prompt)
+    )
+    ai_advisor.draft_narrative("underlag", success)
+    assert prompts == [f"underlag\n\n## Utfall\nHandlingen {expected}."]
+
+
 def test_summarize_counts_only_strong_arguments() -> None:
     def argument(side: str, strong: bool) -> AssessedArgument:
         return AssessedArgument(side=side, argument="a", strong=strong, reason="r")

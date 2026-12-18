@@ -94,7 +94,8 @@ Summan av plus och minus stannar alltid mellan **−3 och +3**.
 | Chans att lyckas | 17 % | 28 % | 42 % | 58 % | 72 % | 83 % | 92 % |
 
 ### Berättelse
-- **Gör:** spelledaren skriver kort vad utfallet innebar.
+- **Gör:** spelledaren skriver kort vad utfallet innebar. **Föreslå text med AI** ger ett
+  utkast att ändra i. Inget sparas förrän spelledaren klickar på Spara berättelse.
 - **Varför:** "Misslyckad" säger inget om följderna. Berättelsen är läget som nästa drag
   bygger på.
 
@@ -140,10 +141,12 @@ Summan av plus och minus stannar alltid mellan **−3 och +3**.
 - **Varför:** ger underlag både för argument ("laget är nära strömavbrottet") och
   motargument ("ingen är i närheten"). Den begränsar inga förflyttningar.
 
-### AI-rådgivaren
+### AI-rådgivaren (för spelledaren)
 - **Gör:** föreslår vilka argument som är starka, förklarar varför och ger en fråga att
   ställa till gruppen.
 - **Varför:** en andra åsikt som hjälper spelledaren att bedöma jämnt.
+- **Starka argument 0 för och 0 mot** betyder att AI:n inte hittade något starkt argument på
+  någon sida. **Fyll i antalen nedan** för över siffrorna till fälten ovanför Avgör.
 - **Bra att veta:** den avgör inget och slår inga tärningar. Spelledaren kan alltid ändra
   eller strunta i förslaget. Använd den efter att motargumenten är inskrivna. Texterna
   skickas till Anthropic, så skriv inte in känsliga uppgifter.
