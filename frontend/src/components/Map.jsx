@@ -35,6 +35,7 @@ function Map({ tokens, actors, onMoveToken }) {
             token={token}
             actor={actors.find((actor) => actor.id === token.actor_id)}
             selected={token.id === selectedId}
+            clickThrough={Boolean(selected) && token.id !== selectedId}
             onSelect={
               onMoveToken && (() => setSelectedId(token.id === selectedId ? null : token.id))
             }
@@ -44,7 +45,7 @@ function Map({ tokens, actors, onMoveToken }) {
       {onMoveToken && (
         <p className={`border-t border-line px-4 py-2 ${selected ? 'text-accent' : 'text-muted'}`}>
           {selected
-            ? `Klicka på kartan där ${selected.label} ska stå.`
+            ? `Klicka på kartan där ${selected.label} ska stå. Klicka på markören igen för att avbryta.`
             : 'Klicka på en markör för att flytta den.'}
         </p>
       )}
