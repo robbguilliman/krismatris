@@ -83,3 +83,29 @@ body {
     linear-gradient(color-mix(in srgb, var(--actor) 22%, transparent), transparent 7rem),
     var(--color-panel);
 }
+
+/* Långsamt radarsvep över kartan. Står still om datorn är inställd på mindre rörelse. */
+@utility radar {
+  &::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 140%;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    background: conic-gradient(transparent 300deg, rgb(98 224 230 / 0.16));
+    border-radius: 50%;
+    animation: spin 12s linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    display: none;
+  }
+}
+
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}

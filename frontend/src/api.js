@@ -46,3 +46,6 @@ export const updateScenario = (scenarioId, changes) =>
   request(`/scenarios/${scenarioId}`, 'PATCH', changes)
 
 export const getReport = (scenarioId) => request(`/scenarios/${scenarioId}/report`)
+
+// position = { x, y } i procent av kartans storlek.
+export const updateToken = (tokenId, position) => request(`/tokens/${tokenId}`, 'PATCH', position)

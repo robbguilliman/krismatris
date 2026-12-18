@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getReport, updateScenario } from '../api.js'
 import ConclusionsForm from '../components/ConclusionsForm.jsx'
+import Map from '../components/Map.jsx'
 import SituationBar from '../components/SituationBar.jsx'
 import TurnActions from '../components/TurnActions.jsx'
 import SectionTitle from '../components/SectionTitle.jsx'
@@ -20,7 +21,7 @@ function Report({ scenarioId }) {
     return <p className={error ? 'text-red-400' : 'text-muted'}>{error ?? 'Hämtar analys'}</p>
   }
 
-  const { scenario, actors, turns } = report
+  const { scenario, actors, turns, tokens } = report
 
   return (
     <main className="space-y-8">
@@ -63,6 +64,13 @@ function Report({ scenarioId }) {
           ))}
         </ol>
       </section>
+
+      {tokens.length > 0 && (
+        <section className="max-w-4xl">
+          <SectionTitle>Kartans läge</SectionTitle>
+          <Map tokens={tokens} actors={actors} />
+        </section>
+      )}
 
       <section>
         <SectionTitle>Slutsatser</SectionTitle>

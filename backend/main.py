@@ -122,11 +122,28 @@ class Action(BaseModel):
     narrative: str
 
 
+class Token(BaseModel):
+    """En markör på kartan. x och y är procent av kartans storlek."""
+
+    id: int
+    scenario_id: int
+    actor_id: int | None
+    label: str
+    x: float
+    y: float
+
+
+class TokenUpdate(BaseModel):
+    x: float = Field(ge=0, le=100)
+    y: float = Field(ge=0, le=100)
+
+
 class ScenarioDetail(Scenario):
     """Ett scenario med allt som spelvyn behöver."""
 
     actors: list[Actor]
     actions: list[Action]
+    tokens: list[Token]
 
 
 class ActorResult(Actor):
@@ -145,6 +162,7 @@ class Report(BaseModel):
     scenario: Scenario
     actors: list[ActorResult]
     turns: list[ReportTurn]
+    tokens: list[Token]
 
 
 # --- Hjälpfunktioner ---
@@ -169,6 +187,12 @@ def fetch_actors(connection: sqlite3.Connection, scenario_id: int) -> list[sqlit
 def fetch_actions(connection: sqlite3.Connection, scenario_id: int) -> list[sqlite3.Row]:
     return connection.execute(
         "SELECT * FROM actions WHERE scenario_id = ? ORDER BY turn, id", (scenario_id,)
+    ).fetchall()
+
+
+def fetch_tokens(connection: sqlite3.Connection, scenario_id: int) -> list[sqlite3.Row]:
+    return connection.execute(
+        "SELECT * FROM tokens WHERE scenario_id = ? ORDER BY id", (scenario_id,)
     ).fetchall()
 
 
@@ -253,6 +277,7 @@ def get_scenario(scenario_id: int) -> ScenarioDetail:
             **fetch_scenario(connection, scenario_id),
             actors=[Actor(**row) for row in fetch_actors(connection, scenario_id)],
             actions=[Action(**row) for row in fetch_actions(connection, scenario_id)],
+            tokens=[Token(**row) for row in fetch_tokens(connection, scenario_id)],
         )
 
 
@@ -374,6 +399,7 @@ def get_report(scenario_id: int) -> Report:
         scenario = Scenario(**fetch_scenario(connection, scenario_id))
         actors = fetch_actors(connection, scenario_id)
         actions = [Action(**row) for row in fetch_actions(connection, scenario_id)]
+        tokens = [Token(**row) for row in fetch_tokens(connection, scenario_id)]
 
     actor_results = []
     for actor in actors:
@@ -389,4 +415,17 @@ def get_report(scenario_id: int) -> Report:
         ReportTurn(turn=number, actions=[a for a in actions if a.turn == number])
         for number in turn_numbers
     ]
-    return Report(scenario=scenario, actors=actor_results, turns=turns)
+    return Report(scenario=scenario, actors=actor_results, turns=turns, tokens=tokens)
+
+
+@app.patch("/api/tokens/{token_id}")
+def update_token(token_id: int, update: TokenUpdate) -> Token:
+    """Flyttar en markör på kartan."""
+    with open_db() as connection:
+        connection.execute(
+            "UPDATE tokens SET x = ?, y = ? WHERE id = ?", (update.x, update.y, token_id)
+        )
+        row = connection.execute("SELECT * FROM tokens WHERE id = ?", (token_id,)).fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail="Markören finns inte")
+        return Token(**row)
