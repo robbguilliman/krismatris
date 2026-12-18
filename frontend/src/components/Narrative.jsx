@@ -18,13 +18,13 @@ function Narrative({ narrative, onSave }) {
   }
 
   if (!onSave) {
-    return <p className="text-sm whitespace-pre-line">{narrative || 'Berättelse saknas.'}</p>
+    return <p className="whitespace-pre-line">{narrative || 'Berättelse saknas.'}</p>
   }
 
   if (narrative && !editing) {
     return (
       <div className="space-y-2">
-        <p className="text-sm whitespace-pre-line">{narrative}</p>
+        <p className="whitespace-pre-line">{narrative}</p>
         <Button secondary onClick={() => setEditing(true)}>
           Ändra berättelse
         </Button>

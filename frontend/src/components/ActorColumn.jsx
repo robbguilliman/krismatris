@@ -26,11 +26,11 @@ function ActorColumn({
 
   return (
     <section
-      className="rounded border border-l-4 border-neutral-800 bg-neutral-900 p-4"
+      className="rounded border border-l-8 border-neutral-800 bg-neutral-900 p-4"
       style={{ borderLeftColor: actor.color }}
     >
-      <h3 className="font-mono text-lg">{actor.name}</h3>
-      <p className="mt-1 text-sm text-neutral-400">{actor.goal || 'Inget mål angivet'}</p>
+      <h3 className="font-mono text-lg font-bold">{actor.name}</h3>
+      <p className="mt-1 text-sm text-neutral-300">{actor.goal || 'Inget mål angivet'}</p>
 
       <div className="mt-4 space-y-4">
         {actions.map((action) => (

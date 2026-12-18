@@ -10,7 +10,7 @@ function TextField({ label, value, onChange, multiline = false, required = false
         onChange={(event) => onChange(event.target.value)}
         required={required}
         rows={multiline ? 3 : undefined}
-        className="mt-1 block w-full rounded border border-neutral-700 bg-neutral-900 px-3 py-2"
+        className="mt-1 block w-full rounded border border-neutral-600 bg-neutral-950 px-3 py-2"
       />
     </label>
   )

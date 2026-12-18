@@ -24,8 +24,8 @@ function App() {
 
   return (
     <div className="min-h-screen bg-neutral-950 p-6 text-neutral-100">
-      <header className="mb-6 border-b border-neutral-800 pb-4">
-        <a href="#/" className="font-mono text-xl tracking-wide">
+      <header className="mb-6 border-b border-neutral-700 pb-4">
+        <a href="#/" className="font-mono text-lg font-bold tracking-wide">
           Krigsspelsledaren
         </a>
       </header>
