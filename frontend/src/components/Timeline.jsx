@@ -2,7 +2,7 @@ import TurnActions from './TurnActions.jsx'
 import SectionTitle from './SectionTitle.jsx'
 
 // Avslutade drag, det senaste först.
-function Timeline({ actors, actions, onUpdateAction }) {
+function Timeline({ actors, actions, cards, onUpdateAction }) {
   const turns = [...new Set(actions.map((action) => action.turn))].sort((a, b) => b - a)
 
   return (
@@ -16,6 +16,7 @@ function Timeline({ actors, actions, onUpdateAction }) {
             turn={turn}
             actors={actors}
             actions={actions.filter((action) => action.turn === turn)}
+            cards={cards.filter((card) => card.drawn_turn === turn)}
             onUpdateAction={onUpdateAction}
           />
         ))}

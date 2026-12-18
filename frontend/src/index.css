@@ -11,6 +11,16 @@
   --color-accent: #62e0e6;
 
   --animate-stamp: stamp 350ms ease-in both;
+  --animate-flip: flip 600ms ease-out both;
+
+  @keyframes flip {
+    from {
+      transform: perspective(900px) rotateY(90deg) scale(0.9);
+    }
+    to {
+      transform: perspective(900px) rotateY(0) scale(1);
+    }
+  }
 
   @keyframes stamp {
     from {

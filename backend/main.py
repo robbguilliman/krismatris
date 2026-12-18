@@ -1,5 +1,6 @@
 """Krigsspelsledaren – API:ets startpunkt."""
 
+import random
 import sqlite3
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -138,12 +139,24 @@ class TokenUpdate(BaseModel):
     y: float = Field(ge=0, le=100)
 
 
+class Card(BaseModel):
+    """Ett draget händelsekort."""
+
+    id: int
+    scenario_id: int
+    title: str
+    text: str
+    drawn_turn: int
+
+
 class ScenarioDetail(Scenario):
     """Ett scenario med allt som spelvyn behöver."""
 
     actors: list[Actor]
     actions: list[Action]
     tokens: list[Token]
+    cards: list[Card]  # bara dragna kort, så att leken förblir hemlig
+    cards_left: int
 
 
 class ActorResult(Actor):
@@ -153,6 +166,7 @@ class ActorResult(Actor):
 
 class ReportTurn(BaseModel):
     turn: int
+    cards: list[Card]
     actions: list[Action]
 
 
@@ -193,6 +207,21 @@ def fetch_actions(connection: sqlite3.Connection, scenario_id: int) -> list[sqli
 def fetch_tokens(connection: sqlite3.Connection, scenario_id: int) -> list[sqlite3.Row]:
     return connection.execute(
         "SELECT * FROM tokens WHERE scenario_id = ? ORDER BY id", (scenario_id,)
+    ).fetchall()
+
+
+def fetch_drawn_cards(connection: sqlite3.Connection, scenario_id: int) -> list[sqlite3.Row]:
+    return connection.execute(
+        """SELECT * FROM cards WHERE scenario_id = ? AND drawn_turn IS NOT NULL
+           ORDER BY drawn_turn, id""",
+        (scenario_id,),
+    ).fetchall()
+
+
+def fetch_deck(connection: sqlite3.Connection, scenario_id: int) -> list[sqlite3.Row]:
+    """Korten som ligger kvar i leken."""
+    return connection.execute(
+        "SELECT * FROM cards WHERE scenario_id = ? AND drawn_turn IS NULL", (scenario_id,)
     ).fetchall()
 
 
@@ -278,6 +307,8 @@ def get_scenario(scenario_id: int) -> ScenarioDetail:
             actors=[Actor(**row) for row in fetch_actors(connection, scenario_id)],
             actions=[Action(**row) for row in fetch_actions(connection, scenario_id)],
             tokens=[Token(**row) for row in fetch_tokens(connection, scenario_id)],
+            cards=[Card(**row) for row in fetch_drawn_cards(connection, scenario_id)],
+            cards_left=len(fetch_deck(connection, scenario_id)),
         )
 
 
@@ -400,6 +431,7 @@ def get_report(scenario_id: int) -> Report:
         actors = fetch_actors(connection, scenario_id)
         actions = [Action(**row) for row in fetch_actions(connection, scenario_id)]
         tokens = [Token(**row) for row in fetch_tokens(connection, scenario_id)]
+        cards = [Card(**row) for row in fetch_drawn_cards(connection, scenario_id)]
 
     actor_results = []
     for actor in actors:
@@ -410,10 +442,14 @@ def get_report(scenario_id: int) -> Report:
             )
         )
 
-    turn_numbers = sorted({action.turn for action in actions})
+    turn_numbers = {action.turn for action in actions} | {card.drawn_turn for card in cards}
     turns = [
-        ReportTurn(turn=number, actions=[a for a in actions if a.turn == number])
-        for number in turn_numbers
+        ReportTurn(
+            turn=number,
+            cards=[card for card in cards if card.drawn_turn == number],
+            actions=[action for action in actions if action.turn == number],
+        )
+        for number in sorted(turn_numbers)
     ]
     return Report(scenario=scenario, actors=actor_results, turns=turns, tokens=tokens)
 
@@ -429,3 +465,19 @@ def update_token(token_id: int, update: TokenUpdate) -> Token:
         if row is None:
             raise HTTPException(status_code=404, detail="Markören finns inte")
         return Token(**row)
+
+
+@app.post("/api/scenarios/{scenario_id}/draw-card")
+def draw_card(scenario_id: int) -> Card:
+    """Drar ett slumpat händelsekort ur leken och loggar det i aktuellt drag."""
+    with open_db() as connection:
+        scenario = fetch_scenario(connection, scenario_id)
+        deck = fetch_deck(connection, scenario_id)
+        if not deck:
+            raise HTTPException(status_code=400, detail="Kortleken är tom")
+        card_id = random.choice(deck)["id"]
+        connection.execute(
+            "UPDATE cards SET drawn_turn = ? WHERE id = ?", (scenario["current_turn"], card_id)
+        )
+        row = connection.execute("SELECT * FROM cards WHERE id = ?", (card_id,)).fetchone()
+        return Card(**row)

@@ -113,6 +113,34 @@ SEED_TOKENS = [
     {"actor": None, "label": "Strömavbrott", "x": 43, "y": 87},
 ]
 
+# Händelsekorten som spelledaren kan dra.
+SEED_CARDS = [
+    {
+        "title": "Träd över vägen",
+        "text": "Vägen till Norra byarna blockeras. Reparationer där kräver en extra handling.",
+    },
+    {
+        "title": "Viralt filmklipp",
+        "text": "Ett gammalt klipp på en svajande bro sprids som om det vore nytt.",
+    },
+    {
+        "title": "Reservkraften hackar",
+        "text": "Vårdcentralens reservaggregat behöver bränsle från Hamnen inom ett drag.",
+    },
+    {
+        "title": "Mobilnätet går ner",
+        "text": "I Norra byarna går det inte att nå invånare digitalt.",
+    },
+    {
+        "title": "Frivilliga anmäler sig",
+        "text": "30 frivilliga vill hjälpa till. Vem tar hand om dem?",
+    },
+    {
+        "title": "Stormen bedarrar",
+        "text": "Reparationer får +1 nästa drag.",
+    },
+]
+
 
 def get_connection() -> sqlite3.Connection:
     """Öppnar databasen. Den som anropar ansvarar för att stänga anslutningen."""
@@ -161,4 +189,8 @@ def seed_db() -> None:
                 (scenario_id, actor_ids.get(token["actor"]), token["label"], token["x"], token["y"])
                 for token in SEED_TOKENS
             ],
+        )
+        connection.executemany(
+            "INSERT INTO cards (scenario_id, title, text) VALUES (?, ?, ?)",
+            [(scenario_id, card["title"], card["text"]) for card in SEED_CARDS],
         )

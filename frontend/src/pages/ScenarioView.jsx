@@ -3,6 +3,7 @@ import {
   adjudicateAction,
   createAction,
   createActor,
+  drawCard,
   getScenario,
   nextTurn,
   updateAction,
@@ -10,6 +11,7 @@ import {
 } from '../api.js'
 import ActorColumn from '../components/ActorColumn.jsx'
 import ActorForm from '../components/ActorForm.jsx'
+import EventDeck from '../components/EventDeck.jsx'
 import Map from '../components/Map.jsx'
 import SituationBar from '../components/SituationBar.jsx'
 import Timeline from '../components/Timeline.jsx'
@@ -53,13 +55,26 @@ function ScenarioView({ scenarioId }) {
     scenario.actors.length >= MIN_ACTORS &&
     scenario.actors.every((actor) => turnActions.some((action) => action.actor_id === actor.id))
 
+  const hasCards = scenario.cards.length > 0 || scenario.cards_left > 0
   const hasMap = scenario.tokens.length > 0
 
   const handleUpdateAction = (id, changes) => runAndReload(() => updateAction(id, changes))
 
   return (
     <main className="space-y-8">
-      <SituationBar label={`DRAG ${scenario.current_turn}`} scenario={scenario}>
+      <SituationBar
+        label={`DRAG ${scenario.current_turn}`}
+        scenario={scenario}
+        footer={
+          hasCards && (
+            <EventDeck
+              cards={scenario.cards.filter((card) => card.drawn_turn === scenario.current_turn)}
+              cardsLeft={scenario.cards_left}
+              onDraw={() => runAndReload(() => drawCard(scenarioId))}
+            />
+          )
+        }
+      >
         <a
           href={`#/scenarios/${scenarioId}/report`}
           className="font-mono text-sm text-accent underline underline-offset-4"
@@ -116,6 +131,7 @@ function ScenarioView({ scenarioId }) {
           <Timeline
             actors={scenario.actors}
             actions={pastActions}
+            cards={scenario.cards}
             onUpdateAction={handleUpdateAction}
           />
 
