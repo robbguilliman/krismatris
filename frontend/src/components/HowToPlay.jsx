@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Button from './Button.jsx'
 import { STEP_NAMES } from './turnPhase.js'
 
 // En text per steg, i samma ordning som STEP_NAMES.
@@ -11,9 +12,30 @@ const STEP_TEXTS = [
   'Gå vidare när alla är klara. Utfallet blir det nya läget.',
 ]
 
+// Förklaringar som visas när man klickar på namnet.
+const TOPICS = [
+  {
+    name: 'Förmågekort',
+    text: 'Det som aktören är särskilt bra på. Klicka på ett kort för att läsa det. När handlingen avgörs väljer ni kort som passar, och de ger plus på slaget. Blixt förbrukas, sköld kan användas flera gånger.',
+  },
+  {
+    name: 'Fakta',
+    text: 'Lyckade handlingar blir fakta. Hänvisa till fakta i era argument. Då är det lättare att få argumentet räknat som starkt, och det ger +1 på slaget. Fakta står under Läget.',
+  },
+  {
+    name: 'Indikatorer',
+    text: 'Visar hur läget utvecklas, från 0 till 10. Spelledaren justerar dem efter ett avgörande och skriver varför. Efterhandsanalysen visar dem i ett diagram.',
+  },
+  {
+    name: 'Insikter',
+    text: 'Markera insikt sparar en lärdom, risk eller fråga medan ni spelar. De samlas överst i efterhandsanalysen.',
+  },
+]
+
 // Kort genomgång, så att gruppen kan börja utan regelgenomgång. Öppen när spelet är nytt.
 function HowToPlay({ startOpen }) {
   const [open, setOpen] = useState(startOpen)
+  const [topic, setTopic] = useState(null) // namnet på den öppna förklaringen
 
   return (
     <details
@@ -34,25 +56,24 @@ function HowToPlay({ startOpen }) {
           </li>
         ))}
       </ol>
-      <p className="mt-4 text-sm text-muted">
-        <strong className="text-ink">Förmågekort</strong> är det som aktören är särskilt bra på.
-        Klicka på ett kort för att läsa det. När handlingen avgörs väljer ni kort som passar, och de
-        ger plus på slaget. Blixt förbrukas, sköld kan användas flera gånger.
-      </p>
-      <p className="mt-4 text-sm text-muted">
-        <strong className="text-ink">Lyckade handlingar blir fakta.</strong> Hänvisa till fakta i
-        era argument. Då är det lättare att få argumentet räknat som starkt, och det ger +1 på
-        slaget. Fakta står under Läget.
-      </p>
-      <p className="mt-4 text-sm text-muted">
-        <strong className="text-ink">Indikatorerna</strong> visar hur läget utvecklas, från 0 till 10.
-        Spelledaren justerar dem efter ett avgörande och skriver varför. Efterhandsanalysen visar
-        dem i ett diagram.
-      </p>
-      <p className="mt-4 text-sm text-muted">
-        <strong className="text-ink">Markera insikt</strong> sparar en lärdom, risk eller fråga
-        medan ni spelar. De samlas överst i efterhandsanalysen.
-      </p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        {TOPICS.map(({ name }) => (
+          <Button
+            key={name}
+            secondary
+            type="button"
+            aria-expanded={topic === name}
+            onClick={() => setTopic(topic === name ? null : name)}
+          >
+            {name} {topic === name ? '▴' : '▾'}
+          </Button>
+        ))}
+      </div>
+      {topic && (
+        <p className="mt-2 max-w-4xl border-l-2 border-accent pl-3 text-sm">
+          {TOPICS.find(({ name }) => name === topic).text}
+        </p>
+      )}
       <p className="mt-4 text-sm text-muted">
         Målet är inte att vinna, utan att få svar på analysfrågan. Allt loggas till
         efterhandsanalysen.

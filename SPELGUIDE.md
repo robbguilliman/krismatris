@@ -184,8 +184,8 @@ Formuläret visar uträkningen och vad tärningarna måste visa innan ni klickar
 Lyckade handlingar blir fakta. Hänvisa till fakta i era argument.
 
 - **Gör:** **Läget** överst visar det som är sant just nu. Nya fakta i draget märks "NY".
-- **Hur blir något fakta?** När en handling lyckas skriver spelledaren vad som blev sant, till
-  exempel "Hamnen har ström". Stämmer ett äldre faktum inte längre upphävs det på samma plats.
+- **Hur blir något fakta?** När en handling lyckas öppnar spelledaren **Vad blev sant?** på kortet
+  och skriver det, till exempel "Hamnen har ström". Stämmer ett äldre faktum inte längre upphävs det på samma plats.
 - **Hur används fakta?** Välj under **Stöds av fakta** när ni skriver en handling. De visas vid
   argumenten när spelledaren bedömer.
 - **Vad ger det?** Ett argument som bygger på ett faktum är lättare att räkna som starkt, och varje
@@ -203,7 +203,7 @@ Mätare från 0 till 10 som visar hur läget utvecklas, kopplade till analysfrå
 
 - **Gör:** lägesfältet visar värdet, om läget är bra, osäkert eller dåligt, och den senaste
   ändringen (▲1 eller ▼2). För oro är ett högt värde dåligt.
-- **Hur ändras de?** Efter ett avgörande väljer spelledaren −2 till +2 under **Påverkan på läget**
+- **Hur ändras de?** Efter ett avgörande öppnar spelledaren **Påverkan på läget**, väljer −2 till +2
   och skriver varför. Även en misslyckad handling kan påverka. Vill ni ändra efter ett
   händelsekort, använd **Justera** i lägesfältet.
 - **Varför:** gruppen ser vart läget är på väg, och efterhandsanalysen visar det i ett diagram med
