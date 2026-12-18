@@ -1,8 +1,12 @@
 import { useState } from 'react'
 import ActionForm from './ActionForm.jsx'
+import AdjudicateForm from './AdjudicateForm.jsx'
 import Button from './Button.jsx'
+import Narrative from './Narrative.jsx'
+import Outcome from './Outcome.jsx'
 
-function ActionCard({ action, onUpdate }) {
+// canAdjudicate är true när alla aktörer har lagt sina handlingar i draget.
+function ActionCard({ action, canAdjudicate = false, onUpdate, onAdjudicate }) {
   const [editing, setEditing] = useState(false)
   const adjudicated = action.roll !== null
 
@@ -38,6 +42,18 @@ function ActionCard({ action, onUpdate }) {
         <Button secondary onClick={() => setEditing(true)}>
           Redigera
         </Button>
+      )}
+      {!adjudicated && canAdjudicate && (
+        <AdjudicateForm onAdjudicate={(strong) => onAdjudicate(action.id, strong)} />
+      )}
+      {adjudicated && (
+        <>
+          <Outcome action={action} />
+          <Narrative
+            narrative={action.narrative}
+            onSave={(narrative) => onUpdate(action.id, { narrative })}
+          />
+        </>
       )}
     </article>
   )
