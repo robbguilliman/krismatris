@@ -25,6 +25,7 @@ import ActorForm from '../components/ActorForm.jsx'
 import EventDeck from '../components/EventDeck.jsx'
 import HowToPlay from '../components/HowToPlay.jsx'
 import IndicatorMeters from '../components/IndicatorMeters.jsx'
+import IndicatorSuggestion from '../components/IndicatorSuggestion.jsx'
 import InsightButton from '../components/InsightButton.jsx'
 import InsightCounter from '../components/InsightCounter.jsx'
 import Map from '../components/Map.jsx'
@@ -35,6 +36,7 @@ import Timeline from '../components/Timeline.jsx'
 import TurnStatus from '../components/TurnStatus.jsx'
 import TurnStepper from '../components/TurnStepper.jsx'
 import SectionTitle from '../components/SectionTitle.jsx'
+import { isClear, levelShift, suggestedFact } from '../components/indicatorLevel.js'
 import { withLabels } from '../components/moveLabels.js'
 import { turnPhase } from '../components/turnPhase.js'
 
@@ -45,6 +47,7 @@ function ScenarioView({ scenarioId }) {
   const [scenario, setScenario] = useState(null) // null = inte hämtat än
   const [error, setError] = useState(null)
   const [resets, setResets] = useState(0) // ingår i key, så att allt börjar om tomt
+  const [doneShifts, setDoneShifts] = useState([]) // ändringar vars förslag är hanterade
   // Markören som väntar på ett klick på kartan: { tokenId, actionId } eller null.
   // actionId är handlingen som flytten hör till, om den valdes på ett handlingskort.
   const [selection, setSelection] = useState(null)
@@ -127,7 +130,10 @@ function ScenarioView({ scenarioId }) {
 
   async function handleReset() {
     setSelection(null)
-    if (await runAndReload(() => resetScenario(scenarioId))) setResets(resets + 1)
+    if (await runAndReload(() => resetScenario(scenarioId))) {
+      setResets(resets + 1)
+      setDoneShifts([])
+    }
   }
 
   const handleAddInsight = (insight) => runAndReload(() => createInsight(scenarioId, insight))
@@ -138,6 +144,39 @@ function ScenarioView({ scenarioId }) {
   const handleChangeIndicator = (id, change) =>
     runAndReload(() => createIndicatorChange(id, change))
   const handleDeleteIndicatorChange = (id) => runAndReload(() => deleteIndicatorChange(id))
+
+  // Förslag på fakta när en indikator har bytt nivå i draget. De visas där ändringen gjordes:
+  // på handlingskortet, eller i lägesfältet när actionId är null.
+  function suggestionsFor(actionId) {
+    const validFacts = scenario.facts.filter((fact) => fact.revoked_turn === null)
+    const olderFacts = validFacts.filter((fact) => fact.created_turn < scenario.current_turn)
+    const isNeeded = (shift) =>
+      (isClear(shift.now) && !validFacts.some((fact) => fact.text === suggestedFact(shift))) ||
+      (isClear(shift.before) && olderFacts.length > 0)
+    // Bara en lyckad handling får stå som källa till ett faktum, annars blir det spelledaren.
+    const action = scenario.actions.find((item) => item.id === actionId)
+    const sourceId = action?.success ? actionId : null
+
+    return scenario.indicators
+      .map((indicator) => levelShift(indicator, scenario.current_turn))
+      .filter(
+        (shift) =>
+          shift &&
+          shift.change.action_id === actionId &&
+          !doneShifts.includes(shift.change.id) &&
+          isNeeded(shift),
+      )
+      .map((shift) => (
+        <IndicatorSuggestion
+          key={shift.change.id}
+          shift={shift}
+          facts={olderFacts}
+          onAdd={(text) => handleAddFact({ text, source_action_id: sourceId })}
+          onRevoke={(id) => handleRevokeFact(id, sourceId)}
+          onDone={() => setDoneShifts([...doneShifts, shift.change.id])}
+        />
+      ))
+  }
 
   function actorNameOf(actionId) {
     const action = scenario.actions.find((item) => item.id === actionId)
@@ -160,6 +199,7 @@ function ScenarioView({ scenarioId }) {
               indicators={scenario.indicators}
               turn={scenario.current_turn}
               canAdd={scenario.actions.length === 0}
+              suggestions={suggestionsFor(null)}
               onAdd={(indicator) => runAndReload(() => createIndicator(scenarioId, indicator))}
               onChange={handleChangeIndicator}
               onDelete={handleDeleteIndicatorChange}
@@ -266,6 +306,7 @@ function ScenarioView({ scenarioId }) {
                   indicators={scenario.indicators}
                   onChangeIndicator={handleChangeIndicator}
                   onDeleteIndicatorChange={handleDeleteIndicatorChange}
+                  suggestionsFor={suggestionsFor}
                 />
               ))}
             </div>

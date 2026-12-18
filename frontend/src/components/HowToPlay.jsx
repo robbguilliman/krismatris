@@ -24,7 +24,7 @@ const TOPICS = [
   },
   {
     name: 'Indikatorer',
-    text: 'Visar hur läget utvecklas, från 0 till 10. Spelledaren justerar dem efter ett avgörande och skriver varför. Efterhandsanalysen visar dem i ett diagram.',
+    text: 'Visar hur läget utvecklas, från 0 till 10. Spelledaren justerar dem efter ett avgörande. De ändrar inte slaget direkt, men när en indikator når Bra eller Dåligt föreslår appen ett faktum. Det kan alla bygga argument på, för eller emot. Efterhandsanalysen visar utvecklingen i ett diagram.',
   },
   {
     name: 'Insikter',
