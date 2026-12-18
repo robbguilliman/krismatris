@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, StringConstraints
 
 from db import init_db, open_db, seed_db
-from game_logic import adjudicate, calculate_modifier, roll_2d6
+from game_logic import add_card_modifier, adjudicate, calculate_modifier, roll_2d6
 
 MIN_ACTORS = 2
 MAX_ACTORS = 4
@@ -116,8 +116,9 @@ class Action(BaseModel):
     desired_result: str
     pro_arguments: str
     counter_arguments: str
-    # None tills handlingen är avgjord.
+    # None tills handlingen är avgjord. modifier är summan, card_modifier kortens del av den.
     modifier: int | None
+    card_modifier: int | None
     roll: int | None
     success: bool | None
     narrative: str
@@ -146,6 +147,8 @@ class Card(BaseModel):
     scenario_id: int
     title: str
     text: str
+    modifier: int  # 0 = kortet påverkar inga slag
+    actor_id: int | None  # None = gäller alla aktörer
     drawn_turn: int
 
 
@@ -216,6 +219,15 @@ def fetch_drawn_cards(connection: sqlite3.Connection, scenario_id: int) -> list[
            ORDER BY drawn_turn, id""",
         (scenario_id,),
     ).fetchall()
+
+
+def fetch_card_effect(connection: sqlite3.Connection, action: sqlite3.Row) -> int:
+    """Summan av effekterna från dragets kort för den aktör som utför handlingen."""
+    return connection.execute(
+        """SELECT COALESCE(SUM(modifier), 0) FROM cards
+           WHERE scenario_id = ? AND drawn_turn = ? AND (actor_id IS NULL OR actor_id = ?)""",
+        (action["scenario_id"], action["turn"], action["actor_id"]),
+    ).fetchone()[0]
 
 
 def fetch_deck(connection: sqlite3.Connection, scenario_id: int) -> list[sqlite3.Row]:
@@ -390,19 +402,22 @@ def update_action(action_id: int, update: ActionUpdate) -> Action:
 
 @app.post("/api/actions/{action_id}/adjudicate")
 def adjudicate_action(action_id: int, request: AdjudicateRequest) -> Action:
-    """Slår 2T6 + modifierare och sparar utfallet. Handlingen låses."""
+    """Slår 2T6 + modifierare från argument och kort. Utfallet sparas och handlingen låses."""
     with open_db() as connection:
         action = fetch_action(connection, action_id)
         if is_adjudicated(action):
             raise HTTPException(status_code=400, detail="Handlingen är redan avgjord")
         require_all_actors_ready(connection, action["scenario_id"], action["turn"])
 
-        modifier = calculate_modifier(request.strong_pro, request.strong_counter)
+        argument_modifier = calculate_modifier(request.strong_pro, request.strong_counter)
+        modifier = add_card_modifier(argument_modifier, fetch_card_effect(connection, action))
+        card_modifier = modifier - argument_modifier  # det som kortet faktiskt bidrog med
         roll = roll_2d6()
         success = adjudicate(roll, modifier)
         connection.execute(
-            "UPDATE actions SET modifier = ?, roll = ?, success = ? WHERE id = ?",
-            (modifier, roll, success, action_id),
+            """UPDATE actions SET modifier = ?, card_modifier = ?, roll = ?, success = ?
+               WHERE id = ?""",
+            (modifier, card_modifier, roll, success, action_id),
         )
         return Action(**fetch_action(connection, action_id))
 
@@ -472,6 +487,7 @@ def draw_card(scenario_id: int) -> Card:
     """Drar ett slumpat händelsekort ur leken och loggar det i aktuellt drag."""
     with open_db() as connection:
         scenario = fetch_scenario(connection, scenario_id)
+        require_turn_open(connection, scenario)  # kortet ska gälla lika för alla i draget
         deck = fetch_deck(connection, scenario_id)
         if not deck:
             raise HTTPException(status_code=400, detail="Kortleken är tom")

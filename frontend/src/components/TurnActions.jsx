@@ -11,7 +11,7 @@ function TurnActions({ turn, actors, actions, cards, onUpdateAction }) {
       {cards.length > 0 && (
         <div className="mb-4 flex flex-wrap gap-4">
           {cards.map((card) => (
-            <EventCard key={card.id} card={card} />
+            <EventCard key={card.id} card={card} actors={actors} />
           ))}
         </div>
       )}

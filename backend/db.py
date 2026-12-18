@@ -27,7 +27,8 @@ CREATE TABLE IF NOT EXISTS actors (
     color       TEXT NOT NULL
 );
 
--- modifier, roll och success är NULL tills handlingen är avgjord.
+-- modifier, card_modifier, roll och success är NULL tills handlingen är avgjord.
+-- modifier är summan som lades till slaget. card_modifier är den del som kom från kort.
 CREATE TABLE IF NOT EXISTS actions (
     id                INTEGER PRIMARY KEY,
     scenario_id       INTEGER NOT NULL REFERENCES scenarios(id),
@@ -38,6 +39,7 @@ CREATE TABLE IF NOT EXISTS actions (
     pro_arguments     TEXT NOT NULL DEFAULT '',
     counter_arguments TEXT NOT NULL DEFAULT '',
     modifier          INTEGER,
+    card_modifier     INTEGER,
     roll              INTEGER,
     success           INTEGER,
     narrative         TEXT NOT NULL DEFAULT ''
@@ -54,11 +56,14 @@ CREATE TABLE IF NOT EXISTS tokens (
 );
 
 -- drawn_turn är NULL så länge kortet ligger kvar i leken.
+-- modifier påverkar slagen i draget då kortet dras: för actor_id, eller för alla om NULL.
 CREATE TABLE IF NOT EXISTS cards (
     id          INTEGER PRIMARY KEY,
     scenario_id INTEGER NOT NULL REFERENCES scenarios(id),
     title       TEXT NOT NULL,
     text        TEXT NOT NULL,
+    modifier    INTEGER NOT NULL DEFAULT 0,
+    actor_id    INTEGER REFERENCES actors(id),
     drawn_turn  INTEGER
 );
 """
@@ -113,7 +118,8 @@ SEED_TOKENS = [
     {"actor": None, "label": "Strömavbrott", "x": 43, "y": 87},
 ]
 
-# Händelsekorten som spelledaren kan dra.
+# Händelsekorten som spelledaren kan dra. De sex första är berättande: spelledaren väger in
+# dem själv. De sex sista påverkar slagen i draget, för en aktör eller för alla.
 SEED_CARDS = [
     {
         "title": "Träd över vägen",
@@ -138,6 +144,40 @@ SEED_CARDS = [
     {
         "title": "Stormen bedarrar",
         "text": "Reparationer får +1 nästa drag.",
+    },
+    {
+        "title": "Orkanbyar",
+        "text": "Vinden ökar till orkanstyrka. Allt arbete försvåras.",
+        "modifier": -1,
+    },
+    {
+        "title": "Stormens öga",
+        "text": "Vinden mojnar tillfälligt.",
+        "modifier": 1,
+    },
+    {
+        "title": "Förstärkning från fastlandet",
+        "text": "Ett extra reparationslag hinner över bron.",
+        "modifier": 1,
+        "actor": "Kraftbolaget",
+    },
+    {
+        "title": "Växeln överbelastad",
+        "text": "Kommunens telefonväxel klarar inte trycket.",
+        "modifier": -1,
+        "actor": "Västerö kommun",
+    },
+    {
+        "title": "Källa träder fram",
+        "text": "En insider lämnar bevis till redaktionen.",
+        "modifier": 1,
+        "actor": "Lokalredaktionen",
+    },
+    {
+        "title": "Läckt mejl",
+        "text": "Ett internt mejl om reservkraften sprids.",
+        "modifier": 1,
+        "actor": "Okänd påverkansaktör",
     },
 ]
 
@@ -191,6 +231,16 @@ def seed_db() -> None:
             ],
         )
         connection.executemany(
-            "INSERT INTO cards (scenario_id, title, text) VALUES (?, ?, ?)",
-            [(scenario_id, card["title"], card["text"]) for card in SEED_CARDS],
+            """INSERT INTO cards (scenario_id, title, text, modifier, actor_id)
+               VALUES (?, ?, ?, ?, ?)""",
+            [
+                (
+                    scenario_id,
+                    card["title"],
+                    card["text"],
+                    card.get("modifier", 0),
+                    actor_ids.get(card.get("actor")),
+                )
+                for card in SEED_CARDS
+            ],
         )

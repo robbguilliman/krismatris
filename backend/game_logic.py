@@ -6,10 +6,19 @@ MAX_MODIFIER = 3
 SUCCESS_THRESHOLD = 7
 
 
+def limit_modifier(modifier: int) -> int:
+    """Håller en modifierare inom -3..+3."""
+    return max(-MAX_MODIFIER, min(MAX_MODIFIER, modifier))
+
+
 def calculate_modifier(strong_pro: int, strong_counter: int) -> int:
     """Starka argument för minus starka motargument, begränsat till -3..+3."""
-    difference = strong_pro - strong_counter
-    return max(-MAX_MODIFIER, min(MAX_MODIFIER, difference))
+    return limit_modifier(strong_pro - strong_counter)
+
+
+def add_card_modifier(argument_modifier: int, card_modifier: int) -> int:
+    """Lägger till händelsekortens effekt. Summan hålls också inom -3..+3."""
+    return limit_modifier(argument_modifier + card_modifier)
 
 
 def roll_2d6(rng: random.Random | None = None) -> int:
