@@ -47,7 +47,10 @@ function ActionCard({ action, canAdjudicate = false, onUpdate, onAdjudicate }) {
         </Button>
       )}
       {!adjudicated && canAdjudicate && (
-        <AdjudicateForm onAdjudicate={(strong) => onAdjudicate(action.id, strong)} />
+        <AdjudicateForm
+          actionId={action.id}
+          onAdjudicate={(strong) => onAdjudicate(action.id, strong)}
+        />
       )}
       {adjudicated && (
         <>

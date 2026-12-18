@@ -2,7 +2,7 @@ const NEUTRAL_COLOR = '#e8f2f7'
 
 // En markör. x och y är procent av kartans storlek och pekar på symbolens mitt.
 // clickThrough släpper igenom klick till kartan, så att en annan markör kan ställas här.
-function Token({ token, actor, selected, clickThrough, onSelect }) {
+function Token({ token, actor, selected, dragging, clickThrough, onSelect, dragHandlers }) {
   const color = actor?.color ?? NEUTRAL_COLOR
   const labelOnLeft = token.x > 65 // så att namnet inte hamnar utanför kartan
 
@@ -11,11 +11,14 @@ function Token({ token, actor, selected, clickThrough, onSelect }) {
       type="button"
       disabled={!onSelect}
       aria-pressed={selected}
+      {...dragHandlers}
       onClick={(event) => {
         event.stopPropagation() // annars räknas det också som ett klick på kartan
         onSelect()
       }}
-      className={`absolute flex items-center gap-2 font-mono text-sm font-bold whitespace-nowrap transition-[left,top] duration-500 enabled:cursor-pointer ${
+      className={`absolute flex items-center gap-2 font-mono text-sm font-bold whitespace-nowrap select-none ${
+        dragging ? 'z-10 cursor-grabbing' : 'transition-[left,top] duration-500 enabled:cursor-grab'
+      } ${onSelect ? 'touch-none' : ''} ${
         labelOnLeft ? 'flex-row-reverse' : ''
       } ${selected ? 'z-10' : ''} ${clickThrough ? 'pointer-events-none' : ''}`}
       style={{

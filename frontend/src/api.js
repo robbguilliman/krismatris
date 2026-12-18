@@ -40,6 +40,9 @@ export const updateAction = (actionId, changes) => request(`/actions/${actionId}
 export const adjudicateAction = (actionId, strong) =>
   request(`/actions/${actionId}/adjudicate`, 'POST', strong)
 
+// AI-rådgivarens förslag. Det sparas inte och påverkar inget slag.
+export const getAdvice = (actionId) => request(`/actions/${actionId}/advice`, 'POST')
+
 export const nextTurn = (scenarioId) => request(`/scenarios/${scenarioId}/next-turn`, 'POST')
 
 export const updateScenario = (scenarioId, changes) =>
