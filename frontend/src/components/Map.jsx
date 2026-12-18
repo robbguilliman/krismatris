@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
 import IslandSvg from './IslandSvg.jsx'
 import Token from './Token.jsx'
+import ZoneList from './ZoneList.jsx'
+import { zoneAt } from './zoneAt.js'
 
 const DRAG_THRESHOLD = 5 // pixlar. Kortare rörelser räknas som ett klick.
 
@@ -10,12 +12,14 @@ const toPercent = (pixels, size) =>
 
 // Kartan visar läget. Flytta genom att dra en markör, eller klicka på den och sedan på kartan.
 // Utan onMoveToken går kartan bara att läsa (i efterhandsanalysen).
-function Map({ tokens, actors, onMoveToken }) {
+function Map({ tokens, actors, zones = [], onMoveToken }) {
   const [selectedId, setSelectedId] = useState(null)
   const [drag, setDrag] = useState(null) // { id, x, y } medan en markör dras
   const mapRef = useRef(null)
   const grab = useRef(null) // var draget började
   const selected = tokens.find((token) => token.id === selectedId)
+
+  const activeZone = drag ? zoneAt(zones, drag) : undefined
 
   function handleMapClick(event) {
     if (!selected) return
@@ -84,7 +88,7 @@ function Map({ tokens, actors, onMoveToken }) {
         onClick={handleMapClick}
         className={`relative overflow-hidden ${selected ? 'cursor-crosshair' : ''}`}
       >
-        <IslandSvg />
+        <IslandSvg activeZone={activeZone} />
         <div className="radar pointer-events-none absolute inset-0" />
         {tokens.map((token) => (
           <Token
@@ -113,6 +117,7 @@ function Map({ tokens, actors, onMoveToken }) {
             : 'Dra en markör för att flytta den, eller klicka på den och sedan på kartan.'}
         </p>
       )}
+      {zones.length > 0 && <ZoneList zones={zones} active={activeZone} />}
     </div>
   )
 }

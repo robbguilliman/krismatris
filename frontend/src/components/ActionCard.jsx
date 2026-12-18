@@ -6,8 +6,16 @@ import Narrative from './Narrative.jsx'
 import Outcome from './Outcome.jsx'
 
 // canAdjudicate är true när alla aktörer har lagt sina handlingar i draget.
+// ability är aktörens förmåga om den finns kvar att använda, annars tom.
 // Utan onUpdate går kortet bara att läsa (i efterhandsanalysen).
-function ActionCard({ action, canAdjudicate = false, onUpdate, onAdjudicate }) {
+function ActionCard({
+  action,
+  canAdjudicate = false,
+  ability = '',
+  places,
+  onUpdate,
+  onAdjudicate,
+}) {
   const [editing, setEditing] = useState(false)
   const adjudicated = action.roll !== null
   const [wasAdjudicated] = useState(adjudicated) // läget när kortet först visades
@@ -19,7 +27,14 @@ function ActionCard({ action, canAdjudicate = false, onUpdate, onAdjudicate }) {
   }
 
   if (editing) {
-    return <ActionForm action={action} onSave={handleSave} onCancel={() => setEditing(false)} />
+    return (
+      <ActionForm
+        action={action}
+        places={places}
+        onSave={handleSave}
+        onCancel={() => setEditing(false)}
+      />
+    )
   }
 
   const details = [
@@ -49,6 +64,7 @@ function ActionCard({ action, canAdjudicate = false, onUpdate, onAdjudicate }) {
       {!adjudicated && canAdjudicate && (
         <AdjudicateForm
           actionId={action.id}
+          ability={ability}
           onAdjudicate={(strong) => onAdjudicate(action.id, strong)}
         />
       )}

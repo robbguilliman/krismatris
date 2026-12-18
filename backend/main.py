@@ -11,8 +11,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, StringConstraints
 
 from ai_advisor import Advice, AdvisorError, ask_advisor, build_prompt
-from db import init_db, open_db, seed_db
-from game_logic import add_card_modifier, adjudicate, calculate_modifier, roll_2d6
+from db import init_db, open_db, reset_scenario, seed_db
+from game_logic import (
+    add_ability,
+    add_card_modifier,
+    adjudicate,
+    calculate_modifier,
+    roll_2d6,
+)
+from zones import ZONES, Zone, zone_at
 
 MIN_ACTORS = 2
 MAX_ACTORS = 4
@@ -73,6 +80,7 @@ class ActorCreate(BaseModel):
     name: RequiredText
     goal: str = ""
     color: HexColor
+    ability: str = ""
 
 
 class Actor(BaseModel):
@@ -81,6 +89,7 @@ class Actor(BaseModel):
     name: str
     goal: str
     color: str
+    ability: str  # ger +1 på ett slag, en gång per spel. Tom = ingen förmåga
 
 
 class ActionCreate(BaseModel):
@@ -106,6 +115,7 @@ class AdjudicateRequest(BaseModel):
 
     strong_pro: int = Field(default=0, ge=0)
     strong_counter: int = Field(default=0, ge=0)
+    use_ability: bool = False
 
 
 class Action(BaseModel):
@@ -117,9 +127,11 @@ class Action(BaseModel):
     desired_result: str
     pro_arguments: str
     counter_arguments: str
-    # None tills handlingen är avgjord. modifier är summan, card_modifier kortens del av den.
+    # None tills handlingen är avgjord. modifier är summan. card_modifier och
+    # ability_modifier är kortens och förmågans del av den.
     modifier: int | None
     card_modifier: int | None
+    ability_modifier: int | None
     roll: int | None
     success: bool | None
     narrative: str
@@ -142,7 +154,7 @@ class TokenUpdate(BaseModel):
 
 
 class Card(BaseModel):
-    """Ett draget händelsekort."""
+    """Ett händelsekort."""
 
     id: int
     scenario_id: int
@@ -150,7 +162,7 @@ class Card(BaseModel):
     text: str
     modifier: int  # 0 = kortet påverkar inga slag
     actor_id: int | None  # None = gäller alla aktörer
-    drawn_turn: int
+    drawn_turn: int | None  # None = ligger i leken
 
 
 class ScenarioDetail(Scenario):
@@ -161,6 +173,7 @@ class ScenarioDetail(Scenario):
     tokens: list[Token]
     cards: list[Card]  # bara dragna kort, så att leken förblir hemlig
     cards_left: int
+    zones: list[Zone]  # tom om scenariot saknar karta
 
 
 class ActorResult(Actor):
@@ -238,6 +251,14 @@ def fetch_deck(connection: sqlite3.Connection, scenario_id: int) -> list[sqlite3
     ).fetchall()
 
 
+def fetch_card(connection: sqlite3.Connection, card_id: int) -> sqlite3.Row:
+    """Hämtar ett kort, eller svarar 404 om det inte finns."""
+    row = connection.execute("SELECT * FROM cards WHERE id = ?", (card_id,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Kortet finns inte")
+    return row
+
+
 def fetch_action(connection: sqlite3.Connection, action_id: int) -> sqlite3.Row:
     """Hämtar en handling, eller svarar 404 om den inte finns."""
     row = connection.execute("SELECT * FROM actions WHERE id = ?", (action_id,)).fetchone()
@@ -270,11 +291,30 @@ def build_advice_prompt(connection: sqlite3.Connection, action: sqlite3.Row) -> 
         for card in fetch_drawn_cards(connection, scenario["id"])
         if card["drawn_turn"] == action["turn"]
     ]
-    return build_prompt(scenario, actors[action["actor_id"]], action, earlier, cards)
+    tokens = []
+    for token in fetch_tokens(connection, scenario["id"]):
+        owner = actors[token["actor_id"]]["name"] if token["actor_id"] else "neutral"
+        zone = zone_at(token["x"], token["y"])
+        tokens.append(f"{token['label']} ({owner}): {zone.name if zone else 'utanför zonerna'}")
+    return build_prompt(scenario, actors[action["actor_id"]], action, earlier, cards, tokens)
 
 
 def is_adjudicated(action: sqlite3.Row) -> bool:
     return action["roll"] is not None
+
+
+def require_ability_available(connection: sqlite3.Connection, action: sqlite3.Row) -> None:
+    """En förmåga måste finnas och får bara ge effekt en gång per spel."""
+    actor = connection.execute(
+        "SELECT * FROM actors WHERE id = ?", (action["actor_id"],)
+    ).fetchone()
+    if not actor["ability"]:
+        raise HTTPException(status_code=400, detail="Aktören har ingen förmåga")
+    used = connection.execute(
+        "SELECT 1 FROM actions WHERE actor_id = ? AND ability_modifier > 0", (actor["id"],)
+    ).fetchone()
+    if used:
+        raise HTTPException(status_code=400, detail="Förmågan är redan använd")
 
 
 def require_turn_open(connection: sqlite3.Connection, scenario: sqlite3.Row) -> None:
@@ -333,13 +373,15 @@ def create_scenario(scenario: ScenarioCreate) -> Scenario:
 @app.get("/api/scenarios/{scenario_id}")
 def get_scenario(scenario_id: int) -> ScenarioDetail:
     with open_db() as connection:
+        tokens = [Token(**row) for row in fetch_tokens(connection, scenario_id)]
         return ScenarioDetail(
             **fetch_scenario(connection, scenario_id),
             actors=[Actor(**row) for row in fetch_actors(connection, scenario_id)],
             actions=[Action(**row) for row in fetch_actions(connection, scenario_id)],
-            tokens=[Token(**row) for row in fetch_tokens(connection, scenario_id)],
+            tokens=tokens,
             cards=[Card(**row) for row in fetch_drawn_cards(connection, scenario_id)],
             cards_left=len(fetch_deck(connection, scenario_id)),
+            zones=ZONES if tokens else [],
         )
 
 
@@ -353,8 +395,9 @@ def create_actor(scenario_id: int, actor: ActorCreate) -> Actor:
                 status_code=400, detail=f"Ett scenario kan ha högst {MAX_ACTORS} aktörer"
             )
         cursor = connection.execute(
-            "INSERT INTO actors (scenario_id, name, goal, color) VALUES (?, ?, ?, ?)",
-            (scenario_id, actor.name, actor.goal, actor.color),
+            """INSERT INTO actors (scenario_id, name, goal, color, ability)
+               VALUES (?, ?, ?, ?, ?)""",
+            (scenario_id, actor.name, actor.goal, actor.color, actor.ability),
         )
         return Actor(id=cursor.lastrowid, scenario_id=scenario_id, **actor.model_dump())
 
@@ -436,22 +479,28 @@ def advise_action(action_id: int) -> Advice:
 
 @app.post("/api/actions/{action_id}/adjudicate")
 def adjudicate_action(action_id: int, request: AdjudicateRequest) -> Action:
-    """Slår 2T6 + modifierare från argument och kort. Utfallet sparas och handlingen låses."""
+    """Slår 2T6 + modifierare från argument, kort och förmåga. Handlingen låses."""
     with open_db() as connection:
         action = fetch_action(connection, action_id)
         if is_adjudicated(action):
             raise HTTPException(status_code=400, detail="Handlingen är redan avgjord")
         require_all_actors_ready(connection, action["scenario_id"], action["turn"])
+        if request.use_ability:
+            require_ability_available(connection, action)
 
         argument_modifier = calculate_modifier(request.strong_pro, request.strong_counter)
-        modifier = add_card_modifier(argument_modifier, fetch_card_effect(connection, action))
-        card_modifier = modifier - argument_modifier  # det som kortet faktiskt bidrog med
+        with_cards = add_card_modifier(argument_modifier, fetch_card_effect(connection, action))
+        modifier = add_ability(with_cards) if request.use_ability else with_cards
+        # Det som kortet och förmågan faktiskt bidrog med, när summan har begränsats.
+        card_modifier = with_cards - argument_modifier
+        ability_modifier = modifier - with_cards
         roll = roll_2d6()
         success = adjudicate(roll, modifier)
         connection.execute(
-            """UPDATE actions SET modifier = ?, card_modifier = ?, roll = ?, success = ?
+            """UPDATE actions SET modifier = ?, card_modifier = ?, ability_modifier = ?,
+                                  roll = ?, success = ?
                WHERE id = ?""",
-            (modifier, card_modifier, roll, success, action_id),
+            (modifier, card_modifier, ability_modifier, roll, success, action_id),
         )
         return Action(**fetch_action(connection, action_id))
 
@@ -470,6 +519,15 @@ def next_turn(scenario_id: int) -> Scenario:
             "UPDATE scenarios SET current_turn = current_turn + 1 WHERE id = ?",
             (scenario_id,),
         )
+        return Scenario(**fetch_scenario(connection, scenario_id))
+
+
+@app.post("/api/scenarios/{scenario_id}/reset")
+def reset(scenario_id: int) -> Scenario:
+    """Börjar om spelet från drag 1. Scenariot och aktörerna finns kvar."""
+    with open_db() as connection:
+        fetch_scenario(connection, scenario_id)
+        reset_scenario(connection, scenario_id)
         return Scenario(**fetch_scenario(connection, scenario_id))
 
 
@@ -529,5 +587,17 @@ def draw_card(scenario_id: int) -> Card:
         connection.execute(
             "UPDATE cards SET drawn_turn = ? WHERE id = ?", (scenario["current_turn"], card_id)
         )
-        row = connection.execute("SELECT * FROM cards WHERE id = ?", (card_id,)).fetchone()
-        return Card(**row)
+        return Card(**fetch_card(connection, card_id))
+
+
+@app.post("/api/cards/{card_id}/return")
+def return_card(card_id: int) -> Card:
+    """Lägger tillbaka ett kort i leken, så länge inget i draget är avgjort."""
+    with open_db() as connection:
+        card = fetch_card(connection, card_id)
+        scenario = fetch_scenario(connection, card["scenario_id"])
+        if card["drawn_turn"] != scenario["current_turn"]:
+            raise HTTPException(status_code=400, detail="Kortet är inte draget i det här draget")
+        require_turn_open(connection, scenario)
+        connection.execute("UPDATE cards SET drawn_turn = NULL WHERE id = ?", (card_id,))
+        return Card(**fetch_card(connection, card_id))

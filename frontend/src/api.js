@@ -36,12 +36,18 @@ export const createAction = (scenarioId, action) =>
 
 export const updateAction = (actionId, changes) => request(`/actions/${actionId}`, 'PUT', changes)
 
-// strong = { strong_pro, strong_counter }. Servern räknar ut modifieraren och slår tärningen.
+// strong = { strong_pro, strong_counter, use_ability }. Servern räknar ut modifieraren och slår tärningen.
 export const adjudicateAction = (actionId, strong) =>
   request(`/actions/${actionId}/adjudicate`, 'POST', strong)
 
 // AI-rådgivarens förslag. Det sparas inte och påverkar inget slag.
 export const getAdvice = (actionId) => request(`/actions/${actionId}/advice`, 'POST')
+
+// Lägger tillbaka ett kort i leken, innan något i draget är avgjort.
+export const returnCard = (cardId) => request(`/cards/${cardId}/return`, 'POST')
+
+// Börjar om från drag 1. Går inte att ångra.
+export const resetScenario = (scenarioId) => request(`/scenarios/${scenarioId}/reset`, 'POST')
 
 export const nextTurn = (scenarioId) => request(`/scenarios/${scenarioId}/next-turn`, 'POST')
 

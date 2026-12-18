@@ -4,6 +4,7 @@ import random
 
 MAX_MODIFIER = 3
 SUCCESS_THRESHOLD = 7
+ABILITY_BONUS = 1
 
 
 def limit_modifier(modifier: int) -> int:
@@ -19,6 +20,11 @@ def calculate_modifier(strong_pro: int, strong_counter: int) -> int:
 def add_card_modifier(argument_modifier: int, card_modifier: int) -> int:
     """Lägger till händelsekortens effekt. Summan hålls också inom -3..+3."""
     return limit_modifier(argument_modifier + card_modifier)
+
+
+def add_ability(modifier: int) -> int:
+    """Lägger till aktörens förmåga, +1. Summan hålls också inom -3..+3."""
+    return limit_modifier(modifier + ABILITY_BONUS)
 
 
 def roll_2d6(rng: random.Random | None = None) -> int:

@@ -76,6 +76,7 @@ def build_prompt(
     action: sqlite3.Row | dict,
     earlier: list[str],
     cards: list[str],
+    tokens: list[str],
 ) -> str:
     """Sätter ihop underlaget: scenariot, läget och handlingen som ska bedömas."""
     sections = [
@@ -84,6 +85,7 @@ def build_prompt(
         ("Analysfråga", scenario["question"]),
         ("Tidigare handlingar", "\n".join(earlier)),
         ("Händelsekort i det här draget", "\n".join(cards)),
+        ("Markörer på kartan", "\n".join(tokens)),
         ("Aktör", f"{actor['name']}. Mål: {actor['goal'] or 'inget angivet'}"),
         ("Handling", action["description"]),
         ("Önskat resultat", action["desired_result"]),

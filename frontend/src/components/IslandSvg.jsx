@@ -22,7 +22,8 @@ const BUILDINGS = [
   [610, 655], [585, 675], // Hamnen
 ]
 
-function IslandSvg() {
+// activeZone är zonen som en markör just nu dras över. Den lyses upp.
+function IslandSvg({ activeZone }) {
   return (
     <svg viewBox="0 0 1000 800" className="block w-full" role="img" aria-label="Karta över Västerö">
       <defs>
@@ -72,6 +73,18 @@ function IslandSvg() {
           strokeWidth="4"
         />
       </g>
+
+      {activeZone && (
+        <rect
+          x={activeZone.left * 10}
+          y={activeZone.top * 8}
+          width={(activeZone.right - activeZone.left) * 10}
+          height={(activeZone.bottom - activeZone.top) * 8}
+          clipPath={activeZone.name === 'Bron' ? undefined : 'url(#island)'}
+          fill="#62e0e6"
+          fillOpacity="0.35"
+        />
+      )}
 
       {/* Transformatorstation, byggnader och färjeläge */}
       <path d="M222 305h-18l-12 26h14l-8 24 28-32h-14z" fill="#e8f2f7" />

@@ -24,11 +24,13 @@ CREATE TABLE IF NOT EXISTS actors (
     scenario_id INTEGER NOT NULL REFERENCES scenarios(id),
     name        TEXT NOT NULL,
     goal        TEXT NOT NULL DEFAULT '',
-    color       TEXT NOT NULL
+    color       TEXT NOT NULL,
+    ability     TEXT NOT NULL DEFAULT ''  -- ger +1 på ett slag, en gång per spel
 );
 
--- modifier, card_modifier, roll och success är NULL tills handlingen är avgjord.
--- modifier är summan som lades till slaget. card_modifier är den del som kom från kort.
+-- modifier, card_modifier, ability_modifier, roll och success är NULL tills handlingen är avgjord.
+-- modifier är summan som lades till slaget. card_modifier och
+-- ability_modifier är de delar som kom från kort och från aktörens förmåga.
 CREATE TABLE IF NOT EXISTS actions (
     id                INTEGER PRIMARY KEY,
     scenario_id       INTEGER NOT NULL REFERENCES scenarios(id),
@@ -40,6 +42,7 @@ CREATE TABLE IF NOT EXISTS actions (
     counter_arguments TEXT NOT NULL DEFAULT '',
     modifier          INTEGER,
     card_modifier     INTEGER,
+    ability_modifier  INTEGER,
     roll              INTEGER,
     success           INTEGER,
     narrative         TEXT NOT NULL DEFAULT ''
@@ -89,21 +92,25 @@ SEED_ACTORS = [
         "name": "Västerö kommun",
         "goal": "Återställa samhällsviktiga funktioner och behålla invånarnas förtroende",
         "color": "#3b82f6",  # blå
+        "ability": "Krisstab: samlar kommunens resurser kring en insats",
     },
     {
         "name": "Kraftbolaget",
         "goal": "Få tillbaka strömmen så snabbt som möjligt, prioritera kritiska anläggningar",
         "color": "#eab308",  # gul
+        "ability": "Reservaggregat: ger tillfällig ström på en plats",
     },
     {
         "name": "Lokalredaktionen",
         "goal": "Ge invånarna korrekt och snabb information, granska kommunens hantering",
         "color": "#22c55e",  # grön
+        "ability": "Extrasändning: når alla invånare samtidigt",
     },
     {
         "name": "Okänd påverkansaktör",
         "goal": "Underminera förtroendet för kommunen och skapa oro och splittring",
         "color": "#ef4444",  # röd
+        "ability": "Botnät: får ett budskap att spridas snabbt",
     },
 ]
 
@@ -215,8 +222,8 @@ def seed_db() -> None:
             SEED_SCENARIO,
         ).lastrowid
         connection.executemany(
-            """INSERT INTO actors (scenario_id, name, goal, color)
-               VALUES (:scenario_id, :name, :goal, :color)""",
+            """INSERT INTO actors (scenario_id, name, goal, color, ability)
+               VALUES (:scenario_id, :name, :goal, :color, :ability)""",
             [{"scenario_id": scenario_id, **actor} for actor in SEED_ACTORS],
         )
         rows = connection.execute(
@@ -244,3 +251,20 @@ def seed_db() -> None:
                 for card in SEED_CARDS
             ],
         )
+
+
+def reset_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
+    """Börjar om från drag 1: tömmer handlingar och slutsatser, lägger tillbaka alla kort."""
+    connection.execute("DELETE FROM actions WHERE scenario_id = ?", (scenario_id,))
+    connection.execute("UPDATE cards SET drawn_turn = NULL WHERE scenario_id = ?", (scenario_id,))
+    connection.execute(
+        "UPDATE scenarios SET current_turn = 1, conclusions = '' WHERE id = ?", (scenario_id,)
+    )
+    # Bara exempelscenariot har markörer. De skapades i samma ordning som SEED_TOKENS.
+    tokens = connection.execute(
+        "SELECT id FROM tokens WHERE scenario_id = ? ORDER BY id", (scenario_id,)
+    ).fetchall()
+    connection.executemany(
+        "UPDATE tokens SET x = ?, y = ? WHERE id = ?",
+        [(seed["x"], seed["y"], token["id"]) for seed, token in zip(SEED_TOKENS, tokens)],
+    )
