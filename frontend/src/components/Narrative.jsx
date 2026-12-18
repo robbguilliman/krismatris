@@ -3,6 +3,7 @@ import Button from './Button.jsx'
 import TextField from './TextField.jsx'
 
 // Berättelsen om vad som hände. Den kan skrivas och ändras även efter avgörandet.
+// Utan onSave går den bara att läsa.
 function Narrative({ narrative, onSave }) {
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState(narrative)
@@ -14,6 +15,10 @@ function Narrative({ narrative, onSave }) {
     const saved = await onSave(text)
     setSaving(false)
     if (saved) setEditing(false)
+  }
+
+  if (!onSave) {
+    return <p className="text-sm whitespace-pre-line">{narrative || 'Berättelse saknas.'}</p>
   }
 
   if (narrative && !editing) {

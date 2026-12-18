@@ -6,6 +6,7 @@ import Narrative from './Narrative.jsx'
 import Outcome from './Outcome.jsx'
 
 // canAdjudicate är true när alla aktörer har lagt sina handlingar i draget.
+// Utan onUpdate går kortet bara att läsa (i efterhandsanalysen).
 function ActionCard({ action, canAdjudicate = false, onUpdate, onAdjudicate }) {
   const [editing, setEditing] = useState(false)
   const adjudicated = action.roll !== null
@@ -38,7 +39,8 @@ function ActionCard({ action, canAdjudicate = false, onUpdate, onAdjudicate }) {
             </div>
           ),
       )}
-      {!adjudicated && (
+      {!adjudicated && !onUpdate && <p className="text-sm text-neutral-400">Inte avgjord än.</p>}
+      {!adjudicated && onUpdate && (
         <Button secondary onClick={() => setEditing(true)}>
           Redigera
         </Button>
@@ -51,7 +53,7 @@ function ActionCard({ action, canAdjudicate = false, onUpdate, onAdjudicate }) {
           <Outcome action={action} />
           <Narrative
             narrative={action.narrative}
-            onSave={(narrative) => onUpdate(action.id, { narrative })}
+            onSave={onUpdate && ((narrative) => onUpdate(action.id, { narrative }))}
           />
         </>
       )}
