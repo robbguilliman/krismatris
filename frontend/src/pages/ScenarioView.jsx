@@ -25,6 +25,7 @@ import ActorForm from '../components/ActorForm.jsx'
 import EventDeck from '../components/EventDeck.jsx'
 import HowToPlay from '../components/HowToPlay.jsx'
 import IndicatorMeters from '../components/IndicatorMeters.jsx'
+import ConfirmButton from '../components/ConfirmButton.jsx'
 import IndicatorSuggestion from '../components/IndicatorSuggestion.jsx'
 import InsightButton from '../components/InsightButton.jsx'
 import InsightCounter from '../components/InsightCounter.jsx'
@@ -36,7 +37,7 @@ import Timeline from '../components/Timeline.jsx'
 import TurnStatus from '../components/TurnStatus.jsx'
 import TurnStepper from '../components/TurnStepper.jsx'
 import SectionTitle from '../components/SectionTitle.jsx'
-import { isClear, levelShift, suggestedFact } from '../components/indicatorLevel.js'
+import { contradicts, isClear, levelShift, suggestedFact } from '../components/indicatorLevel.js'
 import { withLabels } from '../components/moveLabels.js'
 import { turnPhase } from '../components/turnPhase.js'
 
@@ -178,6 +179,38 @@ function ScenarioView({ scenarioId }) {
       ))
   }
 
+  const usedFactIds = scenario.actions.flatMap((action) => action.supporting_fact_ids)
+
+  // Fakta från draget som inte stämmer med mätaren, oftast för att en ändring har ångrats.
+  // Äldre fakta tar förslagen hand om.
+  function staleFacts() {
+    return scenario.facts
+      .filter(
+        (fact) =>
+          fact.revoked_turn === null &&
+          fact.created_turn === scenario.current_turn &&
+          scenario.indicators.some((indicator) => contradicts(fact, indicator)),
+      )
+      .map((fact) => (
+        <p key={`stale-${fact.id}`} className="border border-accent bg-panel p-3">
+          Faktumet <strong>{fact.text}</strong> stämmer inte längre med mätaren.{' '}
+          {usedFactIds.includes(fact.id) ? (
+            <ConfirmButton
+              label="Upphäv"
+              confirmLabel="Ja, upphäv"
+              onConfirm={() => handleRevokeFact(fact.id, null)}
+            />
+          ) : (
+            <ConfirmButton
+              label="Ta bort"
+              confirmLabel="Ja, ta bort"
+              onConfirm={() => runAndReload(() => deleteFact(fact.id))}
+            />
+          )}
+        </p>
+      ))
+  }
+
   function actorNameOf(actionId) {
     const action = scenario.actions.find((item) => item.id === actionId)
     return scenario.actors.find((actor) => actor.id === action.actor_id).name
@@ -199,7 +232,7 @@ function ScenarioView({ scenarioId }) {
               indicators={scenario.indicators}
               turn={scenario.current_turn}
               canAdd={scenario.actions.length === 0}
-              suggestions={suggestionsFor(null)}
+              suggestions={[...suggestionsFor(null), ...staleFacts()]}
               onAdd={(indicator) => runAndReload(() => createIndicator(scenarioId, indicator))}
               onChange={handleChangeIndicator}
               onDelete={handleDeleteIndicatorChange}
@@ -207,9 +240,10 @@ function ScenarioView({ scenarioId }) {
             <SituationFacts
               key={`facts-${resets}`}
               facts={scenario.facts.filter((fact) => fact.revoked_turn === null)}
+              indicators={scenario.indicators}
               revoked={scenario.facts.filter((fact) => fact.revoked_turn !== null)}
               turn={scenario.current_turn}
-              usedIds={scenario.actions.flatMap((action) => action.supporting_fact_ids)}
+              usedIds={usedFactIds}
               onAdd={handleAddFact}
               onRevoke={handleRevokeFact}
               onDelete={(id) => runAndReload(() => deleteFact(id))}

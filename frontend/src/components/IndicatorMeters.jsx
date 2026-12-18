@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import Button from './Button.jsx'
+import ConfirmButton from './ConfirmButton.jsx'
 import IndicatorChangeForm from './IndicatorChangeForm.jsx'
 import IndicatorChangeList from './IndicatorChangeList.jsx'
 import IndicatorForm from './IndicatorForm.jsx'
 import Popover from './Popover.jsx'
-import { deltaColor, formatDelta, indicatorLevel } from './indicatorLevel.js'
+import { deltaColor, formatDelta, indicatorLevel, levelRanges } from './indicatorLevel.js'
 
 const MAX_INDICATORS = 3 // samma gräns som i backend
 
@@ -12,6 +14,7 @@ const MAX_INDICATORS = 3 // samma gräns som i backend
 // "Justera" är till för ändringar som ingen handling låg bakom, till exempel ett händelsekort.
 function IndicatorMeters({ indicators, turn, canAdd, suggestions, onAdd, onChange, onDelete }) {
   const [adjusting, setAdjusting] = useState(false)
+  const [explaining, setExplaining] = useState(false)
   const [adding, setAdding] = useState(false)
   const showAdd = canAdd && indicators.length < MAX_INDICATORS
 
@@ -48,12 +51,30 @@ function IndicatorMeters({ indicators, turn, canAdd, suggestions, onAdd, onChang
             </div>
           </Popover>
         )}
+        {indicators.length > 0 && (
+          <Button
+            secondary
+            type="button"
+            aria-expanded={explaining}
+            onClick={() => setExplaining(!explaining)}
+          >
+            Vad betyder nivåerna? {explaining ? '▴' : '▾'}
+          </Button>
+        )}
         {showAdd && (
           <Popover label="Lägg till indikator" open={adding} onOpenChange={setAdding}>
             <IndicatorForm onAdd={handleAdd} />
           </Popover>
         )}
       </div>
+      {explaining && (
+        <p className="mt-2 max-w-4xl text-sm text-muted">
+          Värdet avgör nivån, och gränserna står under mätaren. När en indikator når Bra eller
+          Dåligt är läget så tydligt att appen föreslår ett faktum, som alla kan bygga argument på.
+          Osäkert ger inget förslag. Nivån ändrar inte slaget direkt. ▲2 betyder att värdet senast
+          höjdes med 2, och ▼2 att det sänktes med 2. Grönt gjorde läget bättre, rött sämre.
+        </p>
+      )}
       {indicators.length > 0 && (
         <ul className="mt-2 grid gap-x-8 gap-y-3 md:grid-cols-3">
           {indicators.map((indicator) => {
@@ -70,12 +91,22 @@ function IndicatorMeters({ indicators, turn, canAdd, suggestions, onAdd, onChang
                   </span>
                   <span className={`text-sm font-bold ${level.text}`}>{level.label}</span>
                   {latest && (
-                    <span
-                      className={`font-bold ${deltaColor(latest.delta, indicator.higher_is_better)}`}
-                    >
-                      <span className="sr-only">Senaste ändring: </span>
-                      {formatDelta(latest.delta)}
+                    <span title={latest.reason}>
+                      <span className="font-sans text-sm text-muted">Senaste ändring: </span>
+                      <span
+                        className={`font-bold ${deltaColor(latest.delta, indicator.higher_is_better)}`}
+                      >
+                        {formatDelta(latest.delta)}
+                      </span>
                     </span>
+                  )}
+                  {latest?.turn === turn && (
+                    <ConfirmButton
+                      key={latest.id} // nästa ändring kräver ett eget andra klick
+                      label="Ångra"
+                      confirmLabel={`Ja, tillbaka till ${indicator.value - latest.delta}`}
+                      onConfirm={() => onDelete(latest.id)}
+                    />
                   )}
                 </p>
                 <div aria-hidden="true" className="mt-1 h-2.5 bg-line">
@@ -83,6 +114,19 @@ function IndicatorMeters({ indicators, turn, canAdd, suggestions, onAdd, onChang
                     className={`h-full transition-[width] ${level.bar}`}
                     style={{ width: `${share * 100}%` }}
                   />
+                </div>
+                <div className="mt-1 flex text-center text-xs text-muted">
+                  {levelRanges(indicator).map(({ level: range, from, to }) => (
+                    <span
+                      key={from}
+                      style={{ flexGrow: to - from + 1 }}
+                      className={`basis-0 border-l border-line first:border-l-0 ${
+                        range === level ? `font-bold ${level.text}` : ''
+                      }`}
+                    >
+                      {range.label} <span className="whitespace-nowrap">{`${from}–${to}`}</span>
+                    </span>
+                  ))}
                 </div>
               </li>
             )
