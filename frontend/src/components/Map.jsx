@@ -132,7 +132,7 @@ function Map({ tokens, actors, zones = [], moveRule, selection = null, onSelect,
         onClick={handleMapClick}
         className={`relative overflow-hidden ${selected ? 'cursor-crosshair' : ''}`}
       >
-        <IslandSvg activeZone={activeZone} />
+        <IslandSvg zones={zones} activeZone={activeZone} />
         {radarToken ? (
           <RadarRing x={radarToken.x} y={radarToken.y} gliding={!drag} />
         ) : (

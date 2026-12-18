@@ -1,3 +1,5 @@
+import { zoneHint } from './zoneAt.js'
+
 // Västerö som stiliserad karta. Rutan är 1000 x 800, så 10 enheter i x är 1 % av bredden.
 const ISLAND =
   'M330 150 C420 70 560 60 650 110 C740 160 730 240 790 300 C840 350 830 440 780 490 ' +
@@ -22,8 +24,18 @@ const BUILDINGS = [
   [610, 655], [585, 675], // Hamnen
 ]
 
+// Zonens yta i kartans enheter. Allt utom bron klipps av öns kust.
+const zoneArea = (zone) => ({
+  x: zone.left * 10,
+  y: zone.top * 8,
+  width: (zone.right - zone.left) * 10,
+  height: (zone.bottom - zone.top) * 8,
+  clipPath: zone.name === 'Bron' ? undefined : 'url(#island)',
+})
+
+// zones ger en förklaring när man hovrar över en zon. Tom lista = inga förklaringar.
 // activeZone är zonen som en markör just nu dras över. Den lyses upp.
-function IslandSvg({ activeZone }) {
+function IslandSvg({ zones, activeZone }) {
   return (
     <svg viewBox="0 0 1000 800" className="block w-full" role="img" aria-label="Karta över Västerö">
       <defs>
@@ -74,17 +86,7 @@ function IslandSvg({ activeZone }) {
         />
       </g>
 
-      {activeZone && (
-        <rect
-          x={activeZone.left * 10}
-          y={activeZone.top * 8}
-          width={(activeZone.right - activeZone.left) * 10}
-          height={(activeZone.bottom - activeZone.top) * 8}
-          clipPath={activeZone.name === 'Bron' ? undefined : 'url(#island)'}
-          fill="#62e0e6"
-          fillOpacity="0.35"
-        />
-      )}
+      {activeZone && <rect {...zoneArea(activeZone)} fill="#62e0e6" fillOpacity="0.35" />}
 
       {/* Transformatorstation, byggnader och färjeläge */}
       <path d="M222 305h-18l-12 26h14l-8 24 28-32h-14z" fill="#e8f2f7" />
@@ -107,6 +109,13 @@ function IslandSvg({ activeZone }) {
           </text>
         ))}
       </g>
+
+      {/* Osynliga ytor överst, så att hela zonen reagerar på hovring */}
+      {zones.map((zone) => (
+        <rect key={zone.name} {...zoneArea(zone)} fill="transparent">
+          <title>{`${zone.name}: ${zoneHint(zone)}`}</title>
+        </rect>
+      ))}
     </svg>
   )
 }
