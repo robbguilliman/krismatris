@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import AiAdvice from './AiAdvice.jsx'
 import Button from './Button.jsx'
 
 function CountField({ label, value, onChange }) {
@@ -19,7 +20,7 @@ function CountField({ label, value, onChange }) {
 }
 
 // Spelledaren anger antalet starka argument. Servern räknar ut modifieraren och slår 2T6.
-function AdjudicateForm({ onAdjudicate }) {
+function AdjudicateForm({ actionId, onAdjudicate }) {
   const [pro, setPro] = useState('0')
   const [counter, setCounter] = useState('0')
   const [saving, setSaving] = useState(false)
@@ -31,11 +32,17 @@ function AdjudicateForm({ onAdjudicate }) {
     setSaving(false)
   }
 
+  function handleUseAdvice(advice) {
+    setPro(String(advice.strong_pro))
+    setCounter(String(advice.strong_counter))
+  }
+
   return (
     <form onSubmit={handleSubmit} className="space-y-2 border-t border-line pt-3">
       <p className="text-sm text-muted">
         Ett starkt argument är konkret, relevant för läget och realistiskt.
       </p>
+      <AiAdvice actionId={actionId} onUse={handleUseAdvice} />
       <CountField label="Antal starka argument för" value={pro} onChange={setPro} />
       <CountField label="Antal starka motargument" value={counter} onChange={setCounter} />
       <Button disabled={saving}>Avgör</Button>

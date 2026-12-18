@@ -10,6 +10,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, StringConstraints
 
+from ai_advisor import Advice, AdvisorError, ask_advisor, build_prompt
 from db import init_db, open_db, seed_db
 from game_logic import add_card_modifier, adjudicate, calculate_modifier, roll_2d6
 
@@ -254,6 +255,24 @@ def fetch_turn_actions(
     ).fetchall()
 
 
+def build_advice_prompt(connection: sqlite3.Connection, action: sqlite3.Row) -> str:
+    """Samlar det som AI-rådgivaren behöver: scenariot, tidigare utfall och dragets kort."""
+    scenario = fetch_scenario(connection, action["scenario_id"])
+    actors = {row["id"]: row for row in fetch_actors(connection, scenario["id"])}
+    earlier = [
+        f"Drag {row['turn']}, {actors[row['actor_id']]['name']}: {row['description']} "
+        f"({'lyckad' if row['success'] else 'misslyckad'}). {row['narrative']}"
+        for row in fetch_actions(connection, scenario["id"])
+        if row["turn"] < action["turn"]
+    ]
+    cards = [
+        f"{card['title']}: {card['text']}"
+        for card in fetch_drawn_cards(connection, scenario["id"])
+        if card["drawn_turn"] == action["turn"]
+    ]
+    return build_prompt(scenario, actors[action["actor_id"]], action, earlier, cards)
+
+
 def is_adjudicated(action: sqlite3.Row) -> bool:
     return action["roll"] is not None
 
@@ -398,6 +417,21 @@ def update_action(action_id: int, update: ActionUpdate) -> Action:
                 f"UPDATE actions SET {column} = ? WHERE id = ?", (value, action_id)
             )
         return Action(**fetch_action(connection, action_id))
+
+
+@app.post("/api/actions/{action_id}/advice")
+def advise_action(action_id: int) -> Advice:
+    """Frågar AI-rådgivaren vilka argument som är starka. Inget sparas eller avgörs."""
+    with open_db() as connection:
+        action = fetch_action(connection, action_id)
+        if is_adjudicated(action):
+            raise HTTPException(status_code=400, detail="Handlingen är redan avgjord")
+        prompt = build_advice_prompt(connection, action)
+    # Databasen är stängd här, så att den inte är upptagen medan Claude svarar.
+    try:
+        return ask_advisor(prompt)
+    except AdvisorError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
 
 
 @app.post("/api/actions/{action_id}/adjudicate")
