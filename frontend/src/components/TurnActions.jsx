@@ -21,11 +21,12 @@ function TurnActions({ turn, actors, actions, cards, moves, onUpdateAction }) {
           <div
             key={action.id}
             className="space-y-2 border-l-8 pl-3"
-            style={{ borderLeftColor: actorOf(action).color }}
+            style={{ borderLeftColor: actorOf(action).color, '--actor': actorOf(action).color }}
           >
             <p className="font-mono font-bold">{actorOf(action).name}</p>
             <ActionCard
               action={action}
+              capabilities={actorOf(action).capabilities}
               moves={moves.filter((move) => move.action_id === action.id)}
               onUpdate={onUpdateAction}
             />

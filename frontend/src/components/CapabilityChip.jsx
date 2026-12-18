@@ -1,0 +1,34 @@
+import { formatModifier } from './cardEffect.js'
+import { BoltIcon, ShieldIcon } from './icons.jsx'
+
+// Ett förmågekort som bricka, med aktörens färg som kant (--actor). Med onClick blir den en
+// knapp. spent = förbrukat, pressed = valt, showValue = visa effekten. Övriga egenskaper, till
+// exempel aria-expanded, hamnar på knappen.
+function CapabilityChip({ card, spent, pressed, showValue, disabled, onClick, ...rest }) {
+  const Tag = onClick ? 'button' : 'span'
+  const CardIcon = card.kind === 'privileged' ? ShieldIcon : BoltIcon
+
+  let look = 'border-(--actor) bg-night'
+  if (pressed) look = 'border-accent bg-accent font-bold text-night'
+  else if (spent || disabled) look = 'border-line bg-night text-muted'
+
+  return (
+    <Tag
+      type={onClick ? 'button' : undefined}
+      onClick={onClick}
+      disabled={onClick ? disabled : undefined}
+      aria-pressed={pressed}
+      className={`inline-flex min-h-9 items-center gap-2 border-2 px-2 py-1 text-left leading-tight wrap-anywhere ${look} ${
+        onClick ? 'enabled:hover:border-accent disabled:cursor-not-allowed' : ''
+      }`}
+      {...rest}
+    >
+      <CardIcon />
+      <span className={spent ? 'line-through' : ''}>{card.name}</span>
+      {showValue && <span className="font-mono font-bold">{formatModifier(card.value)}</span>}
+      {spent && <span className="sr-only">(förbrukat)</span>}
+    </Tag>
+  )
+}
+
+export default CapabilityChip

@@ -6,27 +6,64 @@ const MAX_MODIFIER = 3
 export const SUCCESS_THRESHOLD = 7
 
 const limit = (value) => Math.max(-MAX_MODIFIER, Math.min(MAX_MODIFIER, value))
+const sumOf = (capabilities) => capabilities.reduce((sum, card) => sum + card.value, 0)
 
-export function totalModifier(argument, card, ability) {
-  const uncapped = argument + card + ability
-  return { argument, card, ability, uncapped, total: limit(uncapped) }
+// Allt summeras först och begränsas en enda gång.
+export function totalModifier(argument, card, capabilitySum) {
+  const uncapped = argument + card + capabilitySum
+  return { uncapped, total: limit(uncapped) }
 }
 
-// Varför förmågan inte kan ge effekt, eller tom text om den kan det.
-export function abilityBlockedReason(argument, card) {
-  const sum = argument + card
-  if (limit(sum + 1) !== limit(sum)) return ''
-  return sum > 0
-    ? 'Ingen effekt just nu – summan är redan +3'
-    : 'Ingen effekt just nu – summan är −3 även med förmågan'
+// Varför kortet inte kan läggas till de valda korten, eller tom text om det går.
+// Servern nekar kort som inte ändrar slutsumman, så alla valda kort måste behövas.
+function blockedReason(base, selected, candidate) {
+  if (base + sumOf(selected) >= MAX_MODIFIER) return 'Ingen effekt just nu – summan är redan +3'
+  const uncapped = base + sumOf(selected) + candidate.value
+  const redundant = selected.find((card) => uncapped - card.value >= MAX_MODIFIER)
+  return redundant ? `${redundant.name} skulle bli onödigt. Välj bort det först` : ''
 }
 
-// 'Argument +5 · Kort −2 · Förmåga +1 = +4, begränsas till +3'
-export function describeModifier({ argument, card, ability, uncapped, total }) {
+// Avgör vilka av aktörens kort som räknas. chosenIds är korten i den ordning de valdes:
+// det som valdes först gäller om två krockar.
+//   selected: korten som är påslagna
+//   counted:  korten som räknas och förbrukas
+//   blocked:  kortets id -> varför det är avstängt
+export function pickCapabilities(argument, cardEffect, hand, chosenIds) {
+  const base = argument + cardEffect
+  const blocked = {}
+
+  // Så långt under -3 att inte ens alla kort tillsammans lyfter summan.
+  if (base + sumOf(hand) <= -MAX_MODIFIER) {
+    for (const card of hand) blocked[card.id] = 'Ingen effekt just nu – summan är −3 ändå'
+    return { selected: [], counted: [], blocked }
+  }
+
+  const selected = []
+  for (const id of chosenIds) {
+    const card = hand.find((item) => item.id === id)
+    if (!card) continue // kortet är förbrukat
+    const reason = blockedReason(base, selected, card)
+    if (reason) blocked[id] = reason
+    else selected.push(card)
+  }
+  for (const card of hand) {
+    if (chosenIds.includes(card.id)) continue
+    const reason = blockedReason(base, selected, card)
+    if (reason) blocked[card.id] = reason
+  }
+
+  // Under -3 kan det behövas flera kort innan summan ändras. Till dess räknas inget av dem.
+  const counted = base + sumOf(selected) > -MAX_MODIFIER ? selected : []
+  return { selected, counted, blocked }
+}
+
+// 'Argument +5 · Kort −2 · Nätägare +1 = +4, begränsas till +3'
+export function describeModifier(argument, card, capabilities) {
+  const { uncapped, total } = totalModifier(argument, card, sumOf(capabilities))
   const parts = [
     `Argument ${formatModifier(argument)}`,
     `Kort ${formatModifier(card)}`,
-    `Förmåga ${formatModifier(ability)}`,
+    ...capabilities.map(({ name, value }) => `${name} ${formatModifier(value)}`),
   ].join(' · ')
   const capped = uncapped === total ? '' : `, begränsas till ${formatModifier(total)}`
   return `${parts} = ${formatModifier(uncapped)}${capped}`

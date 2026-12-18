@@ -86,10 +86,10 @@ anpassa sig efter vad de andra gör. När en handling är avgjord är den låst.
 | Starkt argument för | +1 per styck |
 | Starkt motargument | −1 per styck |
 | Händelsekort | Plus eller minus, om det står på kortet |
-| Förmåga | +1, en gång per spel |
+| Förmågekort | +1 till +3, det som står på kortet |
 
 Allt räknas ihop först. Sedan begränsas summan en gång, till mellan **−3 och +3**.
-Exempel: 5 starka argument, kort −2 och förmåga +1 blir +4, som begränsas till +3.
+Exempel: 5 starka argument, händelsekort −2 och ett förmågekort +1 blir +4, som begränsas till +3.
 
 Formuläret visar uträkningen och vad tärningarna måste visa innan ni klickar på **Avgör**.
 
@@ -114,13 +114,25 @@ Formuläret visar uträkningen och vad tärningarna måste visa innan ni klickar
 - **Bra att veta:** kortet kan läggas tillbaka tills den första handlingen är avgjord.
   Därefter är leken låst till nästa drag.
 
-### Förmåga
-- **Gör:** varje aktör i Västerö har en egen förmåga, till exempel Kraftbolagets
-  reservaggregat. Den ger +1 på ett valfritt slag, en gång per spel.
-- **Varför:** visar vad som är unikt för parten och tvingar fram ett val: använda den nu
-  eller spara den?
-- **Bra att veta:** rutan är avstängd när förmågan inte kan ändra summan, till exempel när
-  den redan är +3. Då förbrukas den inte i onödan.
+### Förmågekort
+- **Gör:** varje aktör har egna kort för det den är särskilt bra på. Klicka på ett kort för att
+  läsa när det passar, vad det ger och hur många gånger det finns kvar.
+
+| Ikon | Typ | Går att använda |
+|---|---|---|
+| Blixt | Bonus | Ett visst antal gånger per spel, oftast en |
+| Sköld | Privilegierat | Flera gånger |
+
+- **Hur används de?** Välj kort i formuläret innan ni klickar på **Avgör**. Flera kort går att
+  kombinera. Uträkningen visar direkt vad de ger.
+- **Vem bedömer om kortet passar?** Spelledaren. Appen kontrollerar bara att kortet finns kvar
+  och att det ändrar summan. "Reporter på plats" gäller till exempel bara i reporterns zon.
+- **Varför:** visar vad som är unikt för parten och tvingar fram ett val: använda kortet nu
+  eller spara det?
+- **Bra att veta:** ett kort är avstängt när det inte kan ändra summan, till exempel när den
+  redan är +3. Då förbrukas det inte i onödan. Använda kort syns vid handlingen, i tidslinjen
+  och i efterhandsanalysen.
+- **Egna scenarier:** lägg till upp till fyra kort när ni skapar en aktör.
 
 ### Kartan och zonerna
 - **Gör:** visar var resurser och problem finns, och hur de flyttas under spelet.

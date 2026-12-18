@@ -1,0 +1,43 @@
+import { useState } from 'react'
+import CapabilityChip from './CapabilityChip.jsx'
+import { formatModifier } from './cardEffect.js'
+
+const isSpent = (card) => card.uses_left === 0 // null betyder obegränsat
+
+// Aktörens förmågekort. Klick på en bricka visar texten, ett kort i taget.
+function CapabilityHand({ cards }) {
+  const [openId, setOpenId] = useState(null)
+  const open = cards.find((card) => card.id === openId)
+
+  return (
+    <div className="mt-3">
+      <h4 className="font-mono text-sm text-muted">Förmågekort</h4>
+      <div className="mt-1 flex flex-wrap gap-2">
+        {cards.map((card) => (
+          <CapabilityChip
+            key={card.id}
+            card={card}
+            spent={isSpent(card)}
+            aria-expanded={card.id === openId}
+            onClick={() => setOpenId(card.id === openId ? null : card.id)}
+          />
+        ))}
+      </div>
+      {open && (
+        <div className="mt-2 border-l-4 border-(--actor) bg-night px-3 py-2">
+          <p className="font-bold">
+            {open.name} <span className="font-mono">{formatModifier(open.value)}</span>
+          </p>
+          {open.text && <p>{open.text}</p>}
+          <p className="text-sm text-muted">
+            {open.uses_left === null
+              ? 'Privilegierat: kan användas flera gånger'
+              : `Bonus: ${open.uses_left} av ${open.uses} kvar`}
+          </p>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default CapabilityHand

@@ -28,16 +28,16 @@ function Outcome({ action, animate = false }) {
   }, [animate, action.success])
 
   const total = action.roll + action.modifier
-  const parts = totalModifier(
-    action.argument_modifier,
-    action.card_modifier,
-    action.ability_modifier,
-  )
+  // Äldre handlingar kan ha en förmåga i stället för förmågekort.
+  const { argument_modifier: argument, card_modifier: card, ability_modifier: bonus } = action
+  const usedCards = action.capabilities.filter((used) => used.value > 0)
+  const legacy = bonus > 0 && usedCards.length === 0
+  const capabilities = legacy ? [{ name: 'Förmåga', value: bonus }] : usedCards
   // När summan har begränsats visas delarna på en egen rad, annars direkt i uträkningen.
-  const capped = parts.uncapped !== action.modifier
+  const capped = totalModifier(argument, card, bonus).uncapped !== action.modifier
   const extras = [
-    [parts.card, 'kort'],
-    [parts.ability, 'förmåga'],
+    [card, 'kort'],
+    [bonus, legacy ? 'förmåga' : 'förmågekort'],
   ].filter(([value]) => !capped && value !== 0)
   // '+1' blir '+ 1', så att raden läses som en uträkning.
   const term = (value) => formatModifier(value).replace(/^./, '$& ')
@@ -50,14 +50,14 @@ function Outcome({ action, animate = false }) {
       {animate && <Dice roll={action.roll} seed={action.id} />}
       {/* invisible håller platsen, så att inget hoppar när utfallet visas. */}
       <p className={`font-mono ${rolling ? 'invisible' : ''}`}>
-        Slag {action.roll} {term(capped ? action.modifier : parts.argument)}
+        Slag {action.roll} {term(capped ? action.modifier : argument)}
         {extras.length > 0 && ' (argument)'}
         {extras.map(([value, source]) => ` ${term(value)} (${source})`)} ={' '}
         <strong className="text-2xl">{total}</strong>
       </p>
       {capped && (
         <p className={`font-mono text-sm text-muted ${rolling ? 'invisible' : ''}`}>
-          {describeModifier(parts)}
+          {describeModifier(argument, card, capabilities)}
         </p>
       )}
       <span

@@ -3,6 +3,7 @@ import {
   adjudicateAction,
   createAction,
   createActor,
+  createCapability,
   drawCard,
   getScenario,
   nextTurn,
@@ -92,6 +93,21 @@ function ScenarioView({ scenarioId }) {
     return runAndReload(change)
   }
 
+  // Aktören sparas först, sedan korten ett i taget.
+  async function handleAddActor(actor, capabilities) {
+    let cardError = null
+    const added = await runAndReload(async () => {
+      const { id } = await createActor(scenarioId, actor)
+      try {
+        for (const capability of capabilities) await createCapability(scenarioId, id, capability)
+      } catch (err) {
+        cardError = err.message
+      }
+    })
+    if (cardError) setError(`Aktören är sparad, men inte alla förmågekort: ${cardError}`)
+    return added
+  }
+
   async function handleReset() {
     setSelection(null)
     if (await runAndReload(() => resetScenario(scenarioId))) setResets(resets + 1)
@@ -173,9 +189,6 @@ function ScenarioView({ scenarioId }) {
                   moves={moves}
                   selection={selection}
                   onSelect={setSelection}
-                  abilityAction={scenario.actions.find(
-                    (action) => action.actor_id === actor.id && action.ability_modifier > 0,
-                  )}
                   turnOpen={turnOpen}
                   canAdjudicate={canAdjudicate}
                   onCreateAction={(action) =>
@@ -206,7 +219,7 @@ function ScenarioView({ scenarioId }) {
           {scenario.actors.length < MAX_ACTORS && turnOpen && (
             <ActorForm
               usedColors={scenario.actors.map((actor) => actor.color)}
-              onAdd={(actor) => runAndReload(() => createActor(scenarioId, actor))}
+              onAdd={handleAddActor}
             />
           )}
         </div>
