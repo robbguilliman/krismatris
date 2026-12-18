@@ -4,6 +4,7 @@ GEMINI.md
 AGENTS.md
 HANDOFF.md
 docs/
+hackathon-filer/
 .claude/
 
 # Python
@@ -21,3 +22,5 @@ dist/
 
 # Hemligheter
 .env
+
+
