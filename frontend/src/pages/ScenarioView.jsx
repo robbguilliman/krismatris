@@ -22,6 +22,7 @@ import Timeline from '../components/Timeline.jsx'
 import TurnStatus from '../components/TurnStatus.jsx'
 import TurnStepper from '../components/TurnStepper.jsx'
 import SectionTitle from '../components/SectionTitle.jsx'
+import { withLabels } from '../components/moveLabels.js'
 import { turnPhase } from '../components/turnPhase.js'
 
 const MIN_ACTORS = 2
@@ -31,6 +32,9 @@ function ScenarioView({ scenarioId }) {
   const [scenario, setScenario] = useState(null) // null = inte hämtat än
   const [error, setError] = useState(null)
   const [resets, setResets] = useState(0) // ingår i key, så att allt börjar om tomt
+  // Markören som väntar på ett klick på kartan: { tokenId, actionId } eller null.
+  // actionId är handlingen som flytten hör till, om den valdes på ett handlingskort.
+  const [selection, setSelection] = useState(null)
 
   useEffect(() => {
     getScenario(scenarioId)
@@ -71,7 +75,25 @@ function ScenarioView({ scenarioId }) {
     hasMap,
   })
 
+  const moves = withLabels(scenario.moves, scenario.tokens)
+  // Samma regel som i backend: fri uppställning först, därefter bara efter ett avgörande.
+  let moveRule = 'locked'
+  if (scenario.actions.length === 0) moveRule = 'setup'
+  else if (!turnOpen) moveRule = 'open'
+
+  function handleMoveToken(id, position) {
+    const actionId = selection?.tokenId === id ? selection.actionId : null
+    return runAndReload(() => updateToken(id, { ...position, action_id: actionId }))
+  }
+
+  // Valet av markör gäller inte längre när draget låses eller byts.
+  function runAndDeselect(change) {
+    setSelection(null)
+    return runAndReload(change)
+  }
+
   async function handleReset() {
+    setSelection(null)
     if (await runAndReload(() => resetScenario(scenarioId))) setResets(resets + 1)
   }
 
@@ -124,9 +146,11 @@ function ScenarioView({ scenarioId }) {
               key={resets}
               tokens={scenario.tokens}
               zones={scenario.zones}
-              step={phase.step}
+              moveRule={moveRule}
+              selection={selection}
+              onSelect={setSelection}
               actors={scenario.actors}
-              onMoveToken={(id, position) => runAndReload(() => updateToken(id, position))}
+              onMoveToken={handleMoveToken}
             />
           </section>
         )}
@@ -144,14 +168,19 @@ function ScenarioView({ scenarioId }) {
                   actor={actor}
                   actions={turnActions.filter((action) => action.actor_id === actor.id)}
                   cards={turnCards}
-                  tokens={scenario.tokens.filter((token) => token.actor_id === actor.id)}
+                  tokens={scenario.tokens}
                   zones={scenario.zones}
+                  moves={moves}
+                  selection={selection}
+                  onSelect={setSelection}
                   abilityAction={scenario.actions.find(
                     (action) => action.actor_id === actor.id && action.ability_modifier > 0,
                   )}
                   turnOpen={turnOpen}
                   canAdjudicate={canAdjudicate}
-                  onCreateAction={(action) => runAndReload(() => createAction(scenarioId, action))}
+                  onCreateAction={(action) =>
+                    runAndDeselect(() => createAction(scenarioId, action))
+                  }
                   onUpdateAction={handleUpdateAction}
                   onAdjudicate={(id, strong) => runAndReload(() => adjudicateAction(id, strong))}
                 />
@@ -163,13 +192,14 @@ function ScenarioView({ scenarioId }) {
             phase={phase}
             actors={scenario.actors}
             turnActions={turnActions}
-            onNextTurn={() => runAndReload(() => nextTurn(scenarioId))}
+            onNextTurn={() => runAndDeselect(() => nextTurn(scenarioId))}
           />
 
           <Timeline
             actors={scenario.actors}
             actions={pastActions}
             cards={scenario.cards}
+            moves={moves}
             onUpdateAction={handleUpdateAction}
           />
 

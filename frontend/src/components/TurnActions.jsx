@@ -1,8 +1,9 @@
 import ActionCard from './ActionCard.jsx'
 import EventCard from './EventCard.jsx'
+import MoveList from './MoveList.jsx'
 
-// Händelsekort och handlingar i ett drag. Utan onUpdateAction går de bara att läsa.
-function TurnActions({ turn, actors, actions, cards, onUpdateAction }) {
+// Händelsekort, handlingar och förflyttningar i ett drag. Utan onUpdateAction går de bara att läsa.
+function TurnActions({ turn, actors, actions, cards, moves, onUpdateAction }) {
   const actorOf = (action) => actors.find((actor) => actor.id === action.actor_id)
 
   return (
@@ -23,9 +24,19 @@ function TurnActions({ turn, actors, actions, cards, onUpdateAction }) {
             style={{ borderLeftColor: actorOf(action).color }}
           >
             <p className="font-mono font-bold">{actorOf(action).name}</p>
-            <ActionCard action={action} onUpdate={onUpdateAction} />
+            <ActionCard
+              action={action}
+              moves={moves.filter((move) => move.action_id === action.id)}
+              onUpdate={onUpdateAction}
+            />
           </div>
         ))}
+      </div>
+      <div className="mt-4">
+        <MoveList
+          title="Övriga förflyttningar"
+          moves={moves.filter((move) => move.action_id === null)}
+        />
       </div>
     </li>
   )

@@ -70,6 +70,18 @@ CREATE TABLE IF NOT EXISTS cards (
     actor_id    INTEGER REFERENCES actors(id),
     drawn_turn  INTEGER
 );
+
+-- En rad per förflyttning till en annan zon. action_id är handlingen som flytten följde av,
+-- eller NULL. Uppställningen före den första handlingen loggas inte.
+CREATE TABLE IF NOT EXISTS moves (
+    id          INTEGER PRIMARY KEY,
+    scenario_id INTEGER NOT NULL REFERENCES scenarios(id),
+    token_id    INTEGER NOT NULL REFERENCES tokens(id),
+    action_id   INTEGER REFERENCES actions(id),
+    turn        INTEGER NOT NULL,
+    from_zone   TEXT NOT NULL,
+    to_zone     TEXT NOT NULL
+);
 """
 
 # Exempelscenariot från docs/exempelscenario.md.
@@ -255,7 +267,10 @@ def seed_db() -> None:
 
 
 def reset_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
-    """Börjar om från drag 1: tömmer handlingar och slutsatser, lägger tillbaka alla kort."""
+    """Börjar om från drag 1: tömmer handlingar, förflyttningar och slutsatser, lägger
+    tillbaka alla kort och markörer."""
+    # Förflyttningarna pekar på handlingarna och måste tas bort först.
+    connection.execute("DELETE FROM moves WHERE scenario_id = ?", (scenario_id,))
     connection.execute("DELETE FROM actions WHERE scenario_id = ?", (scenario_id,))
     connection.execute("UPDATE cards SET drawn_turn = NULL WHERE scenario_id = ?", (scenario_id,))
     connection.execute(

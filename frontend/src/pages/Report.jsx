@@ -5,6 +5,7 @@ import Map from '../components/Map.jsx'
 import SituationBar from '../components/SituationBar.jsx'
 import TurnActions from '../components/TurnActions.jsx'
 import SectionTitle from '../components/SectionTitle.jsx'
+import { withLabels } from '../components/moveLabels.js'
 
 // Efterhandsanalys (AAR, After Action Review).
 function Report({ scenarioId }) {
@@ -59,8 +60,15 @@ function Report({ scenarioId }) {
         <SectionTitle>Händelseförlopp</SectionTitle>
         {turns.length === 0 && <p className="text-muted">Inga handlingar än.</p>}
         <ol className="space-y-6">
-          {turns.map(({ turn, actions, cards }) => (
-            <TurnActions key={turn} turn={turn} actors={actors} actions={actions} cards={cards} />
+          {turns.map(({ turn, actions, cards, moves }) => (
+            <TurnActions
+              key={turn}
+              turn={turn}
+              actors={actors}
+              actions={actions}
+              cards={cards}
+              moves={withLabels(moves, tokens)}
+            />
           ))}
         </ol>
       </section>

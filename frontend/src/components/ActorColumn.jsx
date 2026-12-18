@@ -9,7 +9,8 @@ import { zoneAt } from './zoneAt.js'
 // actions är aktörens handlingar i det aktuella draget.
 // turnOpen är false när draget har börjat avgöras. Då får inget läggas till.
 // cards är händelsekorten som har dragits i draget.
-// tokens är aktörens markörer på kartan.
+// tokens är alla markörer på kartan. moves är dragets förflyttningar.
+// selection är den valda markören, { tokenId, actionId }, eller null.
 // abilityAction är handlingen där förmågan användes, eller undefined om den finns kvar.
 // canAdjudicate är true när alla aktörer har lagt sina handlingar.
 function ActorColumn({
@@ -18,6 +19,9 @@ function ActorColumn({
   cards,
   tokens,
   zones,
+  moves,
+  selection,
+  onSelect,
   abilityAction,
   turnOpen,
   canAdjudicate,
@@ -29,7 +33,18 @@ function ActorColumn({
   const cardEffect = cardEffectFor(actor.id, cards)
   const showForm = turnOpen && (actions.length === 0 || addingExtra)
 
-  const places = tokens.map((token) => ({ label: token.label, zone: zoneAt(zones, token) }))
+  const withZone = (token) => ({ ...token, zone: zoneAt(zones, token) })
+  const places = tokens.filter((token) => token.actor_id === actor.id).map(withZone)
+  const neutral = tokens.filter((token) => token.actor_id === null).map(withZone)
+  const moving = {
+    options: [...places, ...neutral].map(({ id, label, zone }) => ({
+      id,
+      label,
+      place: zone ? zone.name : 'utanför zonerna',
+    })),
+    selection,
+    onSelect,
+  }
 
   async function handleCreate(fields) {
     const saved = await onCreateAction({ actor_id: actor.id, ...fields })
@@ -79,6 +94,8 @@ function ActorColumn({
             canAdjudicate={canAdjudicate}
             ability={abilityAction ? '' : actor.ability}
             cardEffect={cardEffect}
+            moves={moves.filter((move) => move.action_id === action.id)}
+            moving={moving}
             places={places}
             onUpdate={onUpdateAction}
             onAdjudicate={onAdjudicate}

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import IslandSvg from './IslandSvg.jsx'
 import RadarRing from './RadarRing.jsx'
 import Token from './Token.jsx'
@@ -7,6 +7,13 @@ import { nearbyTokens } from './nearby.js'
 import { playDrop } from './sounds.js'
 import { zoneAt } from './zoneAt.js'
 
+// Vad som står under kartan, beroende på om markörerna får flyttas.
+const MOVE_ADVICE = {
+  setup: 'ställ upp markörerna fritt tills den första handlingen är sparad.',
+  locked: 'använd läget i era argument. Flytta markörer efter att en handling har avgjorts.',
+  open: 'flytta de markörer som utfallet påverkade.',
+}
+
 const DRAG_THRESHOLD = 5 // pixlar. Kortare rörelser räknas som ett klick.
 
 // Räknar om pixlar till procent, så att läget stämmer i alla fönsterstorlekar.
@@ -14,19 +21,31 @@ const toPercent = (pixels, size) =>
   Math.min(100, Math.max(0, Math.round((pixels / size) * 1000) / 10))
 
 // Kartan visar läget. Flytta genom att dra en markör, eller klicka på den och sedan på kartan.
-// step är steget i draget, från turnPhase. Det styr bara rådet under kartan.
+// moveRule är 'setup', 'locked' eller 'open'. När flytt är låst går det bara att använda radarn.
+// selection är den valda markören, { tokenId, actionId }, eller null. Den ägs av ScenarioView,
+// så att även handlingskorten kan välja en markör.
 // Utan onMoveToken går kartan bara att läsa (i efterhandsanalysen).
-function Map({ tokens, actors, zones = [], step, onMoveToken }) {
-  const [selectedId, setSelectedId] = useState(null)
+function Map({ tokens, actors, zones = [], moveRule, selection = null, onSelect, onMoveToken }) {
   const [radarId, setRadarId] = useState(null) // markören som radarn söker runt
   const [drag, setDrag] = useState(null) // { id, x, y } medan en markör dras
   const mapRef = useRef(null)
   const grab = useRef(null) // var draget började
+  const selectedId = selection?.tokenId ?? null
   const selected = tokens.find((token) => token.id === selectedId)
+  const locked = moveRule === 'locked'
+
+  // Markören valdes på ett handlingskort: visa kartan om den ligger utanför skärmen.
+  useEffect(() => {
+    if (!selection?.actionId) return
+    const map = mapRef.current.getBoundingClientRect()
+    if (map.top < 0 || map.bottom > window.innerHeight) {
+      mapRef.current.scrollIntoView({ block: 'center' })
+    }
+  }, [selection])
 
   // Markörerna så som de syns just nu, även mitt i ett drag.
   const shown = tokens.map((token) => (drag?.id === token.id ? { ...token, ...drag } : token))
-  const radarToken = shown.find((token) => token.id === radarId)
+  const radarToken = shown.find((token) => token.id === (drag?.id ?? selectedId ?? radarId))
   const near = radarToken ? nearbyTokens(radarToken, shown) : []
   const activeZone = drag ? zoneAt(zones, drag) : undefined
 
@@ -44,11 +63,12 @@ function Map({ tokens, actors, zones = [], step, onMoveToken }) {
       x: toPercent(event.clientX - map.left, map.width),
       y: toPercent(event.clientY - map.top, map.height),
     })
-    setSelectedId(null)
+    setRadarId(selected.id)
+    onSelect(null)
   }
 
   function handleGrab(event, token) {
-    if (event.button !== 0) return // bara vänster knapp
+    if (event.button !== 0 || locked) return // bara vänster knapp, och bara när flytt är tillåten
     event.currentTarget.setPointerCapture(event.pointerId) // följ pekaren även utanför markören
     grab.current = { token, startX: event.clientX, startY: event.clientY, moved: false }
   }
@@ -81,7 +101,7 @@ function Map({ tokens, actors, zones = [], step, onMoveToken }) {
     const { id } = grab.current.token
     const dropped = { id, ...position }
     setDrag(dropped)
-    setSelectedId(null)
+    onSelect(null)
     await moveToken(id, position)
     // Visa det sparade läget, om inte en ny markör redan har börjat dras.
     setDrag((current) => (current === dropped ? null : current))
@@ -91,8 +111,12 @@ function Map({ tokens, actors, zones = [], step, onMoveToken }) {
     const wasDragged = grab.current?.moved
     grab.current = null
     if (wasDragged) return // webbläsaren skickar ett klick även efter ett drag
+    if (locked) {
+      setRadarId(token.id === radarId ? null : token.id)
+      return
+    }
     const nextId = token.id === selectedId ? null : token.id
-    setSelectedId(nextId)
+    onSelect(nextId && { tokenId: nextId, actionId: null })
     setRadarId(nextId)
   }
 
@@ -122,6 +146,7 @@ function Map({ tokens, actors, zones = [], step, onMoveToken }) {
             selected={token.id === selectedId}
             near={near.includes(token)}
             dragging={drag?.id === token.id}
+            locked={locked}
             clickThrough={Boolean(selected) && token.id !== selectedId}
             onSelect={onMoveToken && (() => handleSelect(token))}
             dragHandlers={
@@ -139,17 +164,17 @@ function Map({ tokens, actors, zones = [], step, onMoveToken }) {
         <div className="border-t border-line px-4 py-2">
           <p>
             <strong className="font-mono text-accent">Kartan:</strong>{' '}
-            {step < 5
-              ? 'använd läget i era argument. Flytta när alla handlingar är avgjorda.'
-              : 'flytta de markörer som utfallet påverkade.'}
+            {MOVE_ADVICE[moveRule]}
           </p>
-          <p className="text-sm text-muted">
-            Ingen gräns för hur långt, men flytten ska följa av en handling eller händelse.
-            Spelledaren avgör.
-          </p>
+          {moveRule === 'open' && (
+            <p className="text-sm text-muted">
+              Använd knappen Flytta markör på handlingen, så sparas flytten där. Spelledaren avgör
+              hur långt.
+            </p>
+          )}
         </div>
       )}
-      {onMoveToken && (
+      {onMoveToken && !locked && (
         <p className={`border-t border-line px-4 py-2 ${selected ? 'text-accent' : 'text-muted'}`}>
           {selected
             ? `Klicka på kartan där ${selected.label} ska stå. Klicka på markören igen för att avbryta.`
@@ -157,7 +182,7 @@ function Map({ tokens, actors, zones = [], step, onMoveToken }) {
         </p>
       )}
       {onMoveToken && (
-        <p className="px-4 pb-2">
+        <p className={`px-4 pb-2 ${locked ? 'border-t border-line pt-2' : ''}`}>
           {!radarToken && 'Radarn visar vem som är nära. Klicka på en markör för att söka runt den.'}
           {radarToken && (
             <>

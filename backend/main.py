@@ -25,7 +25,7 @@ from game_logic import (
     roll_2d6,
     total_modifier,
 )
-from zones import ZONES, Zone, zone_at
+from zones import ZONES, Zone, zone_name
 
 MIN_ACTORS = 2
 MAX_ACTORS = 4
@@ -158,6 +158,19 @@ class Token(BaseModel):
 class TokenUpdate(BaseModel):
     x: float = Field(ge=0, le=100)
     y: float = Field(ge=0, le=100)
+    action_id: int | None = None  # handlingen som flytten följer av
+
+
+class Move(BaseModel):
+    """En markör som har bytt zon."""
+
+    id: int
+    scenario_id: int
+    token_id: int
+    action_id: int | None
+    turn: int
+    from_zone: str
+    to_zone: str
 
 
 class Card(BaseModel):
@@ -178,6 +191,7 @@ class ScenarioDetail(Scenario):
     actors: list[Actor]
     actions: list[Action]
     tokens: list[Token]
+    moves: list[Move]
     cards: list[Card]  # bara dragna kort, så att leken förblir hemlig
     cards_left: int
     zones: list[Zone]  # tom om scenariot saknar karta
@@ -192,6 +206,7 @@ class ReportTurn(BaseModel):
     turn: int
     cards: list[Card]
     actions: list[Action]
+    moves: list[Move]
 
 
 class Report(BaseModel):
@@ -231,6 +246,20 @@ def fetch_actions(connection: sqlite3.Connection, scenario_id: int) -> list[sqli
 def fetch_tokens(connection: sqlite3.Connection, scenario_id: int) -> list[sqlite3.Row]:
     return connection.execute(
         "SELECT * FROM tokens WHERE scenario_id = ? ORDER BY id", (scenario_id,)
+    ).fetchall()
+
+
+def fetch_token(connection: sqlite3.Connection, token_id: int) -> sqlite3.Row:
+    """Hämtar en markör, eller svarar 404 om den inte finns."""
+    row = connection.execute("SELECT * FROM tokens WHERE id = ?", (token_id,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Markören finns inte")
+    return row
+
+
+def fetch_moves(connection: sqlite3.Connection, scenario_id: int) -> list[sqlite3.Row]:
+    return connection.execute(
+        "SELECT * FROM moves WHERE scenario_id = ? ORDER BY id", (scenario_id,)
     ).fetchall()
 
 
@@ -301,8 +330,7 @@ def build_advice_prompt(connection: sqlite3.Connection, action: sqlite3.Row) -> 
     tokens = []
     for token in fetch_tokens(connection, scenario["id"]):
         owner = actors[token["actor_id"]]["name"] if token["actor_id"] else "neutral"
-        zone = zone_at(token["x"], token["y"])
-        tokens.append(f"{token['label']} ({owner}): {zone.name if zone else 'utanför zonerna'}")
+        tokens.append(f"{token['label']} ({owner}): {zone_name(token['x'], token['y'])}")
     return build_prompt(scenario, actors[action["actor_id"]], action, earlier, cards, tokens)
 
 
@@ -330,6 +358,26 @@ def require_turn_open(connection: sqlite3.Connection, scenario: sqlite3.Row) -> 
     if any(is_adjudicated(action) for action in actions):
         raise HTTPException(
             status_code=400, detail="Draget har börjat avgöras. Vänta till nästa drag"
+        )
+
+
+def require_move_allowed(
+    connection: sqlite3.Connection, scenario: sqlite3.Row, action_id: int | None
+) -> None:
+    """En förflyttning är en följd av något som har avgjorts i draget, inte ett eget drag."""
+    decided_ids = {
+        action["id"]
+        for action in fetch_turn_actions(connection, scenario["id"], scenario["current_turn"])
+        if is_adjudicated(action)
+    }
+    if not decided_ids:
+        raise HTTPException(
+            status_code=400, detail="Flytta markörer efter att en handling har avgjorts"
+        )
+    if action_id is not None and action_id not in decided_ids:
+        raise HTTPException(
+            status_code=400,
+            detail="Förflyttningen måste höra till en avgjord handling i det här draget",
         )
 
 
@@ -386,6 +434,7 @@ def get_scenario(scenario_id: int) -> ScenarioDetail:
             actors=[Actor(**row) for row in fetch_actors(connection, scenario_id)],
             actions=[Action(**row) for row in fetch_actions(connection, scenario_id)],
             tokens=tokens,
+            moves=[Move(**row) for row in fetch_moves(connection, scenario_id)],
             cards=[Card(**row) for row in fetch_drawn_cards(connection, scenario_id)],
             cards_left=len(fetch_deck(connection, scenario_id)),
             zones=ZONES if tokens else [],
@@ -566,6 +615,7 @@ def get_report(scenario_id: int) -> Report:
         actors = fetch_actors(connection, scenario_id)
         actions = [Action(**row) for row in fetch_actions(connection, scenario_id)]
         tokens = [Token(**row) for row in fetch_tokens(connection, scenario_id)]
+        moves = [Move(**row) for row in fetch_moves(connection, scenario_id)]
         cards = [Card(**row) for row in fetch_drawn_cards(connection, scenario_id)]
 
     actor_results = []
@@ -583,6 +633,7 @@ def get_report(scenario_id: int) -> Report:
             turn=number,
             cards=[card for card in cards if card.drawn_turn == number],
             actions=[action for action in actions if action.turn == number],
+            moves=[move for move in moves if move.turn == number],
         )
         for number in sorted(turn_numbers)
     ]
@@ -591,15 +642,34 @@ def get_report(scenario_id: int) -> Report:
 
 @app.patch("/api/tokens/{token_id}")
 def update_token(token_id: int, update: TokenUpdate) -> Token:
-    """Flyttar en markör på kartan."""
+    """Flyttar en markör på kartan. Byter den zon efter uppställningen loggas det."""
     with open_db() as connection:
+        token = fetch_token(connection, token_id)
+        scenario = fetch_scenario(connection, token["scenario_id"])
+        # Uppställning: innan spelets första handling är sparad får allt flyttas fritt.
+        setup = not fetch_actions(connection, scenario["id"])
+        if not setup or update.action_id is not None:
+            require_move_allowed(connection, scenario, update.action_id)
+
         connection.execute(
             "UPDATE tokens SET x = ?, y = ? WHERE id = ?", (update.x, update.y, token_id)
         )
-        row = connection.execute("SELECT * FROM tokens WHERE id = ?", (token_id,)).fetchone()
-        if row is None:
-            raise HTTPException(status_code=404, detail="Markören finns inte")
-        return Token(**row)
+        from_zone = zone_name(token["x"], token["y"])
+        to_zone = zone_name(update.x, update.y)
+        if not setup and from_zone != to_zone:
+            connection.execute(
+                """INSERT INTO moves (scenario_id, token_id, action_id, turn, from_zone, to_zone)
+                   VALUES (?, ?, ?, ?, ?, ?)""",
+                (
+                    scenario["id"],
+                    token_id,
+                    update.action_id,
+                    scenario["current_turn"],
+                    from_zone,
+                    to_zone,
+                ),
+            )
+        return Token(**fetch_token(connection, token_id))
 
 
 @app.post("/api/scenarios/{scenario_id}/draw-card")

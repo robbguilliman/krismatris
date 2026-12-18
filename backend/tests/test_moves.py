@@ -1,0 +1,134 @@
+"""Tester för förflyttningar. Endpoint-funktionerna anropas direkt, med en tillfällig databas."""
+
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+from fastapi import HTTPException
+
+import db
+import main
+
+NORTH = {"x": 50, "y": 20}  # Norra byarna
+HARBOUR = {"x": 50, "y": 85}  # Hamnen
+OUTSIDE = {"x": 2, "y": 2}
+
+
+@pytest.fixture(autouse=True)
+def scenario_id(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[int]:
+    """Exempelscenariot i en egen databas, så att det riktiga spelet inte rörs."""
+    monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
+    db.init_db()
+    db.seed_db()
+    yield 1
+
+
+def token_id(label: str = "Reparationslag 1") -> int:
+    return next(token.id for token in main.get_scenario(1).tokens if token.label == label)
+
+
+def move(position: dict[str, float], action_id: int | None = None) -> main.Token:
+    return main.update_token(token_id(), main.TokenUpdate(**position, action_id=action_id))
+
+
+def add_actions(scenario_id: int = 1) -> list[int]:
+    """Lägger en handling per aktör och returnerar deras id."""
+    return [
+        main.create_action(
+            scenario_id, main.ActionCreate(actor_id=actor.id, description="Gör något")
+        ).id
+        for actor in main.get_scenario(scenario_id).actors
+    ]
+
+
+def decide(action_id: int) -> None:
+    main.adjudicate_action(action_id, main.AdjudicateRequest())
+
+
+def assert_refused(position: dict[str, float], action_id: int | None, text: str) -> None:
+    """Flytten nekas med 400, markören står kvar och inget loggas."""
+    before = main.get_scenario(1)
+    with pytest.raises(HTTPException) as error:
+        move(position, action_id)
+    assert error.value.status_code == 400
+    assert text in error.value.detail
+    after = main.get_scenario(1)
+    assert (after.tokens, after.moves) == (before.tokens, before.moves)
+
+
+def test_setup_is_free_and_not_logged() -> None:
+    assert move(NORTH).y == 20
+    assert main.get_scenario(1).moves == []
+
+
+def test_move_before_decision_is_refused() -> None:
+    add_actions()
+    assert_refused(NORTH, None, "efter att en handling har avgjorts")
+
+
+def test_neutral_tokens_follow_the_same_rule() -> None:
+    add_actions()
+    with pytest.raises(HTTPException):
+        main.update_token(token_id("Strömavbrott"), main.TokenUpdate(**NORTH))
+
+
+def test_move_after_decision_is_logged_with_zones() -> None:
+    action_id = add_actions()[0]
+    decide(action_id)
+    move(NORTH, action_id)
+    move(OUTSIDE)
+    moves = main.get_scenario(1).moves
+    assert [(m.action_id, m.turn, m.from_zone, m.to_zone) for m in moves] == [
+        (action_id, 1, "Kraftstationen", "Norra byarna"),
+        (None, 1, "Norra byarna", "utanför zonerna"),
+    ]
+    assert main.get_report(1).turns[0].moves == moves
+
+
+def test_move_within_a_zone_is_not_logged() -> None:
+    action_id = add_actions()[0]
+    decide(action_id)
+    move(NORTH, action_id)
+    move({"x": 55, "y": 22}, action_id)
+    assert len(main.get_scenario(1).moves) == 1
+
+
+def test_undecided_action_is_refused() -> None:
+    first, second, *_ = add_actions()
+    decide(first)
+    assert_refused(NORTH, second, "avgjord handling")
+
+
+def test_unknown_action_is_refused() -> None:
+    assert_refused(NORTH, 999, "avgjorts")  # även under uppställningen
+    decide(add_actions()[0])
+    assert_refused(NORTH, 999, "avgjord handling")
+
+
+def test_action_from_another_scenario_is_refused() -> None:
+    other = main.create_scenario(main.ScenarioCreate(title="Annat")).id
+    for name in ("A", "B"):
+        main.create_actor(other, main.ActorCreate(name=name, color="#3b82f6"))
+    other_action = add_actions(other)[0]
+    decide(other_action)
+    decide(add_actions()[0])
+    assert_refused(NORTH, other_action, "avgjord handling")
+
+
+def test_next_turn_locks_the_tokens_again() -> None:
+    action_ids = add_actions()
+    for action_id in action_ids:
+        decide(action_id)
+    main.next_turn(1)
+    assert_refused(NORTH, None, "efter att en handling har avgjorts")
+    decide(add_actions()[0])
+    assert_refused(NORTH, action_ids[0], "i det här draget")
+
+
+def test_reset_clears_moves_and_opens_setup() -> None:
+    action_id = add_actions()[0]
+    decide(action_id)
+    move(NORTH, action_id)
+    main.reset(1)
+    assert main.get_scenario(1).moves == []
+    assert move(HARBOUR).y == 85

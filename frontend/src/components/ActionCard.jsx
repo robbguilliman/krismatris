@@ -3,18 +3,24 @@ import ActionForm from './ActionForm.jsx'
 import AdjudicateForm from './AdjudicateForm.jsx'
 import Button from './Button.jsx'
 import CounterArguments from './CounterArguments.jsx'
+import MoveList from './MoveList.jsx'
+import MoveToken from './MoveToken.jsx'
 import Narrative from './Narrative.jsx'
 import Outcome from './Outcome.jsx'
 
 // canAdjudicate är true när alla aktörer har lagt sina handlingar i draget.
 // ability är aktörens förmåga om den finns kvar att använda, annars tom.
 // cardEffect är händelsekortens sammanlagda effekt för aktören i draget.
+// moves är förflyttningarna som följde av handlingen.
+// moving finns bara i det aktuella draget: markörerna som kan flyttas, se MoveToken.
 // Utan onUpdate går kortet bara att läsa (i efterhandsanalysen).
 function ActionCard({
   action,
   canAdjudicate = false,
   ability = '',
   cardEffect = 0,
+  moves = [],
+  moving,
   places,
   onUpdate,
   onAdjudicate,
@@ -87,6 +93,19 @@ function ActionCard({
             narrative={action.narrative}
             onSave={onUpdate && ((narrative) => onUpdate(action.id, { narrative }))}
           />
+          <MoveList title="Förflyttning" moves={moves} />
+          {moving?.options.length > 0 && (
+            <MoveToken
+              options={moving.options}
+              picked={
+                moving.selection?.actionId === action.id
+                  ? moving.options.find((option) => option.id === moving.selection.tokenId)
+                  : undefined
+              }
+              onPick={(tokenId) => moving.onSelect({ tokenId, actionId: action.id })}
+              onCancel={() => moving.onSelect(null)}
+            />
+          )}
         </>
       )}
     </article>
