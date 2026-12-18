@@ -2,6 +2,7 @@ const NEUTRAL_COLOR = '#e8f2f7'
 
 // En markör. x och y är procent av kartans storlek och pekar på symbolens mitt.
 // near är true när markören ligger inom radarns räckvidd. Då lyses namnet upp.
+// own är true för spelarens egna markörer i spelarvyn.
 // locked är true när markören inte får flyttas. Då går den bara att klicka på.
 // clickThrough släpper igenom klick till kartan, så att en annan markör kan ställas här.
 function Token({
@@ -9,6 +10,7 @@ function Token({
   actor,
   selected,
   near,
+  own,
   dragging,
   locked,
   clickThrough,
@@ -55,7 +57,7 @@ function Token({
         />
       </span>
       <span
-        className={`border px-1.5 ${near ? 'bg-accent text-night' : 'bg-night/85 text-ink'} ${selected ? 'outline-2 outline-white' : ''}`}
+        className={`border px-1.5 ${near ? 'bg-accent text-night' : 'bg-night/85 text-ink'} ${selected || own ? 'outline-2 outline-white' : ''}`}
         style={{ borderColor: color }}
       >
         {token.label}

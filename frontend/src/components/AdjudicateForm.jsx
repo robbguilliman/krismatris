@@ -28,8 +28,8 @@ function CountField({ label, value, onChange }) {
 
 // Spelledaren anger antalet starka argument och ser uträkningen direkt. Servern räknar
 // själv när handlingen avgörs och slår 2T6. cardEffect är händelsekortens effekt för aktören.
-// hand är aktörens förmågekort som går att använda.
-function AdjudicateForm({ actionId, hand, cardEffect, onAdjudicate }) {
+// hand är aktörens förmågekort som går att använda. wishedIds är de som spelaren önskar.
+function AdjudicateForm({ actionId, hand, wishedIds, cardEffect, onAdjudicate }) {
   const [pro, setPro] = useState('0')
   const [counter, setCounter] = useState('0')
   const [chosenIds, setChosenIds] = useState([]) // förmågekort, i den ordning de valdes
@@ -71,7 +71,14 @@ function AdjudicateForm({ actionId, hand, cardEffect, onAdjudicate }) {
       <AiAdvice actionId={actionId} onUse={handleUseAdvice} />
       <CountField label="Antal starka argument för" value={pro} onChange={setPro} />
       <CountField label="Antal starka motargument" value={counter} onChange={setCounter} />
-      {hand.length > 0 && <CapabilityPicker hand={hand} pick={pick} onToggle={handleToggle} />}
+      {hand.length > 0 && (
+        <CapabilityPicker
+          hand={hand}
+          pick={pick}
+          wishedIds={wishedIds}
+          onToggle={handleToggle}
+        />
+      )}
       <p className="border border-line bg-night p-2 font-mono text-sm" aria-live="polite">
         {describeModifier(argument, cardEffect, pick.counted)} →{' '}
         <strong>ni behöver {SUCCESS_THRESHOLD - total} eller mer på tärningarna</strong>

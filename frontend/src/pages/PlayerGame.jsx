@@ -1,0 +1,204 @@
+import { useState } from 'react'
+import {
+  createCounter,
+  createOwnAction,
+  deleteOwnCounter,
+  getPlayerScenario,
+  updateOwnAction,
+} from '../api.js'
+import ActionForm from '../components/ActionForm.jsx'
+import CapabilityHand from '../components/CapabilityHand.jsx'
+import EventCard from '../components/EventCard.jsx'
+import FactList from '../components/FactList.jsx'
+import GoalResult from '../components/GoalResult.jsx'
+import IndicatorMeters from '../components/IndicatorMeters.jsx'
+import Map from '../components/Map.jsx'
+import OtherActor from '../components/OtherActor.jsx'
+import OwnAction from '../components/OwnAction.jsx'
+import SecretGoal from '../components/SecretGoal.jsx'
+import SectionTitle from '../components/SectionTitle.jsx'
+import TurnStepper from '../components/TurnStepper.jsx'
+import { phaseOf } from '../components/turnPhase.js'
+import { zoneAt } from '../components/zoneAt.js'
+import { usePolledScenario } from '../usePolledScenario.js'
+
+// På en smal skärm löses kolumnerna upp (contents) och order-* ger ordningen.
+const COLUMN = 'min-w-0 max-lg:contents lg:flex lg:flex-col lg:gap-6'
+
+// Spelarens egen skärm. Servern skickar bara det som spelaren får se.
+function PlayerGame({ actorId, scenarioId }) {
+  const { scenario, news, error, refresh } = usePolledScenario(scenarioId, getPlayerScenario)
+  // Var något gick fel när det sparades: { place: 'action' eller 'counter', text }.
+  const [saveError, setSaveError] = useState(null)
+
+  // Sparar, visar det nya läget direkt och svarar om det gick bra.
+  async function save(place, change) {
+    setSaveError(null)
+    try {
+      await change()
+      await refresh()
+      return true
+    } catch (err) {
+      setSaveError({ place, text: err.message })
+      await refresh() // läget kan ha ändrats, till exempel om handlingen nyss avslöjades
+      return false
+    }
+  }
+
+  if (!scenario) {
+    return (
+      <p className={error ? 'text-red-400' : 'text-muted'}>{error?.message ?? 'Hämtar läget'}</p>
+    )
+  }
+
+  const turn = scenario.current_turn
+  const me = scenario.actors.find((actor) => actor.id === actorId)
+  const others = scenario.actors.filter((actor) => actor.id !== actorId)
+  const turnActions = scenario.actions.filter((action) => action.turn === turn)
+  const actionsOf = (actor) => turnActions.filter((action) => action.actor_id === actor.id)
+  const revealed = scenario.actors.every((actor) => actionsOf(actor).length > 0)
+  const ownActions = actionsOf(me)
+  const places = scenario.tokens
+    .filter((token) => token.actor_id === actorId)
+    .map((token) => ({ ...token, zone: zoneAt(scenario.zones, token) }))
+  const turnCards = scenario.cards.filter((card) => card.drawn_turn === turn)
+
+  const errorAt = (place) =>
+    saveError?.place === place && (
+      <p role="alert" className="mt-3 text-red-400">
+        {saveError.text}
+      </p>
+    )
+
+  return (
+    <main className="space-y-6" style={{ '--actor': me.color }}>
+      <header className="actor-surface flex flex-wrap items-center justify-between gap-x-8 gap-y-2 px-6 py-4">
+        <div className="min-w-0">
+          <p className="font-mono text-sm tracking-widest text-accent uppercase">Du spelar</p>
+          <h1 className="font-mono text-3xl font-bold wrap-anywhere">{me.name}</h1>
+          {me.goal && <p className="text-muted">{me.goal}</p>}
+        </div>
+        <p className="font-mono text-3xl font-bold text-accent">DRAG {turn}</p>
+        {error && (
+          <p className="basis-full text-sm text-muted">
+            Ingen kontakt med servern. Visar det senaste läget.
+          </p>
+        )}
+      </header>
+
+      <TurnStepper phase={phaseOf(scenario)} />
+
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
+        <div className={COLUMN}>
+          <section className="max-lg:order-1">
+            <SectionTitle>Mitt drag</SectionTitle>
+            <div className="panel space-y-6 p-4">
+              {ownActions.map((action) => (
+                <OwnAction
+                  key={action.id}
+                  action={action}
+                  revealed={revealed}
+                  animate={news.includes(`action-${action.id}`)}
+                  places={places}
+                  facts={scenario.facts}
+                  cards={me.capabilities}
+                  onSave={(id, fields) => save('action', () => updateOwnAction(id, fields))}
+                />
+              ))}
+              {ownActions.length === 0 && (
+                <ActionForm
+                  key={turn} // nytt drag ger ett tomt formulär
+                  places={places}
+                  facts={scenario.facts.filter((fact) => fact.revoked_turn === null)}
+                  hand={me.capabilities.filter((card) => card.in_hand && card.uses_left !== 0)}
+                  submitLabel="Lämna in handlingen"
+                  onSave={(fields) =>
+                    save('action', () =>
+                      createOwnAction(scenarioId, { actor_id: actorId, ...fields }),
+                    )
+                  }
+                />
+              )}
+              {errorAt('action')}
+            </div>
+          </section>
+
+          <section className="max-lg:order-4">
+            <SectionTitle>De andras handlingar</SectionTitle>
+            {!revealed && (
+              <p className="mb-3 text-muted">Visas när alla har lagt sina handlingar.</p>
+            )}
+            {errorAt('counter')}
+            <div className="space-y-4">
+              {others.map((actor) => (
+                <OtherActor
+                  key={actor.id}
+                  actor={actor}
+                  actions={actionsOf(actor)}
+                  facts={scenario.facts}
+                  revealed={revealed}
+                  news={news}
+                  ownActorId={actorId}
+                  onAddCounter={(id, text) => save('counter', () => createCounter(id, text))}
+                  onDeleteCounter={(id) => save('counter', () => deleteOwnCounter(id))}
+                />
+              ))}
+            </div>
+          </section>
+        </div>
+
+        <div className={COLUMN}>
+          <section className="max-lg:order-2">
+            <SectionTitle>Mitt dolda mål</SectionTitle>
+            {!me.secret_goal && <p className="text-muted">Du har inget dolt mål.</p>}
+            {me.secret_goal && !scenario.goals_revealed && <SecretGoal goal={me.secret_goal} />}
+            {me.secret_goal && scenario.goals_revealed && <GoalResult actor={me} />}
+            {me.capabilities.length > 0 && (
+              <CapabilityHand title="Mina förmågekort" cards={me.capabilities} showUses />
+            )}
+          </section>
+
+          <section className="space-y-4 max-lg:order-3">
+            <SectionTitle>Läget</SectionTitle>
+            <h2 className="text-xl">{scenario.question}</h2>
+            {scenario.background && (
+              <details>
+                <summary className="cursor-pointer font-mono text-sm text-accent">
+                  Bakgrund
+                </summary>
+                <p className="mt-2 whitespace-pre-line text-muted">{scenario.background}</p>
+              </details>
+            )}
+            {turnCards.map((card) => (
+              <EventCard
+                key={card.id}
+                card={card}
+                actors={scenario.actors}
+                animate={news.includes(`card-${card.id}`)}
+              />
+            ))}
+            <FactList facts={scenario.facts} turn={turn} />
+            <IndicatorMeters indicators={scenario.indicators} turn={turn} />
+          </section>
+
+          {scenario.tokens.length > 0 && (
+            <section className="max-lg:order-5">
+              <SectionTitle>Karta</SectionTitle>
+              <Map
+                tokens={scenario.tokens}
+                actors={scenario.actors}
+                zones={scenario.zones}
+                ownActorId={actorId}
+              />
+              {places.length > 0 && (
+                <p className="mt-2 text-sm text-muted">Dina markörer har vit ram.</p>
+              )}
+            </section>
+          )}
+        </div>
+      </div>
+    </main>
+  )
+}
+
+export default PlayerGame

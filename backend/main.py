@@ -41,6 +41,7 @@ from roles import (
     GM,
     GM_ONLY,
     PARTICIPANTS,
+    PLAYERS_ONLY,
     CurrentRole,
     Role,
     describe_gm_code,
@@ -262,6 +263,21 @@ class AdjudicateRequest(BaseModel):
     capability_ids: list[int] = []
 
 
+class PlayerCounterCreate(BaseModel):
+    text: Annotated[RequiredText, StringConstraints(max_length=200)]
+
+
+class PlayerCounter(BaseModel):
+    """Ett motargument som en spelare har skrivit mot någon annans handling."""
+
+    id: int
+    action_id: int
+    actor_id: int  # den som skrev
+    actor_name: str
+    text: str
+    created_at: str
+
+
 class Action(BaseModel):
     id: int
     scenario_id: int
@@ -280,6 +296,8 @@ class Action(BaseModel):
     card_modifier: int | None
     ability_modifier: int | None  # förmågekortens summa, eller en gammal förmåga
     capabilities: list[UsedCapability]
+    player_counters: list[PlayerCounter]  # bara de som den som frågar får se
+    counter_count: int  # antalet syns för alla
     roll: int | None
     success: bool | None
     narrative: str
@@ -680,10 +698,16 @@ def build_advice_prompt(connection: sqlite3.Connection, action: sqlite3.Row) -> 
     ]
     supporting_ids = json.loads(action["supporting_fact_ids"])
     supporting_facts = [fact["text"] for fact in all_facts if fact["id"] in supporting_ids]
+    # Spelledarens fält först, sedan det som spelarna har skrivit själva.
+    counters = [action["counter_arguments"]] if action["counter_arguments"] else []
+    counters += [
+        f"{counter.actor_name}: {counter.text}"
+        for counter in fetch_counters(connection, action["id"])
+    ]
     return build_prompt(
         scenario,
         actors[action["actor_id"]],
-        action,
+        dict(action) | {"counter_arguments": "\n".join(counters)},
         earlier,
         cards,
         tokens,
@@ -740,7 +764,7 @@ def is_usable(card: Capability) -> bool:
 
 
 def build_action(connection: sqlite3.Connection, row: sqlite3.Row) -> Action:
-    """En handling med förmågekorten som användes."""
+    """En handling med förmågekorten som användes och spelarnas motargument."""
     used = [
         UsedCapability(**card)
         for card in connection.execute(
@@ -759,7 +783,30 @@ def build_action(connection: sqlite3.Connection, row: sqlite3.Row) -> Action:
         fields["ability_modifier"] = (row["ability_modifier"] or 0) + sum(
             card.value for card in used
         )
-    return Action(**fields, capabilities=used)
+    counters = fetch_counters(connection, row["id"])
+    return Action(
+        **fields, capabilities=used, player_counters=counters, counter_count=len(counters)
+    )
+
+
+def fetch_counters(connection: sqlite3.Connection, action_id: int) -> list[PlayerCounter]:
+    rows = connection.execute(
+        """SELECT player_counters.*, actors.name AS actor_name
+           FROM player_counters JOIN actors ON actors.id = player_counters.actor_id
+           WHERE action_id = ? ORDER BY player_counters.id""",
+        (action_id,),
+    )
+    return [PlayerCounter(**row) for row in rows]
+
+
+def fetch_counter(connection: sqlite3.Connection, counter_id: int) -> sqlite3.Row:
+    """Hämtar ett motargument, eller svarar 404 om det inte finns."""
+    row = connection.execute(
+        "SELECT * FROM player_counters WHERE id = ?", (counter_id,)
+    ).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Motargumentet finns inte")
+    return row
 
 
 def filter_actions(
@@ -768,7 +815,11 @@ def filter_actions(
     """Handlingarna som rollen får se dem.
 
     Dragen är simultana: andras handlingar har tomma texter tills alla aktörer har lagt sina.
-    Vilka kort en aktör önskar använda syns bara för aktören själv och spelledaren."""
+    Vilka kort en aktör önskar använda syns bara för aktören själv och spelledaren.
+    Spelarnas motargument syns för alla när handlingen är avgjord, innan dess bara för den som
+    skrev och spelledaren."""
+    if role.name == "gm":
+        return actions
     ready = {action.actor_id for action in actions if action.turn == turn}
     all_ready = all(actor.id in ready for actor in actors)
     hidden = {
@@ -780,12 +831,16 @@ def filter_actions(
     }
     visible = []
     for action in actions:
+        changes = {}
         if not owns_actor(role, action.actor_id):
-            changes = {"chosen_capability_ids": []}
+            changes["chosen_capability_ids"] = []
             if action.turn == turn and not all_ready:
                 changes |= hidden
-            action = action.model_copy(update=changes)
-        visible.append(action)
+        if action.roll is None:
+            changes["player_counters"] = [
+                counter for counter in action.player_counters if counter.actor_id == role.actor_id
+            ]
+        visible.append(action.model_copy(update=changes))
     return visible
 
 
@@ -821,6 +876,16 @@ def choose_capabilities(
             continue
         raise HTTPException(status_code=400, detail=problem)
     return chosen
+
+
+def require_counters_open(
+    connection: sqlite3.Connection, scenario: sqlite3.Row, action: sqlite3.Row
+) -> None:
+    """Motargument skrivs mellan avslöjandet och avgörandet."""
+    if is_adjudicated(action):
+        raise HTTPException(status_code=400, detail="Handlingen är redan avgjord")
+    if action["turn"] != scenario["current_turn"] or not is_revealed(connection, scenario):
+        raise HTTPException(status_code=400, detail="Handlingen är inte avslöjad än")
 
 
 def require_gm_fields(role: Role, fields: Set[str]) -> None:
@@ -864,6 +929,24 @@ def require_successful_action(
     action = require_decided_action(connection, scenario_id, action_id)
     if not action["success"]:
         raise HTTPException(status_code=400, detail="Bara en lyckad handling kan ändra läget")
+
+
+def is_revealed(connection: sqlite3.Connection, scenario: sqlite3.Row) -> bool:
+    """Dragets handlingar avslöjas när alla aktörer har lagt sina."""
+    actions = fetch_turn_actions(connection, scenario["id"], scenario["current_turn"])
+    ready = {action["actor_id"] for action in actions}
+    return all(actor["id"] in ready for actor in fetch_actors(connection, scenario["id"]))
+
+
+def require_not_revealed(
+    connection: sqlite3.Connection, scenario: sqlite3.Row, role: Role
+) -> None:
+    """Simultana drag: en spelare får inte ändra sig efter att ha sett de andras handlingar."""
+    if role.name != "gm" and is_revealed(connection, scenario):
+        raise HTTPException(
+            status_code=400,
+            detail="Handlingarna är avslöjade. Be spelledaren om något måste rättas",
+        )
 
 
 def require_turn_open(connection: sqlite3.Connection, scenario: sqlite3.Row) -> None:
@@ -1131,6 +1214,7 @@ def create_action(scenario_id: int, action: ActionCreate, role: CurrentRole) -> 
         if action.actor_id not in actor_ids:
             raise HTTPException(status_code=400, detail="Aktören finns inte i scenariot")
         require_turn_open(connection, scenario)
+        require_not_revealed(connection, scenario, role)
         require_facts_valid(connection, scenario_id, action.supporting_fact_ids)
         choose_capabilities(
             connection, scenario_id, action.actor_id, action.chosen_capability_ids
@@ -1172,6 +1256,9 @@ def update_action(action_id: int, update: ActionUpdate, role: CurrentRole) -> Ac
             raise HTTPException(
                 status_code=400, detail="Berättelsen skrivs när handlingen är avgjord"
             )
+        if not is_adjudicated(action):
+            scenario = fetch_scenario(connection, action["scenario_id"])
+            require_not_revealed(connection, scenario, role)
         if "supporting_fact_ids" in changes:
             fact_ids = changes["supporting_fact_ids"]
             require_facts_valid(connection, action["scenario_id"], fact_ids)
@@ -1187,6 +1274,45 @@ def update_action(action_id: int, update: ActionUpdate, role: CurrentRole) -> Ac
             )
         mark_changed(connection, action["scenario_id"])
         return build_action(connection, fetch_action(connection, action_id))
+
+
+@app.post("/api/actions/{action_id}/counters", status_code=201, dependencies=PLAYERS_ONLY)
+def create_counter(
+    action_id: int, counter: PlayerCounterCreate, role: CurrentRole
+) -> PlayerCounter:
+    """En spelare skriver ett motargument mot en annan aktörs handling i det aktuella draget."""
+    with open_db() as connection:
+        action = fetch_action(connection, action_id)
+        require_own_scenario(role, action["scenario_id"])
+        if role.actor_id == action["actor_id"]:
+            raise HTTPException(
+                status_code=403, detail="Motargument skrivs mot de andras handlingar"
+            )
+        scenario = fetch_scenario(connection, action["scenario_id"])
+        require_counters_open(connection, scenario, action)
+        cursor = connection.execute(
+            "INSERT INTO player_counters (action_id, actor_id, text) VALUES (?, ?, ?)",
+            (action_id, role.actor_id, counter.text),
+        )
+        mark_changed(connection, scenario["id"])
+        counters = fetch_counters(connection, action_id)
+        return next(item for item in counters if item.id == cursor.lastrowid)
+
+
+@app.delete("/api/counters/{counter_id}", dependencies=PARTICIPANTS)
+def delete_counter(counter_id: int, role: CurrentRole) -> PlayerCounter:
+    """Den som skrev eller spelledaren tar bort ett motargument innan handlingen är avgjord."""
+    with open_db() as connection:
+        row = fetch_counter(connection, counter_id)
+        if not owns_actor(role, row["actor_id"]):
+            raise HTTPException(status_code=403, detail="Motargumentet är skrivet av någon annan")
+        action = fetch_action(connection, row["action_id"])
+        if is_adjudicated(action):
+            raise HTTPException(status_code=400, detail="Handlingen är redan avgjord")
+        counters = fetch_counters(connection, action["id"])
+        connection.execute("DELETE FROM player_counters WHERE id = ?", (counter_id,))
+        mark_changed(connection, action["scenario_id"])
+        return next(item for item in counters if item.id == counter_id)
 
 
 @app.post("/api/actions/{action_id}/advice", dependencies=GM_ONLY)

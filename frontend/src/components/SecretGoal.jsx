@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Button from './Button.jsx'
 
-// Aktörens dolda mål i spelledarvyn. Stängt från början, så att ingen råkar visa det.
+// Aktörens dolda mål i spelledarvyn och spelarvyn. Stängt från början, så att ingen råkar visa det.
 function SecretGoal({ goal }) {
   const [open, setOpen] = useState(false)
 

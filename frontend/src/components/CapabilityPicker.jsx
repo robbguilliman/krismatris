@@ -1,7 +1,8 @@
 import CapabilityChip from './CapabilityChip.jsx'
 
 // Brickor att slå på och av när en handling avgörs. pick kommer från pickCapabilities.
-function CapabilityPicker({ hand, pick, onToggle }) {
+// wishedIds är korten som spelaren själv vill använda.
+function CapabilityPicker({ hand, pick, wishedIds, onToggle }) {
   // Kort med samma förklaring samlas på en rad.
   const reasons = [...new Set(Object.values(pick.blocked))]
 
@@ -16,6 +17,7 @@ function CapabilityPicker({ hand, pick, onToggle }) {
             key={card.id}
             card={card}
             showValue
+            note={wishedIds.includes(card.id) ? 'Önskas' : undefined}
             pressed={pick.selected.includes(card)}
             disabled={card.id in pick.blocked}
             onClick={() => onToggle(card.id)}

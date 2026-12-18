@@ -57,17 +57,25 @@ avslöjar dem i efterhandsanalysen.
 | Roll | Kommer in med | Får göra |
 |---|---|---|
 | Spelledare | spelledarkoden | allt |
-| Spelare | sin egen länk | se det gemensamma läget, sitt eget dolda mål, sina egna kort och handlingar, och lägga handlingar för sin egen aktör |
+| Spelare | sin egen länk | se det gemensamma läget, sitt eget dolda mål, sina egna kort och handlingar, lägga handlingar för sin egen aktör och skriva motargument mot de andras |
 | Publik | ingen kod | se startsidan och projektorvyn |
 
-Servern avgör rollen i varje anrop. Spelarens sida visar än så länge bara vilken aktör spelaren
-har. Övriga rättigheter finns i API:et men har ingen sida ännu. Koderna är till för att ingen ska råka öppna fel vy. Trafiken är
-inte krypterad, så använd ett nätverk ni litar på.
+Servern avgör rollen i varje anrop. Koderna är till för att ingen ska råka öppna fel vy. Trafiken
+är inte krypterad, så använd ett nätverk ni litar på.
 
 Så gör ni: [Spelledarkoden](#spelledarkoden-steg-för-steg) och
 [Anslut andra datorer och mobiler](#anslut-andra-datorer-och-mobiler-steg-för-steg).
 
 ![Projektorvyn: stegraden, läget, kartan, indikatorerna och aktörernas handlingar med stor text](screenshots/projektor.png)
+
+### Spelarvyn
+
+Varje spelare kan ha sin egen skärm, öppnad med spelarlänken. Där lämnar spelaren in sin handling,
+följer den från Inlämnad till utfallet, ser sitt dolda mål och sina förmågekort, och skriver
+motargument när alla handlingar är avslöjade. Spelledaren ser allt inom några sekunder och avgör
+som vanligt. Spelarvyn är valfri: spelledaren kan också skriva in handlingar åt en aktör.
+
+![Spelarvyn: den egna handlingen med utfall, de andras handlingar, det dolda målet, läget och kartan](screenshots/spelare.png)
 
 ### Efterhandsanalysen
 
@@ -160,7 +168,8 @@ Bara spelledarens dator kör appen. De andra behöver en webbläsare och samma n
 4. Öppna spelet på <http://localhost:5173>, skriv spelledarkoden och öppna **Bjud in spelare**.
 5. Klicka **Kopiera länk** vid en aktör och skicka länken till den spelaren, till exempel i en
    chatt. Den ser ut så här: `http://192.168.1.20:5173/#/spela/...`
-6. Spelaren öppnar länken och ser "Du spelar" och sin aktör. Spelaren behöver ingen spelledarkod.
+6. Spelaren öppnar länken och ser "Du spelar", sin aktör och formuläret för handlingen. Spelaren
+   behöver ingen spelledarkod.
 
 Prova en länk på en mobil innan gruppen kommer. Datorns adress kan ändras när den byter nätverk,
 så kopiera länkarna på nytt på plats.
@@ -215,7 +224,7 @@ backend/
   db.py           databasen och exempelscenariot
   tests/          pytest
 frontend/src/
-  pages/          scenariolista, spelvy, projektorvy, spelarsida och efterhandsanalys
+  pages/          scenariolista, spelvy, projektorvy, spelarvy och efterhandsanalys
   components/     karta, stegrad, kort, tärningar med mera
   api.js          alla anrop till backend
 ```
@@ -224,8 +233,9 @@ API:ets dokumentation finns på <http://localhost:8000/docs> när backend är ig
 
 ## Begränsningar
 
-- En spelledare styr spelet från en dator. Spelarna kan inte ändra något själva, och
-  projektorvyn går bara att titta på.
+- En spelledare styr spelet från en dator. Spelarna kan bara lämna in handlingar och motargument,
+  och projektorvyn går bara att titta på.
+- En spelare lägger en handling per drag. Spelledaren kan lägga till fler.
 - Kartan och händelsekorten följer med exempelscenariot. Egna scenarier spelas utan dem, men
   kan ha egna förmågekort, indikatorer och dolda mål.
 - Ett avgörande går inte att ångra. Det går att nollställa hela scenariot.

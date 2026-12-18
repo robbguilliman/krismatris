@@ -23,7 +23,7 @@ pröva dem.
 | Roll | Gör |
 |---|---|
 | **Spelledare** | Sköter appen i sin egen vy. Alla andra ser projektorvyn. Drar kort, bedömer argument, avgör och berättar. |
-| **Aktörer** (2–4) | Spelar varsin part med eget mål. Argumenterar för sina handlingar och mot de andras. |
+| **Aktörer** (2–4) | Spelar varsin part med eget mål. Argumenterar för sina handlingar och mot de andras, muntligt eller i sin egen spelarvy. |
 
 ## Ett drag, steg för steg
 
@@ -49,6 +49,7 @@ markörer som borde flyttas, så det kontrollerar ni själva.
 2. Aktören läser upp sin handling och sina argument.
 3. De andra säger vad som talar emot.
 4. Spelledaren klickar på **Lägg till motargument**, skriver in invändningarna och sparar.
+   Spelare med egen skärm kan skriva sina själva med **Skriv motargument**.
 5. Gör likadant med nästa handling. Börja avgöra först när alla är genomgångna.
 
 **Varför då?** Motargumenten ska bemöta det som faktiskt står, så argumenten måste finnas
@@ -85,7 +86,7 @@ fel vy, inte för att stoppa någon som försöker fuska.
 - **Spelledaren** skriver spelledarkoden en gång per webbläsare. Koden står i `backend/.env`, eller
   i terminalen där backend startades.
 - **Spelarna** får varsin länk under **Bjud in spelare** i spelet. Länken visar vilken aktör
-  spelaren har. Handlingarna läggs fortfarande muntligt, och spelledaren skriver in dem.
+  spelaren har och öppnar spelarvyn, se nedan.
 - **Publiken** ser projektorvyn.
 
 **Före spelet:**
@@ -94,7 +95,7 @@ fel vy, inte för att stoppa någon som försöker fuska.
 3. Öppna spelet och skriv spelledarkoden.
 4. Klicka **Öppna projektorvy** och dra fönstret till projektorn.
 5. Öppna **Bjud in spelare** och skicka varje spelare sin länk.
-6. Spelarna öppnar länken och kontrollerar att rätt aktör visas.
+6. Spelarna öppnar länken och kontrollerar att rätt aktör visas överst.
 
 - **Bra att veta:** nollställning byter inte länkarna, men de ändras om datorn får en ny adress.
 - **Fungerar inte länken?** Alla steg och en felsökningstabell finns i
@@ -118,6 +119,23 @@ fel vy, inte för att stoppa någon som försöker fuska.
 - **Varför:** det är spelets kärna. Frågan "varför borde det lyckas?" tvingar fram antaganden
   som går att granska.
 - **Bra att veta:** en aktör kan lägga fler än en handling i samma drag.
+
+### Spelarvyn
+Spelarens egen skärm. Den är valfri: saknar någon dator skriver spelledaren in handlingen i stället.
+
+1. **Lämna in:** fyll i handling, önskat resultat och argument. Välj fakta och de förmågekort ni
+   vill använda. Klicka **Lämna in handlingen**. Den går att ändra tills alla har lagt sina.
+2. **Avslöjad:** när den sista har lagt sin visas alla handlingar samtidigt. Nu är de låsta för
+   spelarna. Är något fel rättar spelledaren det.
+3. **Motargument:** klicka **Skriv motargument** vid en annan aktörs handling. Spelledaren ser det
+   direkt. De andra ser det när handlingen är avgjord. Det går att ta bort fram till dess.
+4. **Avgjord:** tärningarna, utfallet och berättelsen visas på den egna handlingen.
+
+- **Syns bara för spelaren:** det egna dolda målet (bakom en knapp) och de egna förmågekorten.
+- **Förmågekort:** spelaren önskar, spelledaren bestämmer. Önskade kort är märkta **Önskas** när
+  spelledaren avgör. Ett önskat kort förbrukas inte förrän spelledaren använder det.
+- **Motargumenten ger inget minus i sig.** Spelledaren räknar de starka, precis som tidigare.
+- **Kartan:** bara att titta på. De egna markörerna har vit ram.
 
 ### Motargument
 - **Gör:** de andra aktörerna pekar ut svagheter i handlingen.

@@ -1,19 +1,29 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Outcome from './Outcome.jsx'
 import SupportingFacts from './SupportingFacts.jsx'
 
-// En handling på projektorn, bara för läsning. Servern skickar tomma texter tills alla
-// aktörer har lagt sina handlingar. animate är true när handlingen avgjordes alldeles nyss.
-function ProjectorAction({ action, facts, animate }) {
+// En handling på projektorn eller i spelarvyn, bara för läsning. Servern skickar tomma texter
+// tills alla aktörer har lagt sina handlingar.
+// animate är true när handlingen avgjordes alldeles nyss. follow rullar sidan till utfallet.
+// onSettled(true) anropas när tärningarna har stannat.
+function ProjectorAction({ action, facts, animate, follow = false, onSettled }) {
   const [settled, setSettled] = useState(false) // true när tärningarna har stannat
   const outcome = useRef(null)
 
   // Ingen rullar på projektorn, så sidan visar själv det som avgörs.
   useEffect(() => {
-    if (!animate) return
+    if (!animate || !follow) return
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     outcome.current?.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' })
-  }, [animate])
+  }, [animate, follow])
+
+  const handleSettled = useCallback(
+    (value) => {
+      setSettled(value)
+      onSettled?.(value)
+    },
+    [onSettled],
+  )
 
   if (!action.description) return <p className="text-lg text-muted">Har lagt sin handling.</p>
 
@@ -43,7 +53,7 @@ function ProjectorAction({ action, facts, animate }) {
       />
       {decided && (
         <div ref={outcome}>
-          <Outcome action={action} animate={animate} silent onSettled={setSettled} />
+          <Outcome action={action} animate={animate} silent onSettled={handleSettled} />
         </div>
       )}
       {decided && action.narrative && (!animate || settled) && (

@@ -24,8 +24,17 @@ const toPercent = (pixels, size) =>
 // moveRule är 'setup', 'locked' eller 'open'. När flytt är låst går det bara att använda radarn.
 // selection är den valda markören, { tokenId, actionId }, eller null. Den ägs av ScenarioView,
 // så att även handlingskorten kan välja en markör.
-// Utan onMoveToken går kartan bara att läsa (i efterhandsanalysen).
-function Map({ tokens, actors, zones = [], moveRule, selection = null, onSelect, onMoveToken }) {
+// Utan onMoveToken går kartan bara att läsa. ownActorId ramar in spelarens egna markörer.
+function Map({
+  tokens,
+  actors,
+  zones = [],
+  moveRule,
+  selection = null,
+  ownActorId,
+  onSelect,
+  onMoveToken,
+}) {
   const [radarId, setRadarId] = useState(null) // markören som radarn söker runt
   const [drag, setDrag] = useState(null) // { id, x, y } medan en markör dras
   const mapRef = useRef(null)
@@ -145,6 +154,7 @@ function Map({ tokens, actors, zones = [], moveRule, selection = null, onSelect,
             actor={actors.find((actor) => actor.id === token.actor_id)}
             selected={token.id === selectedId}
             near={near.includes(token)}
+            own={ownActorId !== undefined && token.actor_id === ownActorId}
             dragging={drag?.id === token.id}
             locked={locked}
             clickThrough={Boolean(selected) && token.id !== selectedId}

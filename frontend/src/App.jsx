@@ -43,11 +43,18 @@ function App() {
   // Projektorvyn har varken sidhuvud eller knappar.
   if (subpage === '/projektor') return <Projector key={scenarioId} scenarioId={scenarioId} />
 
+  // Spelarvyn har inget sidhuvud, för det leder till spelledarens sidor.
   const playerLink = hash.match(/^#\/spela(?:\/([\w-]+))?$/)
+  if (playerLink) {
+    return (
+      <div className="p-4 text-ink sm:p-6">
+        <Player code={playerLink[1]} />
+      </div>
+    )
+  }
 
   let page = <ScenarioList />
-  if (playerLink) page = <Player code={playerLink[1]} />
-  else if (subpage) page = <Report key={scenarioId} scenarioId={scenarioId} />
+  if (subpage) page = <Report key={scenarioId} scenarioId={scenarioId} />
   else if (scenarioId) page = <ScenarioView key={scenarioId} scenarioId={scenarioId} />
 
   return (

@@ -11,6 +11,7 @@ import MoveList from './MoveList.jsx'
 import MoveToken from './MoveToken.jsx'
 import Narrative from './Narrative.jsx'
 import Outcome from './Outcome.jsx'
+import PlayerCounters from './PlayerCounters.jsx'
 import SupportingFacts from './SupportingFacts.jsx'
 
 // canAdjudicate är true när alla aktörer har lagt sina handlingar i draget.
@@ -40,6 +41,7 @@ function ActionCard({
   onUpdate,
   onAdjudicate,
   onAddInsight,
+  onDeleteCounter,
 }) {
   const [editing, setEditing] = useState(false)
   const adjudicated = action.roll !== null
@@ -98,6 +100,10 @@ function ActionCard({
             : undefined
         }
       />
+      <PlayerCounters
+        counters={action.player_counters}
+        onDelete={adjudicated ? undefined : onDeleteCounter}
+      />
       {!adjudicated && !onUpdate && <p className="text-sm text-muted">Inte avgjord än.</p>}
       {!adjudicated && onUpdate && (
         <Button secondary onClick={() => setEditing(true)}>
@@ -108,6 +114,7 @@ function ActionCard({
         <AdjudicateForm
           actionId={action.id}
           hand={capabilities.filter((card) => card.in_hand && card.uses_left !== 0)}
+          wishedIds={action.chosen_capability_ids}
           cardEffect={cardEffect}
           onAdjudicate={(strong) => onAdjudicate(action.id, strong)}
         />

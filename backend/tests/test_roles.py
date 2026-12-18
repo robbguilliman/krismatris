@@ -73,13 +73,20 @@ def test_every_endpoint_is_locked_or_open_on_purpose() -> None:
         main.get_revision,
         main.get_me,
     }
-    player_endpoints = {main.create_action, main.update_action}
+    player_endpoints = {
+        main.create_action,
+        main.update_action,
+        main.create_counter,
+        main.delete_counter,
+    }
     unlocked = {}
     for route in main.app.routes:
         if isinstance(route, APIRoute):
             checks = [part.call for part in route.dependant.dependencies]
             if roles.require_gm not in checks:
-                unlocked[route.endpoint] = roles.require_participant in checks
+                unlocked[route.endpoint] = bool(
+                    {roles.require_participant, roles.require_player} & set(checks)
+                )
     assert unlocked.keys() == open_endpoints | player_endpoints
     assert {endpoint for endpoint, checked in unlocked.items() if checked} == player_endpoints
 

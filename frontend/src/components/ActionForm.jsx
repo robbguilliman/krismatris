@@ -2,12 +2,14 @@ import { useState } from 'react'
 import Button from './Button.jsx'
 import FactPicker from './FactPicker.jsx'
 import TextField from './TextField.jsx'
+import WishPicker from './WishPicker.jsx'
 
 const EMPTY_ACTION = {
   description: '',
   desired_result: '',
   pro_arguments: '',
   supporting_fact_ids: [],
+  chosen_capability_ids: [],
 }
 
 // Används både för en ny handling och för att redigera en befintlig (skicka in action).
@@ -15,7 +17,16 @@ const EMPTY_ACTION = {
 // onSave sparar och ger tillbaka true om det gick bra. onCancel är valfri.
 // places är aktörens markörer med zon. De kan läggas in som argument med ett klick.
 // facts är de fakta som gäller och som argumenten kan bygga på.
-function ActionForm({ action = EMPTY_ACTION, places = [], facts, onSave, onCancel }) {
+// hand finns bara i spelarvyn: förmågekorten som spelaren kan önska använda.
+function ActionForm({
+  action = EMPTY_ACTION,
+  places = [],
+  facts,
+  hand,
+  submitLabel = 'Spara handling',
+  onSave,
+  onCancel,
+}) {
   const [fields, setFields] = useState({
     description: action.description,
     desired_result: action.desired_result,
@@ -24,6 +35,7 @@ function ActionForm({ action = EMPTY_ACTION, places = [], facts, onSave, onCance
   const [factIds, setFactIds] = useState(action.supporting_fact_ids)
   // Ett valt faktum kan ha upphävts medan formuläret var öppet.
   const validIds = factIds.filter((id) => facts.some((fact) => fact.id === id))
+  const [wishedIds, setWishedIds] = useState(action.chosen_capability_ids)
   const [saving, setSaving] = useState(false)
 
   const setField = (name) => (value) => setFields((current) => ({ ...current, [name]: value }))
@@ -36,7 +48,14 @@ function ActionForm({ action = EMPTY_ACTION, places = [], facts, onSave, onCance
   async function handleSubmit(event) {
     event.preventDefault() // hindrar webbläsaren från att ladda om sidan
     setSaving(true)
-    await onSave({ ...fields, supporting_fact_ids: validIds })
+    await onSave({
+      ...fields,
+      supporting_fact_ids: validIds,
+      // Ett kort kan ha förbrukats medan formuläret var öppet.
+      ...(hand && {
+        chosen_capability_ids: wishedIds.filter((id) => hand.some((card) => card.id === id)),
+      }),
+    })
     setSaving(false)
   }
 
@@ -85,8 +104,11 @@ function ActionForm({ action = EMPTY_ACTION, places = [], facts, onSave, onCance
       {facts.length > 0 && (
         <FactPicker facts={facts} chosenIds={validIds} onChange={setFactIds} />
       )}
+      {hand?.length > 0 && (
+        <WishPicker cards={hand} chosenIds={wishedIds} onChange={setWishedIds} />
+      )}
       <div className="flex items-center gap-3">
-        <Button disabled={saving}>Spara handling</Button>
+        <Button disabled={saving}>{submitLabel}</Button>
         {onCancel && (
           <Button secondary type="button" onClick={onCancel}>
             Avbryt

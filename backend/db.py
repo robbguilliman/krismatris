@@ -118,6 +118,16 @@ CREATE TABLE IF NOT EXISTS action_capabilities (
     PRIMARY KEY (action_id, capability_id)
 );
 
+-- Motargument som spelare skriver själva. actor_id är den som skrev.
+-- Spelledarens eget fält är actions.counter_arguments.
+CREATE TABLE IF NOT EXISTS player_counters (
+    id         INTEGER PRIMARY KEY,
+    action_id  INTEGER NOT NULL REFERENCES actions(id),
+    actor_id   INTEGER NOT NULL REFERENCES actors(id),
+    text       TEXT NOT NULL CHECK (length(text) BETWEEN 1 AND 200),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP  -- UTC
+);
+
 -- Lärdomar som fångas medan spelet pågår. action_id NULL = gäller hela draget.
 CREATE TABLE IF NOT EXISTS insights (
     id          INTEGER PRIMARY KEY,
@@ -677,13 +687,18 @@ def seed_db() -> None:
 
 
 def reset_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
-    """Börjar om från drag 1: tömmer handlingar, förflyttningar, insikter och slutsatser,
-    lägger tillbaka alla kort och markörer. Förmågekorten blir oanvända igen, och bara
+    """Börjar om från drag 1: tömmer handlingar, motargument, förflyttningar, insikter och
+    slutsatser, lägger tillbaka alla kort och markörer. Förmågekorten blir oanvända igen, och bara
     startfakta finns kvar. Indikatorerna får tillbaka sina startvärden. De dolda målen döljs
     igen. Spelledarens anteckningar finns kvar, och revision börjar aldrig om."""
     # Allt som pekar på handlingarna måste tas bort före dem.
     connection.execute(
         """DELETE FROM action_capabilities
+           WHERE action_id IN (SELECT id FROM actions WHERE scenario_id = ?)""",
+        (scenario_id,),
+    )
+    connection.execute(
+        """DELETE FROM player_counters
            WHERE action_id IN (SELECT id FROM actions WHERE scenario_id = ?)""",
         (scenario_id,),
     )

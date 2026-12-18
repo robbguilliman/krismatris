@@ -61,7 +61,14 @@ def play_to(stage: str) -> None:
         gm("POST", "/api/scenarios/1/facts", {"text": "Nytt"})
         gm("POST", "/api/indicators/1/changes", {"delta": 1, "reason": "Därför"})
         return
+    if stage == "own":
+        lay_actions((1,))
+        return
     lay_actions()
+    if stage == "counter":  # motargument 1, skrivet av aktör 1 mot handling 2
+        path = "/api/actions/2/counters"
+        assert request("POST", path, player_codes()[0], {"text": "Nej"})[0] == 201
+        return
     decided = {"laid": (), "decided": (1,), "done": (1, 2, 3, 4)}[stage]
     for action_id in decided:
         gm("POST", f"/api/actions/{action_id}/adjudicate")
@@ -76,6 +83,7 @@ IDS = {
     "indicator_id": 1,
     "change_id": 1,
     "token_id": 1,
+    "counter_id": 1,
 }
 OWN = {"scenario_id": 2}  # det egna scenariot har plats för fler aktörer och indikatorer
 ACTION = "/api/actions/{action_id}"
@@ -114,20 +122,25 @@ GM_WRITES = [
 ]
 PLAYER_WRITES = [
     ("POST", SCENARIO + "/actions", "start", action_of(1), {}),
-    ("PUT", ACTION, "laid", {"description": "Ny plan"}, {}),
+    ("PUT", ACTION, "own", {"description": "Ny plan"}, {}),
+    ("DELETE", "/api/counters/{counter_id}", "counter", {}, {}),
 ]
+# Spelledaren skriver motargument i handlingens eget fält.
+PLAYERS_ONLY = [("POST", ACTION + "/counters", "laid", {"text": "X"}, {"action_id": 2})]
 
 
 @pytest.mark.parametrize(
     ("method", "template", "stage", "body", "ids"),
-    GM_WRITES + PLAYER_WRITES,
+    GM_WRITES + PLAYER_WRITES + PLAYERS_ONLY,
     ids=lambda value: value if isinstance(value, str) else "",
 )
 def test_writing(method: str, template: str, stage: str, body: dict, ids: dict) -> None:
     play_to(stage)
     drawn = gm("GET", "/api/scenarios/1")["cards"]
     path = template.format(**IDS | {"card_id": drawn[0]["id"] if drawn else 0} | ids)
-    player_may = any(template == write[1] and method == write[0] for write in PLAYER_WRITES)
+    allowed = {(write[0], write[1]) for write in PLAYER_WRITES + PLAYERS_ONLY}
+    player_may = (method, template) in allowed
+    gm_may = (method, template) != PLAYERS_ONLY[0][:2]
     before = gm("GET", "/api/scenarios/1")
 
     assert request(method, path, None, body)[0] == 403
@@ -138,11 +151,14 @@ def test_writing(method: str, template: str, stage: str, body: dict, ids: dict) 
     assert gm("GET", "/api/scenarios/1") == before  # inget har ändrats
     if player_may:
         assert request(method, path, player_codes()[0], body)[0] in (200, 201)
-    gm(method, path, body)
+    if not gm_may:
+        assert request(method, path, GM, body)[0] == 403
+    elif method != "DELETE" or not player_may:  # spelaren har redan tagit bort motargumentet
+        gm(method, path, body)
 
 
 def test_every_writing_endpoint_is_tested() -> None:
-    tested = {(write[0], write[1]) for write in GM_WRITES + PLAYER_WRITES}
+    tested = {(write[0], write[1]) for write in GM_WRITES + PLAYER_WRITES + PLAYERS_ONLY}
     writing = {
         (method, route.path)
         for route in main.app.routes
@@ -172,6 +188,17 @@ def test_player_cannot_write_the_gm_fields(field: str) -> None:
     assert request("POST", "/api/scenarios/1/actions", code, own)[0] == 403
 
 
+def test_player_cannot_change_after_the_reveal() -> None:
+    codes = player_codes()
+    lay_actions((1, 2, 3))
+    assert request("PUT", "/api/actions/1", codes[0], {"description": "Ny"})[0] == 200
+    lay_actions((4,))
+    status, answer = request("PUT", "/api/actions/1", codes[0], {"description": "Nyare"})
+    assert (status, "avslöjade" in answer["detail"]) == (400, True)
+    assert request("POST", "/api/scenarios/1/actions", codes[0], action_of(1))[0] == 400
+    gm("PUT", "/api/actions/1", {"description": "Rättad"})  # spelledaren kan fortfarande rätta
+
+
 def test_player_cannot_write_when_the_turn_is_being_decided() -> None:
     play_to("decided")
     code = player_codes()[0]
@@ -187,6 +214,10 @@ def test_player_chooses_own_cards_and_facts() -> None:
     body = action_of(1, chosen_capability_ids=[own_card], supporting_fact_ids=[2])
     status, action = request("POST", "/api/scenarios/1/actions", code, body)
     assert (status, action["chosen_capability_ids"]) == (201, [own_card])
+    for wrong in ([other_card], [999], [own_card, own_card]):
+        change = {"chosen_capability_ids": wrong}
+        assert request("PUT", "/api/actions/1", code, change)[0] == 400
+    assert request("PUT", "/api/actions/1", code, {"supporting_fact_ids": [99]})[0] == 400
     lay_actions((2, 3, 4))
 
     def chosen_by(viewer: str | None) -> list[int]:
@@ -195,15 +226,10 @@ def test_player_chooses_own_cards_and_facts() -> None:
 
     assert chosen_by(GM) == chosen_by(code) == [own_card]
     assert chosen_by(None) == chosen_by(player_codes()[1]) == []
-    for wrong in ([other_card], [999], [own_card, own_card]):
-        change = {"chosen_capability_ids": wrong}
-        assert request("PUT", "/api/actions/1", code, change)[0] == 400
-    assert request("PUT", "/api/actions/1", code, {"supporting_fact_ids": [99]})[0] == 400
 
     # Valet är bara en önskan: kortet förbrukas först om spelledaren väljer det.
     decided = gm("POST", "/api/actions/1/adjudicate")
     assert decided["capabilities"] == []
-    assert request("PUT", "/api/actions/2", player_codes()[1], {"chosen_capability_ids": []})[0] == 200
 
 
 def test_advisor_does_not_get_the_chosen_cards() -> None:
