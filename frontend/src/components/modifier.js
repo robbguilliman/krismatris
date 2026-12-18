@@ -58,13 +58,14 @@ export function pickCapabilities(argument, cardEffect, hand, chosenIds) {
 }
 
 // 'Argument +5 · Kort −2 · Nätägare +1 = +4, begränsas till +3'
+// Delar som är 0 visas inte. Är alla 0 blir det bara '+0'.
 export function describeModifier(argument, card, capabilities) {
   const { uncapped, total } = totalModifier(argument, card, sumOf(capabilities))
-  const parts = [
-    `Argument ${formatModifier(argument)}`,
-    `Kort ${formatModifier(card)}`,
-    ...capabilities.map(({ name, value }) => `${name} ${formatModifier(value)}`),
-  ].join(' · ')
+  const parts = [{ name: 'Argument', value: argument }, { name: 'Kort', value: card }, ...capabilities]
+    .filter(({ value }) => value !== 0)
+    .map(({ name, value }) => `${name} ${formatModifier(value)}`)
+  if (parts.length === 0) return formatModifier(0)
+
   const capped = uncapped === total ? '' : `, begränsas till ${formatModifier(total)}`
-  return `${parts} = ${formatModifier(uncapped)}${capped}`
+  return `${parts.join(' · ')} = ${formatModifier(uncapped)}${capped}`
 }
