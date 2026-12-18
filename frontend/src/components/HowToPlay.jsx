@@ -35,6 +35,11 @@ function HowToPlay({ startOpen }) {
         ))}
       </ol>
       <p className="mt-4 text-sm text-muted">
+        <strong className="text-ink">Förmågekort</strong> är det som aktören är särskilt bra på.
+        Klicka på ett kort för att läsa det. När handlingen avgörs väljer ni kort som passar, och de
+        ger plus på slaget. Blixt förbrukas, sköld kan användas flera gånger.
+      </p>
+      <p className="mt-4 text-sm text-muted">
         Målet är inte att vinna, utan att få svar på analysfrågan. Allt loggas till
         efterhandsanalysen.
       </p>

@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import AiAdvice from './AiAdvice.jsx'
 import Button from './Button.jsx'
+import CapabilityPicker from './CapabilityPicker.jsx'
 import {
-  abilityBlockedReason,
   describeModifier,
+  pickCapabilities,
   SUCCESS_THRESHOLD,
   totalModifier,
 } from './modifier.js'
@@ -26,17 +27,24 @@ function CountField({ label, value, onChange }) {
 }
 
 // Spelledaren anger antalet starka argument och ser uträkningen direkt. Servern räknar
-// själv när handlingen avgörs och slår 2T6. cardEffect är kortens effekt för aktören.
-function AdjudicateForm({ actionId, ability, cardEffect, onAdjudicate }) {
+// själv när handlingen avgörs och slår 2T6. cardEffect är händelsekortens effekt för aktören.
+// hand är aktörens förmågekort som går att använda.
+function AdjudicateForm({ actionId, hand, cardEffect, onAdjudicate }) {
   const [pro, setPro] = useState('0')
   const [counter, setCounter] = useState('0')
-  const [useAbility, setUseAbility] = useState(false)
+  const [chosenIds, setChosenIds] = useState([]) // förmågekort, i den ordning de valdes
   const [saving, setSaving] = useState(false)
 
   const argument = Number(pro) - Number(counter)
-  const blockedReason = abilityBlockedReason(argument, cardEffect)
-  const abilityCounts = useAbility && Boolean(ability) && !blockedReason
-  const modifier = totalModifier(argument, cardEffect, abilityCounts ? 1 : 0)
+  const pick = pickCapabilities(argument, cardEffect, hand, chosenIds)
+  const capabilitySum = pick.counted.reduce((sum, card) => sum + card.value, 0)
+  const { total } = totalModifier(argument, cardEffect, capabilitySum)
+
+  function handleToggle(id) {
+    setChosenIds(
+      chosenIds.includes(id) ? chosenIds.filter((chosen) => chosen !== id) : [...chosenIds, id],
+    )
+  }
 
   async function handleSubmit(event) {
     event.preventDefault() // hindrar webbläsaren från att ladda om sidan
@@ -44,7 +52,7 @@ function AdjudicateForm({ actionId, ability, cardEffect, onAdjudicate }) {
     await onAdjudicate({
       strong_pro: Number(pro),
       strong_counter: Number(counter),
-      use_ability: abilityCounts,
+      capability_ids: pick.counted.map((card) => card.id),
     })
     setSaving(false)
   }
@@ -62,22 +70,10 @@ function AdjudicateForm({ actionId, ability, cardEffect, onAdjudicate }) {
       <AiAdvice actionId={actionId} onUse={handleUseAdvice} />
       <CountField label="Antal starka argument för" value={pro} onChange={setPro} />
       <CountField label="Antal starka motargument" value={counter} onChange={setCounter} />
-      {ability && (
-        <label className={`flex items-center gap-3 text-sm ${blockedReason ? 'text-muted' : ''}`}>
-          <input
-            type="checkbox"
-            checked={abilityCounts}
-            disabled={Boolean(blockedReason)}
-            onChange={(event) => setUseAbility(event.target.checked)}
-            className="size-4 accent-accent"
-          />
-          Använd förmågan, +1
-        </label>
-      )}
-      {ability && blockedReason && <p className="text-sm text-muted">{blockedReason}</p>}
+      {hand.length > 0 && <CapabilityPicker hand={hand} pick={pick} onToggle={handleToggle} />}
       <p className="border border-line bg-night p-2 font-mono text-sm" aria-live="polite">
-        {describeModifier(modifier)} →{' '}
-        <strong>ni behöver {SUCCESS_THRESHOLD - modifier.total} eller mer på tärningarna</strong>
+        {describeModifier(argument, cardEffect, pick.counted)} →{' '}
+        <strong>ni behöver {SUCCESS_THRESHOLD - total} eller mer på tärningarna</strong>
       </p>
       <p className="text-sm text-muted">
         Två tärningar slås. Starka argument ger +1, starka motargument −1. 7 eller mer lyckas.

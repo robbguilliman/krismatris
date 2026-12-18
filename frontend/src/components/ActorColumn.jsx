@@ -2,6 +2,7 @@ import { useState } from 'react'
 import ActionCard from './ActionCard.jsx'
 import ActionForm from './ActionForm.jsx'
 import Button from './Button.jsx'
+import CapabilityHand from './CapabilityHand.jsx'
 import StatusLamp from './StatusLamp.jsx'
 import { cardEffectFor, formatModifier } from './cardEffect.js'
 import { zoneAt } from './zoneAt.js'
@@ -11,7 +12,6 @@ import { zoneAt } from './zoneAt.js'
 // cards är händelsekorten som har dragits i draget.
 // tokens är alla markörer på kartan. moves är dragets förflyttningar.
 // selection är den valda markören, { tokenId, actionId }, eller null.
-// abilityAction är handlingen där förmågan användes, eller undefined om den finns kvar.
 // canAdjudicate är true när alla aktörer har lagt sina handlingar.
 function ActorColumn({
   actor,
@@ -22,7 +22,6 @@ function ActorColumn({
   moves,
   selection,
   onSelect,
-  abilityAction,
   turnOpen,
   canAdjudicate,
   onCreateAction,
@@ -60,14 +59,7 @@ function ActorColumn({
       <StatusLamp actions={actions} />
       <h3 className="mt-2 font-mono text-lg font-bold">{actor.name}</h3>
       <p className="mt-1 text-sm text-muted">{actor.goal || 'Inget mål angivet'}</p>
-      {actor.ability && (
-        <div className={`mt-3 border border-line p-2 text-sm ${abilityAction ? 'opacity-60' : ''}`}>
-          <p className="font-mono font-bold">
-            Förmåga {abilityAction ? `använd i drag ${abilityAction.turn}` : '+1, en gång per spel'}
-          </p>
-          <p className="text-muted">{actor.ability}</p>
-        </div>
-      )}
+      {actor.capabilities.length > 0 && <CapabilityHand cards={actor.capabilities} />}
       {places.length > 0 && (
         <ul className="mt-3 space-y-1 text-sm">
           {places.map(({ label, zone }) => (
@@ -92,7 +84,7 @@ function ActorColumn({
             key={action.id}
             action={action}
             canAdjudicate={canAdjudicate}
-            ability={abilityAction ? '' : actor.ability}
+            capabilities={actor.capabilities}
             cardEffect={cardEffect}
             moves={moves.filter((move) => move.action_id === action.id)}
             moving={moving}

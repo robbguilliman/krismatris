@@ -31,12 +31,16 @@ export const createScenario = (scenario) => request('/scenarios', 'POST', scenar
 export const createActor = (scenarioId, actor) =>
   request(`/scenarios/${scenarioId}/actors`, 'POST', actor)
 
+export const createCapability = (scenarioId, actorId, capability) =>
+  request(`/scenarios/${scenarioId}/actors/${actorId}/capabilities`, 'POST', capability)
+
 export const createAction = (scenarioId, action) =>
   request(`/scenarios/${scenarioId}/actions`, 'POST', action)
 
 export const updateAction = (actionId, changes) => request(`/actions/${actionId}`, 'PUT', changes)
 
-// strong = { strong_pro, strong_counter, use_ability }. Servern räknar ut modifieraren och slår tärningen.
+// strong = { strong_pro, strong_counter, capability_ids }. Servern räknar ut modifieraren och
+// slår tärningen.
 export const adjudicateAction = (actionId, strong) =>
   request(`/actions/${actionId}/adjudicate`, 'POST', strong)
 

@@ -1,4 +1,4 @@
-// Startsidans ikoner, i samma stil som Crosshair: tunna linjer i textens färg.
+// Appens ikoner, i samma stil som Crosshair: tunna linjer i textens färg.
 function Icon({ className = 'size-7 text-accent', strokeWidth = 1.5, children }) {
   return (
     <svg
@@ -66,5 +66,18 @@ export const PlayIcon = () => (
 export const PlusIcon = () => (
   <Icon className="size-5" strokeWidth={2}>
     <path d="M12 5v14M5 12h14" />
+  </Icon>
+)
+
+// Förmågekort: blixt för bonus, som förbrukas, och sköld för privilegierat.
+export const BoltIcon = () => (
+  <Icon className="size-5" strokeWidth={2}>
+    <path d="M13 2L5 14h6l-1 8 9-13h-6z" />
+  </Icon>
+)
+
+export const ShieldIcon = () => (
+  <Icon className="size-5" strokeWidth={2}>
+    <path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z" />
   </Icon>
 )

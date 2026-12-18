@@ -4,6 +4,7 @@ function TextField({
   value,
   onChange,
   placeholder,
+  maxLength,
   multiline = false,
   required = false,
 }) {
@@ -16,6 +17,7 @@ function TextField({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
+        maxLength={maxLength}
         required={required}
         rows={multiline ? 3 : undefined}
         className="mt-1 block w-full border border-line bg-night px-3 py-2"

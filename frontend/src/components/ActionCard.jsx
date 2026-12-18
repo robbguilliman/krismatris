@@ -2,6 +2,7 @@ import { useState } from 'react'
 import ActionForm from './ActionForm.jsx'
 import AdjudicateForm from './AdjudicateForm.jsx'
 import Button from './Button.jsx'
+import CapabilityChip from './CapabilityChip.jsx'
 import CounterArguments from './CounterArguments.jsx'
 import MoveList from './MoveList.jsx'
 import MoveToken from './MoveToken.jsx'
@@ -9,7 +10,7 @@ import Narrative from './Narrative.jsx'
 import Outcome from './Outcome.jsx'
 
 // canAdjudicate är true när alla aktörer har lagt sina handlingar i draget.
-// ability är aktörens förmåga om den finns kvar att använda, annars tom.
+// capabilities är aktörens förmågekort, både använda och oanvända.
 // cardEffect är händelsekortens sammanlagda effekt för aktören i draget.
 // moves är förflyttningarna som följde av handlingen.
 // moving finns bara i det aktuella draget: markörerna som kan flyttas, se MoveToken.
@@ -17,7 +18,7 @@ import Outcome from './Outcome.jsx'
 function ActionCard({
   action,
   canAdjudicate = false,
-  ability = '',
+  capabilities,
   cardEffect = 0,
   moves = [],
   moving,
@@ -45,6 +46,11 @@ function ActionCard({
       />
     )
   }
+
+  // Värdet 0 är en gammal förmåga, som redan finns med i uträkningen.
+  const usedCards = action.capabilities
+    .filter((used) => used.value > 0)
+    .map((used) => ({ ...capabilities.find((card) => card.id === used.id), ...used }))
 
   const details = [
     ['Önskat resultat', action.desired_result],
@@ -80,13 +86,23 @@ function ActionCard({
       {!adjudicated && canAdjudicate && (
         <AdjudicateForm
           actionId={action.id}
-          ability={ability}
+          hand={capabilities.filter((card) => card.in_hand && card.uses_left !== 0)}
           cardEffect={cardEffect}
           onAdjudicate={(strong) => onAdjudicate(action.id, strong)}
         />
       )}
       {adjudicated && (
         <>
+          {usedCards.length > 0 && (
+            <div>
+              <h4 className="mb-1 font-mono text-sm text-accent">Använda förmågekort</h4>
+              <div className="flex flex-wrap gap-2">
+                {usedCards.map((card) => (
+                  <CapabilityChip key={card.id} card={card} showValue />
+                ))}
+              </div>
+            </div>
+          )}
           <Outcome action={action} animate={!wasAdjudicated} />
           <Narrative
             actionId={action.id}
