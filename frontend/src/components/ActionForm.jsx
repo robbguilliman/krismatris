@@ -31,6 +31,9 @@ function ActionForm({ action = EMPTY_ACTION, onSave, onCancel }) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
+      <p className="text-sm text-neutral-400">
+        Vad gör ni? Vad vill ni uppnå? Varför borde det lyckas?
+      </p>
       <TextField
         label="Handling"
         value={fields.description}
