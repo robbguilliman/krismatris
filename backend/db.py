@@ -84,6 +84,9 @@ CREATE TABLE IF NOT EXISTS moves (
 );
 """
 
+# Tabeller som har fått nya kolumner efter hand. init_db kompletterar äldre databaser.
+MIGRATED_TABLES = ("actors", "actions")
+
 # Exempelscenariot från docs/exempelscenario.md.
 SEED_SCENARIO = {
     "title": "Stormen över Västerö",
@@ -219,9 +222,50 @@ def open_db() -> Iterator[sqlite3.Connection]:
 
 
 def init_db() -> None:
-    """Skapar de tabeller som saknas. Befintlig data rörs inte."""
+    """Skapar de tabeller och kolumner som saknas. Sparade spel finns kvar."""
     with closing(get_connection()) as connection:
         connection.executescript(SCHEMA)
+    with open_db() as connection:
+        for table in MIGRATED_TABLES:
+            add_missing_columns(connection, table)
+        fill_modifier_parts(connection)
+
+
+def fetch_columns(connection: sqlite3.Connection, table: str) -> dict[str, sqlite3.Row]:
+    """Tabellens kolumner, med namnet som nyckel."""
+    return {row["name"]: row for row in connection.execute(f"PRAGMA table_info({table})")}
+
+
+def add_missing_columns(connection: sqlite3.Connection, table: str) -> None:
+    """Jämför tabellen med SCHEMA och lägger till de kolumner som saknas."""
+    # En tom databas i minnet visar hur tabellen ska se ut, så att SCHEMA är enda facit.
+    with closing(sqlite3.connect(":memory:")) as blank:
+        blank.row_factory = sqlite3.Row
+        blank.executescript(SCHEMA)
+        expected = fetch_columns(blank, table)
+
+    existing = fetch_columns(connection, table)
+    for name, column in expected.items():
+        if name in existing:
+            continue
+        definition = f"{name} {column['type']}"
+        if column["notnull"]:
+            definition += " NOT NULL"
+        if column["dflt_value"] is not None:
+            definition += f" DEFAULT {column['dflt_value']}"
+        connection.execute(f"ALTER TABLE {table} ADD COLUMN {definition}")
+
+
+def fill_modifier_parts(connection: sqlite3.Connection) -> None:
+    """Räknar ut delarna för handlingar som avgjordes innan delarna sparades var för sig."""
+    connection.execute(
+        """UPDATE actions
+           SET card_modifier = COALESCE(card_modifier, 0),
+               ability_modifier = COALESCE(ability_modifier, 0),
+               argument_modifier =
+                   modifier - COALESCE(card_modifier, 0) - COALESCE(ability_modifier, 0)
+           WHERE roll IS NOT NULL AND argument_modifier IS NULL"""
+    )
 
 
 def seed_db() -> None:
