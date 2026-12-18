@@ -1,8 +1,23 @@
+import { useEffect, useState } from 'react'
+import Dice from './Dice.jsx'
 import { formatModifier } from './cardEffect.js'
 
+const ROLL_TIME = 1000 // millisekunder
+
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
 // Visar slag, modifierare och stämpel för en avgjord handling.
-// animate låter stämpeln slå ned, när handlingen avgjordes alldeles nyss.
+// animate är true när handlingen avgjordes alldeles nyss: tärningarna rullar först,
+// sedan visas summan och stämpeln slår ned.
 function Outcome({ action, animate = false }) {
+  const [rolling, setRolling] = useState(animate && !reducedMotion())
+
+  useEffect(() => {
+    if (!rolling) return
+    const timer = setTimeout(() => setRolling(false), ROLL_TIME)
+    return () => clearTimeout(timer) // om kortet försvinner innan tärningarna stannat
+  }, [rolling])
+
   const total = action.roll + action.modifier
   const argumentModifier = action.modifier - action.card_modifier
   // '+1' blir '+ 1', så att raden läses som en uträkning.
@@ -13,13 +28,17 @@ function Outcome({ action, animate = false }) {
 
   return (
     <div className="flex flex-col items-start gap-3 border-t border-line pt-4 pb-2">
-      <p className="font-mono">
+      {animate && <Dice roll={action.roll} seed={action.id} />}
+      {/* invisible håller platsen, så att inget hoppar när utfallet visas. */}
+      <p className={`font-mono ${rolling ? 'invisible' : ''}`}>
         Slag {action.roll} {term(argumentModifier)}
         {action.card_modifier !== 0 && ` (argument) ${term(action.card_modifier)} (kort)`} ={' '}
         <strong className="text-2xl">{total}</strong>
       </p>
       <span
-        className={`-rotate-6 border-4 px-3 py-1 font-mono text-xl font-bold tracking-wider ${stampColor} ${animate ? 'motion-safe:animate-stamp' : ''}`}
+        className={`-rotate-6 border-4 px-3 py-1 font-mono text-xl font-bold tracking-wider ${stampColor} ${
+          rolling ? 'invisible' : animate ? 'motion-safe:animate-stamp' : ''
+        }`}
       >
         {action.success ? 'LYCKAD' : 'MISSLYCKAD'}
       </span>
