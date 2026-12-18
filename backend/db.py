@@ -17,7 +17,10 @@ CREATE TABLE IF NOT EXISTS scenarios (
     question     TEXT NOT NULL DEFAULT '',
     current_turn INTEGER NOT NULL DEFAULT 1,
     status       TEXT NOT NULL DEFAULT 'active',
-    conclusions  TEXT NOT NULL DEFAULT ''
+    conclusions  TEXT NOT NULL DEFAULT '',
+    gm_notes     TEXT NOT NULL DEFAULT '',  -- spelledarens anteckningar, aldrig på projektorn
+    goals_revealed INTEGER NOT NULL DEFAULT 0,  -- 1 = de dolda målen är avslöjade
+    revision     INTEGER NOT NULL DEFAULT 0  -- ökar vid varje ändring, se mark_changed
 );
 
 CREATE TABLE IF NOT EXISTS actors (
@@ -26,7 +29,9 @@ CREATE TABLE IF NOT EXISTS actors (
     name        TEXT NOT NULL,
     goal        TEXT NOT NULL DEFAULT '',
     color       TEXT NOT NULL,
-    ability     TEXT NOT NULL DEFAULT ''  -- används inte längre, se capabilities
+    ability     TEXT NOT NULL DEFAULT '',  -- används inte längre (se capabilities)
+    secret_goal TEXT NOT NULL DEFAULT '',  -- dolt för de andra tills goals_revealed är 1
+    goal_result TEXT  -- 'uppnått', 'delvis' eller 'inte'. NULL = inte bedömt
 );
 
 -- Modifierarna, roll och success är NULL tills handlingen är avgjord.
@@ -157,7 +162,7 @@ CREATE TABLE IF NOT EXISTS indicator_changes (
 """
 
 # Tabeller som har fått nya kolumner efter hand. init_db kompletterar äldre databaser.
-MIGRATED_TABLES = ("actors", "actions")
+MIGRATED_TABLES = ("scenarios", "actors", "actions")
 
 MAX_CAPABILITY_NAME = 30  # tecken
 
@@ -211,21 +216,26 @@ SEED_ACTORS = [
         "name": "Västerö kommun",
         "goal": "Återställa samhällsviktiga funktioner och behålla invånarnas förtroende",
         "color": "#3b82f6",  # blå
+        "secret_goal": "Förhindra att det blir känt att vårdcentralens reservaggregat inte har "
+        "servats enligt plan.",
     },
     {
         "name": "Kraftbolaget",
         "goal": "Få tillbaka strömmen så snabbt som möjligt, prioritera kritiska anläggningar",
         "color": "#eab308",  # gul
+        "secret_goal": "Prioritera Hamnen, där ett avtal med vite gäller, före Norra byarna.",
     },
     {
         "name": "Lokalredaktionen",
         "goal": "Ge invånarna korrekt och snabb information, granska kommunens hantering",
         "color": "#22c55e",  # grön
+        "secret_goal": "Bli först med en granskning av kommunens krisberedskap.",
     },
     {
         "name": "Okänd påverkansaktör",
         "goal": "Underminera förtroendet för kommunen och skapa oro och splittring",
         "color": "#ef4444",  # röd
+        "secret_goal": "Få kommunen att stänga bron i minst ett drag.",
     },
 ]
 
@@ -428,6 +438,7 @@ def init_db() -> None:
         migrate_abilities(connection)
         add_missing_start_facts(connection)
         add_missing_indicators(connection)
+        add_missing_secret_goals(connection)
 
 
 def fetch_columns(connection: sqlite3.Connection, table: str) -> dict[str, sqlite3.Row]:
@@ -568,6 +579,31 @@ def add_missing_indicators(connection: sqlite3.Connection) -> None:
             insert_indicator(connection, scenario["id"], **indicator)
 
 
+def add_missing_secret_goals(connection: sqlite3.Connection) -> None:
+    """Ger aktörerna i ett äldre exempelscenario sina dolda mål."""
+    connection.executemany(
+        """UPDATE actors SET secret_goal = :secret_goal
+           WHERE name = :name AND secret_goal = '' AND scenario_id IN (
+               SELECT id FROM scenarios
+               WHERE title = :title AND id IN (SELECT scenario_id FROM tokens))""",
+        [
+            {
+                "name": actor["name"],
+                "secret_goal": actor["secret_goal"],
+                "title": SEED_SCENARIO["title"],
+            }
+            for actor in SEED_ACTORS
+        ],
+    )
+
+
+def mark_changed(connection: sqlite3.Connection, scenario_id: int) -> None:
+    """Höjer scenariots revision, så att projektorvyn vet att den ska hämta på nytt."""
+    connection.execute(
+        "UPDATE scenarios SET revision = revision + 1 WHERE id = ?", (scenario_id,)
+    )
+
+
 def seed_db() -> None:
     """Lägger in exempelscenariot, men bara om det inte finns några scenarier."""
     with open_db() as connection:
@@ -579,8 +615,8 @@ def seed_db() -> None:
             SEED_SCENARIO,
         ).lastrowid
         connection.executemany(
-            """INSERT INTO actors (scenario_id, name, goal, color)
-               VALUES (:scenario_id, :name, :goal, :color)""",
+            """INSERT INTO actors (scenario_id, name, goal, color, secret_goal)
+               VALUES (:scenario_id, :name, :goal, :color, :secret_goal)""",
             [{"scenario_id": scenario_id, **actor} for actor in SEED_ACTORS],
         )
         actors = connection.execute(
@@ -619,7 +655,8 @@ def seed_db() -> None:
 def reset_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
     """Börjar om från drag 1: tömmer handlingar, förflyttningar, insikter och slutsatser,
     lägger tillbaka alla kort och markörer. Förmågekorten blir oanvända igen, och bara
-    startfakta finns kvar. Indikatorerna får tillbaka sina startvärden."""
+    startfakta finns kvar. Indikatorerna får tillbaka sina startvärden. De dolda målen döljs
+    igen. Spelledarens anteckningar finns kvar, och revision börjar aldrig om."""
     # Allt som pekar på handlingarna måste tas bort före dem.
     connection.execute(
         """DELETE FROM action_capabilities
@@ -647,8 +684,11 @@ def reset_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
     connection.execute("DELETE FROM actions WHERE scenario_id = ?", (scenario_id,))
     connection.execute("UPDATE cards SET drawn_turn = NULL WHERE scenario_id = ?", (scenario_id,))
     connection.execute(
-        "UPDATE scenarios SET current_turn = 1, conclusions = '' WHERE id = ?", (scenario_id,)
+        """UPDATE scenarios SET current_turn = 1, conclusions = '', goals_revealed = 0
+           WHERE id = ?""",
+        (scenario_id,),
     )
+    connection.execute("UPDATE actors SET goal_result = NULL WHERE scenario_id = ?", (scenario_id,))
     # Bara exempelscenariot har markörer. De skapades i samma ordning som SEED_TOKENS.
     tokens = connection.execute(
         "SELECT id FROM tokens WHERE scenario_id = ? ORDER BY id", (scenario_id,)

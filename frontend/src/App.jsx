@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import Crosshair from './components/Crosshair.jsx'
 import SoundToggle from './components/SoundToggle.jsx'
+import Projector from './pages/Projector.jsx'
 import Report from './pages/Report.jsx'
 import ScenarioList from './pages/ScenarioList.jsx'
 import ScenarioView from './pages/ScenarioView.jsx'
@@ -9,6 +10,7 @@ import ScenarioView from './pages/ScenarioView.jsx'
 //   #/             scenariolistan
 //   #/scenarios/1  spelvyn för scenario 1
 //   #/scenarios/1/report  efterhandsanalysen för scenario 1
+//   #/scenarios/1/projektor  det gemensamma läget, för den delade skärmen
 function App() {
   const [hash, setHash] = useState(window.location.hash)
 
@@ -18,10 +20,13 @@ function App() {
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
 
-  const [, scenarioId, isReport] = hash.match(/^#\/scenarios\/(\d+)(\/report)?$/) ?? []
+  const [, scenarioId, subpage] = hash.match(/^#\/scenarios\/(\d+)(\/report|\/projektor)?$/) ?? []
+
+  // Projektorvyn har varken sidhuvud eller knappar.
+  if (subpage === '/projektor') return <Projector key={scenarioId} scenarioId={scenarioId} />
 
   let page = <ScenarioList />
-  if (isReport) page = <Report key={scenarioId} scenarioId={scenarioId} />
+  if (subpage) page = <Report key={scenarioId} scenarioId={scenarioId} />
   else if (scenarioId) page = <ScenarioView key={scenarioId} scenarioId={scenarioId} />
 
   return (

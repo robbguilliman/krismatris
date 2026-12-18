@@ -32,10 +32,34 @@ med sköld går att använda flera gånger. Spelledaren bedömer om kortet passa
 
 <img src="screenshots/avgorande.png" width="332" alt="Formuläret för avgörande: antal starka argument, valbara förmågekort och uträkningen före slaget">
 
+### Läget: fakta, indikatorer och insikter
+
+- **Fakta:** en lyckad handling kan bli ett faktum, till exempel "Hamnen har ström". Alla kan sedan
+  bygga argument på det.
+- **Indikatorer:** två eller tre mätare visar hur läget utvecklas. När en mätare når Bra eller
+  Dåligt föreslår appen ett faktum.
+- **Insikter:** lärdomar, risker och frågor sparas medan ni spelar.
+
+### Två vyer på samma dator
+
+Spelledaren har sin egen vy med alla verktyg. **Öppna projektorvy** visar det gemensamma läget i
+ett eget fönster, med stor text och utan knappar.
+
+1. Anslut projektorn och utöka skrivbordet (Windows + P, "Utöka"). Spegla inte skärmen.
+2. Klicka **Öppna projektorvy** och dra fönstret till projektorn. F11 ger helskärm.
+3. Spela i spelledarvyn. Projektorn uppdateras inom några sekunder.
+
+Det gör **dolda mål** möjliga: servern skickar dem inte till projektorvyn förrän spelledaren
+avslöjar dem i efterhandsanalysen. Skyddet är mot misstag, inte mot fusk, eftersom appen saknar
+inloggning.
+
+![Projektorvyn: stegraden, läget, kartan, indikatorerna och aktörernas handlingar med stor text](screenshots/projektor.png)
+
 ### Efterhandsanalysen
 
-När spelet är slut visar efterhandsanalysen (AAR) alla drag, utfall, använda kort och
-förflyttningar. Där skriver ni också era slutsatser.
+När spelet är slut visar efterhandsanalysen (AAR) insikter, alla drag, utfall, använda kort och
+förflyttningar. Ett diagram visar hur indikatorerna ändrades, med en motivering till varje ändring.
+Där avslöjar och bedömer ni också de dolda målen och skriver era slutsatser.
 
 ![Efterhandsanalysen: utfall per aktör och händelseförlopp med använda förmågekort](screenshots/aar.png)
 
@@ -118,7 +142,7 @@ backend/
   db.py           databasen och exempelscenariot
   tests/          pytest
 frontend/src/
-  pages/          scenariolista, spelvy och efterhandsanalys
+  pages/          scenariolista, spelvy, projektorvy och efterhandsanalys
   components/     karta, stegrad, kort, tärningar med mera
   api.js          alla anrop till backend
 ```
@@ -127,10 +151,10 @@ API:ets dokumentation finns på <http://localhost:8000/docs> när backend är ig
 
 ## Begränsningar
 
-- En spelledare kör appen på en delad skärm. Det finns ingen inloggning eller stöd för flera
-  enheter samtidigt.
+- En spelledare styr spelet från en dator. Projektorvyn går bara att titta på. Det finns ingen
+  inloggning.
 - Kartan och händelsekorten följer med exempelscenariot. Egna scenarier spelas utan dem, men
-  kan ha egna förmågekort.
+  kan ha egna förmågekort, indikatorer och dolda mål.
 - Ett avgörande går inte att ångra. Det går att nollställa hela scenariot.
 - Spelet sparas i `backend/wargame.db`. En äldre databas uppdateras oftast av sig själv när
   backend startas. Vill ni börja om med ett nytt exempelscenario, stoppa backend, döp om filen

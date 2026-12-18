@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
-import { getReport, updateScenario } from '../api.js'
+import { getReport, revealGoals, updateGoalResult, updateScenario } from '../api.js'
 import ConclusionsForm from '../components/ConclusionsForm.jsx'
+import ConfirmButton from '../components/ConfirmButton.jsx'
+import GoalResult from '../components/GoalResult.jsx'
 import IndicatorReport from '../components/IndicatorReport.jsx'
 import InsightReport from '../components/InsightReport.jsx'
 import Map from '../components/Map.jsx'
@@ -20,6 +22,17 @@ function Report({ scenarioId }) {
       .then(setReport)
       .catch((err) => setError(err.message))
   }, [scenarioId])
+
+  // Gör en ändring och hämtar rapporten på nytt.
+  async function runAndReload(change) {
+    setError(null)
+    try {
+      await change()
+      setReport(await getReport(scenarioId))
+    } catch (err) {
+      setError(err.message)
+    }
+  }
 
   if (!report) {
     return <p className={error ? 'text-red-400' : 'text-muted'}>{error ?? 'Hämtar analys'}</p>
@@ -44,6 +57,18 @@ function Report({ scenarioId }) {
 
       <section>
         <SectionTitle>Utfall per aktör</SectionTitle>
+        {report.has_secret_goals && !scenario.goals_revealed && (
+          <p className="mb-4">
+            Aktörerna har dolda mål.{' '}
+            <ConfirmButton
+              label="Avslöja dolda mål"
+              confirmLabel="Ja, avslöja för alla"
+              note="Målen visas då även på projektorn. Bara en nollställning döljer dem igen."
+              onConfirm={() => runAndReload(() => revealGoals(scenarioId))}
+            />
+          </p>
+        )}
+        {error && <p className="mb-4 text-red-400">{error}</p>}
         {actors.length === 0 && <p className="text-muted">Inga aktörer.</p>}
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {actors.map((actor) => (
@@ -58,6 +83,12 @@ function Report({ scenarioId }) {
                 <span className="text-green-400">Lyckade: {actor.successes}</span>
                 <span className="text-red-400">Misslyckade: {actor.failures}</span>
               </p>
+              {actor.secret_goal && (
+                <GoalResult
+                  actor={actor}
+                  onChange={(result) => runAndReload(() => updateGoalResult(actor.id, result))}
+                />
+              )}
             </div>
           ))}
         </div>
@@ -96,6 +127,8 @@ function Report({ scenarioId }) {
       <section>
         <SectionTitle>Slutsatser</SectionTitle>
         <ConclusionsForm
+          label="Vad säger spelet om analysfrågan?"
+          button="Spara slutsatser"
           conclusions={scenario.conclusions}
           onSave={(conclusions) => updateScenario(scenarioId, { conclusions })}
         />

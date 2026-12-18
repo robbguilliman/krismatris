@@ -14,6 +14,7 @@ const NEW_CAPABILITY = { name: '', text: '', kind: 'bonus', value: 1, uses: 1 }
 function ActorForm({ usedColors, onAdd }) {
   const [name, setName] = useState('')
   const [goal, setGoal] = useState('')
+  const [secretGoal, setSecretGoal] = useState('')
   const [capabilities, setCapabilities] = useState([])
   const [chosenColor, setChosenColor] = useState(null)
   const [saving, setSaving] = useState(false)
@@ -26,7 +27,7 @@ function ActorForm({ usedColors, onAdd }) {
     event.preventDefault() // hindrar webbläsaren från att ladda om sidan
     setSaving(true)
     const added = await onAdd(
-      { name, goal, color },
+      { name, goal, color, secret_goal: secretGoal },
       capabilities.map((card) => ({
         ...card,
         uses: card.kind === 'bonus' ? Number(card.uses) : null,
@@ -36,6 +37,7 @@ function ActorForm({ usedColors, onAdd }) {
     if (added) {
       setName('')
       setGoal('')
+      setSecretGoal('')
       setCapabilities([])
       setChosenColor(null)
     }
@@ -46,6 +48,11 @@ function ActorForm({ usedColors, onAdd }) {
       <SectionTitle>Lägg till aktör</SectionTitle>
       <TextField label="Namn" value={name} onChange={setName} required />
       <TextField label="Mål" value={goal} onChange={setGoal} />
+      <TextField
+        label="Dolt mål (valfritt, syns inte på projektorn)"
+        value={secretGoal}
+        onChange={setSecretGoal}
+      />
       <label className="flex items-center gap-3 text-sm text-muted">
         Färg
         <input

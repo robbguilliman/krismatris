@@ -11,8 +11,17 @@ const MAX_INDICATORS = 3 // samma gräns som i backend
 
 // Mätarna i lägesfältet. canAdd är true tills spelets första handling är sparad.
 // suggestions är förslag på fakta efter en ändring utan handling.
+// Utan onChange går mätarna bara att läsa, som i projektorvyn.
 // "Justera" är till för ändringar som ingen handling låg bakom, till exempel ett händelsekort.
-function IndicatorMeters({ indicators, turn, canAdd, suggestions, onAdd, onChange, onDelete }) {
+function IndicatorMeters({
+  indicators,
+  turn,
+  canAdd = false,
+  suggestions = [],
+  onAdd,
+  onChange,
+  onDelete,
+}) {
   const [adjusting, setAdjusting] = useState(false)
   const [explaining, setExplaining] = useState(false)
   const [adding, setAdding] = useState(false)
@@ -36,7 +45,7 @@ function IndicatorMeters({ indicators, turn, canAdd, suggestions, onAdd, onChang
     <section aria-label="Indikatorer" className="relative border-l-2 border-accent pl-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <h2 className="font-mono text-sm tracking-widest text-accent uppercase">Indikatorer</h2>
-        {indicators.length > 0 && (
+        {onChange && indicators.length > 0 && (
           <Popover label="Justera" open={adjusting} onOpenChange={setAdjusting}>
             <div className="space-y-3">
               <p className="text-sm text-muted">
@@ -51,7 +60,7 @@ function IndicatorMeters({ indicators, turn, canAdd, suggestions, onAdd, onChang
             </div>
           </Popover>
         )}
-        {indicators.length > 0 && (
+        {onChange && indicators.length > 0 && (
           <Button
             secondary
             type="button"
@@ -100,7 +109,7 @@ function IndicatorMeters({ indicators, turn, canAdd, suggestions, onAdd, onChang
                       </span>
                     </span>
                   )}
-                  {latest?.turn === turn && (
+                  {onDelete && latest?.turn === turn && (
                     <ConfirmButton
                       key={latest.id} // nästa ändring kräver ett eget andra klick
                       label="Ångra"

@@ -3,6 +3,7 @@ import ActionCard from './ActionCard.jsx'
 import ActionForm from './ActionForm.jsx'
 import Button from './Button.jsx'
 import CapabilityHand from './CapabilityHand.jsx'
+import SecretGoal from './SecretGoal.jsx'
 import StatusLamp from './StatusLamp.jsx'
 import { cardEffectFor, formatModifier } from './cardEffect.js'
 import { zoneAt } from './zoneAt.js'
@@ -68,6 +69,7 @@ function ActorColumn({
       <StatusLamp actions={actions} />
       <h3 className="mt-2 font-mono text-lg font-bold">{actor.name}</h3>
       <p className="mt-1 text-sm text-muted">{actor.goal || 'Inget mål angivet'}</p>
+      {actor.secret_goal && <SecretGoal goal={actor.secret_goal} />}
       {actor.capabilities.length > 0 && <CapabilityHand cards={actor.capabilities} />}
       {places.length > 0 && (
         <ul className="mt-3 space-y-1 text-sm">

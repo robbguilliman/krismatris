@@ -22,7 +22,8 @@ function ResetScenario({ onReset }) {
     <div className="flex flex-wrap items-center gap-3">
       <p className="text-sm">
         Alla handlingar, nya fakta, insikter och slutsatser tas bort. Indikatorerna får tillbaka
-        sina startvärden. Det går inte att ångra.
+        sina startvärden, och dolda mål döljs igen. Spelledarens anteckningar finns kvar. Det går
+        inte att ångra.
       </p>
       <Button secondary onClick={handleReset}>
         Ja, nollställ

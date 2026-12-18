@@ -22,7 +22,7 @@ pröva dem.
 
 | Roll | Gör |
 |---|---|
-| **Spelledare** | Sköter appen på en skärm som alla ser. Drar kort, bedömer argument, avgör och berättar. |
+| **Spelledare** | Sköter appen i sin egen vy. Alla andra ser projektorvyn. Drar kort, bedömer argument, avgör och berättar. |
 | **Aktörer** (2–4) | Spelar varsin part med eget mål. Argumenterar för sina handlingar och mot de andras. |
 
 ## Ett drag, steg för steg
@@ -60,6 +60,33 @@ anpassa sig efter vad de andra gör. När en handling är avgjord är den låst.
 ### Scenario och analysfråga
 - **Gör:** beskriver krisen och frågan som gruppen ska besvara. Visas alltid överst.
 - **Varför:** påminner gruppen om vad spelet ska ge svar på.
+
+### Två vyer: spelledaren och projektorn
+Båda vyerna körs på samma dator. Spelledarvyn har allt. Projektorvyn visar bara det gemensamma
+läget, med stor text och utan knappar.
+
+1. Anslut projektorn och **utöka** skrivbordet (Windows + P, "Utöka"). Speglar ni skärmen ser alla
+   spelledarvyn.
+2. Klicka **Öppna projektorvy** i spelet, dra fönstret till projektorn och tryck F11 för helskärm.
+3. Spela som vanligt i spelledarvyn. Projektorn följer med inom några sekunder.
+
+- **På projektorn syns:** steget i draget, läget, indikatorerna, händelsekortet, kartan och varje
+  aktörs handling, argument, utfall och berättelse.
+- **Handlingar visas först när alla har lagt sina.** Innan dess står det "Har lagt sin handling".
+  Då kan ingen anpassa sig efter de andra.
+- **Syns aldrig där:** spelledarens anteckningar. Dolda mål och insikter skickas inte till
+  projektorvyn förrän målen har avslöjats.
+- **Bra att veta:** det här skyddar mot misstag, inte mot fusk. Appen har ingen inloggning, så den
+  som öppnar spelledarvyn på samma nätverk kan läsa målen.
+
+### Dolda mål
+- **Gör:** en aktör kan ha ett mål som de andra inte känner till. Spelledaren ser det under **Visa
+  dolt mål** och kan berätta det enskilt för aktören.
+- **Varför:** i en riktig kris säger inte alla vad de egentligen vill. Målen gör att parterna måste
+  tolka varandras handlingar.
+- **Avslöja:** i efterhandsanalysen finns **Avslöja dolda mål**. Därefter bedömer ni varje mål som
+  uppnått, delvis eller inte uppnått.
+- **Egna scenarier:** skriv ett dolt mål när du lägger till aktören.
 
 ### Aktörer och mål
 - **Gör:** varje part har namn, mål och färg. Färgen återkommer på kartan och i tidslinjen.
@@ -251,7 +278,7 @@ Frågor att diskutera:
 ### Nollställ scenariot
 - **Gör:** börjar om från drag 1. Handlingar, nya fakta, insikter och slutsatser tas
   bort. Korten läggs tillbaka, och markörer, startfakta och
-  indikatorer återställs.
+  indikatorer återställs. Dolda mål döljs igen, men spelledarens anteckningar finns kvar.
 - **Varför:** samma scenario kan spelas av flera grupper och jämföras.
 - **Bra att veta:** det går inte att ångra.
 

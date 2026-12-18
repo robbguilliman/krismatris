@@ -26,6 +26,19 @@ export const getScenarios = () => request('/scenarios')
 
 export const getScenario = (id) => request(`/scenarios/${id}`)
 
+// Det gemensamma läget, utan dolda mål och anteckningar. Servern filtrerar.
+export const getProjectorScenario = (id) => request(`/scenarios/${id}?view=projector`)
+
+// Bara ett nummer som ökar när något har ändrats.
+export const getRevision = (id) => request(`/scenarios/${id}/revision`)
+
+export const revealGoals = (scenarioId) =>
+  request(`/scenarios/${scenarioId}/reveal-goals`, 'POST')
+
+// goalResult är 'uppnått', 'delvis', 'inte' eller null.
+export const updateGoalResult = (actorId, goalResult) =>
+  request(`/actors/${actorId}`, 'PATCH', { goal_result: goalResult })
+
 export const createScenario = (scenario) => request('/scenarios', 'POST', scenario)
 
 export const createActor = (scenarioId, actor) =>
