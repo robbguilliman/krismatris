@@ -7,7 +7,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal, Self
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
@@ -26,6 +26,7 @@ from db import (
     insert_capability,
     insert_indicator,
     mark_changed,
+    new_access_code,
     open_db,
     reset_scenario,
     seed_db,
@@ -35,6 +36,14 @@ from game_logic import (
     capability_has_effect,
     roll_2d6,
     total_modifier,
+)
+from roles import (
+    GM_ONLY,
+    Role,
+    describe_gm_code,
+    get_role,
+    local_addresses,
+    require_gm_for_full_view,
 )
 from zones import ZONES, Zone, zone_name
 
@@ -54,6 +63,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Det före yield körs när servern startar."""
     init_db()
     seed_db()
+    print(describe_gm_code(), flush=True)
     yield
 
 
@@ -69,6 +79,36 @@ app.add_middleware(
 
 
 # --- Modeller: vad API:et tar emot och skickar tillbaka ---
+
+
+class ActorName(BaseModel):
+    id: int
+    name: str
+    color: str
+
+
+class ScenarioName(BaseModel):
+    id: int
+    title: str
+
+
+class Me(BaseModel):
+    """Vem koden hör till. Bara en spelare har aktör och scenario."""
+
+    role: Literal["gm", "player", "public"]
+    actor: ActorName | None = None
+    scenario: ScenarioName | None = None
+
+
+class Invite(BaseModel):
+    actor_id: int
+    name: str
+    color: str
+    path: str  # spelarlänken utan adress, till exempel /#/spela/kod
+
+
+class Network(BaseModel):
+    addresses: list[str]
 
 
 class HealthResponse(BaseModel):
@@ -837,6 +877,41 @@ def get_health() -> HealthResponse:
     return HealthResponse(status="ok")
 
 
+@app.get("/api/me")
+def get_me(role: Annotated[Role, Depends(get_role)]) -> Me:
+    """Vem är jag? Svaret beror på koden i X-Access-Code."""
+    if role.name != "player":
+        return Me(role=role.name)
+    with open_db() as connection:
+        return Me(
+            role=role.name,
+            actor=ActorName(**fetch_actor(connection, role.scenario_id, role.actor_id)),
+            scenario=ScenarioName(**fetch_scenario(connection, role.scenario_id)),
+        )
+
+
+@app.get("/api/network", dependencies=GM_ONLY)
+def get_network() -> Network:
+    """Datorns adresser i lokala nätverket, till spelarlänkarna."""
+    return Network(addresses=local_addresses())
+
+
+@app.get("/api/scenarios/{scenario_id}/invites", dependencies=GM_ONLY)
+def list_invites(scenario_id: int) -> list[Invite]:
+    """En spelarlänk per aktör. Det här är enda svaret som innehåller spelarnas koder."""
+    with open_db() as connection:
+        fetch_scenario(connection, scenario_id)
+        return [
+            Invite(
+                actor_id=actor["id"],
+                name=actor["name"],
+                color=actor["color"],
+                path=f"/#/spela/{actor['access_code']}",
+            )
+            for actor in fetch_actors(connection, scenario_id)
+        ]
+
+
 @app.get("/api/scenarios")
 def list_scenarios() -> list[ScenarioSummary]:
     with open_db() as connection:
@@ -853,7 +928,7 @@ def list_scenarios() -> list[ScenarioSummary]:
         ]
 
 
-@app.post("/api/scenarios", status_code=201)
+@app.post("/api/scenarios", status_code=201, dependencies=GM_ONLY)
 def create_scenario(scenario: ScenarioCreate) -> Scenario:
     with open_db() as connection:
         cursor = connection.execute(
@@ -863,7 +938,7 @@ def create_scenario(scenario: ScenarioCreate) -> Scenario:
         return Scenario(**fetch_scenario(connection, cursor.lastrowid))
 
 
-@app.get("/api/scenarios/{scenario_id}")
+@app.get("/api/scenarios/{scenario_id}", dependencies=[Depends(require_gm_for_full_view)])
 def get_scenario(
     scenario_id: int, view: Literal["gm", "projector"] = "gm"
 ) -> ScenarioDetail:
@@ -905,7 +980,7 @@ def get_revision(scenario_id: int) -> Revision:
         return Revision(revision=fetch_scenario(connection, scenario_id)["revision"])
 
 
-@app.post("/api/scenarios/{scenario_id}/reveal-goals")
+@app.post("/api/scenarios/{scenario_id}/reveal-goals", dependencies=GM_ONLY)
 def reveal_goals(scenario_id: int) -> Scenario:
     """Avslöjar de dolda målen. Bara en nollställning döljer dem igen."""
     with open_db() as connection:
@@ -917,7 +992,7 @@ def reveal_goals(scenario_id: int) -> Scenario:
         return Scenario(**fetch_scenario(connection, scenario_id))
 
 
-@app.patch("/api/actors/{actor_id}")
+@app.patch("/api/actors/{actor_id}", dependencies=GM_ONLY)
 def update_actor(actor_id: int, update: ActorUpdate) -> Actor:
     """Sparar spelledarens bedömning av aktörens dolda mål."""
     with open_db() as connection:
@@ -937,7 +1012,7 @@ def update_actor(actor_id: int, update: ActorUpdate) -> Actor:
         return next(actor for actor in actors if actor.id == actor_id)
 
 
-@app.post("/api/scenarios/{scenario_id}/actors", status_code=201)
+@app.post("/api/scenarios/{scenario_id}/actors", status_code=201, dependencies=GM_ONLY)
 def create_actor(scenario_id: int, actor: ActorCreate) -> Actor:
     with open_db() as connection:
         scenario = fetch_scenario(connection, scenario_id)
@@ -947,9 +1022,16 @@ def create_actor(scenario_id: int, actor: ActorCreate) -> Actor:
                 status_code=400, detail=f"Ett scenario kan ha högst {MAX_ACTORS} aktörer"
             )
         cursor = connection.execute(
-            """INSERT INTO actors (scenario_id, name, goal, color, secret_goal)
-               VALUES (?, ?, ?, ?, ?)""",
-            (scenario_id, actor.name, actor.goal, actor.color, actor.secret_goal),
+            """INSERT INTO actors (scenario_id, name, goal, color, secret_goal, access_code)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (
+                scenario_id,
+                actor.name,
+                actor.goal,
+                actor.color,
+                actor.secret_goal,
+                new_access_code(),
+            ),
         )
         if actor.ability.strip():
             row = fetch_actor(connection, scenario_id, cursor.lastrowid)
@@ -958,7 +1040,11 @@ def create_actor(scenario_id: int, actor: ActorCreate) -> Actor:
         return build_actors(connection, scenario_id)[-1]  # den senast tillagda
 
 
-@app.post("/api/scenarios/{scenario_id}/actors/{actor_id}/capabilities", status_code=201)
+@app.post(
+    "/api/scenarios/{scenario_id}/actors/{actor_id}/capabilities",
+    status_code=201,
+    dependencies=GM_ONLY,
+)
 def create_capability(scenario_id: int, actor_id: int, capability: CapabilityCreate) -> Capability:
     """Ger en aktör ett förmågekort."""
     with open_db() as connection:
@@ -980,7 +1066,7 @@ def create_capability(scenario_id: int, actor_id: int, capability: CapabilityCre
         )
 
 
-@app.patch("/api/scenarios/{scenario_id}")
+@app.patch("/api/scenarios/{scenario_id}", dependencies=GM_ONLY)
 def update_scenario(scenario_id: int, update: ScenarioUpdate) -> Scenario:
     """Sparar spelledarens slutsatser eller anteckningar."""
     with open_db() as connection:
@@ -994,7 +1080,7 @@ def update_scenario(scenario_id: int, update: ScenarioUpdate) -> Scenario:
         return Scenario(**fetch_scenario(connection, scenario_id))
 
 
-@app.post("/api/scenarios/{scenario_id}/actions", status_code=201)
+@app.post("/api/scenarios/{scenario_id}/actions", status_code=201, dependencies=GM_ONLY)
 def create_action(scenario_id: int, action: ActionCreate) -> Action:
     """Lägger en handling i scenariots aktuella drag."""
     with open_db() as connection:
@@ -1023,7 +1109,7 @@ def create_action(scenario_id: int, action: ActionCreate) -> Action:
         return build_action(connection, fetch_action(connection, cursor.lastrowid))
 
 
-@app.put("/api/actions/{action_id}")
+@app.put("/api/actions/{action_id}", dependencies=GM_ONLY)
 def update_action(action_id: int, update: ActionUpdate) -> Action:
     """Före avgörandet ändras handlingen, efter avgörandet bara berättelsen."""
     changes = update.model_dump(exclude_unset=True)  # bara fälten som skickades in
@@ -1050,7 +1136,7 @@ def update_action(action_id: int, update: ActionUpdate) -> Action:
         return build_action(connection, fetch_action(connection, action_id))
 
 
-@app.post("/api/actions/{action_id}/advice")
+@app.post("/api/actions/{action_id}/advice", dependencies=GM_ONLY)
 def advise_action(action_id: int) -> Advice:
     """Frågar AI-rådgivaren vilka argument som är starka. Inget sparas eller avgörs."""
     with open_db() as connection:
@@ -1065,7 +1151,7 @@ def advise_action(action_id: int) -> Advice:
         raise HTTPException(status_code=503, detail=str(error)) from error
 
 
-@app.post("/api/actions/{action_id}/narrative-draft")
+@app.post("/api/actions/{action_id}/narrative-draft", dependencies=GM_ONLY)
 def draft_action_narrative(action_id: int) -> NarrativeDraft:
     """Ber AI:n om ett utkast till berättelse. Inget sparas."""
     with open_db() as connection:
@@ -1079,7 +1165,7 @@ def draft_action_narrative(action_id: int) -> NarrativeDraft:
         raise HTTPException(status_code=503, detail=str(error)) from error
 
 
-@app.post("/api/actions/{action_id}/adjudicate")
+@app.post("/api/actions/{action_id}/adjudicate", dependencies=GM_ONLY)
 def adjudicate_action(action_id: int, request: AdjudicateRequest) -> Action:
     """Slår 2T6 + modifierare från argument, händelsekort och förmågekort. Handlingen låses."""
     with open_db() as connection:
@@ -1122,7 +1208,7 @@ def adjudicate_action(action_id: int, request: AdjudicateRequest) -> Action:
         return build_action(connection, fetch_action(connection, action_id))
 
 
-@app.post("/api/scenarios/{scenario_id}/next-turn")
+@app.post("/api/scenarios/{scenario_id}/next-turn", dependencies=GM_ONLY)
 def next_turn(scenario_id: int) -> Scenario:
     """Går till nästa drag när alla handlingar i draget är avgjorda."""
     with open_db() as connection:
@@ -1140,7 +1226,7 @@ def next_turn(scenario_id: int) -> Scenario:
         return Scenario(**fetch_scenario(connection, scenario_id))
 
 
-@app.post("/api/scenarios/{scenario_id}/insights", status_code=201)
+@app.post("/api/scenarios/{scenario_id}/insights", status_code=201, dependencies=GM_ONLY)
 def create_insight(scenario_id: int, insight: InsightCreate) -> Insight:
     """Sparar en lärdom i det aktuella draget."""
     with open_db() as connection:
@@ -1160,7 +1246,7 @@ def create_insight(scenario_id: int, insight: InsightCreate) -> Insight:
         return Insight(**fetch_insight(connection, new_id))
 
 
-@app.delete("/api/insights/{insight_id}")
+@app.delete("/api/insights/{insight_id}", dependencies=GM_ONLY)
 def delete_insight(insight_id: int) -> Insight:
     """Tar bort en insikt och returnerar den."""
     with open_db() as connection:
@@ -1170,7 +1256,7 @@ def delete_insight(insight_id: int) -> Insight:
         return insight
 
 
-@app.post("/api/scenarios/{scenario_id}/facts", status_code=201)
+@app.post("/api/scenarios/{scenario_id}/facts", status_code=201, dependencies=GM_ONLY)
 def create_fact(scenario_id: int, fact: FactCreate) -> Fact:
     """Lägger till ett faktum i det aktuella draget."""
     with open_db() as connection:
@@ -1186,7 +1272,7 @@ def create_fact(scenario_id: int, fact: FactCreate) -> Fact:
         return Fact(**fetch_fact(connection, new_id))
 
 
-@app.post("/api/facts/{fact_id}/revoke")
+@app.post("/api/facts/{fact_id}/revoke", dependencies=GM_ONLY)
 def revoke_fact(fact_id: int, revoke: FactRevoke = FactRevoke()) -> Fact:
     """Upphäver ett faktum som inte stämmer längre. Det finns kvar i historiken."""
     with open_db() as connection:
@@ -1204,7 +1290,7 @@ def revoke_fact(fact_id: int, revoke: FactRevoke = FactRevoke()) -> Fact:
         return Fact(**fetch_fact(connection, fact_id))
 
 
-@app.delete("/api/facts/{fact_id}")
+@app.delete("/api/facts/{fact_id}", dependencies=GM_ONLY)
 def delete_fact(fact_id: int) -> Fact:
     """Tar bort ett felskrivet faktum från det aktuella draget och returnerar det."""
     with open_db() as connection:
@@ -1228,7 +1314,7 @@ def delete_fact(fact_id: int) -> Fact:
         return fact
 
 
-@app.post("/api/scenarios/{scenario_id}/indicators", status_code=201)
+@app.post("/api/scenarios/{scenario_id}/indicators", status_code=201, dependencies=GM_ONLY)
 def create_indicator(scenario_id: int, indicator: IndicatorCreate) -> Indicator:
     """Lägger till en indikator, innan spelets första handling är sparad."""
     with open_db() as connection:
@@ -1247,7 +1333,7 @@ def create_indicator(scenario_id: int, indicator: IndicatorCreate) -> Indicator:
         return build_indicators(connection, scenario_id)[-1]  # den senast tillagda
 
 
-@app.post("/api/indicators/{indicator_id}/changes", status_code=201)
+@app.post("/api/indicators/{indicator_id}/changes", status_code=201, dependencies=GM_ONLY)
 def create_indicator_change(indicator_id: int, change: IndicatorChangeCreate) -> IndicatorChange:
     """Flyttar indikatorn ett eller två steg i det aktuella draget."""
     with open_db() as connection:
@@ -1275,7 +1361,7 @@ def create_indicator_change(indicator_id: int, change: IndicatorChangeCreate) ->
         return IndicatorChange(**fetch_indicator_change(connection, new_id))
 
 
-@app.delete("/api/indicator-changes/{change_id}")
+@app.delete("/api/indicator-changes/{change_id}", dependencies=GM_ONLY)
 def delete_indicator_change(change_id: int) -> IndicatorChange:
     """Tar bort en felklickad ändring från det aktuella draget och returnerar den."""
     with open_db() as connection:
@@ -1298,7 +1384,7 @@ def delete_indicator_change(change_id: int) -> IndicatorChange:
         return change
 
 
-@app.post("/api/scenarios/{scenario_id}/reset")
+@app.post("/api/scenarios/{scenario_id}/reset", dependencies=GM_ONLY)
 def reset(scenario_id: int) -> Scenario:
     """Börjar om spelet från drag 1. Scenariot och aktörerna finns kvar."""
     with open_db() as connection:
@@ -1308,7 +1394,7 @@ def reset(scenario_id: int) -> Scenario:
         return Scenario(**fetch_scenario(connection, scenario_id))
 
 
-@app.get("/api/scenarios/{scenario_id}/report")
+@app.get("/api/scenarios/{scenario_id}/report", dependencies=GM_ONLY)
 def get_report(scenario_id: int) -> Report:
     with open_db() as connection:
         scenario = Scenario(**fetch_scenario(connection, scenario_id))
@@ -1371,7 +1457,7 @@ def get_report(scenario_id: int) -> Report:
     )
 
 
-@app.patch("/api/tokens/{token_id}")
+@app.patch("/api/tokens/{token_id}", dependencies=GM_ONLY)
 def update_token(token_id: int, update: TokenUpdate) -> Token:
     """Flyttar en markör på kartan. Byter den zon efter uppställningen loggas det."""
     with open_db() as connection:
@@ -1404,7 +1490,7 @@ def update_token(token_id: int, update: TokenUpdate) -> Token:
         return Token(**fetch_token(connection, token_id))
 
 
-@app.post("/api/scenarios/{scenario_id}/draw-card")
+@app.post("/api/scenarios/{scenario_id}/draw-card", dependencies=GM_ONLY)
 def draw_card(scenario_id: int) -> Card:
     """Drar ett slumpat händelsekort ur leken och loggar det i aktuellt drag."""
     with open_db() as connection:
@@ -1421,7 +1507,7 @@ def draw_card(scenario_id: int) -> Card:
         return Card(**fetch_card(connection, card_id))
 
 
-@app.post("/api/cards/{card_id}/return")
+@app.post("/api/cards/{card_id}/return", dependencies=GM_ONLY)
 def return_card(card_id: int) -> Card:
     """Lägger tillbaka ett kort i leken, så länge inget i draget är avgjort."""
     with open_db() as connection:

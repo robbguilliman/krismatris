@@ -3,7 +3,6 @@
 Rådgivaren slår inga tärningar och sparar ingenting i databasen.
 """
 
-import os
 import sqlite3
 from pathlib import Path
 from typing import Literal
@@ -11,7 +10,8 @@ from typing import Literal
 import anthropic
 from pydantic import BaseModel, ValidationError
 
-ENV_PATH = Path(__file__).parent / ".env"
+from settings import ENV_PATH, read_setting
+
 KEY_NAME = "ANTHROPIC_API_KEY"
 MODEL = "claude-opus-5-5"
 
@@ -82,13 +82,7 @@ class AdvisorError(Exception):
 
 def read_api_key(path: Path = ENV_PATH) -> str:
     """Läser nyckeln ur .env. Den läses vid varje fråga, så servern behöver inte startas om."""
-    if path.exists():
-        # utf-8-sig klarar det osynliga tecken som Anteckningar kan lägga först i filen.
-        for line in path.read_text(encoding="utf-8-sig").splitlines():
-            name, _, value = line.partition("=")
-            if name.strip() == KEY_NAME and value.strip():
-                return value.strip().strip("\"'")
-    return os.environ.get(KEY_NAME, "")
+    return read_setting(KEY_NAME, path)
 
 
 def build_prompt(

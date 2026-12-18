@@ -1,5 +1,6 @@
 """Databasanslutning, tabeller och exempeldata (SQLite)."""
 
+import secrets
 import sqlite3
 import textwrap
 from collections.abc import Iterator
@@ -30,6 +31,7 @@ CREATE TABLE IF NOT EXISTS actors (
     goal        TEXT NOT NULL DEFAULT '',
     color       TEXT NOT NULL,
     ability     TEXT NOT NULL DEFAULT '',  -- används inte längre (se capabilities)
+    access_code TEXT,  -- hemlig kod i spelarens länk (se fill_access_codes)
     secret_goal TEXT NOT NULL DEFAULT '',  -- dolt för de andra tills goals_revealed är 1
     goal_result TEXT  -- 'uppnått', 'delvis' eller 'inte'. NULL = inte bedömt
 );
@@ -439,6 +441,7 @@ def init_db() -> None:
         add_missing_start_facts(connection)
         add_missing_indicators(connection)
         add_missing_secret_goals(connection)
+        fill_access_codes(connection)
 
 
 def fetch_columns(connection: sqlite3.Connection, table: str) -> dict[str, sqlite3.Row]:
@@ -597,6 +600,23 @@ def add_missing_secret_goals(connection: sqlite3.Connection) -> None:
     )
 
 
+def new_access_code() -> str:
+    """En kod som inte går att gissa, med tecken som fungerar i en länk."""
+    return secrets.token_urlsafe(12)
+
+
+def fill_access_codes(connection: sqlite3.Connection) -> None:
+    """Ger äldre aktörer en kod och ser till att två aktörer aldrig kan få samma."""
+    for actor in connection.execute("SELECT id FROM actors WHERE access_code IS NULL").fetchall():
+        connection.execute(
+            "UPDATE actors SET access_code = ? WHERE id = ?", (new_access_code(), actor["id"])
+        )
+    # Indexet skapas här och inte i SCHEMA, för i en äldre databas finns inte kolumnen än då.
+    connection.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS unique_access_code ON actors (access_code)"
+    )
+
+
 def mark_changed(connection: sqlite3.Connection, scenario_id: int) -> None:
     """Höjer scenariots revision, så att projektorvyn vet att den ska hämta på nytt."""
     connection.execute(
@@ -615,9 +635,12 @@ def seed_db() -> None:
             SEED_SCENARIO,
         ).lastrowid
         connection.executemany(
-            """INSERT INTO actors (scenario_id, name, goal, color, secret_goal)
-               VALUES (:scenario_id, :name, :goal, :color, :secret_goal)""",
-            [{"scenario_id": scenario_id, **actor} for actor in SEED_ACTORS],
+            """INSERT INTO actors (scenario_id, name, goal, color, secret_goal, access_code)
+               VALUES (:scenario_id, :name, :goal, :color, :secret_goal, :access_code)""",
+            [
+                {"scenario_id": scenario_id, "access_code": new_access_code(), **actor}
+                for actor in SEED_ACTORS
+            ],
         )
         actors = connection.execute(
             "SELECT * FROM actors WHERE scenario_id = ?", (scenario_id,)

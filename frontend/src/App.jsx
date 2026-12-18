@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
+import { saveGmCode } from './accessCode.js'
+import { setCodeQuestion } from './api.js'
 import Crosshair from './components/Crosshair.jsx'
+import GmCodeDialog from './components/GmCodeDialog.jsx'
 import SoundToggle from './components/SoundToggle.jsx'
+import Player from './pages/Player.jsx'
 import Projector from './pages/Projector.jsx'
 import Report from './pages/Report.jsx'
 import ScenarioList from './pages/ScenarioList.jsx'
@@ -11,8 +15,10 @@ import ScenarioView from './pages/ScenarioView.jsx'
 //   #/scenarios/1  spelvyn för scenario 1
 //   #/scenarios/1/report  efterhandsanalysen för scenario 1
 //   #/scenarios/1/projektor  det gemensamma läget, för den delade skärmen
+//   #/spela/<kod>  spelarlänken. Koden sparas och adressen blir #/spela
 function App() {
   const [hash, setHash] = useState(window.location.hash)
+  const [question, setQuestion] = useState(null) // { answer } när dialogen visas
 
   useEffect(() => {
     const onHashChange = () => setHash(window.location.hash)
@@ -20,13 +26,28 @@ function App() {
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
 
+  // api.js väntar på svaret när servern har nekat ett anrop.
+  useEffect(() => {
+    setCodeQuestion(() => new Promise((resolve) => setQuestion({ answer: resolve })))
+    return () => setCodeQuestion(null)
+  }, [])
+
+  function handleCode(code) {
+    if (code) saveGmCode(code)
+    question.answer(code)
+    setQuestion(null)
+  }
+
   const [, scenarioId, subpage] = hash.match(/^#\/scenarios\/(\d+)(\/report|\/projektor)?$/) ?? []
 
   // Projektorvyn har varken sidhuvud eller knappar.
   if (subpage === '/projektor') return <Projector key={scenarioId} scenarioId={scenarioId} />
 
+  const playerLink = hash.match(/^#\/spela(?:\/([\w-]+))?$/)
+
   let page = <ScenarioList />
-  if (subpage) page = <Report key={scenarioId} scenarioId={scenarioId} />
+  if (playerLink) page = <Player code={playerLink[1]} />
+  else if (subpage) page = <Report key={scenarioId} scenarioId={scenarioId} />
   else if (scenarioId) page = <ScenarioView key={scenarioId} scenarioId={scenarioId} />
 
   return (
@@ -39,6 +60,7 @@ function App() {
         <SoundToggle />
       </header>
       {page}
+      {question && <GmCodeDialog onDone={handleCode} />}
     </div>
   )
 }

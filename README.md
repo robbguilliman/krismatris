@@ -50,8 +50,21 @@ ett eget fönster, med stor text och utan knappar.
 3. Spela i spelledarvyn. Projektorn uppdateras inom några sekunder.
 
 Det gör **dolda mål** möjliga: servern skickar dem inte till projektorvyn förrän spelledaren
-avslöjar dem i efterhandsanalysen. Skyddet är mot misstag, inte mot fusk, eftersom appen saknar
-inloggning.
+avslöjar dem i efterhandsanalysen.
+
+### Roller
+
+| Roll | Kommer in med | Får göra |
+|---|---|---|
+| Spelledare | spelledarkoden | allt |
+| Spelare | sin egen länk | se vilken aktör de har och följa det gemensamma läget |
+| Publik | ingen kod | se startsidan och projektorvyn |
+
+Servern avgör rollen i varje anrop. Koderna är till för att ingen ska råka öppna fel vy. Trafiken är
+inte krypterad, så använd ett nätverk ni litar på.
+
+Så gör ni: [Spelledarkoden](#spelledarkoden-steg-för-steg) och
+[Anslut andra datorer och mobiler](#anslut-andra-datorer-och-mobiler-steg-för-steg).
 
 ![Projektorvyn: stegraden, läget, kartan, indikatorerna och aktörernas handlingar med stor text](screenshots/projektor.png)
 
@@ -103,17 +116,74 @@ npm run dev -- --host
 Öppna <http://localhost:5173>. Exempelscenariot "Stormen över Västerö" läggs in första
 gången backend startas.
 
+### Spelledarkoden, steg för steg
+
+Koden är spelledarens lösenord. Bara den som har den kan styra spelet och se de dolda målen.
+
+1. Skapa filen `backend/.env` från mallen. `-n` gör att en fil som redan finns inte skrivs över.
+
+   ```bash
+   cp -n backend/.env.example backend/.env
+   ```
+
+2. Öppna `backend/.env` i en textredigerare och skriv en egen kod. Använd a-z, siffror och
+   bindestreck.
+
+   ```text
+   GM_CODE=valfri-egen-kod
+   ```
+
+3. Spara. Koden gäller direkt, utan omstart.
+4. Öppna <http://localhost:5173> och klicka på scenariot. Skriv koden i rutan **Ange
+   spelledarkod**. Webbläsaren kommer ihåg den.
+
+- **Utan egen kod:** backend skapar en vid varje start. Den står efter `Spelledarkod:` i
+  terminalen där backend körs.
+- **Glömt koden:** titta i `backend/.env`.
+- **Byta kod:** ändra raden och spara. Alla webbläsare som använde den gamla koden frågar igen.
+- **Dela inte filen.** Git ignorerar `.env`, så den följer inte med till GitHub.
+
+### Anslut andra datorer och mobiler, steg för steg
+
+Bara spelledarens dator kör appen. De andra behöver en webbläsare och samma nätverk.
+
+1. Anslut alla enheter till samma wifi.
+2. Starta backend som vanligt, och frontend **med `--host`**. Utan `--host` svarar appen bara på
+   spelledarens egen dator.
+
+   ```bash
+   npm run dev -- --host
+   ```
+
+3. Frågar Windows om Node.js får använda nätverket, välj **Tillåt** för privata nätverk.
+4. Öppna spelet på <http://localhost:5173>, skriv spelledarkoden och öppna **Bjud in spelare**.
+5. Klicka **Kopiera länk** vid en aktör och skicka länken till den spelaren, till exempel i en
+   chatt. Den ser ut så här: `http://192.168.1.20:5173/#/spela/...`
+6. Spelaren öppnar länken och ser "Du spelar" och sin aktör. Spelaren behöver ingen spelledarkod.
+
+Prova en länk på en mobil innan gruppen kommer. Datorns adress kan ändras när den byter nätverk,
+så kopiera länkarna på nytt på plats.
+
+**Om länken inte öppnas:**
+
+| Det här händer | Gör så här |
+|---|---|
+| Sidan laddar länge och ger upp | Brandväggen stoppar troligen. Öppna Windows-säkerhet, **Brandvägg och nätverksskydd**, **Tillåt en app genom brandväggen** och kryssa i Node.js för privata nätverk. |
+| Fortfarande stopp | Kontrollera att wifi-nätet är inställt som **Privat** i Windows nätverksinställningar. |
+| Fel adress i länken | Står det flera adresser under **Bjud in spelare**, välj en annan och kopiera igen. |
+| Inget hjälper på ett gäst- eller skolnät | Nätet kan blockera trafik mellan enheter. Dela ett nät från en mobil eller från datorn och anslut alla till det. |
+| "Länken gäller inte" | Hela länken kom inte med. Kopiera den på nytt. |
+| "Ingen kontakt med backend" | Starta backend på spelledarens dator. |
+
+**Projektorn** behöver ingen egen dator. Vill ni ändå köra den från en annan dator öppnar ni
+`http://<spelledarens adress>:5173/#/scenarios/1/projektor`. Siffran 1 är scenariots nummer, samma
+som i spelledarens adressfält. Den vyn kräver ingen kod.
+
 ### AI-rådgivaren (valfritt)
 
 Allt utom rådgivaren fungerar utan nyckel. För att använda den behöver du en API-nyckel från
-[Claude Console](https://platform.claude.com).
-
-```bash
-cp backend/.env.example backend/.env
-```
-
-Öppna `backend/.env` och klistra in nyckeln efter `ANTHROPIC_API_KEY=`. Filen ignoreras av
-Git. När du frågar rådgivaren skickas texterna om scenariot och handlingen till Anthropic,
+[Claude Console](https://platform.claude.com). Klistra in den efter `ANTHROPIC_API_KEY=` i
+`backend/.env`. När du frågar rådgivaren skickas texterna om scenariot och handlingen till Anthropic,
 så skriv inte in känsliga uppgifter.
 
 ## Tester
@@ -139,10 +209,12 @@ backend/
   game_logic.py   spelreglerna, utan databas
   zones.py        kartans zoner
   ai_advisor.py   AI-rådgivaren
+  roles.py        spelledare, spelare och publik
+  settings.py     läser backend/.env
   db.py           databasen och exempelscenariot
   tests/          pytest
 frontend/src/
-  pages/          scenariolista, spelvy, projektorvy och efterhandsanalys
+  pages/          scenariolista, spelvy, projektorvy, spelarsida och efterhandsanalys
   components/     karta, stegrad, kort, tärningar med mera
   api.js          alla anrop till backend
 ```
@@ -151,8 +223,8 @@ API:ets dokumentation finns på <http://localhost:8000/docs> när backend är ig
 
 ## Begränsningar
 
-- En spelledare styr spelet från en dator. Projektorvyn går bara att titta på. Det finns ingen
-  inloggning.
+- En spelledare styr spelet från en dator. Spelarna kan inte ändra något själva, och
+  projektorvyn går bara att titta på.
 - Kartan och händelsekorten följer med exempelscenariot. Egna scenarier spelas utan dem, men
   kan ha egna förmågekort, indikatorer och dolda mål.
 - Ett avgörande går inte att ångra. Det går att nollställa hela scenariot.
