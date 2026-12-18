@@ -11,23 +11,24 @@ const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)'
 // Visar slag, modifierare och stämpel för en avgjord handling.
 // animate är true när handlingen avgjordes alldeles nyss: tärningarna rullar först,
 // sedan visas summan och stämpeln slår ned.
+// silent stänger av ljudet, för projektorvyn. Spelledarvyn spelar det redan.
 // onSettled(true) anropas när utfallet syns. Den måste vara samma funktion varje gång.
-function Outcome({ action, animate = false, onSettled }) {
+function Outcome({ action, animate = false, silent = false, onSettled }) {
   const [rolling, setRolling] = useState(animate && !reducedMotion())
 
   useEffect(() => {
     if (!animate) return
     const rollTime = reducedMotion() ? 0 : ROLL_TIME
     const timers = [
-      setTimeout(playDice, 0),
+      setTimeout(() => !silent && playDice(), 0),
       setTimeout(() => {
         setRolling(false)
         onSettled(true)
-        playOutcome(action.success)
+        if (!silent) playOutcome(action.success)
       }, rollTime),
     ]
     return () => timers.forEach(clearTimeout) // om kortet försvinner innan tärningarna stannat
-  }, [animate, action.success, onSettled])
+  }, [animate, silent, action.success, onSettled])
 
   const total = action.roll + action.modifier
   // Äldre handlingar kan ha en förmåga i stället för förmågekort.

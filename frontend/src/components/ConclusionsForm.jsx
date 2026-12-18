@@ -2,8 +2,9 @@ import { useState } from 'react'
 import Button from './Button.jsx'
 import TextField from './TextField.jsx'
 
+// Ett stort textfält med egen spara-knapp, för slutsatser och anteckningar.
 // onSave sparar texten och kastar ett fel om det inte gick.
-function ConclusionsForm({ conclusions, onSave }) {
+function ConclusionsForm({ label, button, conclusions, onSave }) {
   const [text, setText] = useState(conclusions)
   const [savedText, setSavedText] = useState(conclusions)
   const [saving, setSaving] = useState(false)
@@ -28,9 +29,9 @@ function ConclusionsForm({ conclusions, onSave }) {
 
   return (
     <form onSubmit={handleSubmit} className="max-w-3xl space-y-3">
-      <TextField label="Vad säger spelet om analysfrågan?" value={text} onChange={setText} multiline />
+      <TextField label={label} value={text} onChange={setText} multiline />
       <div className="flex items-center gap-4">
-        <Button disabled={saving}>Spara slutsatser</Button>
+        <Button disabled={saving}>{button}</Button>
         <span className={error ? 'text-red-400' : 'text-sm text-muted'}>{error ?? status}</span>
       </div>
     </form>

@@ -27,6 +27,10 @@ const TOPICS = [
     text: 'Visar hur läget utvecklas, från 0 till 10. Spelledaren justerar dem efter ett avgörande. De ändrar inte slaget direkt, men när en indikator når Bra eller Dåligt föreslår appen ett faktum. Det kan alla bygga argument på, för eller emot. Efterhandsanalysen visar utvecklingen i ett diagram.',
   },
   {
+    name: 'Två skärmar',
+    text: 'Öppna projektorvy visar det gemensamma läget i ett eget fönster. Dra det till projektorn och behåll den här vyn för dig själv. Projektorn visar inte dolda mål förrän de avslöjas i efterhandsanalysen, och handlingarna syns först när alla har lagt sina.',
+  },
+  {
     name: 'Insikter',
     text: 'Markera insikt sparar en lärdom, risk eller fråga medan ni spelar. De samlas överst i efterhandsanalysen.',
   },

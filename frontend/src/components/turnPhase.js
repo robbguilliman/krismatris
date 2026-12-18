@@ -73,3 +73,23 @@ export function turnPhase(
   const check = hasMap ? 'Kontrollera att markörerna står rätt och gå' : 'Gå'
   return phase(6, `Alla handlingar är avgjorda. ${check} till nästa drag.`)
 }
+
+// Samma sak för ett helt scenario från API:et. Används av spelledarvyn och projektorvyn.
+export function phaseOf(scenario) {
+  const isCurrent = (turn) => turn === scenario.current_turn
+  return turnPhase(
+    scenario.actors,
+    scenario.actions.filter((action) => isCurrent(action.turn)),
+    scenario.cards.filter((card) => isCurrent(card.drawn_turn)),
+    {
+      hasDeck: scenario.cards.length > 0 || scenario.cards_left > 0,
+      canDraw: scenario.cards_left > 0,
+      hasMap: scenario.tokens.length > 0,
+      needsIndicators:
+        scenario.indicators.length > 0 &&
+        !scenario.indicators.some(({ changes }) =>
+          changes.some((change) => isCurrent(change.turn)),
+        ),
+    },
+  )
+}

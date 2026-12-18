@@ -18,16 +18,20 @@ function Token({
   const color = actor?.color ?? NEUTRAL_COLOR
   const labelOnLeft = token.x > 65 // så att namnet inte hamnar utanför kartan
 
+  const Tag = onSelect ? 'button' : 'div' // utan onSelect går markören bara att se
+  const controls = onSelect && {
+    type: 'button',
+    'aria-pressed': selected,
+    ...dragHandlers,
+    onClick: (event) => {
+      event.stopPropagation() // annars räknas det också som ett klick på kartan
+      onSelect()
+    },
+  }
+
   return (
-    <button
-      type="button"
-      disabled={!onSelect}
-      aria-pressed={selected}
-      {...dragHandlers}
-      onClick={(event) => {
-        event.stopPropagation() // annars räknas det också som ett klick på kartan
-        onSelect()
-      }}
+    <Tag
+      {...controls}
       className={`absolute flex items-center gap-2 font-mono text-sm font-bold whitespace-nowrap select-none ${
         dragging ? 'z-10 cursor-grabbing' : 'transition-[left,top] duration-500'
       } ${onSelect && !locked ? 'touch-none' : ''} ${
@@ -56,7 +60,7 @@ function Token({
       >
         {token.label}
       </span>
-    </button>
+    </Tag>
   )
 }
 

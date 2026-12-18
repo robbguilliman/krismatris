@@ -25,6 +25,7 @@ from db import (
     insert_ability_card,
     insert_capability,
     insert_indicator,
+    mark_changed,
     open_db,
     reset_scenario,
     seed_db,
@@ -88,6 +89,8 @@ class Scenario(BaseModel):
     current_turn: int
     status: str
     conclusions: str
+    goals_revealed: bool
+    revision: int  # ökar vid varje ändring i scenariot
 
 
 class ActorLabel(BaseModel):
@@ -104,7 +107,14 @@ class ScenarioSummary(Scenario):
 
 
 class ScenarioUpdate(BaseModel):
-    conclusions: str
+    """Skicka bara de fält som ska ändras."""
+
+    conclusions: str = ""
+    gm_notes: str = ""
+
+
+class Revision(BaseModel):
+    revision: int
 
 
 class ActorCreate(BaseModel):
@@ -112,6 +122,16 @@ class ActorCreate(BaseModel):
     goal: str = ""
     color: HexColor
     ability: str = ""  # blir ett bonuskort, +1 en gång per spel
+    secret_goal: Annotated[str, StringConstraints(strip_whitespace=True)] = ""
+
+
+GoalResult = Literal["uppnått", "delvis", "inte"]
+
+
+class ActorUpdate(BaseModel):
+    """Spelledarens bedömning av det dolda målet. None = inte bedömt."""
+
+    goal_result: GoalResult | None
 
 
 class CapabilityCreate(BaseModel):
@@ -163,6 +183,8 @@ class Actor(BaseModel):
     color: str
     ability: str = ""  # alltid tom: ersatt av capabilities, men spelvyn läser den än
     capabilities: list[Capability] = []
+    secret_goal: str | None = None  # None = dolt för den som frågar
+    goal_result: GoalResult | None = None
 
 
 class ActionCreate(BaseModel):
@@ -340,8 +362,9 @@ class IndicatorResult(Indicator):
 
 
 class ScenarioDetail(Scenario):
-    """Ett scenario med allt som spelvyn behöver."""
+    """Ett scenario med allt som spelvyn behöver. I projektorvyn saknas det som är dolt."""
 
+    gm_notes: str | None  # alltid None i projektorvyn
     actors: list[Actor]
     actions: list[Action]
     tokens: list[Token]
@@ -370,8 +393,9 @@ class ReportTurn(BaseModel):
 
 
 class Report(BaseModel):
-    """Underlag för efterhandsanalysen (AAR)."""
+    """Underlag för efterhandsanalysen (AAR). De dolda målen är med först när de avslöjats."""
 
+    has_secret_goals: bool
     scenario: Scenario
     actors: list[ActorResult]
     turns: list[ReportTurn]
@@ -636,8 +660,10 @@ def fetch_capabilities(connection: sqlite3.Connection, scenario_id: int) -> list
     return [Capability(**row) for row in rows]  # NULL minus ett antal är NULL: obegränsat
 
 
-def build_actors(connection: sqlite3.Connection, scenario_id: int) -> list[Actor]:
-    """Scenariots aktörer med sina förmågekort."""
+def build_actors(
+    connection: sqlite3.Connection, scenario_id: int, show_secrets: bool = False
+) -> list[Actor]:
+    """Scenariots aktörer med sina förmågekort. Dolda mål är bara med om show_secrets är True."""
     capabilities = fetch_capabilities(connection, scenario_id)
     return [
         Actor(
@@ -647,6 +673,8 @@ def build_actors(connection: sqlite3.Connection, scenario_id: int) -> list[Actor
             goal=row["goal"],
             color=row["color"],
             capabilities=[card for card in capabilities if card.actor_id == row["id"]],
+            secret_goal=row["secret_goal"] if show_secrets else None,
+            goal_result=row["goal_result"] if show_secrets else None,
         )
         for row in fetch_actors(connection, scenario_id)
     ]
@@ -672,6 +700,25 @@ def build_action(connection: sqlite3.Connection, row: sqlite3.Row) -> Action:
             card.value for card in used
         )
     return Action(**fields, capabilities=used)
+
+
+def hide_until_all_ready(actions: list[Action], actors: list[Actor], turn: int) -> list[Action]:
+    """Tömmer texterna i dragets handlingar tills alla aktörer har lagt sina.
+
+    Dragen är simultana, så ingen ska kunna anpassa sig efter det som syns på projektorn."""
+    ready = {action.actor_id for action in actions if action.turn == turn}
+    if all(actor.id in ready for actor in actors):
+        return actions
+    hidden = {
+        "description": "",
+        "desired_result": "",
+        "pro_arguments": "",
+        "counter_arguments": "",
+        "supporting_fact_ids": [],
+    }
+    return [
+        action.model_copy(update=hidden) if action.turn == turn else action for action in actions
+    ]
 
 
 def choose_capabilities(
@@ -817,24 +864,77 @@ def create_scenario(scenario: ScenarioCreate) -> Scenario:
 
 
 @app.get("/api/scenarios/{scenario_id}")
-def get_scenario(scenario_id: int) -> ScenarioDetail:
+def get_scenario(
+    scenario_id: int, view: Literal["gm", "projector"] = "gm"
+) -> ScenarioDetail:
+    """Hela scenariot. Med view=projector tas det bort som deltagarna inte ska se."""
     with open_db() as connection:
+        # Scenariot hämtas först. Ändras något under tiden är revision för låg, aldrig för hög,
+        # så projektorvyn hämtar en gång till i stället för att missa ändringen.
+        scenario = dict(fetch_scenario(connection, scenario_id))
+        is_gm = view == "gm"
+        show_secrets = is_gm or bool(scenario["goals_revealed"])
+        if not is_gm:
+            scenario["gm_notes"] = None
+
+        actors = build_actors(connection, scenario_id, show_secrets)
+        actions = [build_action(connection, row) for row in fetch_actions(connection, scenario_id)]
+        if not is_gm:
+            actions = hide_until_all_ready(actions, actors, scenario["current_turn"])
+        insights = fetch_insights(connection, scenario_id) if show_secrets else []
         tokens = [Token(**row) for row in fetch_tokens(connection, scenario_id)]
         return ScenarioDetail(
-            **fetch_scenario(connection, scenario_id),
-            actors=build_actors(connection, scenario_id),
-            actions=[
-                build_action(connection, row) for row in fetch_actions(connection, scenario_id)
-            ],
+            **scenario,
+            actors=actors,
+            actions=actions,
             tokens=tokens,
             moves=[Move(**row) for row in fetch_moves(connection, scenario_id)],
-            insights=[Insight(**row) for row in fetch_insights(connection, scenario_id)],
+            insights=[Insight(**row) for row in insights],
             facts=[Fact(**row) for row in fetch_facts(connection, scenario_id)],
             indicators=build_indicators(connection, scenario_id),
             cards=[Card(**row) for row in fetch_drawn_cards(connection, scenario_id)],
             cards_left=len(fetch_deck(connection, scenario_id)),
             zones=ZONES if tokens else [],
         )
+
+
+@app.get("/api/scenarios/{scenario_id}/revision")
+def get_revision(scenario_id: int) -> Revision:
+    """Billig fråga för projektorvyn: har något ändrats?"""
+    with open_db() as connection:
+        return Revision(revision=fetch_scenario(connection, scenario_id)["revision"])
+
+
+@app.post("/api/scenarios/{scenario_id}/reveal-goals")
+def reveal_goals(scenario_id: int) -> Scenario:
+    """Avslöjar de dolda målen. Bara en nollställning döljer dem igen."""
+    with open_db() as connection:
+        fetch_scenario(connection, scenario_id)
+        connection.execute(
+            "UPDATE scenarios SET goals_revealed = 1 WHERE id = ?", (scenario_id,)
+        )
+        mark_changed(connection, scenario_id)
+        return Scenario(**fetch_scenario(connection, scenario_id))
+
+
+@app.patch("/api/actors/{actor_id}")
+def update_actor(actor_id: int, update: ActorUpdate) -> Actor:
+    """Sparar spelledarens bedömning av aktörens dolda mål."""
+    with open_db() as connection:
+        row = connection.execute("SELECT * FROM actors WHERE id = ?", (actor_id,)).fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail="Aktören finns inte")
+        scenario = fetch_scenario(connection, row["scenario_id"])
+        if not scenario["goals_revealed"]:
+            raise HTTPException(status_code=400, detail="De dolda målen är inte avslöjade än")
+        if not row["secret_goal"]:
+            raise HTTPException(status_code=400, detail="Aktören har inget dolt mål")
+        connection.execute(
+            "UPDATE actors SET goal_result = ? WHERE id = ?", (update.goal_result, actor_id)
+        )
+        mark_changed(connection, scenario["id"])
+        actors = build_actors(connection, scenario["id"], show_secrets=True)
+        return next(actor for actor in actors if actor.id == actor_id)
 
 
 @app.post("/api/scenarios/{scenario_id}/actors", status_code=201)
@@ -847,12 +947,14 @@ def create_actor(scenario_id: int, actor: ActorCreate) -> Actor:
                 status_code=400, detail=f"Ett scenario kan ha högst {MAX_ACTORS} aktörer"
             )
         cursor = connection.execute(
-            "INSERT INTO actors (scenario_id, name, goal, color) VALUES (?, ?, ?, ?)",
-            (scenario_id, actor.name, actor.goal, actor.color),
+            """INSERT INTO actors (scenario_id, name, goal, color, secret_goal)
+               VALUES (?, ?, ?, ?, ?)""",
+            (scenario_id, actor.name, actor.goal, actor.color, actor.secret_goal),
         )
         if actor.ability.strip():
             row = fetch_actor(connection, scenario_id, cursor.lastrowid)
             insert_ability_card(connection, row, actor.ability.strip())
+        mark_changed(connection, scenario_id)
         return build_actors(connection, scenario_id)[-1]  # den senast tillagda
 
 
@@ -872,6 +974,7 @@ def create_capability(scenario_id: int, actor_id: int, capability: CapabilityCre
                 detail=f"En aktör kan ha högst {MAX_CAPABILITIES} förmågekort",
             )
         new_id = insert_capability(connection, actor, **capability.model_dump())
+        mark_changed(connection, scenario_id)
         return next(
             card for card in fetch_capabilities(connection, scenario_id) if card.id == new_id
         )
@@ -879,13 +982,15 @@ def create_capability(scenario_id: int, actor_id: int, capability: CapabilityCre
 
 @app.patch("/api/scenarios/{scenario_id}")
 def update_scenario(scenario_id: int, update: ScenarioUpdate) -> Scenario:
-    """Sparar spelledarens slutsatser."""
+    """Sparar spelledarens slutsatser eller anteckningar."""
     with open_db() as connection:
         fetch_scenario(connection, scenario_id)
-        connection.execute(
-            "UPDATE scenarios SET conclusions = ? WHERE id = ?",
-            (update.conclusions, scenario_id),
-        )
+        # Kolumnnamnen kommer från ScenarioUpdate, aldrig direkt från användaren.
+        for column, value in update.model_dump(exclude_unset=True).items():
+            connection.execute(
+                f"UPDATE scenarios SET {column} = ? WHERE id = ?", (value, scenario_id)
+            )
+        mark_changed(connection, scenario_id)
         return Scenario(**fetch_scenario(connection, scenario_id))
 
 
@@ -914,6 +1019,7 @@ def create_action(scenario_id: int, action: ActionCreate) -> Action:
                 json.dumps(action.supporting_fact_ids),
             ),
         )
+        mark_changed(connection, scenario_id)
         return build_action(connection, fetch_action(connection, cursor.lastrowid))
 
 
@@ -940,6 +1046,7 @@ def update_action(action_id: int, update: ActionUpdate) -> Action:
             connection.execute(
                 f"UPDATE actions SET {column} = ? WHERE id = ?", (value, action_id)
             )
+        mark_changed(connection, action["scenario_id"])
         return build_action(connection, fetch_action(connection, action_id))
 
 
@@ -1011,6 +1118,7 @@ def adjudicate_action(action_id: int, request: AdjudicateRequest) -> Action:
             "INSERT INTO action_capabilities (action_id, capability_id, value) VALUES (?, ?, ?)",
             [(action_id, card.id, card.value) for card in chosen],
         )
+        mark_changed(connection, action["scenario_id"])
         return build_action(connection, fetch_action(connection, action_id))
 
 
@@ -1028,6 +1136,7 @@ def next_turn(scenario_id: int) -> Scenario:
             "UPDATE scenarios SET current_turn = current_turn + 1 WHERE id = ?",
             (scenario_id,),
         )
+        mark_changed(connection, scenario_id)
         return Scenario(**fetch_scenario(connection, scenario_id))
 
 
@@ -1047,6 +1156,7 @@ def create_insight(scenario_id: int, insight: InsightCreate) -> Insight:
                VALUES (?, ?, ?, ?, ?)""",
             (scenario_id, scenario["current_turn"], insight.action_id, insight.kind, insight.text),
         ).lastrowid
+        mark_changed(connection, scenario_id)
         return Insight(**fetch_insight(connection, new_id))
 
 
@@ -1056,6 +1166,7 @@ def delete_insight(insight_id: int) -> Insight:
     with open_db() as connection:
         insight = Insight(**fetch_insight(connection, insight_id))
         connection.execute("DELETE FROM insights WHERE id = ?", (insight_id,))
+        mark_changed(connection, insight.scenario_id)
         return insight
 
 
@@ -1071,6 +1182,7 @@ def create_fact(scenario_id: int, fact: FactCreate) -> Fact:
                VALUES (?, ?, ?, ?)""",
             (scenario_id, fact.text, fact.source_action_id, scenario["current_turn"]),
         ).lastrowid
+        mark_changed(connection, scenario_id)
         return Fact(**fetch_fact(connection, new_id))
 
 
@@ -1088,6 +1200,7 @@ def revoke_fact(fact_id: int, revoke: FactRevoke = FactRevoke()) -> Fact:
             "UPDATE facts SET revoked_turn = ?, revoked_by_action_id = ? WHERE id = ?",
             (scenario["current_turn"], revoke.action_id, fact_id),
         )
+        mark_changed(connection, scenario["id"])
         return Fact(**fetch_fact(connection, fact_id))
 
 
@@ -1111,6 +1224,7 @@ def delete_fact(fact_id: int) -> Fact:
                 detail="En handling hänvisar till faktumet. Upphäv det i stället",
             )
         connection.execute("DELETE FROM facts WHERE id = ?", (fact_id,))
+        mark_changed(connection, fact.scenario_id)
         return fact
 
 
@@ -1129,6 +1243,7 @@ def create_indicator(scenario_id: int, indicator: IndicatorCreate) -> Indicator:
                 status_code=400, detail="Indikatorer läggs till före den första handlingen"
             )
         insert_indicator(connection, scenario_id, **indicator.model_dump())
+        mark_changed(connection, scenario_id)
         return build_indicators(connection, scenario_id)[-1]  # den senast tillagda
 
 
@@ -1156,6 +1271,7 @@ def create_indicator_change(indicator_id: int, change: IndicatorChangeCreate) ->
                 change.reason,
             ),
         ).lastrowid
+        mark_changed(connection, scenario["id"])
         return IndicatorChange(**fetch_indicator_change(connection, new_id))
 
 
@@ -1178,6 +1294,7 @@ def delete_indicator_change(change_id: int) -> IndicatorChange:
             advice=". Ta bort den senaste ändringen först",
         )
         connection.execute("DELETE FROM indicator_changes WHERE id = ?", (change_id,))
+        mark_changed(connection, scenario["id"])
         return change
 
 
@@ -1187,6 +1304,7 @@ def reset(scenario_id: int) -> Scenario:
     with open_db() as connection:
         fetch_scenario(connection, scenario_id)
         reset_scenario(connection, scenario_id)
+        mark_changed(connection, scenario_id)
         return Scenario(**fetch_scenario(connection, scenario_id))
 
 
@@ -1194,7 +1312,9 @@ def reset(scenario_id: int) -> Scenario:
 def get_report(scenario_id: int) -> Report:
     with open_db() as connection:
         scenario = Scenario(**fetch_scenario(connection, scenario_id))
-        actors = build_actors(connection, scenario_id)
+        # Analysen visas ofta på projektorn, så målen hålls dolda även här.
+        actors = build_actors(connection, scenario_id, show_secrets=scenario.goals_revealed)
+        has_secret_goals = any(row["secret_goal"] for row in fetch_actors(connection, scenario_id))
         actions = [build_action(connection, row) for row in fetch_actions(connection, scenario_id)]
         tokens = [Token(**row) for row in fetch_tokens(connection, scenario_id)]
         moves = [Move(**row) for row in fetch_moves(connection, scenario_id)]
@@ -1236,6 +1356,7 @@ def get_report(scenario_id: int) -> Report:
     ]
     last_turn = max(turn_numbers, default=0)
     return Report(
+        has_secret_goals=has_secret_goals,
         scenario=scenario,
         actors=actor_results,
         turns=turns,
@@ -1279,6 +1400,7 @@ def update_token(token_id: int, update: TokenUpdate) -> Token:
                     to_zone,
                 ),
             )
+        mark_changed(connection, scenario["id"])
         return Token(**fetch_token(connection, token_id))
 
 
@@ -1295,6 +1417,7 @@ def draw_card(scenario_id: int) -> Card:
         connection.execute(
             "UPDATE cards SET drawn_turn = ? WHERE id = ?", (scenario["current_turn"], card_id)
         )
+        mark_changed(connection, scenario["id"])
         return Card(**fetch_card(connection, card_id))
 
 
@@ -1308,4 +1431,5 @@ def return_card(card_id: int) -> Card:
             raise HTTPException(status_code=400, detail="Kortet är inte draget i det här draget")
         require_turn_open(connection, scenario)
         connection.execute("UPDATE cards SET drawn_turn = NULL WHERE id = ?", (card_id,))
+        mark_changed(connection, scenario["id"])
         return Card(**fetch_card(connection, card_id))

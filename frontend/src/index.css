@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* Projektorvyn: alla storlekar i Tailwind räknas från html, så allt växer lika mycket. */
+html.projector {
+  font-size: 140%; /* resten av appen har 112.5% */
+}
+
 /* Temats färger. Varje namn blir Tailwind-klasser, till exempel bg-panel och text-accent.
    Turkos är appens egen färg. Blått, gult, grönt och rött är sparade till aktörer och stämplar. */
 @theme {

@@ -18,6 +18,7 @@ import {
   returnCard,
   revokeFact,
   updateAction,
+  updateScenario,
   updateToken,
 } from '../api.js'
 import ActorColumn from '../components/ActorColumn.jsx'
@@ -25,6 +26,8 @@ import ActorForm from '../components/ActorForm.jsx'
 import EventDeck from '../components/EventDeck.jsx'
 import HowToPlay from '../components/HowToPlay.jsx'
 import IndicatorMeters from '../components/IndicatorMeters.jsx'
+import Button from '../components/Button.jsx'
+import ConclusionsForm from '../components/ConclusionsForm.jsx'
 import ConfirmButton from '../components/ConfirmButton.jsx'
 import IndicatorSuggestion from '../components/IndicatorSuggestion.jsx'
 import InsightButton from '../components/InsightButton.jsx'
@@ -39,7 +42,7 @@ import TurnStepper from '../components/TurnStepper.jsx'
 import SectionTitle from '../components/SectionTitle.jsx'
 import { contradicts, isClear, levelShift, suggestedFact } from '../components/indicatorLevel.js'
 import { withLabels } from '../components/moveLabels.js'
-import { turnPhase } from '../components/turnPhase.js'
+import { phaseOf } from '../components/turnPhase.js'
 
 const MIN_ACTORS = 2
 const MAX_ACTORS = 4
@@ -86,16 +89,7 @@ function ScenarioView({ scenarioId }) {
   const turnCards = scenario.cards.filter((card) => card.drawn_turn === scenario.current_turn)
   const hasCards = scenario.cards.length > 0 || scenario.cards_left > 0
   const hasMap = scenario.tokens.length > 0
-  const phase = turnPhase(scenario.actors, turnActions, turnCards, {
-    hasDeck: hasCards,
-    canDraw: scenario.cards_left > 0,
-    hasMap,
-    needsIndicators:
-      scenario.indicators.length > 0 &&
-      !scenario.indicators.some(({ changes }) =>
-        changes.some((change) => change.turn === scenario.current_turn),
-      ),
-  })
+  const phase = phaseOf(scenario)
 
   const moves = withLabels(scenario.moves, scenario.tokens)
   // Samma regel som i backend: fri uppställning först, därefter bara efter ett avgörande.
@@ -127,6 +121,17 @@ function ScenarioView({ scenarioId }) {
     })
     if (cardError) setError(`Aktören är sparad, men inte alla förmågekort: ${cardError}`)
     return added
+  }
+
+  // Ett eget fönster att dra till projektorn. Ett nytt klick visar samma fönster igen.
+  function openProjector() {
+    window
+      .open(
+        `#/scenarios/${scenarioId}/projektor`,
+        `projektor-${scenarioId}`,
+        'popup,width=1280,height=720',
+      )
+      ?.focus()
   }
 
   async function handleReset() {
@@ -266,6 +271,9 @@ function ScenarioView({ scenarioId }) {
       >
         {/* relative: insikternas rutor placeras under raden */}
         <div className="relative flex flex-wrap items-center gap-4">
+          <Button secondary type="button" onClick={openProjector}>
+            Öppna projektorvy
+          </Button>
           <InsightButton onAdd={handleAddInsight} />
           <InsightCounter
             insights={scenario.insights.filter(
@@ -352,6 +360,20 @@ function ScenarioView({ scenarioId }) {
             turnActions={turnActions}
             onNextTurn={() => runAndDeselect(() => nextTurn(scenarioId))}
           />
+
+          <details className="panel px-6 py-4">
+            <summary className="cursor-pointer font-mono text-lg font-bold text-accent">
+              Spelledarens anteckningar
+            </summary>
+            <div className="mt-4">
+              <ConclusionsForm
+                label="Visas aldrig i projektorvyn eller i efterhandsanalysen"
+                button="Spara anteckningar"
+                conclusions={scenario.gm_notes}
+                onSave={(notes) => updateScenario(scenarioId, { gm_notes: notes })}
+              />
+            </div>
+          </details>
 
           <Timeline
             actors={scenario.actors}
