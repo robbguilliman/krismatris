@@ -186,11 +186,16 @@ Lyckade handlingar blir fakta. Hänvisa till fakta i era argument.
 - **Gör:** **Läget** överst visar det som är sant just nu. Nya fakta i draget märks "NY".
 - **Hur blir något fakta?** När en handling lyckas öppnar spelledaren **Vad blev sant?** på kortet
   och skriver det, till exempel "Hamnen har ström". Stämmer ett äldre faktum inte längre upphävs det på samma plats.
-- **Hur används fakta?** Välj under **Stöds av fakta** när ni skriver en handling. De visas vid
-  argumenten när spelledaren bedömer.
-- **Vad ger det?** Ett argument som bygger på ett faktum är lättare att räkna som starkt, och varje
-  starkt argument ger +1 på slaget. Exempel: "Hamnen har ström" stöder argumentet "kranarna
-  fungerar, så vi kan lossa bränsle".
+- **Så blir ett faktum +1 på slaget:**
+  1. Spelaren använder faktumet i **Argument för**. Exempel: "Hamnen har ström, så kranarna
+     fungerar och vi kan lossa bränsle".
+  2. Spelaren väljer faktumet under **Stöds av fakta** och sparar handlingen.
+  3. Spelledaren bedömer argumentet före slaget. Är det starkt höjs **Antal starka argument för**
+     med 1. Det är här plusset kommer.
+  4. Spelledaren klickar **Avgör**, och tärningarna slås.
+- **Per argument, inte per faktum:** ett argument som bygger på två fakta ger ändå bara +1.
+- **När gäller det?** Ett faktum gäller så snart det står under Läget. Tillkommer det när draget
+  har börjat avgöras används det från nästa drag.
 - **Varför:** det ni åstadkommer i ett drag får betydelse i nästa, för alla parter.
 - **Spelledarens egna fakta:** **Lägg till faktum** är till för sådant som inte kommer från en
   handling, till exempel ett händelsekort.
@@ -203,6 +208,8 @@ Mätare från 0 till 10 som visar hur läget utvecklas, kopplade till analysfrå
 
 - **Gör:** lägesfältet visar värdet, om läget är bra, osäkert eller dåligt, och den senaste
   ändringen (▲1 eller ▼2). För oro är ett högt värde dåligt.
+- **Nivåerna:** 0–3 är dåligt, 4–6 osäkert och 7–10 bra. För oro är det tvärtom: 0–3 är bra och
+  7–10 dåligt. Gränserna står under varje mätare.
 - **Hur ändras de?** Efter ett avgörande öppnar spelledaren **Påverkan på läget**, väljer −2 till +2
   och skriver varför. Även en misslyckad handling kan påverka. Vill ni ändra efter ett
   händelsekort, använd **Justera** i lägesfältet.
@@ -216,8 +223,8 @@ Mätare från 0 till 10 som visar hur läget utvecklas, kopplade till analysfrå
   alla motiveringar.
 - **Egna scenarier:** **Lägg till indikator** finns tills den första handlingen är sparad. Högst
   tre per scenario.
-- **Bra att veta:** indikatorerna ger **inga automatiska plus**, spelledaren bedömer. Ett felklick kan tas bort i samma
-  drag.
+- **Bra att veta:** indikatorerna ger **inga automatiska plus**, spelledaren bedömer. Klicka **Ångra** vid mätaren för att ta
+  tillbaka den senaste ändringen i draget. Att upphäva ett faktum ändrar inte mätaren.
 
 ### Insikter
 - **Gör:** **Markera insikt** (glödlampan) sparar en insikt, risk eller fråga medan spelet

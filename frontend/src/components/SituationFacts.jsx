@@ -8,8 +8,18 @@ const VISIBLE = 6
 
 // Läget: det som är sant just nu, det nyaste först. facts är bara de som gäller.
 // revoked är de som har upphävts. De går att lägga till igen med ett klick.
+// indicators behövs för att påminna om att mätaren inte ändras när ett faktum upphävs.
 // usedIds är fakta som någon handling hänvisar till. De går att upphäva men inte ta bort.
-function SituationFacts({ facts, revoked, turn, usedIds, onAdd, onRevoke, onDelete }) {
+function SituationFacts({
+  facts,
+  revoked,
+  indicators,
+  turn,
+  usedIds,
+  onAdd,
+  onRevoke,
+  onDelete,
+}) {
   const [showAll, setShowAll] = useState(false)
   const [explaining, setExplaining] = useState(false)
   const [adding, setAdding] = useState(false)
@@ -20,6 +30,11 @@ function SituationFacts({ facts, revoked, turn, usedIds, onAdd, onRevoke, onDele
   const earlierTexts = [...new Set(revoked.map((fact) => fact.text))].filter(
     (text) => !facts.some((fact) => fact.text === text),
   )
+
+  const noteFor = (fact) =>
+    indicators.some((indicator) => fact.text.startsWith(`${indicator.name}:`))
+      ? 'Mätaren ändras inte av detta. Ångra ändringen vid mätaren om den var fel.'
+      : undefined
 
   async function handleAdd(text) {
     const saved = await onAdd({ text, source_action_id: null })
@@ -65,10 +80,33 @@ function SituationFacts({ facts, revoked, turn, usedIds, onAdd, onRevoke, onDele
         </Button>
       </div>
       {explaining && (
-        <p className="mt-2 max-w-4xl text-sm text-muted">
-          Det här är sant i spelet just nu. Bygg era argument på det. Då är det lättare för
-          spelledaren att räkna argumentet som starkt, och varje starkt argument ger +1 på slaget.
-        </p>
+        <div className="mt-2 max-w-4xl space-y-2 text-sm text-muted">
+          <p>
+            Det här är sant i spelet just nu. Ett faktum ger inget plus av sig självt. Så blir det
+            +1 på slaget:
+          </p>
+          <ol className="list-decimal space-y-1 pl-5">
+            <li>
+              <strong className="text-ink">Spelaren</strong> använder faktumet i Argument för, till
+              exempel: Bron är öppen, så lastbilarna kommer fram i dag.
+            </li>
+            <li>
+              <strong className="text-ink">Spelaren</strong> väljer faktumet under Stöds av fakta
+              och sparar handlingen.
+            </li>
+            <li>
+              <strong className="text-ink">Spelledaren</strong> bedömer argumentet före slaget. Är
+              det starkt höjs Antal starka argument för med 1. Det är här plusset kommer.
+            </li>
+            <li>
+              <strong className="text-ink">Spelledaren</strong> klickar Avgör, och tärningarna slås.
+            </li>
+          </ol>
+          <p>
+            Plusset gäller per starkt argument, inte per faktum. Fakta som tillkommer när draget
+            har börjat avgöras används från nästa drag.
+          </p>
+        </div>
       )}
       {facts.length === 0 && <p className="mt-2 text-muted">Inga fakta än.</p>}
       <ul className="mt-2 grid gap-x-8 gap-y-1 xl:grid-cols-2">
@@ -83,12 +121,14 @@ function SituationFacts({ facts, revoked, turn, usedIds, onAdd, onRevoke, onDele
             <ConfirmButton
               label="Upphäv"
               confirmLabel="Ja, upphäv"
+              note={noteFor(fact)}
               onConfirm={() => onRevoke(fact.id, null)}
             />
             {fact.created_turn === turn && !usedIds.includes(fact.id) && (
               <ConfirmButton
                 label="Ta bort"
                 confirmLabel="Ja, ta bort"
+                note={noteFor(fact)}
                 onConfirm={() => onDelete(fact.id)}
               />
             )}

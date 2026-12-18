@@ -23,7 +23,7 @@ function SupportingFacts({ facts, showHint }) {
       </ul>
       {showHint && (
         <p className="mt-1 text-sm text-muted">
-          Bygger argumentet verkligen på detta? Då talar det för att räkna det som starkt, +1.
+          Spelledaren: gör detta argumentet starkt? Höj då Antal starka argument för med 1.
         </p>
       )}
     </div>

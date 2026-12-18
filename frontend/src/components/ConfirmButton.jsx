@@ -3,7 +3,8 @@ import { useState } from 'react'
 const LOOK = 'text-sm underline underline-offset-4 hover:text-accent'
 
 // En diskret knapp för något som inte går att ångra. Den kräver ett andra klick.
-function ConfirmButton({ label, confirmLabel, onConfirm }) {
+// note är en valfri upplysning som visas före det andra klicket.
+function ConfirmButton({ label, confirmLabel, note, onConfirm }) {
   const [asking, setAsking] = useState(false)
 
   if (!asking) {
@@ -20,7 +21,8 @@ function ConfirmButton({ label, confirmLabel, onConfirm }) {
   }
 
   return (
-    <span className="inline-flex gap-3">
+    <span className="inline-flex flex-wrap gap-x-3">
+      {note && <span className="w-full text-sm">{note}</span>}
       <button type="button" className={`${LOOK} font-bold text-accent`} onClick={handleConfirm}>
         {confirmLabel}
       </button>

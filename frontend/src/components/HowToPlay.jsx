@@ -20,7 +20,7 @@ const TOPICS = [
   },
   {
     name: 'Fakta',
-    text: 'Lyckade handlingar blir fakta. Hänvisa till fakta i era argument. Då är det lättare att få argumentet räknat som starkt, och det ger +1 på slaget. Fakta står under Läget.',
+    text: 'Lyckade handlingar blir fakta. Använd dem i era argument och välj dem under Stöds av fakta. Bedömer spelledaren före slaget att argumentet är starkt ger det +1. Faktumet ger inget plus av sig självt.',
   },
   {
     name: 'Indikatorer',

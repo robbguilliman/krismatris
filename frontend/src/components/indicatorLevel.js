@@ -13,6 +13,18 @@ export function indicatorLevel({ value, min_value, max_value, higher_is_better }
   return LEVELS.find((level) => goodness >= level.from - 0.001)
 }
 
+// Skalans nivåer från lägsta till högsta värdet: [{ level, from, to }]. Mätaren visar dem, så
+// att det syns var gränserna går.
+export function levelRanges(indicator) {
+  const ranges = []
+  for (let value = indicator.min_value; value <= indicator.max_value; value++) {
+    const level = indicatorLevel({ ...indicator, value })
+    if (ranges.at(-1)?.level === level) ranges.at(-1).to = value
+    else ranges.push({ level, from: value, to: value })
+  }
+  return ranges
+}
+
 // En ändring som pil och siffra: ▲1 eller ▼2.
 export const formatDelta = (delta) => `${delta > 0 ? '▲' : '▼'}${Math.abs(delta)}`
 
@@ -42,5 +54,13 @@ export function levelShift(indicator, turn) {
 // Mellannivån ger inget att bygga argument på. Bra och Dåligt kan bli fakta.
 export const isClear = (level) => level.label !== 'Osäkert'
 
-export const suggestedFact = ({ indicator, now }) =>
-  `${indicator.name}: ${now.label.toLowerCase()} läge`
+const factFor = (indicator, level) => `${indicator.name}: ${level.label.toLowerCase()} läge`
+
+export const suggestedFact = ({ indicator, now }) => factFor(indicator, now)
+
+// Säger faktumet en annan nivå än den indikatorn har nu? Gäller bara förslag som inte har
+// skrivits om, eftersom appen inte minns vilket faktum som hör till vilken indikator.
+export const contradicts = (fact, indicator) =>
+  LEVELS.some(
+    (level) => level !== indicatorLevel(indicator) && fact.text === factFor(indicator, level),
+  )
