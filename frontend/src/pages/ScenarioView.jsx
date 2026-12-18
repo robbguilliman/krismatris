@@ -12,6 +12,7 @@ import ActorForm from '../components/ActorForm.jsx'
 import SituationBar from '../components/SituationBar.jsx'
 import Timeline from '../components/Timeline.jsx'
 import TurnStatus from '../components/TurnStatus.jsx'
+import SectionTitle from '../components/SectionTitle.jsx'
 
 const MIN_ACTORS = 2
 const MAX_ACTORS = 4
@@ -40,7 +41,7 @@ function ScenarioView({ scenarioId }) {
   }
 
   if (!scenario) {
-    return <p className={error ? 'text-red-400' : 'text-neutral-300'}>{error ?? 'Hämtar scenario'}</p>
+    return <p className={error ? 'text-red-400' : 'text-muted'}>{error ?? 'Hämtar scenario'}</p>
   }
 
   const turnActions = scenario.actions.filter((action) => action.turn === scenario.current_turn)
@@ -57,7 +58,7 @@ function ScenarioView({ scenarioId }) {
       <SituationBar label={`DRAG ${scenario.current_turn}`} scenario={scenario}>
         <a
           href={`#/scenarios/${scenarioId}/report`}
-          className="font-mono text-sm text-neutral-200 underline underline-offset-4"
+          className="font-mono text-sm text-accent underline underline-offset-4"
         >
           Visa efterhandsanalys (AAR)
         </a>
@@ -66,9 +67,9 @@ function ScenarioView({ scenarioId }) {
       {error && <p className="text-red-400">{error}</p>}
 
       <section>
-        <h2 className="mb-4 border-b border-neutral-700 pb-2 font-mono text-xl font-bold">Aktörer</h2>
+        <SectionTitle>Aktörer</SectionTitle>
         {scenario.actors.length === 0 && (
-          <p className="text-neutral-300">Inga aktörer än. Det behövs minst två.</p>
+          <p className="text-muted">Inga aktörer än. Det behövs minst två.</p>
         )}
         <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-4">
           {scenario.actors.map((actor) => (

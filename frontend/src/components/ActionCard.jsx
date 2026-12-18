@@ -10,6 +10,7 @@ import Outcome from './Outcome.jsx'
 function ActionCard({ action, canAdjudicate = false, onUpdate, onAdjudicate }) {
   const [editing, setEditing] = useState(false)
   const adjudicated = action.roll !== null
+  const [wasAdjudicated] = useState(adjudicated) // läget när kortet först visades
 
   async function handleSave(fields) {
     const saved = await onUpdate(action.id, fields)
@@ -28,18 +29,18 @@ function ActionCard({ action, canAdjudicate = false, onUpdate, onAdjudicate }) {
   ]
 
   return (
-    <article className="space-y-3 rounded border border-neutral-700 bg-neutral-950 p-3">
+    <article className="space-y-3 border border-line bg-night/80 p-3">
       <p className="text-lg leading-snug whitespace-pre-line">{action.description}</p>
       {details.map(
         ([label, text]) =>
           text && (
             <div key={label}>
-              <h4 className="font-mono text-sm text-neutral-300">{label}</h4>
+              <h4 className="font-mono text-sm text-accent">{label}</h4>
               <p className="whitespace-pre-line">{text}</p>
             </div>
           ),
       )}
-      {!adjudicated && !onUpdate && <p className="text-sm text-neutral-300">Inte avgjord än.</p>}
+      {!adjudicated && !onUpdate && <p className="text-sm text-muted">Inte avgjord än.</p>}
       {!adjudicated && onUpdate && (
         <Button secondary onClick={() => setEditing(true)}>
           Redigera
@@ -50,7 +51,7 @@ function ActionCard({ action, canAdjudicate = false, onUpdate, onAdjudicate }) {
       )}
       {adjudicated && (
         <>
-          <Outcome action={action} />
+          <Outcome action={action} animate={!wasAdjudicated} />
           <Narrative
             narrative={action.narrative}
             onSave={onUpdate && ((narrative) => onUpdate(action.id, { narrative }))}

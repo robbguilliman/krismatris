@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Crosshair from './components/Crosshair.jsx'
 import Report from './pages/Report.jsx'
 import ScenarioList from './pages/ScenarioList.jsx'
 import ScenarioView from './pages/ScenarioView.jsx'
@@ -23,9 +24,10 @@ function App() {
   else if (scenarioId) page = <ScenarioView key={scenarioId} scenarioId={scenarioId} />
 
   return (
-    <div className="min-h-screen bg-neutral-950 p-6 text-neutral-100">
-      <header className="mb-6 border-b border-neutral-700 pb-4">
-        <a href="#/" className="font-mono text-lg font-bold tracking-wide">
+    <div className="p-6 text-ink">
+      <header className="mb-6 border-b border-line pb-4">
+        <a href="#/" className="inline-flex items-center gap-3 font-mono text-lg font-bold tracking-widest uppercase">
+          <Crosshair />
           Krigsspelsledaren
         </a>
       </header>
