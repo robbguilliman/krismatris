@@ -78,6 +78,7 @@ function ActorColumn({
             action={action}
             canAdjudicate={canAdjudicate}
             ability={abilityAction ? '' : actor.ability}
+            cardEffect={cardEffect}
             places={places}
             onUpdate={onUpdateAction}
             onAdjudicate={onAdjudicate}

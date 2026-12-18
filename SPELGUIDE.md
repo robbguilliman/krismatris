@@ -83,7 +83,10 @@ anpassa sig efter vad de andra gör. När en handling är avgjord är den låst.
 | Händelsekort | Plus eller minus, om det står på kortet |
 | Förmåga | +1, en gång per spel |
 
-Summan av plus och minus stannar alltid mellan **−3 och +3**.
+Allt räknas ihop först. Sedan begränsas summan en gång, till mellan **−3 och +3**.
+Exempel: 5 starka argument, kort −2 och förmåga +1 blir +4, som begränsas till +3.
+
+Formuläret visar uträkningen och vad tärningarna måste visa innan ni klickar på **Avgör**.
 
 - **Starkt argument:** konkret, relevant för läget och realistiskt.
 - **Varför tärning:** även bra planer kan misslyckas. Slumpen tvingar gruppen att hantera
@@ -111,6 +114,8 @@ Summan av plus och minus stannar alltid mellan **−3 och +3**.
   reservaggregat. Den ger +1 på ett valfritt slag, en gång per spel.
 - **Varför:** visar vad som är unikt för parten och tvingar fram ett val: använda den nu
   eller spara den?
+- **Bra att veta:** rutan är avstängd när förmågan inte kan ändra summan, till exempel när
+  den redan är +3. Då förbrukas den inte i onödan.
 
 ### Kartan och zonerna
 - **Gör:** visar var resurser och problem finns. Dra en markör för att flytta den.

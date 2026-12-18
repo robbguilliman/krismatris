@@ -8,11 +8,13 @@ import Outcome from './Outcome.jsx'
 
 // canAdjudicate är true när alla aktörer har lagt sina handlingar i draget.
 // ability är aktörens förmåga om den finns kvar att använda, annars tom.
+// cardEffect är händelsekortens sammanlagda effekt för aktören i draget.
 // Utan onUpdate går kortet bara att läsa (i efterhandsanalysen).
 function ActionCard({
   action,
   canAdjudicate = false,
   ability = '',
+  cardEffect = 0,
   places,
   onUpdate,
   onAdjudicate,
@@ -73,6 +75,7 @@ function ActionCard({
         <AdjudicateForm
           actionId={action.id}
           ability={ability}
+          cardEffect={cardEffect}
           onAdjudicate={(strong) => onAdjudicate(action.id, strong)}
         />
       )}

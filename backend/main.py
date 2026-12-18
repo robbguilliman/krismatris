@@ -20,11 +20,10 @@ from ai_advisor import (
 )
 from db import init_db, open_db, reset_scenario, seed_db
 from game_logic import (
-    add_ability,
-    add_card_modifier,
+    ability_has_effect,
     adjudicate,
-    calculate_modifier,
     roll_2d6,
+    total_modifier,
 )
 from zones import ZONES, Zone, zone_at
 
@@ -134,9 +133,10 @@ class Action(BaseModel):
     desired_result: str
     pro_arguments: str
     counter_arguments: str
-    # None tills handlingen är avgjord. modifier är summan. card_modifier och
-    # ability_modifier är kortens och förmågans del av den.
+    # None tills handlingen är avgjord. modifier är summan, begränsad till -3..+3.
+    # De tre andra är delarna före begränsningen.
     modifier: int | None
+    argument_modifier: int | None
     card_modifier: int | None
     ability_modifier: int | None
     roll: int | None
@@ -506,22 +506,29 @@ def adjudicate_action(action_id: int, request: AdjudicateRequest) -> Action:
         if is_adjudicated(action):
             raise HTTPException(status_code=400, detail="Handlingen är redan avgjord")
         require_all_actors_ready(connection, action["scenario_id"], action["turn"])
+        strong = (request.strong_pro, request.strong_counter)
+        card_effect = fetch_card_effect(connection, action)
         if request.use_ability:
             require_ability_available(connection, action)
+            if not ability_has_effect(*strong, card_effect):
+                raise HTTPException(status_code=400, detail="Förmågan ger ingen effekt just nu")
 
-        argument_modifier = calculate_modifier(request.strong_pro, request.strong_counter)
-        with_cards = add_card_modifier(argument_modifier, fetch_card_effect(connection, action))
-        modifier = add_ability(with_cards) if request.use_ability else with_cards
-        # Det som kortet och förmågan faktiskt bidrog med, när summan har begränsats.
-        card_modifier = with_cards - argument_modifier
-        ability_modifier = modifier - with_cards
+        modifier = total_modifier(*strong, card_effect, request.use_ability)
         roll = roll_2d6()
-        success = adjudicate(roll, modifier)
+        success = adjudicate(roll, modifier.total)
         connection.execute(
-            """UPDATE actions SET modifier = ?, card_modifier = ?, ability_modifier = ?,
-                                  roll = ?, success = ?
+            """UPDATE actions SET modifier = ?, argument_modifier = ?, card_modifier = ?,
+                                  ability_modifier = ?, roll = ?, success = ?
                WHERE id = ?""",
-            (modifier, card_modifier, ability_modifier, roll, success, action_id),
+            (
+                modifier.total,
+                modifier.argument,
+                modifier.card,
+                modifier.ability,
+                roll,
+                success,
+                action_id,
+            ),
         )
         return Action(**fetch_action(connection, action_id))
 
