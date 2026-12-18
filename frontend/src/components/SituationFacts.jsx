@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Button from './Button.jsx'
 import ConfirmButton from './ConfirmButton.jsx'
 import FactForm from './FactForm.jsx'
 import Popover from './Popover.jsx'
@@ -10,6 +11,7 @@ const VISIBLE = 6
 // usedIds är fakta som någon handling hänvisar till. De går att upphäva men inte ta bort.
 function SituationFacts({ facts, revoked, turn, usedIds, onAdd, onRevoke, onDelete }) {
   const [showAll, setShowAll] = useState(false)
+  const [explaining, setExplaining] = useState(false)
   const [adding, setAdding] = useState(false)
   const newestFirst = [...facts].sort((a, b) => b.created_turn - a.created_turn || a.id - b.id)
   const shown = showAll ? newestFirst : newestFirst.slice(0, VISIBLE)
@@ -53,11 +55,21 @@ function SituationFacts({ facts, revoked, turn, usedIds, onAdd, onRevoke, onDele
             )}
           </div>
         </Popover>
+        <Button
+          secondary
+          type="button"
+          aria-expanded={explaining}
+          onClick={() => setExplaining(!explaining)}
+        >
+          Vad är fakta? {explaining ? '▴' : '▾'}
+        </Button>
       </div>
-      <p className="mt-2 max-w-4xl text-sm text-muted">
-        Det här är sant i spelet just nu. Bygg era argument på det. Då är det lättare för
-        spelledaren att räkna argumentet som starkt, och varje starkt argument ger +1 på slaget.
-      </p>
+      {explaining && (
+        <p className="mt-2 max-w-4xl text-sm text-muted">
+          Det här är sant i spelet just nu. Bygg era argument på det. Då är det lättare för
+          spelledaren att räkna argumentet som starkt, och varje starkt argument ger +1 på slaget.
+        </p>
+      )}
       {facts.length === 0 && <p className="mt-2 text-muted">Inga fakta än.</p>}
       <ul className="mt-2 grid gap-x-8 gap-y-1 xl:grid-cols-2">
         {shown.map((fact) => (
