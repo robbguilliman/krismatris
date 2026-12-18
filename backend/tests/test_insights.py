@@ -24,11 +24,13 @@ def add_insight(text: str, kind: str = "insikt", action_id: int | None = None) -
 
 
 def add_actions() -> list[int]:
-    """Lägger en handling per aktör och returnerar handlingarnas id."""
-    return [
+    """Lägger en handling per aktör avslöjar dem och returnerar deras id."""
+    action_ids = [
         main.create_action(1, main.ActionCreate(actor_id=actor.id, description="Gör något"), GM).id
         for actor in main.get_scenario(1, GM).actors
     ]
+    main.reveal_actions(1)
+    return action_ids
 
 
 def finish_turn() -> None:

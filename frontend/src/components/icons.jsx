@@ -28,6 +28,13 @@ export const FlagIcon = () => (
   </Icon>
 )
 
+export const RevealIcon = () => (
+  <Icon>
+    <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" />
+    <circle cx="12" cy="12" r="3" />
+  </Icon>
+)
+
 export const ObjectionIcon = () => (
   <Icon>
     <path d="M4 5h16v11H9l-5 4z" />
@@ -79,6 +86,15 @@ export const BoltIcon = () => (
 export const ShieldIcon = () => (
   <Icon className="size-5" strokeWidth={2}>
     <path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z" />
+  </Icon>
+)
+
+// Dold markör: ett överstruket öga.
+export const HiddenIcon = () => (
+  <Icon className="size-4" strokeWidth={2}>
+    <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" />
+    <circle cx="12" cy="12" r="3" />
+    <path d="M4 3l16 18" />
   </Icon>
 )
 

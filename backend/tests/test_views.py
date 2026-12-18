@@ -105,18 +105,18 @@ def test_goal_can_only_be_judged_when_revealed() -> None:
         main.update_actor(plain, main.ActorUpdate(goal_result="inte"))
 
 
-def test_actions_are_hidden_until_everyone_is_ready() -> None:
-    for actor_id in (1, 2, 3):
+def test_actions_are_hidden_until_the_reveal() -> None:
+    for actor_id in (1, 2, 3, 4):
         add_action(actor_id)
     hidden = projector().actions
-    assert [action.actor_id for action in hidden] == [1, 2, 3]
+    assert [action.actor_id for action in hidden] == [1, 2, 3, 4]
     assert all(
         (action.description, action.desired_result, action.pro_arguments) == ("", "", "")
         and action.supporting_fact_ids == []
         for action in hidden
     )
     assert main.get_scenario(1, GM).actions[0].description == "Plan 1"
-    add_action(4)
+    main.reveal_actions(1)
     assert [action.description for action in projector().actions] == [
         "Plan 1",
         "Plan 2",
@@ -128,6 +128,7 @@ def test_actions_are_hidden_until_everyone_is_ready() -> None:
 def test_earlier_turns_stay_visible() -> None:
     for actor_id in (1, 2, 3, 4):
         add_action(actor_id)
+    main.reveal_actions(1)
     for action in main.get_scenario(1, GM).actions:
         main.adjudicate_action(action.id, main.AdjudicateRequest())
     main.next_turn(1)
@@ -170,7 +171,10 @@ def test_every_change_raises_the_revision() -> None:
         (main.draw_card, 1, lambda: main.draw_card(1)),
         (main.return_card, 1, lambda: main.return_card(main.get_scenario(1, GM).cards[0].id)),
         (main.update_token, 1, lambda: main.update_token(1, main.TokenUpdate(x=1, y=1))),
+        (main.confirm_token, 1, lambda: main.confirm_token(5)),
+        (main.hide_token, 1, lambda: main.hide_token(5)),
         (main.create_action, 1, lambda: [add_action(actor_id) for actor_id in (1, 2, 3, 4)]),
+        (main.reveal_actions, 1, lambda: main.reveal_actions(1)),
         (main.create_counter, 1, lambda: main.create_counter(2, objection, player)),
         (main.delete_counter, 1, lambda: main.delete_counter(1, player)),
         (main.update_action, 1, lambda: main.update_action(1, counter, GM)),

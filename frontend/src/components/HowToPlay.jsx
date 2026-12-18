@@ -6,7 +6,8 @@ import { STEP_NAMES } from './turnPhase.js'
 const STEP_TEXTS = [
   'Spelledaren kan dra ett händelsekort. Det ändrar förutsättningarna i draget.',
   'Varje aktör skriver vad den gör och varför det borde lyckas.',
-  'När alla har sparat säger övriga vad som talar emot. Lägg till det som motargument.',
+  'När alla har lämnat in visar spelledaren handlingarna för alla samtidigt.',
+  'Övriga säger vad som talar emot. Skriv in det som motargument.',
   'Spelledaren räknar starka argument, +1 för och −1 mot. Två tärningar slås. 7 eller mer lyckas.',
   'Skriv vad som hände. Flytta markörerna och justera indikatorerna som påverkades.',
   'Gå vidare när alla är klara. Utfallet blir det nya läget.',
@@ -28,7 +29,11 @@ const TOPICS = [
   },
   {
     name: 'Två skärmar',
-    text: 'Öppna projektorvy visar det gemensamma läget i ett eget fönster. Dra det till projektorn och behåll den här vyn för dig själv. Projektorn visar inte dolda mål förrän de avslöjas i efterhandsanalysen, och handlingarna syns först när alla har lagt sina.',
+    text: 'Öppna projektorvy visar det gemensamma läget i ett eget fönster. Dra det till projektorn och behåll den här vyn för dig själv. Projektorn visar inte dolda mål förrän de avslöjas i efterhandsanalysen, och handlingarna syns först när du avslöjar dem.',
+  },
+  {
+    name: 'Dolda markörer',
+    text: 'En obekräftad markör har streckad ram. Den syns bara för dig och aktören som äger den, inte på projektorn. Klicka på markören och välj Bekräfta position när de andra har upptäckt den.',
   },
   {
     name: 'Insikter',
@@ -50,7 +55,7 @@ function HowToPlay({ startOpen }) {
       <summary className="cursor-pointer font-mono text-lg font-bold text-accent">
         Så spelar ni
       </summary>
-      <ol className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ol className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {STEP_NAMES.map((name, index) => (
           <li key={name}>
             <h3 className="font-mono font-bold">

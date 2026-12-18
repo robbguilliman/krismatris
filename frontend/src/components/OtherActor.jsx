@@ -2,7 +2,7 @@ import CounterForm from './CounterForm.jsx'
 import PlayerCounters from './PlayerCounters.jsx'
 import ProjectorAction from './ProjectorAction.jsx'
 
-// En annan aktör i spelarvyn. Handlingen visas när alla har lagt sina.
+// En annan aktör i spelarvyn. Handlingen visas när spelledaren avslöjar den.
 // news är det som hände medan sidan var öppen, se usePolledScenario.
 function OtherActor({
   actor,

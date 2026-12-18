@@ -18,7 +18,7 @@ import OwnAction from '../components/OwnAction.jsx'
 import SecretGoal from '../components/SecretGoal.jsx'
 import SectionTitle from '../components/SectionTitle.jsx'
 import TurnStepper from '../components/TurnStepper.jsx'
-import { phaseOf } from '../components/turnPhase.js'
+import { isRevealed, phaseOf } from '../components/turnPhase.js'
 import { zoneAt } from '../components/zoneAt.js'
 import { usePolledScenario } from '../usePolledScenario.js'
 
@@ -56,7 +56,7 @@ function PlayerGame({ actorId, scenarioId }) {
   const others = scenario.actors.filter((actor) => actor.id !== actorId)
   const turnActions = scenario.actions.filter((action) => action.turn === turn)
   const actionsOf = (actor) => turnActions.filter((action) => action.actor_id === actor.id)
-  const revealed = scenario.actors.every((actor) => actionsOf(actor).length > 0)
+  const revealed = isRevealed(scenario)
   const ownActions = actionsOf(me)
   const places = scenario.tokens
     .filter((token) => token.actor_id === actorId)
@@ -126,7 +126,7 @@ function PlayerGame({ actorId, scenarioId }) {
           <section className="max-lg:order-4">
             <SectionTitle>De andras handlingar</SectionTitle>
             {!revealed && (
-              <p className="mb-3 text-muted">Visas när alla har lagt sina handlingar.</p>
+              <p className="mb-3 text-muted">Visas när spelledaren avslöjar dem.</p>
             )}
             {errorAt('counter')}
             <div className="space-y-4">
@@ -191,7 +191,11 @@ function PlayerGame({ actorId, scenarioId }) {
                 ownActorId={actorId}
               />
               {places.length > 0 && (
-                <p className="mt-2 text-sm text-muted">Dina markörer har vit ram.</p>
+                <p className="mt-2 text-sm text-muted">
+                  Dina markörer har vit ram.
+                  {places.some((place) => !place.confirmed) &&
+                    ' Är ramen streckad är markören dold för de andra.'}
+                </p>
               )}
             </section>
           )}

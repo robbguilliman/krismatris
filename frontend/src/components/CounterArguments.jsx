@@ -2,8 +2,8 @@ import { useState } from 'react'
 import Button from './Button.jsx'
 import TextField from './TextField.jsx'
 
-// De andra aktörernas invändningar. onSave finns bara när alla har lagt sina handlingar
-// och handlingen inte är avgjord. Annars går motargumenten bara att läsa.
+// De andra aktörernas invändningar. onSave finns bara när handlingarna är
+// avslöjade och handlingen inte är avgjord. Annars går motargumenten bara att läsa.
 function CounterArguments({ text, onSave }) {
   const [draft, setDraft] = useState(null) // null = formuläret är stängt
   const [saving, setSaving] = useState(false)

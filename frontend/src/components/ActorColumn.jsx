@@ -14,7 +14,7 @@ import { zoneAt } from './zoneAt.js'
 // tokens är alla markörer på kartan. moves är dragets förflyttningar.
 // facts är alla fakta i scenariot, även upphävda.
 // selection är den valda markören, { tokenId, actionId }, eller null.
-// canAdjudicate är true när alla aktörer har lagt sina handlingar.
+// canAdjudicate är true när dragets handlingar är avslöjade.
 function ActorColumn({
   actor,
   actions,
@@ -74,11 +74,12 @@ function ActorColumn({
       {actor.capabilities.length > 0 && <CapabilityHand cards={actor.capabilities} />}
       {places.length > 0 && (
         <ul className="mt-3 space-y-1 text-sm">
-          {places.map(({ label, zone }) => (
+          {places.map(({ label, zone, confirmed }) => (
             <li key={label}>
               <span className="font-mono font-bold">{label}:</span>{' '}
               <span className="text-muted">
                 {zone ? `${zone.name}, stöder argument om ${zone.supports}` : 'utanför zonerna'}
+                {!confirmed && ' (dold för de andra)'}
               </span>
             </li>
           ))}

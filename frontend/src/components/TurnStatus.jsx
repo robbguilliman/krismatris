@@ -1,13 +1,12 @@
 import Button from './Button.jsx'
+import { countReady } from './turnPhase.js'
 
-const ALL_DECIDED = 5 // från steg 5 är alla handlingar avgjorda
+const ALL_DECIDED = 6 // från steg 6 är alla handlingar avgjorda
 
 // Knappen till nästa drag, och vad som återstår. phase kommer från turnPhase, så att texten
 // alltid är densamma som i stegraden.
 function TurnStatus({ phase, actors, turnActions, onNextTurn }) {
-  const missing = actors.filter(
-    (actor) => !turnActions.some((action) => action.actor_id === actor.id),
-  ).length
+  const missing = actors.length - countReady(actors, turnActions)
   const decided = turnActions.filter((action) => action.roll !== null).length
   const total = turnActions.length + missing // den som saknar handling räknas också
 

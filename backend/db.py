@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS scenarios (
     conclusions  TEXT NOT NULL DEFAULT '',
     gm_notes     TEXT NOT NULL DEFAULT '',  -- spelledarens anteckningar, aldrig på projektorn
     goals_revealed INTEGER NOT NULL DEFAULT 0,  -- 1 = de dolda målen är avslöjade
+    revealed_turn INTEGER NOT NULL DEFAULT 0,  -- senaste draget med avslöjade handlingar
     revision     INTEGER NOT NULL DEFAULT 0  -- ökar vid varje ändring, se mark_changed
 );
 
@@ -67,7 +68,8 @@ CREATE TABLE IF NOT EXISTS tokens (
     actor_id    INTEGER REFERENCES actors(id),
     label       TEXT NOT NULL,
     x           REAL NOT NULL,
-    y           REAL NOT NULL
+    y           REAL NOT NULL,
+    confirmed   INTEGER NOT NULL DEFAULT 1  -- 0 = syns bara för spelledaren och ägaren
 );
 
 -- drawn_turn är NULL så länge kortet ligger kvar i leken.
@@ -175,7 +177,7 @@ CREATE TABLE IF NOT EXISTS indicator_changes (
 """
 
 # Tabeller som har fått nya kolumner efter hand. init_db kompletterar äldre databaser.
-MIGRATED_TABLES = ("scenarios", "actors", "actions")
+MIGRATED_TABLES = ("scenarios", "actors", "actions", "tokens")
 
 MAX_CAPABILITY_NAME = 30  # tecken
 
@@ -350,12 +352,19 @@ SEED_CAPABILITIES = {
 }
 
 # Startmarkörer. x och y är procent av kartans storlek. Utan aktör är markören neutral.
+# Med confirmed: False är markören dold för de andra tills spelledaren bekräftar den.
 SEED_TOKENS = [
     {"actor": "Västerö kommun", "label": "Krisledning", "x": 47, "y": 49},
     {"actor": "Kraftbolaget", "label": "Reparationslag 1", "x": 15, "y": 54},
     {"actor": "Kraftbolaget", "label": "Reparationslag 2", "x": 43, "y": 80},
     {"actor": "Lokalredaktionen", "label": "Reporter", "x": 47, "y": 58},
-    {"actor": "Okänd påverkansaktör", "label": "Falska konton", "x": 5, "y": 93},
+    {
+        "actor": "Okänd påverkansaktör",
+        "label": "Falska konton",
+        "x": 5,
+        "y": 93,
+        "confirmed": False,
+    },
     {"actor": None, "label": "Strömavbrott", "x": 43, "y": 25},
     {"actor": None, "label": "Strömavbrott", "x": 43, "y": 87},
 ]
@@ -445,8 +454,11 @@ def init_db() -> None:
     with closing(get_connection()) as connection:
         connection.executescript(SCHEMA)
     with open_db() as connection:
-        for table in MIGRATED_TABLES:
-            add_missing_columns(connection, table)
+        added = {table: add_missing_columns(connection, table) for table in MIGRATED_TABLES}
+        if "revealed_turn" in added["scenarios"]:
+            reveal_started_turns(connection)
+        if "confirmed" in added["tokens"]:
+            hide_start_tokens(connection)
         fill_modifier_parts(connection)
         migrate_abilities(connection)
         add_missing_start_facts(connection)
@@ -460,8 +472,36 @@ def fetch_columns(connection: sqlite3.Connection, table: str) -> dict[str, sqlit
     return {row["name"]: row for row in connection.execute(f"PRAGMA table_info({table})")}
 
 
-def add_missing_columns(connection: sqlite3.Connection, table: str) -> None:
-    """Jämför tabellen med SCHEMA och lägger till de kolumner som saknas."""
+def reveal_started_turns(connection: sqlite3.Connection) -> None:
+    """Har ett drag redan börjat avgöras i ett äldre spel räknas det som avslöjat."""
+    connection.execute(
+        """UPDATE scenarios SET revealed_turn = current_turn
+           WHERE EXISTS (SELECT 1 FROM actions
+                         WHERE scenario_id = scenarios.id AND turn = current_turn
+                               AND roll IS NOT NULL)"""
+    )
+
+
+def hide_start_tokens(connection: sqlite3.Connection) -> None:
+    """Döljer startmarkörerna i äldre spel som inte har börjat. I pågående spel syns de."""
+    connection.executemany(
+        """UPDATE tokens SET confirmed = 0
+           WHERE label = :label AND actor_id IN (SELECT id FROM actors WHERE name = :actor)
+                 AND scenario_id NOT IN (SELECT scenario_id FROM actions)""",
+        [
+            {"label": token["label"], "actor": token["actor"]}
+            for token in SEED_TOKENS
+            if not is_confirmed(token)
+        ],
+    )
+
+
+def is_confirmed(seed_token: dict) -> bool:
+    return seed_token.get("confirmed", True)
+
+
+def add_missing_columns(connection: sqlite3.Connection, table: str) -> set[str]:
+    """Jämför tabellen med SCHEMA, lägger till de kolumner som saknas och returnerar deras namn."""
     # En tom databas i minnet visar hur tabellen ska se ut, så att SCHEMA är enda facit.
     with closing(sqlite3.connect(":memory:")) as blank:
         blank.row_factory = sqlite3.Row
@@ -469,6 +509,7 @@ def add_missing_columns(connection: sqlite3.Connection, table: str) -> None:
         expected = fetch_columns(blank, table)
 
     existing = fetch_columns(connection, table)
+    added = set()
     for name, column in expected.items():
         if name in existing:
             continue
@@ -478,6 +519,8 @@ def add_missing_columns(connection: sqlite3.Connection, table: str) -> None:
         if column["dflt_value"] is not None:
             definition += f" DEFAULT {column['dflt_value']}"
         connection.execute(f"ALTER TABLE {table} ADD COLUMN {definition}")
+        added.add(name)
+    return added
 
 
 def fill_modifier_parts(connection: sqlite3.Connection) -> None:
@@ -661,9 +704,17 @@ def seed_db() -> None:
             for capability in SEED_CAPABILITIES[actor["name"]]:
                 insert_capability(connection, actor, **capability)
         connection.executemany(
-            "INSERT INTO tokens (scenario_id, actor_id, label, x, y) VALUES (?, ?, ?, ?, ?)",
+            """INSERT INTO tokens (scenario_id, actor_id, label, x, y, confirmed)
+               VALUES (?, ?, ?, ?, ?, ?)""",
             [
-                (scenario_id, actor_ids.get(token["actor"]), token["label"], token["x"], token["y"])
+                (
+                    scenario_id,
+                    actor_ids.get(token["actor"]),
+                    token["label"],
+                    token["x"],
+                    token["y"],
+                    is_confirmed(token),
+                )
                 for token in SEED_TOKENS
             ],
         )
@@ -723,7 +774,8 @@ def reset_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
     connection.execute("DELETE FROM actions WHERE scenario_id = ?", (scenario_id,))
     connection.execute("UPDATE cards SET drawn_turn = NULL WHERE scenario_id = ?", (scenario_id,))
     connection.execute(
-        """UPDATE scenarios SET current_turn = 1, conclusions = '', goals_revealed = 0
+        """UPDATE scenarios SET current_turn = 1, conclusions = '', goals_revealed = 0,
+                                revealed_turn = 0
            WHERE id = ?""",
         (scenario_id,),
     )
@@ -733,6 +785,9 @@ def reset_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
         "SELECT id FROM tokens WHERE scenario_id = ? ORDER BY id", (scenario_id,)
     ).fetchall()
     connection.executemany(
-        "UPDATE tokens SET x = ?, y = ? WHERE id = ?",
-        [(seed["x"], seed["y"], token["id"]) for seed, token in zip(SEED_TOKENS, tokens)],
+        "UPDATE tokens SET x = ?, y = ?, confirmed = ? WHERE id = ?",
+        [
+            (seed["x"], seed["y"], is_confirmed(seed), token["id"])
+            for seed, token in zip(SEED_TOKENS, tokens)
+        ],
     )

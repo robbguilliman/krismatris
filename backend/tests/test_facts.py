@@ -28,8 +28,8 @@ def add_fact(text: str, action_id: int | None = None) -> main.Fact:
 
 
 def add_actions(fact_ids: list[int] | None = None) -> list[int]:
-    """Lägger en handling per aktör, med samma hänvisningar, och returnerar deras id."""
-    return [
+    """Lägger och avslöjar en handling per aktör, med samma hänvisningar. Ger deras id."""
+    action_ids = [
         main.create_action(
             1,
             main.ActionCreate(
@@ -38,6 +38,8 @@ def add_actions(fact_ids: list[int] | None = None) -> list[int]:
         ).id
         for actor in main.get_scenario(1, GM).actors
     ]
+    main.reveal_actions(1)
+    return action_ids
 
 
 def decide(monkeypatch: pytest.MonkeyPatch, action_id: int, roll: int) -> int:

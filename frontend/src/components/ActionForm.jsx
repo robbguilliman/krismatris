@@ -13,7 +13,7 @@ const EMPTY_ACTION = {
 }
 
 // Används både för en ny handling och för att redigera en befintlig (skicka in action).
-// Motargumenten skrivs senare, i CounterArguments, när alla har lagt sina handlingar.
+// Motargumenten skrivs senare, i CounterArguments, när handlingarna är avslöjade.
 // onSave sparar och ger tillbaka true om det gick bra. onCancel är valfri.
 // places är aktörens markörer med zon. De kan läggas in som argument med ett klick.
 // facts är de fakta som gäller och som argumenten kan bygga på.

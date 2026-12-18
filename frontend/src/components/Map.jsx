@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import Button from './Button.jsx'
 import IslandSvg from './IslandSvg.jsx'
 import RadarRing from './RadarRing.jsx'
 import Token from './Token.jsx'
@@ -25,6 +26,7 @@ const toPercent = (pixels, size) =>
 // selection är den valda markören, { tokenId, actionId }, eller null. Den ägs av ScenarioView,
 // så att även handlingskorten kan välja en markör.
 // Utan onMoveToken går kartan bara att läsa. ownActorId ramar in spelarens egna markörer.
+// onConfirmToken(id, confirmed) bekräftar eller döljer den markör som senast klickades på.
 function Map({
   tokens,
   actors,
@@ -34,6 +36,7 @@ function Map({
   ownActorId,
   onSelect,
   onMoveToken,
+  onConfirmToken,
 }) {
   const [radarId, setRadarId] = useState(null) // markören som radarn söker runt
   const [drag, setDrag] = useState(null) // { id, x, y } medan en markör dras
@@ -56,6 +59,10 @@ function Map({
   const shown = tokens.map((token) => (drag?.id === token.id ? { ...token, ...drag } : token))
   const radarToken = shown.find((token) => token.id === (drag?.id ?? selectedId ?? radarId))
   const near = radarToken ? nearbyTokens(radarToken, shown) : []
+  const radarOwner = actors.find((actor) => actor.id === radarToken?.actor_id)
+  const hiddenNote = radarOwner
+    ? `syns bara för dig och ${radarOwner.name}.`
+    : 'syns bara för dig.'
   const activeZone = drag ? zoneAt(zones, drag) : undefined
 
   async function moveToken(id, position) {
@@ -193,7 +200,7 @@ function Map({
       )}
       {onMoveToken && (
         <p className={`px-4 pb-2 ${locked ? 'border-t border-line pt-2' : ''}`}>
-          {!radarToken && 'Radarn visar vem som är nära. Klicka på en markör för att söka runt den.'}
+          {!radarToken && 'Radarn visar vem som är nära. Klicka på en markör för att söka runt den, bekräfta den eller dölja den.'}
           {radarToken && (
             <>
               <strong className="font-mono text-accent">Nära {radarToken.label}:</strong>{' '}
@@ -204,6 +211,21 @@ function Map({
             </>
           )}
         </p>
+      )}
+      {onConfirmToken && radarToken && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-4 py-2">
+          <p>
+            <strong className="font-mono">{radarToken.label}</strong>{' '}
+            {radarToken.confirmed ? 'syns för alla.' : hiddenNote}
+          </p>
+          <Button
+            secondary
+            type="button"
+            onClick={() => onConfirmToken(radarToken.id, !radarToken.confirmed)}
+          >
+            {radarToken.confirmed ? 'Dölj' : 'Bekräfta position'}
+          </Button>
+        </div>
       )}
       {zones.length > 0 && <ZoneList zones={zones} active={activeZone} />}
     </div>

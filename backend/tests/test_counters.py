@@ -28,6 +28,8 @@ def lay_actions(*actor_ids: int) -> None:
     for actor_id in actor_ids:
         body = {"actor_id": actor_id, "description": f"Plan {actor_id}"}
         assert request("POST", "/api/scenarios/1/actions", GM, body)[0] == 201
+    if len(actor_ids) == 4:
+        assert request("POST", "/api/scenarios/1/reveal-actions", GM)[0] == 200
 
 
 def object_to(action_id: int, actor_id: int = 1, text: str = "Bron är stängd") -> tuple[int, dict]:

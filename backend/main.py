@@ -42,6 +42,7 @@ from roles import (
     GM_ONLY,
     PARTICIPANTS,
     PLAYERS_ONLY,
+    PUBLIC,
     CurrentRole,
     Role,
     describe_gm_code,
@@ -135,6 +136,7 @@ class Scenario(BaseModel):
     status: str
     conclusions: str
     goals_revealed: bool
+    revealed_turn: int  # handlingarna är avslöjade till och med det här draget
     revision: int  # ökar vid varje ändring i scenariot
 
 
@@ -312,6 +314,7 @@ class Token(BaseModel):
     label: str
     x: float
     y: float
+    confirmed: bool  # False = syns bara för spelledaren och ägaren
 
 
 class TokenUpdate(BaseModel):
@@ -686,6 +689,8 @@ def build_advice_prompt(connection: sqlite3.Connection, action: sqlite3.Row) -> 
     ]
     tokens = []
     for token in fetch_tokens(connection, scenario["id"]):
+        if not token["confirmed"]:
+            continue  # berättelsen visas på projektorn, så AI:n ska inte känna till markören
         owner = actors[token["actor_id"]]["name"] if token["actor_id"] else "neutral"
         tokens.append(f"{token['label']} ({owner}): {zone_name(token['x'], token['y'])}")
     all_facts = fetch_facts(connection, scenario["id"])
@@ -810,18 +815,16 @@ def fetch_counter(connection: sqlite3.Connection, counter_id: int) -> sqlite3.Ro
 
 
 def filter_actions(
-    actions: list[Action], actors: list[Actor], turn: int, role: Role
+    actions: list[Action], turn: int, revealed_turn: int, role: Role
 ) -> list[Action]:
     """Handlingarna som rollen får se dem.
 
-    Dragen är simultana: andras handlingar har tomma texter tills alla aktörer har lagt sina.
+    Dragen är simultana: andras handlingar har tomma texter tills spelledaren avslöjar draget.
     Vilka kort en aktör önskar använda syns bara för aktören själv och spelledaren.
     Spelarnas motargument syns för alla när handlingen är avgjord, innan dess bara för den som
     skrev och spelledaren."""
     if role.name == "gm":
         return actions
-    ready = {action.actor_id for action in actions if action.turn == turn}
-    all_ready = all(actor.id in ready for actor in actors)
     hidden = {
         "description": "",
         "desired_result": "",
@@ -834,7 +837,7 @@ def filter_actions(
         changes = {}
         if not owns_actor(role, action.actor_id):
             changes["chosen_capability_ids"] = []
-            if action.turn == turn and not all_ready:
+            if action.turn == turn and revealed_turn < turn:
                 changes |= hidden
         if action.roll is None:
             changes["player_counters"] = [
@@ -842,6 +845,27 @@ def filter_actions(
             ]
         visible.append(action.model_copy(update=changes))
     return visible
+
+
+def visible_tokens(connection: sqlite3.Connection, scenario_id: int, role: Role) -> list[Token]:
+    """Obekräftade markörer syns bara för spelledaren och aktören som äger dem."""
+    return [
+        Token(**row)
+        for row in fetch_tokens(connection, scenario_id)
+        if row["confirmed"] or owns_actor(role, row["actor_id"])
+    ]
+
+
+def visible_moves(
+    connection: sqlite3.Connection, scenario_id: int, tokens: list[Token]
+) -> list[Move]:
+    """Förflyttningarna för de markörer som syns, annars avslöjar listan en dold markör."""
+    shown_ids = {token.id for token in tokens}
+    return [
+        Move(**row)
+        for row in fetch_moves(connection, scenario_id)
+        if row["token_id"] in shown_ids
+    ]
 
 
 def visible_insights(
@@ -884,7 +908,7 @@ def require_counters_open(
     """Motargument skrivs mellan avslöjandet och avgörandet."""
     if is_adjudicated(action):
         raise HTTPException(status_code=400, detail="Handlingen är redan avgjord")
-    if action["turn"] != scenario["current_turn"] or not is_revealed(connection, scenario):
+    if action["turn"] != scenario["current_turn"] or not is_revealed(scenario):
         raise HTTPException(status_code=400, detail="Handlingen är inte avslöjad än")
 
 
@@ -931,18 +955,14 @@ def require_successful_action(
         raise HTTPException(status_code=400, detail="Bara en lyckad handling kan ändra läget")
 
 
-def is_revealed(connection: sqlite3.Connection, scenario: sqlite3.Row) -> bool:
-    """Dragets handlingar avslöjas när alla aktörer har lagt sina."""
-    actions = fetch_turn_actions(connection, scenario["id"], scenario["current_turn"])
-    ready = {action["actor_id"] for action in actions}
-    return all(actor["id"] in ready for actor in fetch_actors(connection, scenario["id"]))
+def is_revealed(scenario: sqlite3.Row) -> bool:
+    """Spelledaren bestämmer när dragets handlingar avslöjas, se reveal_actions."""
+    return scenario["revealed_turn"] >= scenario["current_turn"]
 
 
-def require_not_revealed(
-    connection: sqlite3.Connection, scenario: sqlite3.Row, role: Role
-) -> None:
+def require_not_revealed(scenario: sqlite3.Row, role: Role) -> None:
     """Simultana drag: en spelare får inte ändra sig efter att ha sett de andras handlingar."""
-    if role.name != "gm" and is_revealed(connection, scenario):
+    if role.name != "gm" and is_revealed(scenario):
         raise HTTPException(
             status_code=400,
             detail="Handlingarna är avslöjade. Be spelledaren om något måste rättas",
@@ -975,6 +995,14 @@ def require_move_allowed(
         raise HTTPException(
             status_code=400,
             detail="Förflyttningen måste höra till en avgjord handling i det här draget",
+        )
+
+
+def require_revealed(scenario: sqlite3.Row) -> None:
+    """Alla ska ha fått se handlingen, och kunnat invända, innan den avgörs."""
+    if not is_revealed(scenario):
+        raise HTTPException(
+            status_code=400, detail="Avslöja handlingarna innan ni avgör dem"
         )
 
 
@@ -1078,13 +1106,15 @@ def get_scenario(scenario_id: int, role: CurrentRole) -> ScenarioDetail:
             scenario["gm_notes"] = None
         actors = build_actors(connection, scenario_id, role, bool(scenario["goals_revealed"]))
         actions = [build_action(connection, row) for row in fetch_actions(connection, scenario_id)]
-        tokens = [Token(**row) for row in fetch_tokens(connection, scenario_id)]
+        tokens = visible_tokens(connection, scenario_id, role)
         return ScenarioDetail(
             **scenario,
             actors=actors,
-            actions=filter_actions(actions, actors, scenario["current_turn"], role),
+            actions=filter_actions(
+                actions, scenario["current_turn"], scenario["revealed_turn"], role
+            ),
             tokens=tokens,
-            moves=[Move(**row) for row in fetch_moves(connection, scenario_id)],
+            moves=visible_moves(connection, scenario_id, tokens),
             insights=visible_insights(connection, scenario_id, role),
             facts=[Fact(**row) for row in fetch_facts(connection, scenario_id)],
             indicators=build_indicators(connection, scenario_id),
@@ -1099,6 +1129,19 @@ def get_revision(scenario_id: int) -> Revision:
     """Billig fråga för projektorvyn: har något ändrats?"""
     with open_db() as connection:
         return Revision(revision=fetch_scenario(connection, scenario_id)["revision"])
+
+
+@app.post("/api/scenarios/{scenario_id}/reveal-actions", dependencies=GM_ONLY)
+def reveal_actions(scenario_id: int) -> Scenario:
+    """Avslöjar dragets handlingar för alla samtidigt, när alla aktörer har lagt sina."""
+    with open_db() as connection:
+        scenario = fetch_scenario(connection, scenario_id)
+        require_all_actors_ready(connection, scenario_id, scenario["current_turn"])
+        connection.execute(
+            "UPDATE scenarios SET revealed_turn = current_turn WHERE id = ?", (scenario_id,)
+        )
+        mark_changed(connection, scenario_id)
+        return Scenario(**fetch_scenario(connection, scenario_id))
 
 
 @app.post("/api/scenarios/{scenario_id}/reveal-goals", dependencies=GM_ONLY)
@@ -1214,7 +1257,7 @@ def create_action(scenario_id: int, action: ActionCreate, role: CurrentRole) -> 
         if action.actor_id not in actor_ids:
             raise HTTPException(status_code=400, detail="Aktören finns inte i scenariot")
         require_turn_open(connection, scenario)
-        require_not_revealed(connection, scenario, role)
+        require_not_revealed(scenario, role)
         require_facts_valid(connection, scenario_id, action.supporting_fact_ids)
         choose_capabilities(
             connection, scenario_id, action.actor_id, action.chosen_capability_ids
@@ -1258,7 +1301,7 @@ def update_action(action_id: int, update: ActionUpdate, role: CurrentRole) -> Ac
             )
         if not is_adjudicated(action):
             scenario = fetch_scenario(connection, action["scenario_id"])
-            require_not_revealed(connection, scenario, role)
+            require_not_revealed(scenario, role)
         if "supporting_fact_ids" in changes:
             fact_ids = changes["supporting_fact_ids"]
             require_facts_valid(connection, action["scenario_id"], fact_ids)
@@ -1352,6 +1395,7 @@ def adjudicate_action(action_id: int, request: AdjudicateRequest) -> Action:
         if is_adjudicated(action):
             raise HTTPException(status_code=400, detail="Handlingen är redan avgjord")
         require_all_actors_ready(connection, action["scenario_id"], action["turn"])
+        require_revealed(fetch_scenario(connection, action["scenario_id"]))
         strong = (request.strong_pro, request.strong_counter)
         card_effect = fetch_card_effect(connection, action)
         chosen = choose_capabilities(
@@ -1587,9 +1631,12 @@ def get_report(scenario_id: int, role: CurrentRole) -> Report:
             actors = [actor.model_copy(update={"secret_goal": None}) for actor in actors]
         has_secret_goals = any(row["secret_goal"] for row in fetch_actors(connection, scenario_id))
         actions = [build_action(connection, row) for row in fetch_actions(connection, scenario_id)]
-        actions = filter_actions(actions, actors, scenario.current_turn, role)
-        tokens = [Token(**row) for row in fetch_tokens(connection, scenario_id)]
-        moves = [Move(**row) for row in fetch_moves(connection, scenario_id)]
+        actions = filter_actions(actions, scenario.current_turn, scenario.revealed_turn, role)
+        # Spelledaren visar ofta analysen på projektorn. Därför ser spelledaren bara det som alla
+        # ser, tills de dolda målen avslöjas. Sedan visas även obekräftade markörer för alla.
+        viewer = PUBLIC if role.name == "gm" else role
+        tokens = visible_tokens(connection, scenario_id, GM if scenario.goals_revealed else viewer)
+        moves = visible_moves(connection, scenario_id, tokens)
         cards = [Card(**row) for row in fetch_drawn_cards(connection, scenario_id)]
         insights = visible_insights(connection, scenario_id, role)
         facts = [Fact(**row) for row in fetch_facts(connection, scenario_id)]
@@ -1673,6 +1720,26 @@ def update_token(token_id: int, update: TokenUpdate) -> Token:
                 ),
             )
         mark_changed(connection, scenario["id"])
+        return Token(**fetch_token(connection, token_id))
+
+
+@app.post("/api/tokens/{token_id}/confirm", dependencies=GM_ONLY)
+def confirm_token(token_id: int) -> Token:
+    """Visar markören, och dess tidigare förflyttningar, för alla."""
+    return set_confirmed(token_id, True)
+
+
+@app.post("/api/tokens/{token_id}/hide", dependencies=GM_ONLY)
+def hide_token(token_id: int) -> Token:
+    """Döljer markören för alla utom spelledaren och ägaren."""
+    return set_confirmed(token_id, False)
+
+
+def set_confirmed(token_id: int, confirmed: bool) -> Token:
+    with open_db() as connection:
+        token = fetch_token(connection, token_id)
+        connection.execute("UPDATE tokens SET confirmed = ? WHERE id = ?", (confirmed, token_id))
+        mark_changed(connection, token["scenario_id"])
         return Token(**fetch_token(connection, token_id))
 
 
