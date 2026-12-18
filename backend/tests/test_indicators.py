@@ -8,6 +8,7 @@ from pydantic import ValidationError
 
 import db
 import main
+from roles import GM
 
 TRUST, POWER, WORRY = 1, 2, 3  # indikatorernas id i exempelscenariot
 
@@ -21,7 +22,7 @@ def seeded_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def values() -> list[int]:
-    return [indicator.value for indicator in main.get_scenario(1).indicators]
+    return [indicator.value for indicator in main.get_scenario(1, GM).indicators]
 
 
 def change(indicator_id: int, delta: int, action_id: int | None = None) -> main.IndicatorChange:
@@ -34,8 +35,8 @@ def change(indicator_id: int, delta: int, action_id: int | None = None) -> main.
 def add_actions() -> list[int]:
     """Lägger en handling per aktör och returnerar deras id."""
     return [
-        main.create_action(1, main.ActionCreate(actor_id=actor.id, description="Gör något")).id
-        for actor in main.get_scenario(1).actors
+        main.create_action(1, main.ActionCreate(actor_id=actor.id, description="Gör något"), GM).id
+        for actor in main.get_scenario(1, GM).actors
     ]
 
 
@@ -53,18 +54,18 @@ def finish_turn(monkeypatch: pytest.MonkeyPatch) -> list[int]:
 
 
 def assert_refused(call, text: str, status_code: int = 400) -> None:
-    before = main.get_scenario(1).indicators
+    before = main.get_scenario(1, GM).indicators
     with pytest.raises(HTTPException) as error:
         call()
     assert error.value.status_code == status_code
     assert text in error.value.detail
-    assert main.get_scenario(1).indicators == before
+    assert main.get_scenario(1, GM).indicators == before
 
 
 def test_seed_has_three_indicators() -> None:
     assert [
         (item.name, item.value, item.higher_is_better)
-        for item in main.get_scenario(1).indicators
+        for item in main.get_scenario(1, GM).indicators
     ] == [
         ("Förtroende för kommunen", 6, True),
         ("Elförsörjning", 4, True),
@@ -75,7 +76,7 @@ def test_seed_has_three_indicators() -> None:
 def test_change_within_the_limits() -> None:
     first = change(POWER, 2)
     second = change(POWER, -1)
-    indicator = main.get_scenario(1).indicators[1]
+    indicator = main.get_scenario(1, GM).indicators[1]
     assert (indicator.value, indicator.start_value) == (5, 4)
     assert indicator.changes == [first, second]
     assert (first.turn, first.action_id, first.reason) == (1, None, "Därför")
@@ -143,12 +144,12 @@ def test_reset_restores_start_values(monkeypatch: pytest.MonkeyPatch) -> None:
     change(WORRY, 2)
     main.reset(1)
     assert values() == [6, 4, 5]
-    assert all(indicator.changes == [] for indicator in main.get_scenario(1).indicators)
+    assert all(indicator.changes == [] for indicator in main.get_scenario(1, GM).indicators)
 
 
 def test_report_has_the_value_after_each_turn(monkeypatch: pytest.MonkeyPatch) -> None:
     def history() -> list[list[int]]:
-        return [[point.value for point in item.values] for item in main.get_report(1).indicators]
+        return [[point.value for point in item.values] for item in main.get_report(1, GM).indicators]
 
     assert history() == [[6], [4], [5]]  # bara startläget
     change(POWER, 2)
@@ -157,14 +158,14 @@ def test_report_has_the_value_after_each_turn(monkeypatch: pytest.MonkeyPatch) -
     finish_turn(monkeypatch)  # inget ändras i drag 2
     change(WORRY, -2)
     assert history() == [[6, 6, 6, 6], [4, 5, 5, 5], [5, 5, 5, 3]]
-    report = main.get_report(1)
+    report = main.get_report(1, GM)
     assert [point.turn for point in report.indicators[0].values] == [0, 1, 2, 3]
     assert [turn.turn for turn in report.turns] == [1, 2, 3]
 
 
 def test_own_scenario_gets_at_most_three_before_the_first_action() -> None:
     own = main.create_scenario(main.ScenarioCreate(title="Eget")).id
-    assert main.get_scenario(own).indicators == []
+    assert main.get_scenario(own, GM).indicators == []
     for name in ("A", "B", "C"):
         created = main.create_indicator(own, main.IndicatorCreate(name=name, start_value=8))
         assert (created.name, created.value, created.max_value) == (name, 8, 10)
@@ -173,7 +174,7 @@ def test_own_scenario_gets_at_most_three_before_the_first_action() -> None:
 
     late = main.create_scenario(main.ScenarioCreate(title="Sent")).id
     actor = main.create_actor(late, main.ActorCreate(name="A", color="#ffffff"))
-    main.create_action(late, main.ActionCreate(actor_id=actor.id, description="Gör något"))
+    main.create_action(late, main.ActionCreate(actor_id=actor.id, description="Gör något"), GM)
     with pytest.raises(HTTPException, match="första handlingen"):
         main.create_indicator(late, main.IndicatorCreate(name="För sent"))
     for wrong in ({"name": "x" * 31}, {"name": " "}, {"name": "A", "start_value": 11}):
@@ -189,4 +190,4 @@ def test_older_database_is_migrated() -> None:
     db.init_db()
     db.init_db()  # ska inte ge dubbla indikatorer
     assert values() == [6, 4, 5]
-    assert main.get_scenario(own).indicators == []
+    assert main.get_scenario(own, GM).indicators == []

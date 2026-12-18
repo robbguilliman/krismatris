@@ -8,6 +8,7 @@ from pydantic import ValidationError
 
 import db
 import main
+from roles import GM
 
 
 @pytest.fixture(autouse=True)
@@ -19,7 +20,7 @@ def seeded_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def card(name: str) -> main.Capability:
-    actors = main.get_scenario(1).actors
+    actors = main.get_scenario(1, GM).actors
     return next(card for actor in actors for card in actor.capabilities if card.name == name)
 
 
@@ -27,9 +28,9 @@ def add_actions() -> dict[str, int]:
     """Lägger en handling per aktör. Nyckeln är aktörens namn, värdet handlingens id."""
     return {
         actor.name: main.create_action(
-            1, main.ActionCreate(actor_id=actor.id, description="Gör något")
+            1, main.ActionCreate(actor_id=actor.id, description="Gör något"), GM
         ).id
-        for actor in main.get_scenario(1).actors
+        for actor in main.get_scenario(1, GM).actors
     }
 
 
@@ -46,17 +47,17 @@ def decide(
 
 def assert_refused(action_id: int, request: main.AdjudicateRequest, text: str) -> None:
     """Avgörandet nekas med 400, och varken handlingen eller korten ändras."""
-    before = main.get_scenario(1)
+    before = main.get_scenario(1, GM)
     with pytest.raises(HTTPException) as error:
         main.adjudicate_action(action_id, request)
     assert error.value.status_code == 400
     assert text in error.value.detail
-    assert main.get_scenario(1) == before
+    assert main.get_scenario(1, GM) == before
 
 
 def next_turn_for_kraftbolaget() -> int:
     """Avgör resten av draget, går vidare och lägger nya handlingar."""
-    for action in main.get_scenario(1).actions:
+    for action in main.get_scenario(1, GM).actions:
         if action.roll is None:
             decide(action.id)
     main.next_turn(1)
@@ -64,7 +65,7 @@ def next_turn_for_kraftbolaget() -> int:
 
 
 def test_seed_gives_three_cards_per_actor() -> None:
-    actors = main.get_scenario(1).actors
+    actors = main.get_scenario(1, GM).actors
     assert [len(actor.capabilities) for actor in actors] == [3, 3, 3, 3]
     for actor in actors:
         assert sorted((c.kind, c.value, c.uses, c.uses_left) for c in actor.capabilities) == [
@@ -82,7 +83,7 @@ def test_two_cards_are_added_and_logged() -> None:
         ("Nätägare", 1),
         ("Reservaggregat", 2),
     ]
-    assert main.get_report(1).turns[0].actions[1] == action
+    assert main.get_report(1, GM).turns[0].actions[1] == action
     with db.open_db() as connection:  # den gamla kolumnen skrivs inte längre
         row = connection.execute("SELECT * FROM actions WHERE id = ?", (action.id,)).fetchone()
         assert row["ability_modifier"] is None
@@ -211,7 +212,7 @@ def test_old_ability_becomes_a_card() -> None:
         )
     db.init_db()
     db.init_db()  # ska inte ge dubbla kort
-    actors = main.get_scenario(1).actors
+    actors = main.get_scenario(1, GM).actors
     cards = [[(c.name, c.text, c.value, c.uses_left) for c in a.capabilities] for a in actors]
     assert cards == [
         [("Krisstab", "samlar resurser", 1, 0)],  # redan använd
@@ -220,6 +221,6 @@ def test_old_ability_becomes_a_card() -> None:
         [],
     ]
     # Den gamla handlingen visas som förut: +1 räknas en gång.
-    old = main.get_report(1).turns[0].actions[0]
+    old = main.get_report(1, GM).turns[0].actions[0]
     assert (old.modifier, old.ability_modifier) == (1, 1)
     assert [(c.name, c.value) for c in old.capabilities] == [("Krisstab", 0)]

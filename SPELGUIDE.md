@@ -74,8 +74,8 @@ läget, med stor text och utan knappar.
   aktörs handling, argument, utfall och berättelse.
 - **Handlingar visas först när alla har lagt sina.** Innan dess står det "Har lagt sin handling".
   Då kan ingen anpassa sig efter de andra.
-- **Syns aldrig där:** spelledarens anteckningar. Dolda mål och insikter skickas inte till
-  projektorvyn förrän målen har avslöjats.
+- **Syns aldrig där:** spelledarens anteckningar. Insikter visas inte heller. Dolda mål skickas
+  till projektorvyn först när de har avslöjats.
 - **Bra att veta:** projektorvyn kräver ingen kod. Spelledarvyn gör det, se nedan.
 
 ### Spelledarkod och spelarlänkar

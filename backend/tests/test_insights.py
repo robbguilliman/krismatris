@@ -8,6 +8,7 @@ from pydantic import ValidationError
 
 import db
 import main
+from roles import GM
 
 
 @pytest.fixture(autouse=True)
@@ -25,8 +26,8 @@ def add_insight(text: str, kind: str = "insikt", action_id: int | None = None) -
 def add_actions() -> list[int]:
     """Lägger en handling per aktör och returnerar handlingarnas id."""
     return [
-        main.create_action(1, main.ActionCreate(actor_id=actor.id, description="Gör något")).id
-        for actor in main.get_scenario(1).actors
+        main.create_action(1, main.ActionCreate(actor_id=actor.id, description="Gör något"), GM).id
+        for actor in main.get_scenario(1, GM).actors
     ]
 
 
@@ -41,13 +42,13 @@ def test_insight_for_the_whole_turn() -> None:
     assert (insight.turn, insight.action_id, insight.kind) == (1, None, "risk")
     assert insight.text == "Reservkraften är sårbar"
     assert insight.created_at
-    assert main.get_scenario(1).insights == [insight]
+    assert main.get_scenario(1, GM).insights == [insight]
 
 
 def test_insight_for_an_action_gets_the_current_turn() -> None:
     action_id = add_actions()[1]
     assert add_insight("Vem beslutar?", "fråga", action_id).action_id == action_id
-    for pending in main.get_scenario(1).actions:
+    for pending in main.get_scenario(1, GM).actions:
         main.adjudicate_action(pending.id, main.AdjudicateRequest())
     main.next_turn(1)
     # Handlingen hör till drag 1, men insikten skrivs i drag 2.
@@ -66,7 +67,7 @@ def test_wrong_scenario_is_refused() -> None:
                 scenario_id, main.InsightCreate(kind="insikt", text="Fel", action_id=action_id)
             )
         assert error.value.status_code == 404
-    assert main.get_scenario(1).insights == []
+    assert main.get_scenario(1, GM).insights == []
 
 
 @pytest.mark.parametrize(
@@ -82,7 +83,7 @@ def test_invalid_insight_is_refused(wrong: dict[str, str]) -> None:
 def test_delete_insight() -> None:
     first, second = add_insight("Första"), add_insight("Andra")
     assert main.delete_insight(first.id) == first
-    assert main.get_scenario(1).insights == [second]
+    assert main.get_scenario(1, GM).insights == [second]
     with pytest.raises(HTTPException) as error:
         main.delete_insight(first.id)
     assert error.value.status_code == 404
@@ -93,15 +94,15 @@ def test_reset_clears_only_this_scenario() -> None:
     kept = main.create_insight(other.id, main.InsightCreate(kind="risk", text="Kvar"))
     add_insight("Bort", action_id=add_actions()[0])
     main.reset(1)
-    assert main.get_scenario(1).insights == []
-    assert main.get_scenario(other.id).insights == [kept]
+    assert main.get_scenario(1, GM).insights == []
+    assert main.get_scenario(other.id, GM).insights == [kept]
 
 
 def test_report_has_insights_per_turn() -> None:
     first = add_insight("Drag ett")
     finish_turn()
     second = add_insight("Drag två")  # draget har inga handlingar än, men ska ändå med
-    turns = main.get_report(1).turns
+    turns = main.get_report(1, GM).turns
     assert [(turn.turn, turn.insights) for turn in turns] == [(1, [first]), (2, [second])]
 
 

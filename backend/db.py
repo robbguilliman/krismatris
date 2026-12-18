@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS actions (
     pro_arguments     TEXT NOT NULL DEFAULT '',
     counter_arguments TEXT NOT NULL DEFAULT '',
     supporting_fact_ids TEXT NOT NULL DEFAULT '[]',  -- JSON-lista med id från facts
+    chosen_capability_ids TEXT NOT NULL DEFAULT '[]',  -- JSON-lista med korten aktören önskar
     modifier          INTEGER,
     argument_modifier INTEGER,
     card_modifier     INTEGER,

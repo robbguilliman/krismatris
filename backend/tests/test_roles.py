@@ -1,7 +1,5 @@
 """Tester för rollerna: rätt roll för varje kod, och att bara spelledaren kommer åt sitt."""
 
-import asyncio
-import json
 import sqlite3
 from pathlib import Path
 
@@ -12,7 +10,9 @@ from fastapi.routing import APIRoute
 import db
 import main
 import roles
-from roles import Role, get_role
+from api_client import player_codes, request
+from roles import GM as GM_ROLE
+from roles import PUBLIC, Role, get_role
 from settings import read_setting
 
 GM = "spelledarens-kod"
@@ -25,38 +25,6 @@ def seeded_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(roles, "read_setting", lambda name: GM)
     db.init_db()
     db.seed_db()
-
-
-def player_codes() -> list[str]:
-    with db.open_db() as connection:
-        rows = connection.execute("SELECT access_code FROM actors ORDER BY id").fetchall()
-    return [row["access_code"] for row in rows]
-
-
-def request(method: str, path: str, code: str | None = None) -> tuple[int, dict | list]:
-    """Skickar ett riktigt anrop genom appen, så att även reglerna vid adresserna testas."""
-    path, _, query = path.partition("?")
-    headers = [(b"content-type", b"application/json")]
-    if code is not None:
-        headers.append((b"x-access-code", code.encode()))
-    scope = {
-        "type": "http",
-        "method": method,
-        "path": path,
-        "query_string": query.encode(),
-        "headers": headers,
-    }
-    sent: list[dict] = []
-
-    async def receive() -> dict:
-        return {"type": "http.request", "body": b"{}"}
-
-    async def send(message: dict) -> None:
-        sent.append(message)
-
-    asyncio.run(main.app(scope, receive, send))
-    body = b"".join(message.get("body", b"") for message in sent)
-    return sent[0]["status"], json.loads(body)
 
 
 def test_role_follows_the_code() -> None:
@@ -95,40 +63,32 @@ def test_invites_and_network_are_only_for_the_gm(monkeypatch: pytest.MonkeyPatch
     assert request("GET", "/api/scenarios/99/invites", GM)[0] == 404
 
 
-def test_only_the_shared_view_is_open() -> None:
-    full, shared = "/api/scenarios/1", "/api/scenarios/1?view=projector"
-    for code in (None, player_codes()[0]):
-        assert request("GET", full, code)[0] == 403
-        assert request("GET", shared, code)[0] == 200
-        assert request("GET", "/api/scenarios/1/report", code)[0] == 403
-        assert request("POST", "/api/scenarios/1/reset", code)[0] == 403
-    assert request("GET", full, GM)[0] == 200
-    assert request("POST", "/api/scenarios/1/reset", GM)[0] == 200
-
-
 def test_every_endpoint_is_locked_or_open_on_purpose() -> None:
     """En ny adress måste få dependencies=GM_ONLY eller läggas till här."""
     open_endpoints = {
         main.get_health,
         main.list_scenarios,
-        main.get_scenario,  # låst utom view=projector, se testet ovan
+        main.get_scenario,  # filtreras efter roll, se test_permissions.py
+        main.get_report,
         main.get_revision,
         main.get_me,
     }
-    unlocked = {
-        route.endpoint
-        for route in main.app.routes
-        if isinstance(route, APIRoute)
-        and roles.require_gm not in [part.call for part in route.dependant.dependencies]
-    }
-    assert unlocked == open_endpoints
+    player_endpoints = {main.create_action, main.update_action}
+    unlocked = {}
+    for route in main.app.routes:
+        if isinstance(route, APIRoute):
+            checks = [part.call for part in route.dependant.dependencies]
+            if roles.require_gm not in checks:
+                unlocked[route.endpoint] = roles.require_participant in checks
+    assert unlocked.keys() == open_endpoints | player_endpoints
+    assert {endpoint for endpoint, checked in unlocked.items() if checked} == player_endpoints
 
 
 def test_player_codes_never_leak() -> None:
     answers = [
-        main.get_scenario(1).model_dump_json(),
-        main.get_scenario(1, view="projector").model_dump_json(),
-        main.get_report(1).model_dump_json(),
+        main.get_scenario(1, GM_ROLE).model_dump_json(),
+        main.get_scenario(1, PUBLIC).model_dump_json(),
+        main.get_report(1, GM_ROLE).model_dump_json(),
         *(scenario.model_dump_json() for scenario in main.list_scenarios()),
     ]
     assert not any(code in answer for code in player_codes() for answer in answers)

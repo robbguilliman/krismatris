@@ -57,10 +57,11 @@ avslöjar dem i efterhandsanalysen.
 | Roll | Kommer in med | Får göra |
 |---|---|---|
 | Spelledare | spelledarkoden | allt |
-| Spelare | sin egen länk | se vilken aktör de har och följa det gemensamma läget |
+| Spelare | sin egen länk | se det gemensamma läget, sitt eget dolda mål, sina egna kort och handlingar, och lägga handlingar för sin egen aktör |
 | Publik | ingen kod | se startsidan och projektorvyn |
 
-Servern avgör rollen i varje anrop. Koderna är till för att ingen ska råka öppna fel vy. Trafiken är
+Servern avgör rollen i varje anrop. Spelarens sida visar än så länge bara vilken aktör spelaren
+har. Övriga rättigheter finns i API:et men har ingen sida ännu. Koderna är till för att ingen ska råka öppna fel vy. Trafiken är
 inte krypterad, så använd ett nätverk ni litar på.
 
 Så gör ni: [Spelledarkoden](#spelledarkoden-steg-för-steg) och

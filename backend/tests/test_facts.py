@@ -8,6 +8,7 @@ from pydantic import ValidationError
 
 import db
 import main
+from roles import GM
 
 
 @pytest.fixture(autouse=True)
@@ -19,7 +20,7 @@ def seeded_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def facts() -> list[main.Fact]:
-    return main.get_scenario(1).facts
+    return main.get_scenario(1, GM).facts
 
 
 def add_fact(text: str, action_id: int | None = None) -> main.Fact:
@@ -33,9 +34,9 @@ def add_actions(fact_ids: list[int] | None = None) -> list[int]:
             1,
             main.ActionCreate(
                 actor_id=actor.id, description="Gör något", supporting_fact_ids=fact_ids or []
-            ),
+            ), GM,
         ).id
-        for actor in main.get_scenario(1).actors
+        for actor in main.get_scenario(1, GM).actors
     ]
 
 
@@ -115,16 +116,16 @@ def test_supporting_facts_must_be_valid() -> None:
     assert_refused(lambda: add_actions([power.id]), "upphävt")
     assert_refused(lambda: add_actions([999]), "finns inte i scenariot")
     action_id = add_actions([bridge.id])[0]
-    assert main.get_scenario(1).actions[0].supporting_fact_ids == [bridge.id]
+    assert main.get_scenario(1, GM).actions[0].supporting_fact_ids == [bridge.id]
     assert_refused(
-        lambda: main.update_action(action_id, main.ActionUpdate(supporting_fact_ids=[power.id])),
+        lambda: main.update_action(action_id, main.ActionUpdate(supporting_fact_ids=[power.id]), GM),
         "upphävt",
     )
     # Upphävs faktumet senare finns hänvisningen kvar, och andra fält går att ändra.
     main.revoke_fact(bridge.id)
-    changed = main.update_action(action_id, main.ActionUpdate(counter_arguments="Nej"))
+    changed = main.update_action(action_id, main.ActionUpdate(counter_arguments="Nej"), GM)
     assert changed.supporting_fact_ids == [bridge.id]
-    changed = main.update_action(action_id, main.ActionUpdate(supporting_fact_ids=[]))
+    changed = main.update_action(action_id, main.ActionUpdate(supporting_fact_ids=[]), GM)
     assert changed.supporting_fact_ids == []
 
 
@@ -151,7 +152,7 @@ def test_report_has_new_and_revoked_facts_per_turn(monkeypatch: pytest.MonkeyPat
     play_turn(monkeypatch)
     revoked = main.revoke_fact(first.id)
     second = add_fact("Nytt i drag 2")
-    report = main.get_report(1)
+    report = main.get_report(1, GM)
     assert [(turn.turn, turn.new_facts, turn.revoked_facts) for turn in report.turns] == [
         (1, [revoked], []),
         (2, [second], [revoked]),
@@ -162,7 +163,7 @@ def test_report_has_new_and_revoked_facts_per_turn(monkeypatch: pytest.MonkeyPat
 def test_advisor_gets_the_facts_of_the_turn(monkeypatch: pytest.MonkeyPatch) -> None:
     bridge = facts()[1]
     action_id = add_actions([bridge.id])[0]
-    for pending in main.get_scenario(1).actions:
+    for pending in main.get_scenario(1, GM).actions:
         decide(monkeypatch, pending.id, 12)
     main.next_turn(1)
     main.revoke_fact(bridge.id)
@@ -184,5 +185,5 @@ def test_older_database_is_migrated(monkeypatch: pytest.MonkeyPatch) -> None:
     db.init_db()
     db.init_db()  # ska inte ge dubbla startfakta
     assert [fact.text for fact in facts()] == db.SEED_FACTS
-    assert main.get_scenario(1).actions[0].supporting_fact_ids == []
-    assert main.get_scenario(own.id).facts == []
+    assert main.get_scenario(1, GM).actions[0].supporting_fact_ids == []
+    assert main.get_scenario(own.id, GM).facts == []

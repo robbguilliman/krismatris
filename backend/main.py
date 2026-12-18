@@ -3,11 +3,11 @@
 import json
 import random
 import sqlite3
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Set
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal, Self
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
@@ -38,12 +38,16 @@ from game_logic import (
     total_modifier,
 )
 from roles import (
+    GM,
     GM_ONLY,
+    PARTICIPANTS,
+    CurrentRole,
     Role,
     describe_gm_code,
-    get_role,
     local_addresses,
-    require_gm_for_full_view,
+    owns_actor,
+    require_own_actor,
+    require_own_scenario,
 )
 from zones import ZONES, Zone, zone_name
 
@@ -222,7 +226,8 @@ class Actor(BaseModel):
     goal: str
     color: str
     ability: str = ""  # alltid tom: ersatt av capabilities, men spelvyn läser den än
-    capabilities: list[Capability] = []
+    capabilities: list[Capability] = []  # tom om korten är dolda för den som frågar
+    capability_count: int = 0  # kort som går att använda, syns för alla
     secret_goal: str | None = None  # None = dolt för den som frågar
     goal_result: GoalResult | None = None
 
@@ -234,6 +239,7 @@ class ActionCreate(BaseModel):
     pro_arguments: str = ""
     counter_arguments: str = ""
     supporting_fact_ids: list[int] = []  # fakta som argumenten bygger på
+    chosen_capability_ids: list[int] = []  # en önskan, spelledaren väljer vid avgörandet
 
 
 class ActionUpdate(BaseModel):
@@ -244,6 +250,7 @@ class ActionUpdate(BaseModel):
     pro_arguments: str = ""
     counter_arguments: str = ""
     supporting_fact_ids: list[int] = []
+    chosen_capability_ids: list[int] = []
     narrative: str = ""
 
 
@@ -265,6 +272,7 @@ class Action(BaseModel):
     pro_arguments: str
     counter_arguments: str
     supporting_fact_ids: list[int]
+    chosen_capability_ids: list[int]  # tom om den som frågar inte får se den
     # None tills handlingen är avgjord. modifier är summan, begränsad till -3..+3.
     # De tre andra är delarna före begränsningen.
     modifier: int | None
@@ -402,9 +410,9 @@ class IndicatorResult(Indicator):
 
 
 class ScenarioDetail(Scenario):
-    """Ett scenario med allt som spelvyn behöver. I projektorvyn saknas det som är dolt."""
+    """Ett scenario med allt som spelvyn behöver. Det som rollen inte får se saknas."""
 
-    gm_notes: str | None  # alltid None i projektorvyn
+    gm_notes: str | None  # None för alla utom spelledaren
     actors: list[Actor]
     actions: list[Action]
     tokens: list[Token]
@@ -701,23 +709,34 @@ def fetch_capabilities(connection: sqlite3.Connection, scenario_id: int) -> list
 
 
 def build_actors(
-    connection: sqlite3.Connection, scenario_id: int, show_secrets: bool = False
+    connection: sqlite3.Connection, scenario_id: int, role: Role, goals_revealed: bool = False
 ) -> list[Actor]:
-    """Scenariots aktörer med sina förmågekort. Dolda mål är bara med om show_secrets är True."""
-    capabilities = fetch_capabilities(connection, scenario_id)
-    return [
-        Actor(
-            id=row["id"],
-            scenario_id=row["scenario_id"],
-            name=row["name"],
-            goal=row["goal"],
-            color=row["color"],
-            capabilities=[card for card in capabilities if card.actor_id == row["id"]],
-            secret_goal=row["secret_goal"] if show_secrets else None,
-            goal_result=row["goal_result"] if show_secrets else None,
+    """Aktörerna som rollen får se dem: av andra syns bara antalet kort, inte målet."""
+    cards = fetch_capabilities(connection, scenario_id)
+    actors = []
+    for row in fetch_actors(connection, scenario_id):
+        own_cards = [card for card in cards if card.actor_id == row["id"]]
+        is_own = owns_actor(role, row["id"])
+        show_goal = is_own or goals_revealed
+        actors.append(
+            Actor(
+                id=row["id"],
+                scenario_id=row["scenario_id"],
+                name=row["name"],
+                goal=row["goal"],
+                color=row["color"],
+                capabilities=own_cards if is_own else [],
+                capability_count=sum(is_usable(card) for card in own_cards),
+                secret_goal=row["secret_goal"] if show_goal else None,
+                goal_result=row["goal_result"] if show_goal else None,
+            )
         )
-        for row in fetch_actors(connection, scenario_id)
-    ]
+    return actors
+
+
+def is_usable(card: Capability) -> bool:
+    """Kortet är på handen och inte förbrukat."""
+    return card.in_hand and (card.uses_left is None or card.uses_left > 0)
 
 
 def build_action(connection: sqlite3.Connection, row: sqlite3.Row) -> Action:
@@ -734,6 +753,7 @@ def build_action(connection: sqlite3.Connection, row: sqlite3.Row) -> Action:
     ]
     fields = dict(row)
     fields["supporting_fact_ids"] = json.loads(row["supporting_fact_ids"])
+    fields["chosen_capability_ids"] = json.loads(row["chosen_capability_ids"])
     if is_adjudicated(row):
         # Antingen en gammal förmåga eller nya förmågekort, aldrig båda.
         fields["ability_modifier"] = (row["ability_modifier"] or 0) + sum(
@@ -742,13 +762,15 @@ def build_action(connection: sqlite3.Connection, row: sqlite3.Row) -> Action:
     return Action(**fields, capabilities=used)
 
 
-def hide_until_all_ready(actions: list[Action], actors: list[Actor], turn: int) -> list[Action]:
-    """Tömmer texterna i dragets handlingar tills alla aktörer har lagt sina.
+def filter_actions(
+    actions: list[Action], actors: list[Actor], turn: int, role: Role
+) -> list[Action]:
+    """Handlingarna som rollen får se dem.
 
-    Dragen är simultana, så ingen ska kunna anpassa sig efter det som syns på projektorn."""
+    Dragen är simultana: andras handlingar har tomma texter tills alla aktörer har lagt sina.
+    Vilka kort en aktör önskar använda syns bara för aktören själv och spelledaren."""
     ready = {action.actor_id for action in actions if action.turn == turn}
-    if all(actor.id in ready for actor in actors):
-        return actions
+    all_ready = all(actor.id in ready for actor in actors)
     hidden = {
         "description": "",
         "desired_result": "",
@@ -756,22 +778,37 @@ def hide_until_all_ready(actions: list[Action], actors: list[Actor], turn: int) 
         "counter_arguments": "",
         "supporting_fact_ids": [],
     }
-    return [
-        action.model_copy(update=hidden) if action.turn == turn else action for action in actions
-    ]
+    visible = []
+    for action in actions:
+        if not owns_actor(role, action.actor_id):
+            changes = {"chosen_capability_ids": []}
+            if action.turn == turn and not all_ready:
+                changes |= hidden
+            action = action.model_copy(update=changes)
+        visible.append(action)
+    return visible
+
+
+def visible_insights(
+    connection: sqlite3.Connection, scenario_id: int, role: Role
+) -> list[Insight]:
+    """Insikterna är spelledarens egna."""
+    if role.name != "gm":
+        return []
+    return [Insight(**row) for row in fetch_insights(connection, scenario_id)]
 
 
 def choose_capabilities(
-    connection: sqlite3.Connection, action: sqlite3.Row, capability_ids: list[int]
+    connection: sqlite3.Connection, scenario_id: int, actor_id: int, capability_ids: list[int]
 ) -> list[Capability]:
     """Hämtar de valda korten, eller svarar 400 om något av dem inte får användas."""
-    cards = {card.id: card for card in fetch_capabilities(connection, action["scenario_id"])}
+    cards = {card.id: card for card in fetch_capabilities(connection, scenario_id)}
     chosen = []
     for capability_id in capability_ids:
         card = cards.get(capability_id)
         if card is None:
             problem = "Förmågekortet finns inte i det här scenariot"
-        elif card.actor_id != action["actor_id"]:
+        elif card.actor_id != actor_id:
             problem = f"Kortet {card.name} tillhör en annan aktör"
         elif not card.in_hand:
             problem = f"Aktören har inte kortet {card.name} på handen"
@@ -784,6 +821,14 @@ def choose_capabilities(
             continue
         raise HTTPException(status_code=400, detail=problem)
     return chosen
+
+
+def require_gm_fields(role: Role, fields: Set[str]) -> None:
+    """Motargumenten kommer från de andra aktörerna, och berättelsen är spelledarens."""
+    if role.name != "gm" and fields & {"counter_arguments", "narrative"}:
+        raise HTTPException(
+            status_code=403, detail="Motargument och berättelse skrivs av spelledaren"
+        )
 
 
 def require_facts_valid(
@@ -878,7 +923,7 @@ def get_health() -> HealthResponse:
 
 
 @app.get("/api/me")
-def get_me(role: Annotated[Role, Depends(get_role)]) -> Me:
+def get_me(role: CurrentRole) -> Me:
     """Vem är jag? Svaret beror på koden i X-Access-Code."""
     if role.name != "player":
         return Me(role=role.name)
@@ -938,33 +983,26 @@ def create_scenario(scenario: ScenarioCreate) -> Scenario:
         return Scenario(**fetch_scenario(connection, cursor.lastrowid))
 
 
-@app.get("/api/scenarios/{scenario_id}", dependencies=[Depends(require_gm_for_full_view)])
-def get_scenario(
-    scenario_id: int, view: Literal["gm", "projector"] = "gm"
-) -> ScenarioDetail:
-    """Hela scenariot. Med view=projector tas det bort som deltagarna inte ska se."""
+@app.get("/api/scenarios/{scenario_id}")
+def get_scenario(scenario_id: int, role: CurrentRole) -> ScenarioDetail:
+    """Scenariot som rollen får se det. Utan kod blir det projektorns gemensamma läge."""
+    require_own_scenario(role, scenario_id)
     with open_db() as connection:
         # Scenariot hämtas först. Ändras något under tiden är revision för låg, aldrig för hög,
         # så projektorvyn hämtar en gång till i stället för att missa ändringen.
         scenario = dict(fetch_scenario(connection, scenario_id))
-        is_gm = view == "gm"
-        show_secrets = is_gm or bool(scenario["goals_revealed"])
-        if not is_gm:
+        if role.name != "gm":
             scenario["gm_notes"] = None
-
-        actors = build_actors(connection, scenario_id, show_secrets)
+        actors = build_actors(connection, scenario_id, role, bool(scenario["goals_revealed"]))
         actions = [build_action(connection, row) for row in fetch_actions(connection, scenario_id)]
-        if not is_gm:
-            actions = hide_until_all_ready(actions, actors, scenario["current_turn"])
-        insights = fetch_insights(connection, scenario_id) if show_secrets else []
         tokens = [Token(**row) for row in fetch_tokens(connection, scenario_id)]
         return ScenarioDetail(
             **scenario,
             actors=actors,
-            actions=actions,
+            actions=filter_actions(actions, actors, scenario["current_turn"], role),
             tokens=tokens,
             moves=[Move(**row) for row in fetch_moves(connection, scenario_id)],
-            insights=[Insight(**row) for row in insights],
+            insights=visible_insights(connection, scenario_id, role),
             facts=[Fact(**row) for row in fetch_facts(connection, scenario_id)],
             indicators=build_indicators(connection, scenario_id),
             cards=[Card(**row) for row in fetch_drawn_cards(connection, scenario_id)],
@@ -1008,7 +1046,7 @@ def update_actor(actor_id: int, update: ActorUpdate) -> Actor:
             "UPDATE actors SET goal_result = ? WHERE id = ?", (update.goal_result, actor_id)
         )
         mark_changed(connection, scenario["id"])
-        actors = build_actors(connection, scenario["id"], show_secrets=True)
+        actors = build_actors(connection, scenario["id"], GM)
         return next(actor for actor in actors if actor.id == actor_id)
 
 
@@ -1037,7 +1075,7 @@ def create_actor(scenario_id: int, actor: ActorCreate) -> Actor:
             row = fetch_actor(connection, scenario_id, cursor.lastrowid)
             insert_ability_card(connection, row, actor.ability.strip())
         mark_changed(connection, scenario_id)
-        return build_actors(connection, scenario_id)[-1]  # den senast tillagda
+        return build_actors(connection, scenario_id, GM)[-1]  # den senast tillagda
 
 
 @app.post(
@@ -1080,9 +1118,13 @@ def update_scenario(scenario_id: int, update: ScenarioUpdate) -> Scenario:
         return Scenario(**fetch_scenario(connection, scenario_id))
 
 
-@app.post("/api/scenarios/{scenario_id}/actions", status_code=201, dependencies=GM_ONLY)
-def create_action(scenario_id: int, action: ActionCreate) -> Action:
-    """Lägger en handling i scenariots aktuella drag."""
+@app.post("/api/scenarios/{scenario_id}/actions", status_code=201, dependencies=PARTICIPANTS)
+def create_action(scenario_id: int, action: ActionCreate, role: CurrentRole) -> Action:
+    """Lägger en handling i scenariots aktuella drag. En spelare bara för sin egen aktör."""
+    require_own_scenario(role, scenario_id)
+    require_own_actor(role, action.actor_id)
+    if action.counter_arguments:
+        require_gm_fields(role, {"counter_arguments"})
     with open_db() as connection:
         scenario = fetch_scenario(connection, scenario_id)
         actor_ids = {actor["id"] for actor in fetch_actors(connection, scenario_id)}
@@ -1090,10 +1132,14 @@ def create_action(scenario_id: int, action: ActionCreate) -> Action:
             raise HTTPException(status_code=400, detail="Aktören finns inte i scenariot")
         require_turn_open(connection, scenario)
         require_facts_valid(connection, scenario_id, action.supporting_fact_ids)
+        choose_capabilities(
+            connection, scenario_id, action.actor_id, action.chosen_capability_ids
+        )
         cursor = connection.execute(
             """INSERT INTO actions (scenario_id, actor_id, turn, description, desired_result,
-                                    pro_arguments, counter_arguments, supporting_fact_ids)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                                    pro_arguments, counter_arguments, supporting_fact_ids,
+                                    chosen_capability_ids)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 scenario_id,
                 action.actor_id,
@@ -1103,18 +1149,21 @@ def create_action(scenario_id: int, action: ActionCreate) -> Action:
                 action.pro_arguments,
                 action.counter_arguments,
                 json.dumps(action.supporting_fact_ids),
+                json.dumps(action.chosen_capability_ids),
             ),
         )
         mark_changed(connection, scenario_id)
         return build_action(connection, fetch_action(connection, cursor.lastrowid))
 
 
-@app.put("/api/actions/{action_id}", dependencies=GM_ONLY)
-def update_action(action_id: int, update: ActionUpdate) -> Action:
+@app.put("/api/actions/{action_id}", dependencies=PARTICIPANTS)
+def update_action(action_id: int, update: ActionUpdate, role: CurrentRole) -> Action:
     """Före avgörandet ändras handlingen, efter avgörandet bara berättelsen."""
     changes = update.model_dump(exclude_unset=True)  # bara fälten som skickades in
     with open_db() as connection:
         action = fetch_action(connection, action_id)
+        require_own_actor(role, action["actor_id"])
+        require_gm_fields(role, changes.keys())
         if is_adjudicated(action) and changes.keys() - {"narrative"}:
             raise HTTPException(
                 status_code=400, detail="Handlingen är avgjord. Bara berättelsen kan ändras"
@@ -1127,6 +1176,10 @@ def update_action(action_id: int, update: ActionUpdate) -> Action:
             fact_ids = changes["supporting_fact_ids"]
             require_facts_valid(connection, action["scenario_id"], fact_ids)
             changes["supporting_fact_ids"] = json.dumps(fact_ids)
+        if "chosen_capability_ids" in changes:
+            card_ids = changes["chosen_capability_ids"]
+            choose_capabilities(connection, action["scenario_id"], action["actor_id"], card_ids)
+            changes["chosen_capability_ids"] = json.dumps(card_ids)
         # Kolumnnamnen kommer från ActionUpdate, aldrig direkt från användaren.
         for column, value in changes.items():
             connection.execute(
@@ -1175,7 +1228,9 @@ def adjudicate_action(action_id: int, request: AdjudicateRequest) -> Action:
         require_all_actors_ready(connection, action["scenario_id"], action["turn"])
         strong = (request.strong_pro, request.strong_counter)
         card_effect = fetch_card_effect(connection, action)
-        chosen = choose_capabilities(connection, action, request.capability_ids)
+        chosen = choose_capabilities(
+            connection, action["scenario_id"], action["actor_id"], request.capability_ids
+        )
         capability_sum = sum(card.value for card in chosen)
         for card in chosen:
             if not capability_has_effect(*strong, card_effect, capability_sum, card.value):
@@ -1394,18 +1449,23 @@ def reset(scenario_id: int) -> Scenario:
         return Scenario(**fetch_scenario(connection, scenario_id))
 
 
-@app.get("/api/scenarios/{scenario_id}/report", dependencies=GM_ONLY)
-def get_report(scenario_id: int) -> Report:
+@app.get("/api/scenarios/{scenario_id}/report")
+def get_report(scenario_id: int, role: CurrentRole) -> Report:
+    """Efterhandsanalysen, med samma filter som get_scenario."""
+    require_own_scenario(role, scenario_id)
     with open_db() as connection:
         scenario = Scenario(**fetch_scenario(connection, scenario_id))
-        # Analysen visas ofta på projektorn, så målen hålls dolda även här.
-        actors = build_actors(connection, scenario_id, show_secrets=scenario.goals_revealed)
+        actors = build_actors(connection, scenario_id, role, scenario.goals_revealed)
+        if role.name == "gm" and not scenario.goals_revealed:
+            # Spelledaren visar ofta analysen på projektorn, så målen hålls dolda även här.
+            actors = [actor.model_copy(update={"secret_goal": None}) for actor in actors]
         has_secret_goals = any(row["secret_goal"] for row in fetch_actors(connection, scenario_id))
         actions = [build_action(connection, row) for row in fetch_actions(connection, scenario_id)]
+        actions = filter_actions(actions, actors, scenario.current_turn, role)
         tokens = [Token(**row) for row in fetch_tokens(connection, scenario_id)]
         moves = [Move(**row) for row in fetch_moves(connection, scenario_id)]
         cards = [Card(**row) for row in fetch_drawn_cards(connection, scenario_id)]
-        insights = [Insight(**row) for row in fetch_insights(connection, scenario_id)]
+        insights = visible_insights(connection, scenario_id, role)
         facts = [Fact(**row) for row in fetch_facts(connection, scenario_id)]
         indicators = build_indicators(connection, scenario_id)
 

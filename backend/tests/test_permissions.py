@@ -1,0 +1,290 @@
+"""Tester för vad varje roll får se och göra. Anropen går genom hela appen, med riktiga koder."""
+
+import json
+from pathlib import Path
+
+import pytest
+from fastapi.routing import APIRoute
+
+import db
+import main
+import roles
+from ai_advisor import Advice, NarrativeDraft
+from api_client import player_codes, request
+
+GM = "spelledarens-kod"
+SECRETS = [actor["secret_goal"] for actor in db.SEED_ACTORS]
+
+
+@pytest.fixture(autouse=True)
+def seeded_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Exempelscenariot (1) och ett eget scenario (2). AI:n svarar utan att anropas."""
+    monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
+    monkeypatch.setattr(roles, "read_setting", lambda name: GM)
+    advice = Advice(arguments=[], question="", strong_pro=0, strong_counter=0)
+    monkeypatch.setattr(main, "ask_advisor", lambda prompt: advice)
+    draft = NarrativeDraft(narrative="Utkast")
+    monkeypatch.setattr(main, "draft_narrative", lambda prompt, success: draft)
+    db.init_db()
+    db.seed_db()
+    gm("POST", "/api/scenarios", {"title": "Eget"})
+    gm("POST", "/api/scenarios/2/actors", {"name": "A", "color": "#ffffff"})
+
+
+def gm(method: str, path: str, body: dict | None = None) -> dict | list:
+    status, answer = request(method, path, GM, body)
+    assert status in (200, 201), (path, answer)
+    return answer
+
+
+def action_of(actor_id: int, **fields: object) -> dict:
+    return {"actor_id": actor_id, "description": f"Plan {actor_id}", **fields}
+
+
+def lay_actions(actor_ids: tuple[int, ...] = (1, 2, 3, 4)) -> None:
+    for actor_id in actor_ids:
+        gm("POST", "/api/scenarios/1/actions", action_of(actor_id))
+
+
+def play_to(stage: str) -> None:
+    """Spelar fram till läget där en adress går att använda."""
+    if stage == "start":
+        return
+    if stage == "card":
+        gm("POST", "/api/scenarios/1/draw-card")
+        return
+    if stage == "revealed":
+        gm("POST", "/api/scenarios/1/reveal-goals")
+        return
+    if stage == "notes":  # handling 1, insikt 1, faktum 4 och ändring 1
+        gm("POST", "/api/scenarios/1/insights", {"kind": "risk", "text": "Hemlig insikt"})
+        gm("POST", "/api/scenarios/1/facts", {"text": "Nytt"})
+        gm("POST", "/api/indicators/1/changes", {"delta": 1, "reason": "Därför"})
+        return
+    lay_actions()
+    decided = {"laid": (), "decided": (1,), "done": (1, 2, 3, 4)}[stage]
+    for action_id in decided:
+        gm("POST", f"/api/actions/{action_id}/adjudicate")
+
+
+IDS = {
+    "scenario_id": 1,
+    "actor_id": 1,
+    "action_id": 1,
+    "insight_id": 1,
+    "fact_id": 4,
+    "indicator_id": 1,
+    "change_id": 1,
+    "token_id": 1,
+}
+OWN = {"scenario_id": 2}  # det egna scenariot har plats för fler aktörer och indikatorer
+ACTION = "/api/actions/{action_id}"
+SCENARIO = "/api/scenarios/{scenario_id}"
+
+# (metod, adress, läge i spelet, innehåll, avvikande id)
+GM_WRITES = [
+    ("POST", "/api/scenarios", "start", {"title": "Nytt"}, {}),
+    ("PATCH", SCENARIO, "start", {"conclusions": "X"}, {}),
+    ("POST", SCENARIO + "/reveal-goals", "start", {}, {}),
+    ("PATCH", "/api/actors/{actor_id}", "revealed", {"goal_result": "delvis"}, {}),
+    ("POST", SCENARIO + "/actors", "start", {"name": "B", "color": "#000000"}, OWN),
+    (
+        "POST",
+        SCENARIO + "/actors/{actor_id}/capabilities",
+        "start",
+        {"name": "Kort", "kind": "bonus", "value": 1},
+        {},
+    ),
+    ("POST", ACTION + "/advice", "laid", {}, {}),
+    ("POST", ACTION + "/narrative-draft", "decided", {}, {}),
+    ("POST", ACTION + "/adjudicate", "laid", {}, {}),
+    ("POST", SCENARIO + "/next-turn", "done", {}, {}),
+    ("POST", SCENARIO + "/insights", "start", {"kind": "risk", "text": "X"}, {}),
+    ("DELETE", "/api/insights/{insight_id}", "notes", {}, {}),
+    ("POST", SCENARIO + "/facts", "start", {"text": "X"}, {}),
+    ("POST", "/api/facts/{fact_id}/revoke", "notes", {}, {}),
+    ("DELETE", "/api/facts/{fact_id}", "notes", {}, {}),
+    ("POST", SCENARIO + "/indicators", "start", {"name": "I"}, OWN),
+    ("POST", "/api/indicators/{indicator_id}/changes", "start", {"delta": 1, "reason": "X"}, {}),
+    ("DELETE", "/api/indicator-changes/{change_id}", "notes", {}, {}),
+    ("POST", SCENARIO + "/reset", "start", {}, {}),
+    ("PATCH", "/api/tokens/{token_id}", "start", {"x": 1, "y": 1}, {}),
+    ("POST", SCENARIO + "/draw-card", "start", {}, {}),
+    ("POST", "/api/cards/{card_id}/return", "card", {}, {}),
+]
+PLAYER_WRITES = [
+    ("POST", SCENARIO + "/actions", "start", action_of(1), {}),
+    ("PUT", ACTION, "laid", {"description": "Ny plan"}, {}),
+]
+
+
+@pytest.mark.parametrize(
+    ("method", "template", "stage", "body", "ids"),
+    GM_WRITES + PLAYER_WRITES,
+    ids=lambda value: value if isinstance(value, str) else "",
+)
+def test_writing(method: str, template: str, stage: str, body: dict, ids: dict) -> None:
+    play_to(stage)
+    drawn = gm("GET", "/api/scenarios/1")["cards"]
+    path = template.format(**IDS | {"card_id": drawn[0]["id"] if drawn else 0} | ids)
+    player_may = any(template == write[1] and method == write[0] for write in PLAYER_WRITES)
+    before = gm("GET", "/api/scenarios/1")
+
+    assert request(method, path, None, body)[0] == 403
+    assert request(method, path, None)[0] == 403  # nekas även med tomt innehåll
+    assert request(method, path, "fel", body)[0] == 401
+    if not player_may:
+        assert request(method, path, player_codes()[0], body)[0] == 403
+    assert gm("GET", "/api/scenarios/1") == before  # inget har ändrats
+    if player_may:
+        assert request(method, path, player_codes()[0], body)[0] in (200, 201)
+    gm(method, path, body)
+
+
+def test_every_writing_endpoint_is_tested() -> None:
+    tested = {(write[0], write[1]) for write in GM_WRITES + PLAYER_WRITES}
+    writing = {
+        (method, route.path)
+        for route in main.app.routes
+        if isinstance(route, APIRoute)
+        for method in route.methods - {"GET"}
+    }
+    assert tested == writing
+
+
+def test_player_only_writes_for_the_own_actor_and_scenario() -> None:
+    kommun, kraftbolag, *_, other_scenario = player_codes()
+    actions = "/api/scenarios/1/actions"
+    assert request("POST", actions, kommun, action_of(2))[0] == 403
+    assert request("POST", actions, other_scenario, action_of(5))[0] == 403
+    assert request("POST", "/api/scenarios/2/actions", kommun, action_of(1))[0] == 403
+    assert request("POST", actions, kommun, action_of(1))[0] == 201
+    assert request("PUT", "/api/actions/1", kraftbolag, {"description": "X"})[0] == 403
+    assert gm("GET", "/api/scenarios/1")["actions"][0]["description"] == "Plan 1"
+
+
+@pytest.mark.parametrize("field", ["counter_arguments", "narrative"])
+def test_player_cannot_write_the_gm_fields(field: str) -> None:
+    lay_actions()
+    code = player_codes()[0]
+    assert request("PUT", "/api/actions/1", code, {field: "X"})[0] == 403
+    own = action_of(1, counter_arguments="X")
+    assert request("POST", "/api/scenarios/1/actions", code, own)[0] == 403
+
+
+def test_player_cannot_write_when_the_turn_is_being_decided() -> None:
+    play_to("decided")
+    code = player_codes()[0]
+    assert request("PUT", "/api/actions/1", code, {"description": "X"})[0] == 400
+    assert request("POST", "/api/scenarios/1/actions", code, action_of(1))[0] == 400
+
+
+def test_player_chooses_own_cards_and_facts() -> None:
+    code = player_codes()[0]
+    own_card, other_card = (
+        gm("GET", "/api/scenarios/1")["actors"][i]["capabilities"][0]["id"] for i in (0, 1)
+    )
+    body = action_of(1, chosen_capability_ids=[own_card], supporting_fact_ids=[2])
+    status, action = request("POST", "/api/scenarios/1/actions", code, body)
+    assert (status, action["chosen_capability_ids"]) == (201, [own_card])
+    lay_actions((2, 3, 4))
+
+    def chosen_by(viewer: str | None) -> list[int]:
+        answer = request("GET", "/api/scenarios/1", viewer)[1]
+        return answer["actions"][0]["chosen_capability_ids"]
+
+    assert chosen_by(GM) == chosen_by(code) == [own_card]
+    assert chosen_by(None) == chosen_by(player_codes()[1]) == []
+    for wrong in ([other_card], [999], [own_card, own_card]):
+        change = {"chosen_capability_ids": wrong}
+        assert request("PUT", "/api/actions/1", code, change)[0] == 400
+    assert request("PUT", "/api/actions/1", code, {"supporting_fact_ids": [99]})[0] == 400
+
+    # Valet är bara en önskan: kortet förbrukas först om spelledaren väljer det.
+    decided = gm("POST", "/api/actions/1/adjudicate")
+    assert decided["capabilities"] == []
+    assert request("PUT", "/api/actions/2", player_codes()[1], {"chosen_capability_ids": []})[0] == 200
+
+
+def test_advisor_does_not_get_the_chosen_cards() -> None:
+    card = gm("GET", "/api/scenarios/1")["actors"][0]["capabilities"][0]
+    action_id = gm("POST", "/api/scenarios/1/actions", action_of(1))["id"]
+    with db.open_db() as connection:
+        before = main.build_advice_prompt(connection, main.fetch_action(connection, action_id))
+    gm("PUT", f"/api/actions/{action_id}", {"chosen_capability_ids": [card["id"]]})
+    with db.open_db() as connection:
+        after = main.build_advice_prompt(connection, main.fetch_action(connection, action_id))
+    assert after == before
+
+
+@pytest.mark.parametrize("path", ["/api/scenarios/1", "/api/scenarios/1/report"])
+def test_reading_hides_what_the_role_may_not_see(path: str) -> None:
+    play_to("notes")
+    gm("PATCH", "/api/scenarios/1", {"gm_notes": "Hemlig anteckning"})
+    lay_actions((1, 2))
+    hidden = ["Hemlig anteckning", "Hemlig insikt"]
+    code = player_codes()[0]
+
+    status, public = request("GET", path)
+    text = json.dumps(public, ensure_ascii=False)
+    assert status == 200
+    assert not [item for item in [*SECRETS, *hidden, "Plan 1", "Plan 2"] if item in text]
+    assert all(actor["capabilities"] == [] for actor in public["actors"])
+    assert [actor["capability_count"] for actor in public["actors"]] == [3, 3, 3, 3]
+
+    status, own = request("GET", path, code)
+    text = json.dumps(own, ensure_ascii=False)
+    assert status == 200
+    assert SECRETS[0] in text and "Plan 1" in text
+    assert not [item for item in [*SECRETS[1:], *hidden, "Plan 2"] if item in text]
+    assert [len(actor["capabilities"]) for actor in own["actors"]] == [3, 0, 0, 0]
+    assert request("GET", path, "fel")[0] == 401
+
+    # När alla har lagt sina syns handlingarna för alla, men inte målen.
+    lay_actions((3, 4))
+    text = json.dumps(request("GET", path, code)[1], ensure_ascii=False)
+    assert all(f"Plan {i}" in text for i in (1, 2, 3, 4)) and SECRETS[1] not in text
+
+    gm("POST", "/api/scenarios/1/reveal-goals")
+    for viewer in (None, code):
+        text = json.dumps(request("GET", path, viewer)[1], ensure_ascii=False)
+        assert all(goal in text for goal in SECRETS)
+        assert not [item for item in hidden if item in text]
+
+
+def test_player_is_refused_in_another_scenario() -> None:
+    for path in ("/api/scenarios/2", "/api/scenarios/2/report"):
+        assert request("GET", path, player_codes()[0])[0] == 403
+        assert request("GET", path, player_codes()[4])[0] == 200
+
+
+def test_gm_sees_everything_and_the_report_waits_for_the_reveal() -> None:
+    play_to("notes")
+    full = gm("GET", "/api/scenarios/1")
+    assert [actor["secret_goal"] for actor in full["actors"]] == SECRETS
+    assert [len(actor["capabilities"]) for actor in full["actors"]] == [3, 3, 3, 3]
+    report = gm("GET", "/api/scenarios/1/report")
+    assert [actor["secret_goal"] for actor in report["actors"]] == [None] * 4
+    assert [len(actor["capabilities"]) for actor in report["actors"]] == [3, 3, 3, 3]
+    assert len(report["turns"][0]["insights"]) == 1
+
+
+def test_card_count_falls_when_a_card_is_used() -> None:
+    card = next(
+        card
+        for card in gm("GET", "/api/scenarios/1")["actors"][0]["capabilities"]
+        if card["uses"] == 1
+    )
+    lay_actions()
+    gm("POST", "/api/actions/1/adjudicate", {"capability_ids": [card["id"]]})
+    public = request("GET", "/api/scenarios/1")[1]
+    assert public["actors"][0]["capability_count"] == 2
+    assert public["actions"][0]["capabilities"][0]["name"] == card["name"]
+
+
+def test_older_database_gets_the_new_column() -> None:
+    lay_actions((1,))
+    with db.open_db() as connection:
+        connection.execute("ALTER TABLE actions DROP COLUMN chosen_capability_ids")
+    db.init_db()
+    assert gm("GET", "/api/scenarios/1")["actions"][0]["chosen_capability_ids"] == []
