@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Crosshair from './components/Crosshair.jsx'
+import SoundToggle from './components/SoundToggle.jsx'
 import Report from './pages/Report.jsx'
 import ScenarioList from './pages/ScenarioList.jsx'
 import ScenarioView from './pages/ScenarioView.jsx'
@@ -25,11 +26,12 @@ function App() {
 
   return (
     <div className="p-6 text-ink">
-      <header className="mb-6 border-b border-line pb-4">
+      <header className="mb-6 flex items-center justify-between gap-4 border-b border-line pb-4">
         <a href="#/" className="inline-flex items-center gap-3 font-mono text-lg font-bold tracking-widest uppercase">
           <Crosshair />
           Krigsspelsledaren
         </a>
+        <SoundToggle />
       </header>
       {page}
     </div>

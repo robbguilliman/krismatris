@@ -1,0 +1,164 @@
+# Spelguide: vad allt gör och varför
+
+## Vad är syftet?
+
+Krigsspelsledaren är ett verktyg för **analys**, inte ett spel man vinner. Gruppen spelar
+olika parter i en kris för att få svar på en **analysfråga**. I exemplet Västerö är den:
+
+> Hur påverkas kommunens förmåga att upprätthålla elförsörjning och allmänhetens förtroende
+> när en naturkris sammanfaller med en desinformationskampanj?
+
+Parternas mål krockar. När de möts syns risker och svagheter som är svåra att tänka ut
+ensam. Det viktiga är därför **resonemangen**. Tärningar, kort och karta finns för att
+pröva dem.
+
+**Tre principer styr hela appen:**
+
+1. **Argument väger tyngst.** Ett bra resonemang ger bättre chans att lyckas.
+2. **Människor bedömer.** Appen räknar och minns, men avgör inte vad som är ett bra argument.
+3. **Allt sparas.** Det som skrivs in blir underlag för analysen efteråt.
+
+## Vilka är med?
+
+| Roll | Gör |
+|---|---|
+| **Spelledare** | Sköter appen på en skärm som alla ser. Drar kort, bedömer argument, avgör och berättar. |
+| **Aktörer** (2–4) | Spelar varsin part med eget mål. Argumenterar för sina handlingar och mot de andras. |
+
+## Ett drag, steg för steg
+
+| Steg | Vem | Vad händer |
+|---|---|---|
+| 1. Läget | Spelledaren | Sammanfattar läget och drar eventuellt ett händelsekort. |
+| 2. Handlingar | Varje aktör | Anger handling, önskat resultat och argument för. **Motargument lämnas tomt.** |
+| 3. Motargument | Övriga aktörer | När alla handlingar är sparade går gruppen igenom dem en i taget och invänder. |
+| 4. Avgörande | Spelledaren | Räknar starka argument och slår tärningarna. |
+| 5. Följder | Spelledaren | Skriver vad som hände, flyttar markörer och går till nästa drag. |
+
+### När skrivs motargumenten?
+
+**Efter att alla aktörer har sparat sina handlingar, men innan någon handling avgörs.**
+
+1. Alla sparar sina handlingar med rutan "Motargument från övriga" tom.
+2. Aktören läser upp sin handling och sina argument.
+3. De andra säger vad som talar emot.
+4. Spelledaren klickar på **Redigera** på handlingen, skriver in invändningarna och sparar.
+5. Gör likadant med nästa handling. Börja avgöra först när alla är genomgångna.
+
+**Varför då?** Motargumenten ska bemöta det som faktiskt står, så argumenten måste finnas
+först. Alla ska också ha bestämt sin handling innan diskussionen börjar, annars kan någon
+anpassa sig efter vad de andra gör. När en handling är avgjord är den låst.
+
+## Funktionerna
+
+### Scenario och analysfråga
+- **Gör:** beskriver krisen och frågan som gruppen ska besvara. Visas alltid överst.
+- **Varför:** påminner gruppen om vad spelet ska ge svar på.
+
+### Aktörer och mål
+- **Gör:** varje part har namn, mål och färg. Färgen återkommer på kartan och i tidslinjen.
+- **Varför:** olika mål skapar de konflikter som analysen handlar om.
+
+### Handling och argument
+- **Gör:** aktören skriver vad den gör, vad den vill uppnå och varför det borde lyckas.
+- **Varför:** det är spelets kärna. Frågan "varför borde det lyckas?" tvingar fram antaganden
+  som går att granska.
+- **Bra att veta:** en aktör kan lägga fler än en handling i samma drag.
+
+### Motargument
+- **Gör:** de andra aktörerna pekar ut svagheter i handlingen.
+- **Varför:** det är här risker och sårbarheter kommer fram.
+
+### Alla lägger först, sedan avgörs det
+- **Gör:** ingen handling kan avgöras förrän alla aktörer har lagt en.
+- **Varför:** i verkligheten agerar parterna samtidigt, utan att veta vad de andra gör.
+
+### Avgörande och tärningar
+- **Gör:** två tärningar slås och plus och minus läggs till. **7 eller mer lyckas.**
+
+| Påverkar slaget | Effekt |
+|---|---|
+| Starkt argument för | +1 per styck |
+| Starkt motargument | −1 per styck |
+| Händelsekort | Plus eller minus, om det står på kortet |
+| Förmåga | +1, en gång per spel |
+
+Summan av plus och minus stannar alltid mellan **−3 och +3**.
+
+- **Starkt argument:** konkret, relevant för läget och realistiskt.
+- **Varför tärning:** även bra planer kan misslyckas. Slumpen tvingar gruppen att hantera
+  oväntade utfall, men argumenten påverkar chansen:
+
+| Summa av plus och minus | −3 | −2 | −1 | 0 | +1 | +2 | +3 |
+|---|---|---|---|---|---|---|---|
+| Chans att lyckas | 17 % | 28 % | 42 % | 58 % | 72 % | 83 % | 92 % |
+
+### Berättelse
+- **Gör:** spelledaren skriver kort vad utfallet innebar.
+- **Varför:** "Misslyckad" säger inget om följderna. Berättelsen är läget som nästa drag
+  bygger på.
+
+### Händelsekort
+- **Gör:** spelledaren drar en oväntad händelse. Vissa kort ändrar bara läget, andra ger
+  plus eller minus på dragets slag.
+- **Varför:** prövar hur parterna klarar det de inte har planerat för.
+- **Bra att veta:** kortet kan läggas tillbaka tills den första handlingen är avgjord.
+  Därefter är leken låst till nästa drag.
+
+### Förmåga
+- **Gör:** varje aktör i Västerö har en egen förmåga, till exempel Kraftbolagets
+  reservaggregat. Den ger +1 på ett valfritt slag, en gång per spel.
+- **Varför:** visar vad som är unikt för parten och tvingar fram ett val: använda den nu
+  eller spara den?
+
+### Kartan och zonerna
+- **Gör:** visar var resurser och problem finns. Dra en markör för att flytta den.
+- **Varför:** platsen ger underlag för argument. "Reparationslaget står redan vid
+  Kraftstationen" är starkare än "vi lagar det snabbt".
+
+| Plats | Stöder argument om |
+|---|---|
+| Norra byarna | att nå avskurna invånare |
+| Kraftstationen | elnät och reparationer |
+| Centralorten | ledning, vård och information |
+| Hamnen | bränsle och transporter |
+| Bron | hjälp och trafik från fastlandet |
+
+- **Bra att veta:** kartan ger **inga automatiska plus**. Knappen med plustecken lägger in
+  platsen i argumentet. Aktören måste själv förklara varför den spelar roll.
+
+### Radarn
+- **Gör:** klicka på eller dra en markör, så visas vilka andra som är nära.
+- **Varför:** ger underlag både för argument ("laget är nära strömavbrottet") och
+  motargument ("ingen är i närheten"). Den begränsar inga förflyttningar.
+
+### AI-rådgivaren
+- **Gör:** föreslår vilka argument som är starka, förklarar varför och ger en fråga att
+  ställa till gruppen.
+- **Varför:** en andra åsikt som hjälper spelledaren att bedöma jämnt.
+- **Bra att veta:** den avgör inget och slår inga tärningar. Spelledaren kan alltid ändra
+  eller strunta i förslaget. Använd den efter att motargumenten är inskrivna. Texterna
+  skickas till Anthropic, så skriv inte in känsliga uppgifter.
+
+### Tidslinje
+- **Gör:** visar tidigare drag med kort, handlingar, slag och berättelser.
+- **Varför:** gruppen kan bygga vidare på det som har hänt.
+
+### Efterhandsanalys (AAR)
+- **Gör:** samlar scenariot, alla drag, utfall per aktör, kartans slutläge och slutsatser.
+- **Varför:** det är **spelets egentliga resultat**. Här besvarar gruppen analysfrågan.
+
+Frågor att diskutera:
+- Vilka argument återkom, och vilka höll inte?
+- Vilken händelse ställde till mest problem, och varför?
+- Vad hade kunnat förberedas före krisen?
+
+### Nollställ scenariot
+- **Gör:** börjar om från drag 1. Handlingar och slutsatser tas bort, korten läggs tillbaka
+  och markörerna återställs.
+- **Varför:** samma scenario kan spelas av flera grupper och jämföras.
+- **Bra att veta:** det går inte att ångra.
+
+### Ljud
+- **Gör:** markerar tärningar, utfall, kort och flyttade markörer. Stängs av uppe till höger.
+- **Varför:** hjälper gruppen att följa med på en delad skärm.

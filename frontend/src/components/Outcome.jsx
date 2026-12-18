@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import Dice from './Dice.jsx'
 import { formatModifier } from './cardEffect.js'
+import { playDice, playOutcome } from './sounds.js'
 
 const ROLL_TIME = 1000 // millisekunder
 
@@ -13,10 +14,17 @@ function Outcome({ action, animate = false }) {
   const [rolling, setRolling] = useState(animate && !reducedMotion())
 
   useEffect(() => {
-    if (!rolling) return
-    const timer = setTimeout(() => setRolling(false), ROLL_TIME)
-    return () => clearTimeout(timer) // om kortet försvinner innan tärningarna stannat
-  }, [rolling])
+    if (!animate) return
+    const rollTime = reducedMotion() ? 0 : ROLL_TIME
+    const timers = [
+      setTimeout(playDice, 0),
+      setTimeout(() => {
+        setRolling(false)
+        playOutcome(action.success)
+      }, rollTime),
+    ]
+    return () => timers.forEach(clearTimeout) // om kortet försvinner innan tärningarna stannat
+  }, [animate, action.success])
 
   const total = action.roll + action.modifier
   const argumentModifier = action.modifier - action.card_modifier - action.ability_modifier
