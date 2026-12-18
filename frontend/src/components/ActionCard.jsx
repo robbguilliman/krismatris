@@ -29,17 +29,17 @@ function ActionCard({ action, canAdjudicate = false, onUpdate, onAdjudicate }) {
 
   return (
     <article className="space-y-3 rounded border border-neutral-700 bg-neutral-950 p-3">
-      <p className="whitespace-pre-line">{action.description}</p>
+      <p className="text-lg leading-snug whitespace-pre-line">{action.description}</p>
       {details.map(
         ([label, text]) =>
           text && (
             <div key={label}>
-              <h4 className="font-mono text-xs text-neutral-400">{label}</h4>
-              <p className="text-sm whitespace-pre-line text-neutral-200">{text}</p>
+              <h4 className="font-mono text-sm text-neutral-300">{label}</h4>
+              <p className="whitespace-pre-line">{text}</p>
             </div>
           ),
       )}
-      {!adjudicated && !onUpdate && <p className="text-sm text-neutral-400">Inte avgjord än.</p>}
+      {!adjudicated && !onUpdate && <p className="text-sm text-neutral-300">Inte avgjord än.</p>}
       {!adjudicated && onUpdate && (
         <Button secondary onClick={() => setEditing(true)}>
           Redigera

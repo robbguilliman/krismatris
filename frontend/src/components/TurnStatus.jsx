@@ -33,11 +33,11 @@ function TurnStatus({ actors, turnActions, onNextTurn }) {
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-4">
+    <div className="flex flex-wrap items-center gap-4 rounded border border-neutral-700 bg-neutral-900 p-4">
       <Button disabled={!done} onClick={onNextTurn}>
         Nästa drag
       </Button>
-      <p className="text-neutral-300">{message}</p>
+      <p className="text-lg">{message}</p>
     </div>
   )
 }

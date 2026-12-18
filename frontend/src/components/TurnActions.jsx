@@ -6,15 +6,15 @@ function TurnActions({ turn, actors, actions, onUpdateAction }) {
 
   return (
     <li>
-      <h3 className="mb-2 font-mono text-neutral-400">Drag {turn}</h3>
+      <h3 className="mb-3 font-mono text-lg font-bold">Drag {turn}</h3>
       <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-4">
         {actions.map((action) => (
           <div
             key={action.id}
-            className="space-y-2 border-l-4 pl-3"
+            className="space-y-2 border-l-8 pl-3"
             style={{ borderLeftColor: actorOf(action).color }}
           >
-            <p className="font-mono">{actorOf(action).name}</p>
+            <p className="font-mono font-bold">{actorOf(action).name}</p>
             <ActionCard action={action} onUpdate={onUpdateAction} />
           </div>
         ))}

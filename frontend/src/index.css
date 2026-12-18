@@ -1,1 +1,13 @@
 @import "tailwindcss";
+
+/* Alla storlekar i Tailwind utgår från html. 112,5 % = 18 px, läsbart på projektor. */
+html {
+  font-size: 112.5%;
+  color-scheme: dark;
+}
+
+/* Tydlig markering av det fält eller den knapp som är vald med tangentbordet. */
+:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}

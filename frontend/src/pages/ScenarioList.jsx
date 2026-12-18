@@ -33,9 +33,9 @@ function ScenarioList() {
   return (
     <main className="grid gap-10 lg:grid-cols-2">
       <section>
-        <h1 className="font-mono text-2xl">Scenarier</h1>
+        <h1 className="font-mono text-2xl font-bold">Scenarier</h1>
         {scenarios?.length === 0 && (
-          <p className="mt-4 text-neutral-400">Inga scenarier än. Skapa det första.</p>
+          <p className="mt-4 text-neutral-300">Inga scenarier än. Skapa det första.</p>
         )}
         <ul className="mt-4 space-y-3">
           {scenarios?.map((scenario) => (
@@ -44,10 +44,10 @@ function ScenarioList() {
                 href={`#/scenarios/${scenario.id}`}
                 className="block rounded border border-neutral-800 bg-neutral-900 p-4 hover:border-neutral-500"
               >
-                <span className="font-mono text-lg">{scenario.title}</span>
-                <span className="ml-3 text-sm text-neutral-400">Drag {scenario.current_turn}</span>
+                <span className="font-mono text-lg font-bold">{scenario.title}</span>
+                <span className="ml-3 text-sm text-neutral-300">Drag {scenario.current_turn}</span>
                 {scenario.question && (
-                  <span className="mt-1 block text-sm text-neutral-300">{scenario.question}</span>
+                  <span className="mt-1 block text-neutral-200">{scenario.question}</span>
                 )}
               </a>
             </li>
@@ -56,7 +56,7 @@ function ScenarioList() {
       </section>
 
       <form onSubmit={handleSubmit} className="space-y-3">
-        <h2 className="font-mono text-2xl">Nytt scenario</h2>
+        <h2 className="font-mono text-2xl font-bold">Nytt scenario</h2>
         <TextField label="Titel" value={title} onChange={setTitle} required />
         <TextField label="Bakgrund" value={background} onChange={setBackground} multiline />
         <TextField label="Analysfråga" value={question} onChange={setQuestion} multiline />

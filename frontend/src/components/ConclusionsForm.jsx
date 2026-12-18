@@ -31,7 +31,7 @@ function ConclusionsForm({ conclusions, onSave }) {
       <TextField label="Vad säger spelet om analysfrågan?" value={text} onChange={setText} multiline />
       <div className="flex items-center gap-4">
         <Button disabled={saving}>Spara slutsatser</Button>
-        <span className={error ? 'text-red-400' : 'text-sm text-neutral-400'}>{error ?? status}</span>
+        <span className={error ? 'text-red-400' : 'text-sm text-neutral-300'}>{error ?? status}</span>
       </div>
     </form>
   )

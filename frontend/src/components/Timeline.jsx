@@ -6,8 +6,8 @@ function Timeline({ actors, actions, onUpdateAction }) {
 
   return (
     <section>
-      <h2 className="mb-3 font-mono text-lg">Tidslinje</h2>
-      {turns.length === 0 && <p className="text-neutral-400">Inga avslutade drag än.</p>}
+      <h2 className="mb-4 border-b border-neutral-700 pb-2 font-mono text-xl font-bold">Tidslinje</h2>
+      {turns.length === 0 && <p className="text-neutral-300">Inga avslutade drag än.</p>}
       <ol className="space-y-6">
         {turns.map((turn) => (
           <TurnActions

@@ -30,7 +30,7 @@ function ActorForm({ usedColors, onAdd }) {
 
   return (
     <form onSubmit={handleSubmit} className="max-w-xl space-y-3">
-      <h2 className="font-mono text-lg">Lägg till aktör</h2>
+      <h2 className="font-mono text-xl font-bold">Lägg till aktör</h2>
       <TextField label="Namn" value={name} onChange={setName} required />
       <TextField label="Mål" value={goal} onChange={setGoal} />
       <label className="flex items-center gap-3 text-sm text-neutral-300">
