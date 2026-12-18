@@ -10,6 +10,7 @@ const SUGGESTED_COLORS = ['#3b82f6', '#eab308', '#22c55e', '#ef4444']
 function ActorForm({ usedColors, onAdd }) {
   const [name, setName] = useState('')
   const [goal, setGoal] = useState('')
+  const [ability, setAbility] = useState('')
   const [chosenColor, setChosenColor] = useState(null)
   const [saving, setSaving] = useState(false)
 
@@ -20,11 +21,12 @@ function ActorForm({ usedColors, onAdd }) {
   async function handleSubmit(event) {
     event.preventDefault() // hindrar webbläsaren från att ladda om sidan
     setSaving(true)
-    const added = await onAdd({ name, goal, color })
+    const added = await onAdd({ name, goal, color, ability: ability.trim() })
     setSaving(false)
     if (added) {
       setName('')
       setGoal('')
+      setAbility('')
       setChosenColor(null)
     }
   }
@@ -34,6 +36,11 @@ function ActorForm({ usedColors, onAdd }) {
       <SectionTitle>Lägg till aktör</SectionTitle>
       <TextField label="Namn" value={name} onChange={setName} required />
       <TextField label="Mål" value={goal} onChange={setGoal} />
+      <TextField
+        label="Förmåga (valfritt, ger +1 på ett slag, en gång per spel)"
+        value={ability}
+        onChange={setAbility}
+      />
       <label className="flex items-center gap-3 text-sm text-muted">
         Färg
         <input

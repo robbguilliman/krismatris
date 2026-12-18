@@ -57,6 +57,8 @@ def test_prompt_marks_empty_fields() -> None:
          "counter_arguments": ""},
         earlier=[],
         cards=[],
+        tokens=["Reparationslag 1 (Kraftbolaget): Kraftstationen"],
     )
     assert "## Argument för\nLaget är nära" in prompt
     assert "## Motargument\n(tomt)" in prompt
+    assert "Reparationslag 1 (Kraftbolaget): Kraftstationen" in prompt

@@ -11,7 +11,8 @@ const EMPTY_ACTION = {
 
 // Används både för en ny handling och för att redigera en befintlig (skicka in action).
 // onSave sparar och ger tillbaka true om det gick bra. onCancel är valfri.
-function ActionForm({ action = EMPTY_ACTION, onSave, onCancel }) {
+// places är aktörens markörer med zon. De kan läggas in som argument med ett klick.
+function ActionForm({ action = EMPTY_ACTION, places = [], onSave, onCancel }) {
   const [fields, setFields] = useState({
     description: action.description,
     desired_result: action.desired_result,
@@ -21,6 +22,11 @@ function ActionForm({ action = EMPTY_ACTION, onSave, onCancel }) {
   const [saving, setSaving] = useState(false)
 
   const setField = (name) => (value) => setFields((current) => ({ ...current, [name]: value }))
+
+  function addPlace({ label, zone }) {
+    const text = `${label} är på plats: ${zone.name}.`
+    setField('pro_arguments')([fields.pro_arguments, text].filter(Boolean).join('\n'))
+  }
 
   async function handleSubmit(event) {
     event.preventDefault() // hindrar webbläsaren från att ladda om sidan
@@ -53,6 +59,24 @@ function ActionForm({ action = EMPTY_ACTION, onSave, onCancel }) {
         onChange={setField('pro_arguments')}
         multiline
       />
+      {places.some((place) => place.zone) && (
+        <div className="space-y-2 text-sm text-muted">
+          <p>Använd kartan. Vem är nära, och varför spelar det roll?</p>
+          {places
+            .filter((place) => place.zone)
+            .map((place) => (
+              <Button
+                key={place.label}
+                secondary
+                type="button"
+                title={`Stöder argument om ${place.zone.supports}`}
+                onClick={() => addPlace(place)}
+              >
+                + {place.label}, {place.zone.name}
+              </Button>
+            ))}
+        </div>
+      )}
       <TextField
         label="Motargument från övriga"
         value={fields.counter_arguments}

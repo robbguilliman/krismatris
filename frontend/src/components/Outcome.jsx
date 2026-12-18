@@ -19,7 +19,11 @@ function Outcome({ action, animate = false }) {
   }, [rolling])
 
   const total = action.roll + action.modifier
-  const argumentModifier = action.modifier - action.card_modifier
+  const argumentModifier = action.modifier - action.card_modifier - action.ability_modifier
+  const extras = [
+    [action.card_modifier, 'kort'],
+    [action.ability_modifier, 'förmåga'],
+  ].filter(([value]) => value !== 0)
   // '+1' blir '+ 1', så att raden läses som en uträkning.
   const term = (value) => formatModifier(value).replace(/^./, '$& ')
   const stampColor = action.success
@@ -32,7 +36,8 @@ function Outcome({ action, animate = false }) {
       {/* invisible håller platsen, så att inget hoppar när utfallet visas. */}
       <p className={`font-mono ${rolling ? 'invisible' : ''}`}>
         Slag {action.roll} {term(argumentModifier)}
-        {action.card_modifier !== 0 && ` (argument) ${term(action.card_modifier)} (kort)`} ={' '}
+        {extras.length > 0 && ' (argument)'}
+        {extras.map(([value, source]) => ` ${term(value)} (${source})`)} ={' '}
         <strong className="text-2xl">{total}</strong>
       </p>
       <span

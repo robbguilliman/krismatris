@@ -4,15 +4,21 @@ import ActionForm from './ActionForm.jsx'
 import Button from './Button.jsx'
 import StatusLamp from './StatusLamp.jsx'
 import { cardEffectFor, formatModifier } from './cardEffect.js'
+import { zoneAt } from './zoneAt.js'
 
 // actions är aktörens handlingar i det aktuella draget.
 // turnOpen är false när draget har börjat avgöras. Då får inget läggas till.
 // cards är händelsekorten som har dragits i draget.
+// tokens är aktörens markörer på kartan.
+// abilityAction är handlingen där förmågan användes, eller undefined om den finns kvar.
 // canAdjudicate är true när alla aktörer har lagt sina handlingar.
 function ActorColumn({
   actor,
   actions,
   cards,
+  tokens,
+  zones,
+  abilityAction,
   turnOpen,
   canAdjudicate,
   onCreateAction,
@@ -22,6 +28,8 @@ function ActorColumn({
   const [addingExtra, setAddingExtra] = useState(false)
   const cardEffect = cardEffectFor(actor.id, cards)
   const showForm = turnOpen && (actions.length === 0 || addingExtra)
+
+  const places = tokens.map((token) => ({ label: token.label, zone: zoneAt(zones, token) }))
 
   async function handleCreate(fields) {
     const saved = await onCreateAction({ actor_id: actor.id, ...fields })
@@ -37,6 +45,26 @@ function ActorColumn({
       <StatusLamp actions={actions} />
       <h3 className="mt-2 font-mono text-lg font-bold">{actor.name}</h3>
       <p className="mt-1 text-sm text-muted">{actor.goal || 'Inget mål angivet'}</p>
+      {actor.ability && (
+        <div className={`mt-3 border border-line p-2 text-sm ${abilityAction ? 'opacity-60' : ''}`}>
+          <p className="font-mono font-bold">
+            Förmåga {abilityAction ? `använd i drag ${abilityAction.turn}` : '+1, en gång per spel'}
+          </p>
+          <p className="text-muted">{actor.ability}</p>
+        </div>
+      )}
+      {places.length > 0 && (
+        <ul className="mt-3 space-y-1 text-sm">
+          {places.map(({ label, zone }) => (
+            <li key={label}>
+              <span className="font-mono font-bold">{label}:</span>{' '}
+              <span className="text-muted">
+                {zone ? `${zone.name}, stöder argument om ${zone.supports}` : 'utanför zonerna'}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
       {cardEffect !== 0 && (
         <p className="mt-3 inline-block bg-ink px-2 py-1 font-mono text-sm font-bold text-night">
           Händelsekort {formatModifier(cardEffect)} på slaget
@@ -49,12 +77,15 @@ function ActorColumn({
             key={action.id}
             action={action}
             canAdjudicate={canAdjudicate}
+            ability={abilityAction ? '' : actor.ability}
+            places={places}
             onUpdate={onUpdateAction}
             onAdjudicate={onAdjudicate}
           />
         ))}
         {showForm && (
           <ActionForm
+            places={places}
             onSave={handleCreate}
             onCancel={addingExtra ? () => setAddingExtra(false) : undefined}
           />

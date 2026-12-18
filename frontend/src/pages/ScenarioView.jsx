@@ -6,13 +6,17 @@ import {
   drawCard,
   getScenario,
   nextTurn,
+  resetScenario,
+  returnCard,
   updateAction,
   updateToken,
 } from '../api.js'
 import ActorColumn from '../components/ActorColumn.jsx'
 import ActorForm from '../components/ActorForm.jsx'
 import EventDeck from '../components/EventDeck.jsx'
+import HowToPlay from '../components/HowToPlay.jsx'
 import Map from '../components/Map.jsx'
+import ResetScenario from '../components/ResetScenario.jsx'
 import SituationBar from '../components/SituationBar.jsx'
 import Timeline from '../components/Timeline.jsx'
 import TurnStatus from '../components/TurnStatus.jsx'
@@ -24,6 +28,7 @@ const MAX_ACTORS = 4
 function ScenarioView({ scenarioId }) {
   const [scenario, setScenario] = useState(null) // null = inte hämtat än
   const [error, setError] = useState(null)
+  const [resets, setResets] = useState(0) // ingår i key, så att allt börjar om tomt
 
   useEffect(() => {
     getScenario(scenarioId)
@@ -59,31 +64,42 @@ function ScenarioView({ scenarioId }) {
   const hasCards = scenario.cards.length > 0 || scenario.cards_left > 0
   const hasMap = scenario.tokens.length > 0
 
+  async function handleReset() {
+    if (await runAndReload(() => resetScenario(scenarioId))) setResets(resets + 1)
+  }
+
   const handleUpdateAction = (id, changes) => runAndReload(() => updateAction(id, changes))
 
   return (
     <main className="space-y-8">
+      <HowToPlay key={`help-${resets}`} startOpen={scenario.actions.length === 0} />
+
       <SituationBar
         label={`DRAG ${scenario.current_turn}`}
         scenario={scenario}
         footer={
           hasCards && (
             <EventDeck
+              key={resets}
               cards={turnCards}
               actors={scenario.actors}
               turnOpen={turnOpen}
               cardsLeft={scenario.cards_left}
               onDraw={() => runAndReload(() => drawCard(scenarioId))}
+              onReturn={(cardId) => runAndReload(() => returnCard(cardId))}
             />
           )
         }
       >
-        <a
-          href={`#/scenarios/${scenarioId}/report`}
-          className="font-mono text-sm text-accent underline underline-offset-4"
-        >
-          Visa efterhandsanalys (AAR)
-        </a>
+        <div className="flex flex-wrap items-center gap-4">
+          <a
+            href={`#/scenarios/${scenarioId}/report`}
+            className="font-mono text-sm text-accent underline underline-offset-4"
+          >
+            Visa efterhandsanalys (AAR)
+          </a>
+          <ResetScenario onReset={handleReset} />
+        </div>
       </SituationBar>
 
       {error && <p className="text-red-400">{error}</p>}
@@ -96,7 +112,9 @@ function ScenarioView({ scenarioId }) {
           <section className="lg:sticky lg:top-6">
             <SectionTitle>Karta</SectionTitle>
             <Map
+              key={resets}
               tokens={scenario.tokens}
+              zones={scenario.zones}
               actors={scenario.actors}
               onMoveToken={(id, position) => runAndReload(() => updateToken(id, position))}
             />
@@ -112,10 +130,15 @@ function ScenarioView({ scenarioId }) {
             <div className="grid items-start gap-4 @xl:grid-cols-2 @5xl:grid-cols-4">
               {scenario.actors.map((actor) => (
                 <ActorColumn
-                  key={`${actor.id}-${scenario.current_turn}`} // nytt drag ger tomma formulär
+                  key={`${actor.id}-${scenario.current_turn}-${resets}`} // nytt drag ger tomma formulär
                   actor={actor}
                   actions={turnActions.filter((action) => action.actor_id === actor.id)}
                   cards={turnCards}
+                  tokens={scenario.tokens.filter((token) => token.actor_id === actor.id)}
+                  zones={scenario.zones}
+                  abilityAction={scenario.actions.find(
+                    (action) => action.actor_id === actor.id && action.ability_modifier > 0,
+                  )}
                   turnOpen={turnOpen}
                   canAdjudicate={canAdjudicate}
                   onCreateAction={(action) => runAndReload(() => createAction(scenarioId, action))}
