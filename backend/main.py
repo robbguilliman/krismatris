@@ -78,6 +78,19 @@ class Scenario(BaseModel):
     conclusions: str
 
 
+class ActorLabel(BaseModel):
+    """Det som startsidan visar om en aktör."""
+
+    name: str
+    color: str
+
+
+class ScenarioSummary(Scenario):
+    """Ett scenario i listan på startsidan."""
+
+    actors: list[ActorLabel]
+
+
 class ScenarioUpdate(BaseModel):
     conclusions: str
 
@@ -409,10 +422,19 @@ def get_health() -> HealthResponse:
 
 
 @app.get("/api/scenarios")
-def list_scenarios() -> list[Scenario]:
+def list_scenarios() -> list[ScenarioSummary]:
     with open_db() as connection:
         rows = connection.execute("SELECT * FROM scenarios ORDER BY id").fetchall()
-        return [Scenario(**row) for row in rows]
+        return [
+            ScenarioSummary(
+                **row,
+                actors=[
+                    ActorLabel(name=actor["name"], color=actor["color"])
+                    for actor in fetch_actors(connection, row["id"])
+                ],
+            )
+            for row in rows
+        ]
 
 
 @app.post("/api/scenarios", status_code=201)

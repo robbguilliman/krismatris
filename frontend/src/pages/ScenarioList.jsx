@@ -1,16 +1,19 @@
 import { useEffect, useState } from 'react'
-import { createScenario, getScenarios } from '../api.js'
-import Button from '../components/Button.jsx'
-import TextField from '../components/TextField.jsx'
+import { getScenarios } from '../api.js'
+import Briefing from '../components/Briefing.jsx'
+import ScenarioCard from '../components/ScenarioCard.jsx'
+import ScenarioForm from '../components/ScenarioForm.jsx'
 import SectionTitle from '../components/SectionTitle.jsx'
+import TurnSteps from '../components/TurnSteps.jsx'
 
+const GUIDE_URL = 'https://github.com/robbguilliman/krismatris/blob/main/SPELGUIDE.md'
+
+// Startsidan: vad spelet är, hur ett drag går till och vilka scenarier som finns.
 function ScenarioList() {
   const [scenarios, setScenarios] = useState(null) // null = inte hämtat än
-  const [title, setTitle] = useState('')
-  const [background, setBackground] = useState('')
-  const [question, setQuestion] = useState('')
-  const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
+  const [formOpen, setFormOpen] = useState(false)
+  const [focusCount, setFocusCount] = useState(0)
 
   useEffect(() => {
     getScenarios()
@@ -18,52 +21,44 @@ function ScenarioList() {
       .catch((err) => setError(err.message))
   }, [])
 
-  async function handleSubmit(event) {
-    event.preventDefault() // hindrar webbläsaren från att ladda om sidan
-    setSaving(true)
-    setError(null)
-    try {
-      const scenario = await createScenario({ title, background, question })
-      window.location.hash = `#/scenarios/${scenario.id}` // öppna det nya scenariot
-    } catch (err) {
-      setError(err.message)
-      setSaving(false)
-    }
+  function handleNewScenario() {
+    setFormOpen(true)
+    setFocusCount(focusCount + 1)
   }
 
   return (
-    <main className="grid gap-10 lg:grid-cols-2">
-      <section>
-        <SectionTitle as="h1">Scenarier</SectionTitle>
-        {scenarios?.length === 0 && (
-          <p className="mt-4 text-muted">Inga scenarier än. Skapa det första.</p>
-        )}
-        <ul className="mt-4 space-y-3">
-          {scenarios?.map((scenario) => (
-            <li key={scenario.id}>
-              <a
-                href={`#/scenarios/${scenario.id}`}
-                className="block border border-l-4 border-line border-l-accent bg-panel p-4 hover:border-accent"
-              >
-                <span className="font-mono text-lg font-bold">{scenario.title}</span>
-                <span className="ml-3 font-mono text-sm text-accent">Drag {scenario.current_turn}</span>
-                {scenario.question && (
-                  <span className="mt-1 block">{scenario.question}</span>
-                )}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
+    <main className="mx-auto max-w-7xl space-y-10">
+      <Briefing scenarios={scenarios} formOpen={formOpen} onNewScenario={handleNewScenario} />
+      <TurnSteps />
 
-      <form onSubmit={handleSubmit} className="panel space-y-3 p-6">
-        <SectionTitle>Nytt scenario</SectionTitle>
-        <TextField label="Titel" value={title} onChange={setTitle} required />
-        <TextField label="Bakgrund" value={background} onChange={setBackground} multiline />
-        <TextField label="Analysfråga" value={question} onChange={setQuestion} multiline />
-        <Button disabled={saving}>Skapa scenario</Button>
-        {error && <p className="text-red-400">{error}</p>}
-      </form>
+      <div className={`grid items-start gap-8 ${formOpen ? 'lg:grid-cols-[3fr_2fr]' : ''}`}>
+        <section className="min-w-0">
+          <SectionTitle>Pågående scenarier</SectionTitle>
+          {error && <p className="text-red-400">{error}</p>}
+          {scenarios === null && !error && <p className="text-muted">Hämtar scenarier</p>}
+          {scenarios?.length === 0 && (
+            <p className="text-muted">Inga scenarier än. Skapa det första.</p>
+          )}
+          <ul className="space-y-4">
+            {scenarios?.map((scenario) => (
+              <ScenarioCard key={scenario.id} scenario={scenario} />
+            ))}
+          </ul>
+        </section>
+        {formOpen && <ScenarioForm focusCount={focusCount} onCancel={() => setFormOpen(false)} />}
+      </div>
+
+      <footer className="flex flex-wrap justify-between gap-x-6 gap-y-2 border-t border-line pt-4 text-sm text-muted">
+        <p>Byggd under en endags-hackathon · React, FastAPI och SQLite</p>
+        <a
+          href={GUIDE_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="text-accent underline underline-offset-4"
+        >
+          Spelguide på GitHub
+        </a>
+      </footer>
     </main>
   )
 }

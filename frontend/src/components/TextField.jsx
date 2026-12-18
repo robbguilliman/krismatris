@@ -1,5 +1,12 @@
 // Ett textfält med etikett. Med multiline blir det en större textruta.
-function TextField({ label, value, onChange, multiline = false, required = false }) {
+function TextField({
+  label,
+  value,
+  onChange,
+  placeholder,
+  multiline = false,
+  required = false,
+}) {
   const Input = multiline ? 'textarea' : 'input'
 
   return (
@@ -8,6 +15,7 @@ function TextField({ label, value, onChange, multiline = false, required = false
       <Input
         value={value}
         onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
         required={required}
         rows={multiline ? 3 : undefined}
         className="mt-1 block w-full border border-line bg-night px-3 py-2"

@@ -1,0 +1,70 @@
+// Startsidans ikoner, i samma stil som Crosshair: tunna linjer i textens färg.
+function Icon({ className = 'size-7 text-accent', strokeWidth = 1.5, children }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={`shrink-0 ${className}`}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  )
+}
+
+export const CardsIcon = () => (
+  <Icon>
+    <rect x="7" y="3" width="12" height="16" rx="1.5" />
+    <path d="M5 6v14a1 1 0 0 0 1 1h10" />
+  </Icon>
+)
+
+export const FlagIcon = () => (
+  <Icon>
+    <path d="M5 21V4" />
+    <path d="M5 4h11l-2 4 2 4H5" />
+  </Icon>
+)
+
+export const ObjectionIcon = () => (
+  <Icon>
+    <path d="M4 5h16v11H9l-5 4z" />
+    <path d="M12 8v4M12 14.5v.01" />
+  </Icon>
+)
+
+export const DieIcon = () => (
+  <Icon>
+    <rect x="3" y="3" width="18" height="18" rx="3" />
+    <circle cx="8" cy="8" r="1.2" fill="currentColor" />
+    <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+    <circle cx="16" cy="16" r="1.2" fill="currentColor" />
+  </Icon>
+)
+
+export const PinIcon = () => (
+  <Icon>
+    <path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z" />
+    <circle cx="12" cy="10" r="2" />
+  </Icon>
+)
+
+export const ForwardIcon = () => (
+  <Icon>
+    <path d="M5 6l6 6-6 6M13 6l6 6-6 6" />
+  </Icon>
+)
+
+export const PlayIcon = () => (
+  <Icon className="size-5" strokeWidth={2}>
+    <path d="M7 4l12 8-12 8z" />
+  </Icon>
+)
+
+export const PlusIcon = () => (
+  <Icon className="size-5" strokeWidth={2}>
+    <path d="M12 5v14M5 12h14" />
+  </Icon>
+)
