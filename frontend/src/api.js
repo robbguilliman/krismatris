@@ -1,16 +1,53 @@
+import { readCode } from './accessCode.js'
+
 // Alla anrop till backend samlas här. Adresserna är relativa: Vite-proxyn
 // skickar /api vidare till FastAPI på port 8000.
 
-async function request(path, method = 'GET', body) {
+// App.jsx anger funktionen som visar dialogen. Den ger ett löfte om en ny kod, eller null.
+let askForCode = null
+let openQuestion = null // flera anrop som nekas samtidigt delar på en dialog
+
+export function setCodeQuestion(ask) {
+  askForCode = ask
+}
+
+async function askOnce() {
+  openQuestion ??= askForCode().finally(() => {
+    openQuestion = null
+  })
+  return openQuestion
+}
+
+// Skickar anropet med koden i X-Access-Code. Tom kod betyder publik.
+async function send(path, method, body, code) {
+  const headers = {}
+  if (body) headers['Content-Type'] = 'application/json'
+  if (code) headers['X-Access-Code'] = code
   const response = await fetch(`/api${path}`, {
     method,
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    headers,
     body: body ? JSON.stringify(body) : undefined,
   })
   if (!response.ok) {
-    throw new Error(await readError(response))
+    const error = new Error(await readError(response))
+    error.status = response.status
+    throw error
   }
   return response.json()
+}
+
+// Nekas anropet frågar vi efter spelledarkoden och försöker igen. Sidan laddas inte om,
+// så text som redan är skriven finns kvar.
+async function request(path, method = 'GET', body) {
+  const code = readCode()
+  try {
+    return await send(path, method, body, code)
+  } catch (error) {
+    if (![401, 403].includes(error.status) || !askForCode) throw error
+    // Koden kan ha bytts av ett annat anrop medan vi väntade på svaret.
+    if (readCode() === code && !(await askOnce())) throw error
+    return send(path, method, body, readCode())
+  }
 }
 
 // Backend skickar sina felmeddelanden i "detail". Vid valideringsfel är det en lista.
@@ -22,15 +59,23 @@ async function readError(response) {
   return `Servern svarade med fel ${response.status}`
 }
 
+// Vem koden hör till. Fel kod ger ett fel med status 401, utan dialog.
+export const getMe = (code) => send('/me', 'GET', undefined, code)
+
+// Spelarlänkarna och datorns adresser. Bara för spelledaren.
+export const getInvites = (scenarioId) => request(`/scenarios/${scenarioId}/invites`)
+export const getNetwork = () => request('/network')
+
 export const getScenarios = () => request('/scenarios')
 
 export const getScenario = (id) => request(`/scenarios/${id}`)
 
 // Det gemensamma läget, utan dolda mål och anteckningar. Servern filtrerar.
-export const getProjectorScenario = (id) => request(`/scenarios/${id}?view=projector`)
+// Projektorn är publik och skickar aldrig någon kod.
+export const getProjectorScenario = (id) => send(`/scenarios/${id}?view=projector`, 'GET')
 
 // Bara ett nummer som ökar när något har ändrats.
-export const getRevision = (id) => request(`/scenarios/${id}/revision`)
+export const getRevision = (id) => send(`/scenarios/${id}/revision`, 'GET')
 
 export const revealGoals = (scenarioId) =>
   request(`/scenarios/${scenarioId}/reveal-goals`, 'POST')

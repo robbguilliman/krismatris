@@ -76,8 +76,29 @@ läget, med stor text och utan knappar.
   Då kan ingen anpassa sig efter de andra.
 - **Syns aldrig där:** spelledarens anteckningar. Dolda mål och insikter skickas inte till
   projektorvyn förrän målen har avslöjats.
-- **Bra att veta:** det här skyddar mot misstag, inte mot fusk. Appen har ingen inloggning, så den
-  som öppnar spelledarvyn på samma nätverk kan läsa målen.
+- **Bra att veta:** projektorvyn kräver ingen kod. Spelledarvyn gör det, se nedan.
+
+### Spelledarkod och spelarlänkar
+Alla sitter i samma lokal och ser samma projektor. Koderna är till för att ingen ska råka öppna
+fel vy, inte för att stoppa någon som försöker fuska.
+
+- **Spelledaren** skriver spelledarkoden en gång per webbläsare. Koden står i `backend/.env`, eller
+  i terminalen där backend startades.
+- **Spelarna** får varsin länk under **Bjud in spelare** i spelet. Länken visar vilken aktör
+  spelaren har. Handlingarna läggs fortfarande muntligt, och spelledaren skriver in dem.
+- **Publiken** ser projektorvyn.
+
+**Före spelet:**
+1. Anslut alla enheter till samma wifi.
+2. Starta backend och frontend på spelledarens dator, frontend med `--host`.
+3. Öppna spelet och skriv spelledarkoden.
+4. Klicka **Öppna projektorvy** och dra fönstret till projektorn.
+5. Öppna **Bjud in spelare** och skicka varje spelare sin länk.
+6. Spelarna öppnar länken och kontrollerar att rätt aktör visas.
+
+- **Bra att veta:** nollställning byter inte länkarna, men de ändras om datorn får en ny adress.
+- **Fungerar inte länken?** Alla steg och en felsökningstabell finns i
+  [README](README.md#anslut-andra-datorer-och-mobiler-steg-för-steg).
 
 ### Dolda mål
 - **Gör:** en aktör kan ha ett mål som de andra inte känner till. Spelledaren ser det under **Visa

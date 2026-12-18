@@ -32,6 +32,7 @@ import ConfirmButton from '../components/ConfirmButton.jsx'
 import IndicatorSuggestion from '../components/IndicatorSuggestion.jsx'
 import InsightButton from '../components/InsightButton.jsx'
 import InsightCounter from '../components/InsightCounter.jsx'
+import InvitePlayers from '../components/InvitePlayers.jsx'
 import Map from '../components/Map.jsx'
 import ResetScenario from '../components/ResetScenario.jsx'
 import SituationBar from '../components/SituationBar.jsx'
@@ -360,6 +361,8 @@ function ScenarioView({ scenarioId }) {
             turnActions={turnActions}
             onNextTurn={() => runAndDeselect(() => nextTurn(scenarioId))}
           />
+
+          <InvitePlayers scenarioId={scenarioId} actorCount={scenario.actors.length} />
 
           <details className="panel px-6 py-4">
             <summary className="cursor-pointer font-mono text-lg font-bold text-accent">
