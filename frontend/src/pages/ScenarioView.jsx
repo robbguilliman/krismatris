@@ -1,8 +1,18 @@
 import { useEffect, useState } from 'react'
-import { createAction, createActor, getScenario, updateAction } from '../api.js'
+import {
+  adjudicateAction,
+  createAction,
+  createActor,
+  getScenario,
+  nextTurn,
+  updateAction,
+} from '../api.js'
 import ActorColumn from '../components/ActorColumn.jsx'
 import ActorForm from '../components/ActorForm.jsx'
+import Timeline from '../components/Timeline.jsx'
+import TurnStatus from '../components/TurnStatus.jsx'
 
+const MIN_ACTORS = 2
 const MAX_ACTORS = 4
 
 function ScenarioView({ scenarioId }) {
@@ -33,7 +43,13 @@ function ScenarioView({ scenarioId }) {
   }
 
   const turnActions = scenario.actions.filter((action) => action.turn === scenario.current_turn)
+  const pastActions = scenario.actions.filter((action) => action.turn < scenario.current_turn)
   const turnOpen = turnActions.every((action) => action.roll === null)
+  const canAdjudicate =
+    scenario.actors.length >= MIN_ACTORS &&
+    scenario.actors.every((actor) => turnActions.some((action) => action.actor_id === actor.id))
+
+  const handleUpdateAction = (id, changes) => runAndReload(() => updateAction(id, changes))
 
   return (
     <main className="space-y-8">
@@ -56,16 +72,30 @@ function ScenarioView({ scenarioId }) {
         <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-4">
           {scenario.actors.map((actor) => (
             <ActorColumn
-              key={actor.id}
+              key={`${actor.id}-${scenario.current_turn}`} // nytt drag ger tomma formulär
               actor={actor}
               actions={turnActions.filter((action) => action.actor_id === actor.id)}
               turnOpen={turnOpen}
+              canAdjudicate={canAdjudicate}
               onCreateAction={(action) => runAndReload(() => createAction(scenarioId, action))}
-              onUpdateAction={(id, changes) => runAndReload(() => updateAction(id, changes))}
+              onUpdateAction={handleUpdateAction}
+              onAdjudicate={(id, strong) => runAndReload(() => adjudicateAction(id, strong))}
             />
           ))}
         </div>
       </section>
+
+      <TurnStatus
+        actors={scenario.actors}
+        turnActions={turnActions}
+        onNextTurn={() => runAndReload(() => nextTurn(scenarioId))}
+      />
+
+      <Timeline
+        actors={scenario.actors}
+        actions={pastActions}
+        onUpdateAction={handleUpdateAction}
+      />
 
       {scenario.actors.length < MAX_ACTORS && turnOpen && (
         <ActorForm

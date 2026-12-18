@@ -5,7 +5,16 @@ import Button from './Button.jsx'
 
 // actions är aktörens handlingar i det aktuella draget.
 // turnOpen är false när draget har börjat avgöras. Då får inget läggas till.
-function ActorColumn({ actor, actions, turnOpen, onCreateAction, onUpdateAction }) {
+// canAdjudicate är true när alla aktörer har lagt sina handlingar.
+function ActorColumn({
+  actor,
+  actions,
+  turnOpen,
+  canAdjudicate,
+  onCreateAction,
+  onUpdateAction,
+  onAdjudicate,
+}) {
   const [addingExtra, setAddingExtra] = useState(false)
   const showForm = turnOpen && (actions.length === 0 || addingExtra)
 
@@ -25,7 +34,13 @@ function ActorColumn({ actor, actions, turnOpen, onCreateAction, onUpdateAction 
 
       <div className="mt-4 space-y-4">
         {actions.map((action) => (
-          <ActionCard key={action.id} action={action} onUpdate={onUpdateAction} />
+          <ActionCard
+            key={action.id}
+            action={action}
+            canAdjudicate={canAdjudicate}
+            onUpdate={onUpdateAction}
+            onAdjudicate={onAdjudicate}
+          />
         ))}
         {showForm && (
           <ActionForm
