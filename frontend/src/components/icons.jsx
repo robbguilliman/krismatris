@@ -81,3 +81,11 @@ export const ShieldIcon = () => (
     <path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z" />
   </Icon>
 )
+
+// Insikt: glödlampa.
+export const BulbIcon = () => (
+  <Icon className="size-5" strokeWidth={2}>
+    <path d="M9 17c0-2-3-3.5-3-7a6 6 0 0 1 12 0c0 3.5-3 5-3 7z" />
+    <path d="M10 21h4" />
+  </Icon>
+)

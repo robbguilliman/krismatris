@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getReport, updateScenario } from '../api.js'
 import ConclusionsForm from '../components/ConclusionsForm.jsx'
+import InsightReport from '../components/InsightReport.jsx'
 import Map from '../components/Map.jsx'
 import SituationBar from '../components/SituationBar.jsx'
 import TurnActions from '../components/TurnActions.jsx'
@@ -23,6 +24,8 @@ function Report({ scenarioId }) {
   }
 
   const { scenario, actors, turns, tokens } = report
+  // Ett drag kan ha insikter utan att något annat har hänt.
+  const playedTurns = turns.filter(({ actions, cards }) => actions.length + cards.length > 0)
 
   return (
     <main className="space-y-8">
@@ -34,6 +37,8 @@ function Report({ scenarioId }) {
           Tillbaka till spelet
         </a>
       </SituationBar>
+
+      <InsightReport turns={turns} actors={actors} />
 
       <section>
         <SectionTitle>Utfall per aktör</SectionTitle>
@@ -58,9 +63,9 @@ function Report({ scenarioId }) {
 
       <section>
         <SectionTitle>Händelseförlopp</SectionTitle>
-        {turns.length === 0 && <p className="text-muted">Inga handlingar än.</p>}
+        {playedTurns.length === 0 && <p className="text-muted">Inga handlingar än.</p>}
         <ol className="space-y-6">
-          {turns.map(({ turn, actions, cards, moves }) => (
+          {playedTurns.map(({ turn, actions, cards, moves }) => (
             <TurnActions
               key={turn}
               turn={turn}

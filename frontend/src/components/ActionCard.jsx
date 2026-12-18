@@ -4,6 +4,7 @@ import AdjudicateForm from './AdjudicateForm.jsx'
 import Button from './Button.jsx'
 import CapabilityChip from './CapabilityChip.jsx'
 import CounterArguments from './CounterArguments.jsx'
+import InsightButton from './InsightButton.jsx'
 import MoveList from './MoveList.jsx'
 import MoveToken from './MoveToken.jsx'
 import Narrative from './Narrative.jsx'
@@ -14,7 +15,7 @@ import Outcome from './Outcome.jsx'
 // cardEffect är händelsekortens sammanlagda effekt för aktören i draget.
 // moves är förflyttningarna som följde av handlingen.
 // moving finns bara i det aktuella draget: markörerna som kan flyttas, se MoveToken.
-// Utan onUpdate går kortet bara att läsa (i efterhandsanalysen).
+// Utan onUpdate och onAddInsight går kortet bara att läsa (i efterhandsanalysen).
 function ActionCard({
   action,
   canAdjudicate = false,
@@ -25,6 +26,7 @@ function ActionCard({
   places,
   onUpdate,
   onAdjudicate,
+  onAddInsight,
 }) {
   const [editing, setEditing] = useState(false)
   const adjudicated = action.roll !== null
@@ -123,6 +125,11 @@ function ActionCard({
             />
           )}
         </>
+      )}
+      {onAddInsight && (
+        <div className="relative">
+          <InsightButton actionId={action.id} onAdd={onAddInsight} />
+        </div>
       )}
     </article>
   )

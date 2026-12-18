@@ -27,6 +27,7 @@ function ActorColumn({
   onCreateAction,
   onUpdateAction,
   onAdjudicate,
+  onAddInsight,
 }) {
   const [addingExtra, setAddingExtra] = useState(false)
   const cardEffect = cardEffectFor(actor.id, cards)
@@ -91,6 +92,7 @@ function ActorColumn({
             places={places}
             onUpdate={onUpdateAction}
             onAdjudicate={onAdjudicate}
+            onAddInsight={onAddInsight}
           />
         ))}
         {showForm && (

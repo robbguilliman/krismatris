@@ -54,6 +54,12 @@ export const getNarrativeDraft = (actionId) =>
 // Lägger tillbaka ett kort i leken, innan något i draget är avgjort.
 export const returnCard = (cardId) => request(`/cards/${cardId}/return`, 'POST')
 
+// insight = { kind, text, action_id }. action_id är null när den gäller hela draget.
+export const createInsight = (scenarioId, insight) =>
+  request(`/scenarios/${scenarioId}/insights`, 'POST', insight)
+
+export const deleteInsight = (insightId) => request(`/insights/${insightId}`, 'DELETE')
+
 // Börjar om från drag 1. Går inte att ångra.
 export const resetScenario = (scenarioId) => request(`/scenarios/${scenarioId}/reset`, 'POST')
 
