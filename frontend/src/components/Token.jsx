@@ -1,8 +1,9 @@
 const NEUTRAL_COLOR = '#e8f2f7'
 
 // En markör. x och y är procent av kartans storlek och pekar på symbolens mitt.
+// near är true när markören ligger inom radarns räckvidd. Då lyses namnet upp.
 // clickThrough släpper igenom klick till kartan, så att en annan markör kan ställas här.
-function Token({ token, actor, selected, dragging, clickThrough, onSelect, dragHandlers }) {
+function Token({ token, actor, selected, near, dragging, clickThrough, onSelect, dragHandlers }) {
   const color = actor?.color ?? NEUTRAL_COLOR
   const labelOnLeft = token.x > 65 // så att namnet inte hamnar utanför kartan
 
@@ -37,7 +38,7 @@ function Token({ token, actor, selected, dragging, clickThrough, onSelect, dragH
         />
       </span>
       <span
-        className={`border bg-night/85 px-1.5 text-ink ${selected ? 'outline-2 outline-white' : ''}`}
+        className={`border px-1.5 ${near ? 'bg-accent text-night' : 'bg-night/85 text-ink'} ${selected ? 'outline-2 outline-white' : ''}`}
         style={{ borderColor: color }}
       >
         {token.label}
