@@ -1,23 +1,30 @@
 import { useEffect, useState } from 'react'
-import { getHealth } from './api.js'
+import ScenarioList from './pages/ScenarioList.jsx'
+import ScenarioView from './pages/ScenarioView.jsx'
 
+// Adressens #-del avgör vilken sida som visas, så att F5 och bakåtknappen fungerar:
+//   #/             scenariolistan
+//   #/scenarios/1  spelvyn för scenario 1
 function App() {
-  const [status, setStatus] = useState(null)
-  const [error, setError] = useState(null)
+  const [hash, setHash] = useState(window.location.hash)
 
   useEffect(() => {
-    getHealth()
-      .then((data) => setStatus(data.status))
-      .catch((err) => setError(err.message))
+    const onHashChange = () => setHash(window.location.hash)
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
 
+  const scenarioId = hash.match(/^#\/scenarios\/(\d+)$/)?.[1]
+
   return (
-    <main className="min-h-screen bg-neutral-950 p-8 text-neutral-100">
-      <h1 className="font-mono text-3xl">Krigsspelsledaren</h1>
-      {!status && !error && <p className="mt-4">Kontaktar backend</p>}
-      {status && <p className="mt-4 text-green-400">Backend: {status}</p>}
-      {error && <p className="mt-4 text-red-400">Backend: inte ok. {error}</p>}
-    </main>
+    <div className="min-h-screen bg-neutral-950 p-6 text-neutral-100">
+      <header className="mb-6 border-b border-neutral-800 pb-4">
+        <a href="#/" className="font-mono text-xl tracking-wide">
+          Krigsspelsledaren
+        </a>
+      </header>
+      {scenarioId ? <ScenarioView key={scenarioId} scenarioId={scenarioId} /> : <ScenarioList />}
+    </div>
   )
 }
 

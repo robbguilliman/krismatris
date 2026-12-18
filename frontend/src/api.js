@@ -1,14 +1,32 @@
 // Alla anrop till backend samlas här. Adresserna är relativa: Vite-proxyn
 // skickar /api vidare till FastAPI på port 8000.
 
-async function request(path, options) {
-  const response = await fetch(`/api${path}`, options)
+async function request(path, method = 'GET', body) {
+  const response = await fetch(`/api${path}`, {
+    method,
+    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  })
   if (!response.ok) {
-    throw new Error(`Servern svarade med fel ${response.status}`)
+    throw new Error(await readError(response))
   }
   return response.json()
 }
 
-export function getHealth() {
-  return request('/health')
+// Backend skickar sina felmeddelanden i "detail". Vid valideringsfel är det en lista.
+async function readError(response) {
+  const data = await response.json().catch(() => null)
+  if (typeof data?.detail === 'string') return data.detail
+  if (response.status === 422) return 'Något fält är tomt eller felaktigt ifyllt'
+  if (response.status === 502) return 'Ingen kontakt med backend. Är den startad?'
+  return `Servern svarade med fel ${response.status}`
 }
+
+export const getScenarios = () => request('/scenarios')
+
+export const getScenario = (id) => request(`/scenarios/${id}`)
+
+export const createScenario = (scenario) => request('/scenarios', 'POST', scenario)
+
+export const createActor = (scenarioId, actor) =>
+  request(`/scenarios/${scenarioId}/actors`, 'POST', actor)
