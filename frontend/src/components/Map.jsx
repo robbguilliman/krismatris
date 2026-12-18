@@ -14,8 +14,9 @@ const toPercent = (pixels, size) =>
   Math.min(100, Math.max(0, Math.round((pixels / size) * 1000) / 10))
 
 // Kartan visar läget. Flytta genom att dra en markör, eller klicka på den och sedan på kartan.
+// turnOpen är true tills draget har börjat avgöras. Det styr bara rådet under kartan.
 // Utan onMoveToken går kartan bara att läsa (i efterhandsanalysen).
-function Map({ tokens, actors, zones = [], onMoveToken }) {
+function Map({ tokens, actors, zones = [], turnOpen, onMoveToken }) {
   const [selectedId, setSelectedId] = useState(null)
   const [radarId, setRadarId] = useState(null) // markören som radarn söker runt
   const [drag, setDrag] = useState(null) // { id, x, y } medan en markör dras
@@ -135,6 +136,20 @@ function Map({ tokens, actors, zones = [], onMoveToken }) {
         ))}
       </div>
       {onMoveToken && (
+        <div className="border-t border-line px-4 py-2">
+          <p>
+            <strong className="font-mono text-accent">Nu:</strong>{' '}
+            {turnOpen
+              ? 'använd läget i era argument. Flytta när handlingarna är avgjorda.'
+              : 'flytta de markörer som utfallet påverkade.'}
+          </p>
+          <p className="text-sm text-muted">
+            Ingen gräns för hur långt, men flytten ska följa av en handling eller händelse.
+            Spelledaren avgör.
+          </p>
+        </div>
+      )}
+      {onMoveToken && (
         <p className={`border-t border-line px-4 py-2 ${selected ? 'text-accent' : 'text-muted'}`}>
           {selected
             ? `Klicka på kartan där ${selected.label} ska stå. Klicka på markören igen för att avbryta.`
@@ -143,11 +158,14 @@ function Map({ tokens, actors, zones = [], onMoveToken }) {
       )}
       {onMoveToken && (
         <p className="px-4 pb-2">
-          {!radarToken && 'Radarn visar vem som är nära den markör du väljer.'}
+          {!radarToken && 'Radarn visar vem som är nära. Klicka på en markör för att söka runt den.'}
           {radarToken && (
             <>
               <strong className="font-mono text-accent">Nära {radarToken.label}:</strong>{' '}
               {near.map((token) => token.label).join(', ') || 'ingen annan markör'}
+              <span className="block text-sm text-muted">
+                Markörer i ringen är nära. Använd det som argument eller motargument.
+              </span>
             </>
           )}
         </p>

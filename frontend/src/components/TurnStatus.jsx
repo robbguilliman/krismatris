@@ -25,6 +25,8 @@ function TurnStatus({ actors, turnActions, onNextTurn }) {
     message = 'Det behövs minst två aktörer.'
   } else if (missingIds.size > 0) {
     message = `Väntar på handling från: ${namesOf(missingIds)}`
+  } else if (decided === 0 && turnActions.some((action) => !action.counter_arguments)) {
+    message = 'Alla har lagt sina handlingar. Gå igenom motargumenten innan ni avgör.'
   } else if (pendingIds.size > 0) {
     message = `Kvar att avgöra: ${namesOf(pendingIds)}`
   } else {
