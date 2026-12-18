@@ -6,10 +6,10 @@ const EMPTY_ACTION = {
   description: '',
   desired_result: '',
   pro_arguments: '',
-  counter_arguments: '',
 }
 
 // Används både för en ny handling och för att redigera en befintlig (skicka in action).
+// Motargumenten skrivs senare, i CounterArguments, när alla har lagt sina handlingar.
 // onSave sparar och ger tillbaka true om det gick bra. onCancel är valfri.
 // places är aktörens markörer med zon. De kan läggas in som argument med ett klick.
 function ActionForm({ action = EMPTY_ACTION, places = [], onSave, onCancel }) {
@@ -17,7 +17,6 @@ function ActionForm({ action = EMPTY_ACTION, places = [], onSave, onCancel }) {
     description: action.description,
     desired_result: action.desired_result,
     pro_arguments: action.pro_arguments,
-    counter_arguments: action.counter_arguments,
   })
   const [saving, setSaving] = useState(false)
 
@@ -77,12 +76,6 @@ function ActionForm({ action = EMPTY_ACTION, places = [], onSave, onCancel }) {
             ))}
         </div>
       )}
-      <TextField
-        label="Motargument från övriga"
-        value={fields.counter_arguments}
-        onChange={setField('counter_arguments')}
-        multiline
-      />
       <div className="flex items-center gap-3">
         <Button disabled={saving}>Spara handling</Button>
         {onCancel && (

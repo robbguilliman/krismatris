@@ -2,6 +2,7 @@ import { useState } from 'react'
 import ActionForm from './ActionForm.jsx'
 import AdjudicateForm from './AdjudicateForm.jsx'
 import Button from './Button.jsx'
+import CounterArguments from './CounterArguments.jsx'
 import Narrative from './Narrative.jsx'
 import Outcome from './Outcome.jsx'
 
@@ -40,7 +41,6 @@ function ActionCard({
   const details = [
     ['Önskat resultat', action.desired_result],
     ['Argument för', action.pro_arguments],
-    ['Motargument', action.counter_arguments],
   ]
 
   return (
@@ -55,6 +55,14 @@ function ActionCard({
             </div>
           ),
       )}
+      <CounterArguments
+        text={action.counter_arguments}
+        onSave={
+          onUpdate && canAdjudicate && !adjudicated
+            ? (text) => onUpdate(action.id, { counter_arguments: text })
+            : undefined
+        }
+      />
       {!adjudicated && !onUpdate && <p className="text-sm text-muted">Inte avgjord än.</p>}
       {!adjudicated && onUpdate && (
         <Button secondary onClick={() => setEditing(true)}>

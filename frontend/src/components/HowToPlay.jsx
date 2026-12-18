@@ -3,12 +3,12 @@ import { useState } from 'react'
 const STEPS = [
   ['Läs läget', 'Spelledaren kan dra ett händelsekort. Det ändrar förutsättningarna i draget.'],
   ['Välj handling', 'Varje aktör skriver vad den gör och varför det borde lyckas.'],
-  ['Invänd', 'Övriga säger vad som talar emot. Skriv in det som motargument.'],
+  ['Invänd', 'När alla har sparat säger övriga vad som talar emot. Lägg till det som motargument.'],
   [
     'Avgör',
     'Spelledaren räknar starka argument, +1 för och −1 mot. Två tärningar slås. 7 eller mer lyckas.',
   ],
-  ['Berätta och flytta', 'Skriv vad som hände, flytta markörerna på kartan och gå till nästa drag.'],
+  ['Berätta och flytta', 'Skriv vad som hände. Flytta markörerna som påverkades och gå till nästa drag.'],
 ]
 
 // Kort genomgång, så att gruppen kan börja utan regelgenomgång. Öppen när spelet är nytt.

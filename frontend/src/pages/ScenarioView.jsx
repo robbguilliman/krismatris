@@ -115,6 +115,7 @@ function ScenarioView({ scenarioId }) {
               key={resets}
               tokens={scenario.tokens}
               zones={scenario.zones}
+              turnOpen={turnOpen}
               actors={scenario.actors}
               onMoveToken={(id, position) => runAndReload(() => updateToken(id, position))}
             />

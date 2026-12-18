@@ -30,7 +30,7 @@ pröva dem.
 | Steg | Vem | Vad händer |
 |---|---|---|
 | 1. Läget | Spelledaren | Sammanfattar läget och drar eventuellt ett händelsekort. |
-| 2. Handlingar | Varje aktör | Anger handling, önskat resultat och argument för. **Motargument lämnas tomt.** |
+| 2. Handlingar | Varje aktör | Anger handling, önskat resultat och argument för. Inga motargument än. |
 | 3. Motargument | Övriga aktörer | När alla handlingar är sparade går gruppen igenom dem en i taget och invänder. |
 | 4. Avgörande | Spelledaren | Räknar starka argument och slår tärningarna. |
 | 5. Följder | Spelledaren | Skriver vad som hände, flyttar markörer och går till nästa drag. |
@@ -39,10 +39,10 @@ pröva dem.
 
 **Efter att alla aktörer har sparat sina handlingar, men innan någon handling avgörs.**
 
-1. Alla sparar sina handlingar med rutan "Motargument från övriga" tom.
+1. Alla sparar sina handlingar. Då visas knappen **Lägg till motargument** på varje handling.
 2. Aktören läser upp sin handling och sina argument.
 3. De andra säger vad som talar emot.
-4. Spelledaren klickar på **Redigera** på handlingen, skriver in invändningarna och sparar.
+4. Spelledaren klickar på **Lägg till motargument**, skriver in invändningarna och sparar.
 5. Gör likadant med nästa handling. Börja avgöra först när alla är genomgångna.
 
 **Varför då?** Motargumenten ska bemöta det som faktiskt står, så argumenten måste finnas
@@ -124,11 +124,19 @@ Summan av plus och minus stannar alltid mellan **−3 och +3**.
 | Hamnen | bränsle och transporter |
 | Bron | hjälp och trafik från fastlandet |
 
+- **När flyttar man?** I slutet av draget, när handlingarna är avgjorda. Spelledaren flyttar
+  de markörer som utfallet påverkade. Exempel: handlingen "skicka Reparationslag 2 till Norra
+  byarna" lyckas, så markören flyttas dit. Misslyckas den står markören kvar, eller hamnar där
+  berättelsen säger. Även ett händelsekort kan ge en flytt.
+- **Hur långt?** Det finns ingen gräns i appen, men en flytt ska alltid följa av en handling
+  eller en händelse. Är den orimlig, till exempel för att vägen är blockerad, är det ett
+  motargument. Spelledaren har sista ordet.
 - **Bra att veta:** kartan ger **inga automatiska plus**. Knappen med plustecken lägger in
   platsen i argumentet. Aktören måste själv förklara varför den spelar roll.
 
 ### Radarn
-- **Gör:** klicka på eller dra en markör, så visas vilka andra som är nära.
+- **Gör:** klicka på eller dra en markör, så visas en ring. Markörer inuti ringen är
+  nära och lyses upp. Ringen når en femtedel av kartans bredd åt varje håll.
 - **Varför:** ger underlag både för argument ("laget är nära strömavbrottet") och
   motargument ("ingen är i närheten"). Den begränsar inga förflyttningar.
 
