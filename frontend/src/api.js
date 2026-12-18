@@ -71,6 +71,18 @@ export const revokeFact = (factId, actionId) =>
 // Bara för fakta som lades till i det aktuella draget.
 export const deleteFact = (factId) => request(`/facts/${factId}`, 'DELETE')
 
+// indicator = { name, description, start_value, higher_is_better }
+export const createIndicator = (scenarioId, indicator) =>
+  request(`/scenarios/${scenarioId}/indicators`, 'POST', indicator)
+
+// change = { delta, reason, action_id }. action_id är null om ingen handling låg bakom.
+export const createIndicatorChange = (indicatorId, change) =>
+  request(`/indicators/${indicatorId}/changes`, 'POST', change)
+
+// Bara för ändringar i det aktuella draget.
+export const deleteIndicatorChange = (changeId) =>
+  request(`/indicator-changes/${changeId}`, 'DELETE')
+
 // Börjar om från drag 1. Går inte att ångra.
 export const resetScenario = (scenarioId) => request(`/scenarios/${scenarioId}/reset`, 'POST')
 

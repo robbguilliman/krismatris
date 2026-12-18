@@ -8,6 +8,9 @@ function FactPicker({ facts, chosenIds, onChange }) {
   return (
     <fieldset>
       <legend className="mb-1 text-sm text-muted">Stöds av fakta</legend>
+      <p className="mb-2 text-sm text-muted">
+        Välj det som era argument bygger på. Spelledaren ser valet vid bedömningen.
+      </p>
       <div className="flex max-h-72 flex-wrap gap-2 overflow-y-auto p-0.5">
         {facts.map((fact) => {
           const chosen = chosenIds.includes(fact.id)

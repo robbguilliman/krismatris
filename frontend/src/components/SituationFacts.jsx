@@ -6,12 +6,18 @@ import Popover from './Popover.jsx'
 const VISIBLE = 6
 
 // Läget: det som är sant just nu, det nyaste först. facts är bara de som gäller.
+// revoked är de som har upphävts. De går att lägga till igen med ett klick.
 // usedIds är fakta som någon handling hänvisar till. De går att upphäva men inte ta bort.
-function SituationFacts({ facts, turn, usedIds, onAdd, onRevoke, onDelete }) {
+function SituationFacts({ facts, revoked, turn, usedIds, onAdd, onRevoke, onDelete }) {
   const [showAll, setShowAll] = useState(false)
   const [adding, setAdding] = useState(false)
   const newestFirst = [...facts].sort((a, b) => b.created_turn - a.created_turn || a.id - b.id)
   const shown = showAll ? newestFirst : newestFirst.slice(0, VISIBLE)
+
+  // Varje text en gång, och bara om den inte gäller igen.
+  const earlierTexts = [...new Set(revoked.map((fact) => fact.text))].filter(
+    (text) => !facts.some((fact) => fact.text === text),
+  )
 
   async function handleAdd(text) {
     const saved = await onAdd({ text, source_action_id: null })
@@ -24,9 +30,34 @@ function SituationFacts({ facts, turn, usedIds, onAdd, onRevoke, onDelete }) {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <h2 className="font-mono text-sm tracking-widest text-accent uppercase">Läget</h2>
         <Popover label="Lägg till faktum" open={adding} onOpenChange={setAdding}>
-          <FactForm label="Vad är sant nu?" autoFocus onAdd={handleAdd} />
+          <div className="space-y-4">
+            <FactForm label="Vad är sant nu?" autoFocus onAdd={handleAdd} />
+            {earlierTexts.length > 0 && (
+              <div>
+                <p className="mb-1 text-sm text-muted">
+                  Upphävda fakta. Klicka på ett som gäller igen.
+                </p>
+                <div className="flex max-h-60 flex-wrap gap-2 overflow-y-auto">
+                  {earlierTexts.map((text) => (
+                    <button
+                      key={text}
+                      type="button"
+                      onClick={() => handleAdd(text)}
+                      className="border-2 border-line bg-night px-2 py-1 text-left leading-tight wrap-anywhere hover:border-accent"
+                    >
+                      + {text}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
         </Popover>
       </div>
+      <p className="mt-2 max-w-4xl text-sm text-muted">
+        Det här är sant i spelet just nu. Bygg era argument på det. Då är det lättare för
+        spelledaren att räkna argumentet som starkt, och varje starkt argument ger +1 på slaget.
+      </p>
       {facts.length === 0 && <p className="mt-2 text-muted">Inga fakta än.</p>}
       <ul className="mt-2 grid gap-x-8 gap-y-1 xl:grid-cols-2">
         {shown.map((fact) => (

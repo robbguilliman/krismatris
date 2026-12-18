@@ -33,11 +33,12 @@ pröva dem.
 | 2. Handlingar | Varje aktör | Anger handling, önskat resultat och argument för. Inga motargument än. |
 | 3. Motargument | Övriga aktörer | När alla handlingar är sparade går gruppen igenom dem en i taget och invänder. |
 | 4. Avgörande | Spelledaren | Räknar starka argument och slår tärningarna. |
-| 5. Berättelse och karta | Spelledaren | Skriver vad som hände och flyttar markörerna som påverkades. |
+| 5. Berättelse och karta | Spelledaren | Skriver vad som hände. Flyttar markörerna och justerar indikatorerna som påverkades. |
 | 6. Nästa drag | Spelledaren | Går vidare när alla är klara. |
 
 **Stegraden** överst visar var i draget ni är och vad som ska göras nu. Den följer med när ni
-rullar på sidan. Steg 5 är klart när alla berättelser är sparade. Appen vet inte vilka
+rullar på sidan. Steg 5 är klart när alla berättelser är sparade och någon
+indikator har justerats. Påverkades inget går det bra att gå vidare ändå. Appen vet inte vilka
 markörer som borde flyttas, så det kontrollerar ni själva.
 
 ### När skrivs motargumenten?
@@ -187,11 +188,30 @@ Lyckade handlingar blir fakta. Hänvisa till fakta i era argument.
   exempel "Hamnen har ström". Stämmer ett äldre faktum inte längre upphävs det på samma plats.
 - **Hur används fakta?** Välj under **Stöds av fakta** när ni skriver en handling. De visas vid
   argumenten när spelledaren bedömer.
+- **Vad ger det?** Ett argument som bygger på ett faktum är lättare att räkna som starkt, och varje
+  starkt argument ger +1 på slaget. Exempel: "Hamnen har ström" stöder argumentet "kranarna
+  fungerar, så vi kan lossa bränsle".
 - **Varför:** det ni åstadkommer i ett drag får betydelse i nästa, för alla parter.
 - **Spelledarens egna fakta:** **Lägg till faktum** är till för sådant som inte kommer från en
   handling, till exempel ett händelsekort.
-- **Bra att veta:** fakta ger **inga automatiska plus**. Ett upphävt faktum går inte att ta
-  tillbaka. Ett felskrivet kan tas bort i samma drag, om ingen handling hänvisar till det.
+- **Bra att veta:** fakta ger **inga automatiska plus**, spelledaren bedömer. Gäller ett upphävt
+  faktum igen finns det att klicka på under **Lägg till faktum**. Ett felskrivet kan tas bort i samma drag, om ingen handling hänvisar till det.
+
+### Indikatorer
+Mätare från 0 till 10 som visar hur läget utvecklas, kopplade till analysfrågan. I Västerö är de
+**Förtroende för kommunen**, **Elförsörjning** och **Oro bland invånarna**.
+
+- **Gör:** lägesfältet visar värdet, om läget är bra, osäkert eller dåligt, och den senaste
+  ändringen (▲1 eller ▼2). För oro är ett högt värde dåligt.
+- **Hur ändras de?** Efter ett avgörande väljer spelledaren −2 till +2 under **Påverkan på läget**
+  och skriver varför. Även en misslyckad handling kan påverka. Vill ni ändra efter ett
+  händelsekort, använd **Justera** i lägesfältet.
+- **Varför:** gruppen ser vart läget är på väg, och efterhandsanalysen visar det i ett diagram med
+  alla motiveringar.
+- **Egna scenarier:** **Lägg till indikator** finns tills den första handlingen är sparad. Högst
+  tre per scenario.
+- **Bra att veta:** indikatorerna ger **inga automatiska plus**. Ett felklick kan tas bort i samma
+  drag.
 
 ### Insikter
 - **Gör:** **Markera insikt** (glödlampan) sparar en insikt, risk eller fråga medan spelet
@@ -206,7 +226,8 @@ Lyckade handlingar blir fakta. Hänvisa till fakta i era argument.
 - **Varför:** gruppen kan bygga vidare på det som har hänt.
 
 ### Efterhandsanalys (AAR)
-- **Gör:** samlar scenariot, insikter, alla drag, lägets utveckling, utfall per aktör, kartans slutläge och slutsatser.
+- **Gör:** samlar scenariot, insikter, alla drag, lägets utveckling i ord och
+  siffror, utfall per aktör, kartans slutläge och slutsatser.
 - **Varför:** det är **spelets egentliga resultat**. Här besvarar gruppen analysfrågan.
 
 Frågor att diskutera:
@@ -216,7 +237,8 @@ Frågor att diskutera:
 
 ### Nollställ scenariot
 - **Gör:** börjar om från drag 1. Handlingar, nya fakta, insikter och slutsatser tas
-  bort. Korten läggs tillbaka, och markörer och startfakta återställs.
+  bort. Korten läggs tillbaka, och markörer, startfakta och
+  indikatorer återställs.
 - **Varför:** samma scenario kan spelas av flera grupper och jämföras.
 - **Bra att veta:** det går inte att ångra.
 

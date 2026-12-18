@@ -1,5 +1,5 @@
 // Lägesfältet överst: drag (eller annan etikett), titel, analysfråga och bakgrund.
-// situation är valfri: gällande fakta, under bakgrunden.
+// situation är valfri: indikatorer och gällande fakta, under bakgrunden.
 // footer är en valfri rad längst ned, till exempel kortleken.
 function SituationBar({ label, scenario, situation, footer, children }) {
   return (

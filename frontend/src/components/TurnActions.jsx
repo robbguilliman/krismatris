@@ -4,7 +4,17 @@ import MoveList from './MoveList.jsx'
 
 // Händelsekort, handlingar och förflyttningar i ett drag. Utan onUpdateAction och
 // onAddInsight går de bara att läsa.
-function TurnActions({ turn, actors, actions, cards, moves, facts, onUpdateAction, onAddInsight }) {
+function TurnActions({
+  turn,
+  actors,
+  actions,
+  cards,
+  moves,
+  facts,
+  indicators,
+  onUpdateAction,
+  onAddInsight,
+}) {
   const actorOf = (action) => actors.find((actor) => actor.id === action.actor_id)
 
   return (
@@ -32,6 +42,7 @@ function TurnActions({ turn, actors, actions, cards, moves, facts, onUpdateActio
               capabilities={actorOf(action).capabilities}
               moves={moves.filter((move) => move.action_id === action.id)}
               facts={facts}
+              indicators={indicators}
               onUpdate={onUpdateAction}
               onAddInsight={onAddInsight}
             />

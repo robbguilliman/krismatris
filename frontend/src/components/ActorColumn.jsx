@@ -32,6 +32,9 @@ function ActorColumn({
   onAddInsight,
   onAddFact,
   onRevokeFact,
+  indicators,
+  onChangeIndicator,
+  onDeleteIndicatorChange,
 }) {
   const [addingExtra, setAddingExtra] = useState(false)
   const cardEffect = cardEffectFor(actor.id, cards)
@@ -97,6 +100,9 @@ function ActorColumn({
             facts={facts}
             onAddFact={onAddFact}
             onRevokeFact={onRevokeFact}
+            indicators={indicators}
+            onChangeIndicator={onChangeIndicator}
+            onDeleteIndicatorChange={onDeleteIndicatorChange}
             onUpdate={onUpdateAction}
             onAdjudicate={onAdjudicate}
             onAddInsight={onAddInsight}

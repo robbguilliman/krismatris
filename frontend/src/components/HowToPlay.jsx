@@ -7,7 +7,7 @@ const STEP_TEXTS = [
   'Varje aktör skriver vad den gör och varför det borde lyckas.',
   'När alla har sparat säger övriga vad som talar emot. Lägg till det som motargument.',
   'Spelledaren räknar starka argument, +1 för och −1 mot. Två tärningar slås. 7 eller mer lyckas.',
-  'Skriv vad som hände. Flytta markörerna som påverkades.',
+  'Skriv vad som hände. Flytta markörerna och justera indikatorerna som påverkades.',
   'Gå vidare när alla är klara. Utfallet blir det nya läget.',
 ]
 
@@ -41,7 +41,13 @@ function HowToPlay({ startOpen }) {
       </p>
       <p className="mt-4 text-sm text-muted">
         <strong className="text-ink">Lyckade handlingar blir fakta.</strong> Hänvisa till fakta i
-        era argument. De står under Läget.
+        era argument. Då är det lättare att få argumentet räknat som starkt, och det ger +1 på
+        slaget. Fakta står under Läget.
+      </p>
+      <p className="mt-4 text-sm text-muted">
+        <strong className="text-ink">Indikatorerna</strong> visar hur läget utvecklas, från 0 till 10.
+        Spelledaren justerar dem efter ett avgörande och skriver varför. Efterhandsanalysen visar
+        dem i ett diagram.
       </p>
       <p className="mt-4 text-sm text-muted">
         <strong className="text-ink">Markera insikt</strong> sparar en lärdom, risk eller fråga
