@@ -4,6 +4,7 @@ import ConclusionsForm from '../components/ConclusionsForm.jsx'
 import InsightReport from '../components/InsightReport.jsx'
 import Map from '../components/Map.jsx'
 import SituationBar from '../components/SituationBar.jsx'
+import SituationReport from '../components/SituationReport.jsx'
 import TurnActions from '../components/TurnActions.jsx'
 import SectionTitle from '../components/SectionTitle.jsx'
 import { withLabels } from '../components/moveLabels.js'
@@ -23,7 +24,7 @@ function Report({ scenarioId }) {
     return <p className={error ? 'text-red-400' : 'text-muted'}>{error ?? 'Hämtar analys'}</p>
   }
 
-  const { scenario, actors, turns, tokens } = report
+  const { scenario, actors, turns, tokens, facts } = report
   // Ett drag kan ha insikter utan att något annat har hänt.
   const playedTurns = turns.filter(({ actions, cards }) => actions.length + cards.length > 0)
 
@@ -73,10 +74,13 @@ function Report({ scenarioId }) {
               actions={actions}
               cards={cards}
               moves={withLabels(moves, tokens)}
+              facts={facts}
             />
           ))}
         </ol>
       </section>
+
+      <SituationReport turns={turns} facts={facts} actors={actors} />
 
       {tokens.length > 0 && (
         <section className="max-w-4xl">

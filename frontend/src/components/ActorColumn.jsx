@@ -11,6 +11,7 @@ import { zoneAt } from './zoneAt.js'
 // turnOpen är false när draget har börjat avgöras. Då får inget läggas till.
 // cards är händelsekorten som har dragits i draget.
 // tokens är alla markörer på kartan. moves är dragets förflyttningar.
+// facts är alla fakta i scenariot, även upphävda.
 // selection är den valda markören, { tokenId, actionId }, eller null.
 // canAdjudicate är true när alla aktörer har lagt sina handlingar.
 function ActorColumn({
@@ -20,6 +21,7 @@ function ActorColumn({
   tokens,
   zones,
   moves,
+  facts,
   selection,
   onSelect,
   turnOpen,
@@ -28,6 +30,8 @@ function ActorColumn({
   onUpdateAction,
   onAdjudicate,
   onAddInsight,
+  onAddFact,
+  onRevokeFact,
 }) {
   const [addingExtra, setAddingExtra] = useState(false)
   const cardEffect = cardEffectFor(actor.id, cards)
@@ -90,6 +94,9 @@ function ActorColumn({
             moves={moves.filter((move) => move.action_id === action.id)}
             moving={moving}
             places={places}
+            facts={facts}
+            onAddFact={onAddFact}
+            onRevokeFact={onRevokeFact}
             onUpdate={onUpdateAction}
             onAdjudicate={onAdjudicate}
             onAddInsight={onAddInsight}
@@ -98,6 +105,7 @@ function ActorColumn({
         {showForm && (
           <ActionForm
             places={places}
+            facts={facts.filter((fact) => fact.revoked_turn === null)}
             onSave={handleCreate}
             onCancel={addingExtra ? () => setAddingExtra(false) : undefined}
           />

@@ -4,13 +4,16 @@ import {
   createAction,
   createActor,
   createCapability,
+  createFact,
   createInsight,
+  deleteFact,
   deleteInsight,
   drawCard,
   getScenario,
   nextTurn,
   resetScenario,
   returnCard,
+  revokeFact,
   updateAction,
   updateToken,
 } from '../api.js'
@@ -23,6 +26,7 @@ import InsightCounter from '../components/InsightCounter.jsx'
 import Map from '../components/Map.jsx'
 import ResetScenario from '../components/ResetScenario.jsx'
 import SituationBar from '../components/SituationBar.jsx'
+import SituationFacts from '../components/SituationFacts.jsx'
 import Timeline from '../components/Timeline.jsx'
 import TurnStatus from '../components/TurnStatus.jsx'
 import TurnStepper from '../components/TurnStepper.jsx'
@@ -119,6 +123,9 @@ function ScenarioView({ scenarioId }) {
 
   const handleAddInsight = (insight) => runAndReload(() => createInsight(scenarioId, insight))
 
+  const handleAddFact = (fact) => runAndReload(() => createFact(scenarioId, fact))
+  const handleRevokeFact = (id, actionId) => runAndReload(() => revokeFact(id, actionId))
+
   function actorNameOf(actionId) {
     const action = scenario.actions.find((item) => item.id === actionId)
     return scenario.actors.find((actor) => actor.id === action.actor_id).name
@@ -133,6 +140,17 @@ function ScenarioView({ scenarioId }) {
       <SituationBar
         label={`DRAG ${scenario.current_turn}`}
         scenario={scenario}
+        situation={
+          <SituationFacts
+            key={resets}
+            facts={scenario.facts.filter((fact) => fact.revoked_turn === null)}
+            turn={scenario.current_turn}
+            usedIds={scenario.actions.flatMap((action) => action.supporting_fact_ids)}
+            onAdd={handleAddFact}
+            onRevoke={handleRevokeFact}
+            onDelete={(id) => runAndReload(() => deleteFact(id))}
+          />
+        }
         footer={
           hasCards && (
             <EventDeck
@@ -207,6 +225,7 @@ function ScenarioView({ scenarioId }) {
                   tokens={scenario.tokens}
                   zones={scenario.zones}
                   moves={moves}
+                  facts={scenario.facts}
                   selection={selection}
                   onSelect={setSelection}
                   turnOpen={turnOpen}
@@ -217,6 +236,8 @@ function ScenarioView({ scenarioId }) {
                   onUpdateAction={handleUpdateAction}
                   onAdjudicate={(id, strong) => runAndReload(() => adjudicateAction(id, strong))}
                   onAddInsight={handleAddInsight}
+                  onAddFact={handleAddFact}
+                  onRevokeFact={handleRevokeFact}
                 />
               ))}
             </div>
@@ -234,6 +255,7 @@ function ScenarioView({ scenarioId }) {
             actions={pastActions}
             cards={scenario.cards}
             moves={moves}
+            facts={scenario.facts}
             onUpdateAction={handleUpdateAction}
             onAddInsight={handleAddInsight}
           />

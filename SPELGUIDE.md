@@ -179,6 +179,20 @@ Formuläret visar uträkningen och vad tärningarna måste visa innan ni klickar
   eller strunta i förslaget. Använd den efter att motargumenten är inskrivna. Texterna
   skickas till Anthropic, så skriv inte in känsliga uppgifter.
 
+### Läget och fakta
+Lyckade handlingar blir fakta. Hänvisa till fakta i era argument.
+
+- **Gör:** **Läget** överst visar det som är sant just nu. Nya fakta i draget märks "NY".
+- **Hur blir något fakta?** När en handling lyckas skriver spelledaren vad som blev sant, till
+  exempel "Hamnen har ström". Stämmer ett äldre faktum inte längre upphävs det på samma plats.
+- **Hur används fakta?** Välj under **Stöds av fakta** när ni skriver en handling. De visas vid
+  argumenten när spelledaren bedömer.
+- **Varför:** det ni åstadkommer i ett drag får betydelse i nästa, för alla parter.
+- **Spelledarens egna fakta:** **Lägg till faktum** är till för sådant som inte kommer från en
+  handling, till exempel ett händelsekort.
+- **Bra att veta:** fakta ger **inga automatiska plus**. Ett upphävt faktum går inte att ta
+  tillbaka. Ett felskrivet kan tas bort i samma drag, om ingen handling hänvisar till det.
+
 ### Insikter
 - **Gör:** **Markera insikt** (glödlampan) sparar en insikt, risk eller fråga medan spelet
   pågår. Knappen i lägesfältet gäller hela draget, knappen på en handling gäller handlingen.
@@ -192,7 +206,7 @@ Formuläret visar uträkningen och vad tärningarna måste visa innan ni klickar
 - **Varför:** gruppen kan bygga vidare på det som har hänt.
 
 ### Efterhandsanalys (AAR)
-- **Gör:** samlar scenariot, insikter, alla drag, utfall per aktör, kartans slutläge och slutsatser.
+- **Gör:** samlar scenariot, insikter, alla drag, lägets utveckling, utfall per aktör, kartans slutläge och slutsatser.
 - **Varför:** det är **spelets egentliga resultat**. Här besvarar gruppen analysfrågan.
 
 Frågor att diskutera:
@@ -201,8 +215,8 @@ Frågor att diskutera:
 - Vad hade kunnat förberedas före krisen?
 
 ### Nollställ scenariot
-- **Gör:** börjar om från drag 1. Handlingar, insikter och slutsatser tas bort, korten
-  läggs tillbaka och markörerna återställs.
+- **Gör:** börjar om från drag 1. Handlingar, nya fakta, insikter och slutsatser tas
+  bort. Korten läggs tillbaka, och markörer och startfakta återställs.
 - **Varför:** samma scenario kan spelas av flera grupper och jämföras.
 - **Bra att veta:** det går inte att ångra.
 

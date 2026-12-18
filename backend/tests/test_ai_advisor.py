@@ -70,7 +70,11 @@ def test_prompt_marks_empty_fields() -> None:
         earlier=[],
         cards=[],
         tokens=["Reparationslag 1 (Kraftbolaget): Kraftstationen"],
+        facts=["Bron är öppen", "Hamnen har ström"],
+        supporting_facts=["Hamnen har ström"],
     )
+    assert "## Gällande fakta\nBron är öppen\nHamnen har ström" in prompt
+    assert "## Fakta som aktören hänvisar till\nHamnen har ström" in prompt
     assert "## Argument för\nLaget är nära" in prompt
     assert "## Motargument\n(tomt)" in prompt
     assert "Reparationslag 1 (Kraftbolaget): Kraftstationen" in prompt
