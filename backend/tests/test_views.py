@@ -10,6 +10,7 @@ from pydantic import ValidationError
 
 import db
 import main
+from roles import GM, PUBLIC
 
 SECRETS = [actor["secret_goal"] for actor in db.SEED_ACTORS]
 
@@ -23,7 +24,7 @@ def seeded_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def projector() -> main.ScenarioDetail:
-    return main.get_scenario(1, view="projector")
+    return main.get_scenario(1, PUBLIC)
 
 
 def add_action(actor_id: int) -> int:
@@ -35,7 +36,7 @@ def add_action(actor_id: int) -> int:
             desired_result="Resultat",
             pro_arguments="Argument",
             supporting_fact_ids=[1],
-        ),
+        ), GM,
     ).id
 
 
@@ -49,7 +50,7 @@ def test_projector_never_gets_hidden_fields() -> None:
     sent = projector().model_dump_json()
     assert not any(text in sent for text in [*SECRETS, "Hemlig anteckning", "Hemlig insikt"])
     assert all(actor.secret_goal is None for actor in projector().actors)
-    full = main.get_scenario(1)
+    full = main.get_scenario(1, GM)
     assert [actor.secret_goal for actor in full.actors] == SECRETS
     assert (full.gm_notes, len(full.insights)) == ("Hemlig anteckning", 1)
 
@@ -61,29 +62,29 @@ def test_other_answers_do_not_leak_the_goals() -> None:
         prompt = main.build_advice_prompt(connection, main.fetch_action(connection, action_id))
     answers = [
         prompt,
-        main.get_report(1).model_dump_json(),
+        main.get_report(1, GM).model_dump_json(),
         *(scenario.model_dump_json() for scenario in main.list_scenarios()),
     ]
     for answer in answers:
         assert not any(text in answer for text in [*SECRETS, "Hemlig anteckning"])
-    assert main.get_report(1).has_secret_goals
+    assert main.get_report(1, GM).has_secret_goals
 
 
 def test_reveal_shows_the_goals_and_reset_hides_them_again() -> None:
     add_secrets()
     assert main.reveal_goals(1).goals_revealed
     assert [actor.secret_goal for actor in projector().actors] == SECRETS
-    assert len(projector().insights) == 1
-    assert projector().gm_notes is None  # anteckningarna visas aldrig
-    assert [actor.secret_goal for actor in main.get_report(1).actors] == SECRETS
+    assert projector().insights == []  # insikter och anteckningar visas aldrig
+    assert projector().gm_notes is None
+    assert [actor.secret_goal for actor in main.get_report(1, GM).actors] == SECRETS
     main.update_actor(1, main.ActorUpdate(goal_result="delvis"))
-    assert main.get_report(1).actors[0].goal_result == "delvis"
+    assert main.get_report(1, GM).actors[0].goal_result == "delvis"
 
     main.reset(1)
-    assert not main.get_scenario(1).goals_revealed
+    assert not main.get_scenario(1, GM).goals_revealed
     assert all(actor.secret_goal is None for actor in projector().actors)
-    assert all(actor.goal_result is None for actor in main.get_scenario(1).actors)
-    assert main.get_scenario(1).gm_notes == "Hemlig anteckning"
+    assert all(actor.goal_result is None for actor in main.get_scenario(1, GM).actors)
+    assert main.get_scenario(1, GM).gm_notes == "Hemlig anteckning"
 
 
 def test_goal_can_only_be_judged_when_revealed() -> None:
@@ -99,7 +100,7 @@ def test_goal_can_only_be_judged_when_revealed() -> None:
     other = main.create_scenario(main.ScenarioCreate(title="Eget")).id
     plain = main.create_actor(other, main.ActorCreate(name="A", color="#ffffff")).id
     main.reveal_goals(other)
-    assert not main.get_report(other).has_secret_goals
+    assert not main.get_report(other, GM).has_secret_goals
     with pytest.raises(HTTPException, match="inget dolt mål"):
         main.update_actor(plain, main.ActorUpdate(goal_result="inte"))
 
@@ -114,7 +115,7 @@ def test_actions_are_hidden_until_everyone_is_ready() -> None:
         and action.supporting_fact_ids == []
         for action in hidden
     )
-    assert main.get_scenario(1).actions[0].description == "Plan 1"
+    assert main.get_scenario(1, GM).actions[0].description == "Plan 1"
     add_action(4)
     assert [action.description for action in projector().actions] == [
         "Plan 1",
@@ -127,7 +128,7 @@ def test_actions_are_hidden_until_everyone_is_ready() -> None:
 def test_earlier_turns_stay_visible() -> None:
     for actor_id in (1, 2, 3, 4):
         add_action(actor_id)
-    for action in main.get_scenario(1).actions:
+    for action in main.get_scenario(1, GM).actions:
         main.adjudicate_action(action.id, main.AdjudicateRequest())
     main.next_turn(1)
     add_action(1)
@@ -165,10 +166,10 @@ def test_every_change_raises_the_revision() -> None:
         (main.create_indicator, own, lambda: main.create_indicator(own, indicator)),
         (main.update_scenario, 1, lambda: main.update_scenario(1, notes)),
         (main.draw_card, 1, lambda: main.draw_card(1)),
-        (main.return_card, 1, lambda: main.return_card(main.get_scenario(1).cards[0].id)),
+        (main.return_card, 1, lambda: main.return_card(main.get_scenario(1, GM).cards[0].id)),
         (main.update_token, 1, lambda: main.update_token(1, main.TokenUpdate(x=1, y=1))),
         (main.create_action, 1, lambda: [add_action(actor_id) for actor_id in (1, 2, 3, 4)]),
-        (main.update_action, 1, lambda: main.update_action(1, counter)),
+        (main.update_action, 1, lambda: main.update_action(1, counter, GM)),
         (
             main.adjudicate_action,
             1,
@@ -207,8 +208,8 @@ def test_every_change_raises_the_revision() -> None:
 def test_reading_does_not_change_the_revision() -> None:
     main.create_fact(1, main.FactCreate(text="Nytt"))
     revision = main.get_revision(1).revision
-    assert projector().revision == main.get_scenario(1).revision == revision
-    main.get_report(1)
+    assert projector().revision == main.get_scenario(1, GM).revision == revision
+    main.get_report(1, GM)
     assert main.get_revision(1).revision == revision
     with pytest.raises(HTTPException) as error:
         main.get_revision(999)
@@ -218,8 +219,9 @@ def test_reading_does_not_change_the_revision() -> None:
 def test_own_scenario_can_have_secret_goals() -> None:
     own = main.create_scenario(main.ScenarioCreate(title="Eget")).id
     new = main.ActorCreate(name="A", color="#ffffff", secret_goal=" Dolt ")
-    assert main.create_actor(own, new).secret_goal is None
-    assert main.get_scenario(own).actors[0].secret_goal == "Dolt"
+    assert main.create_actor(own, new).secret_goal == "Dolt"
+    assert main.get_scenario(own, PUBLIC).actors[0].secret_goal is None
+    assert main.get_scenario(own, GM).actors[0].secret_goal == "Dolt"
 
 
 def test_older_database_is_migrated() -> None:
@@ -236,7 +238,7 @@ def test_older_database_is_migrated() -> None:
             connection.execute(f"ALTER TABLE {table} DROP COLUMN {column}")
     db.init_db()
     db.init_db()
-    migrated = main.get_scenario(1)
+    migrated = main.get_scenario(1, GM)
     assert [actor.secret_goal for actor in migrated.actors] == SECRETS
     assert (migrated.gm_notes, migrated.goals_revealed, migrated.revision) == ("", False, 0)
-    assert main.get_scenario(own).actors[0].secret_goal == ""
+    assert main.get_scenario(own, GM).actors[0].secret_goal == ""

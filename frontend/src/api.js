@@ -50,6 +50,22 @@ async function request(path, method = 'GET', body) {
   }
 }
 
+// Läsningen svarar alla roller, men med olika mycket. Spelledarens sidor behöver allt, så
+// de kontrollerar rollen först. Den godkända koden sparas, så frågan ställs bara en gång per kod.
+let approvedCode = null
+
+async function requestAsGm(path) {
+  const code = readCode()
+  if (!code || code !== approvedCode) {
+    const { role } = await request('/me')
+    if (role !== 'gm' && readCode() === code && !(await askOnce())) {
+      throw new Error('Det här kräver spelledarkoden')
+    }
+    approvedCode = readCode()
+  }
+  return request(path)
+}
+
 // Backend skickar sina felmeddelanden i "detail". Vid valideringsfel är det en lista.
 async function readError(response) {
   const data = await response.json().catch(() => null)
@@ -68,11 +84,11 @@ export const getNetwork = () => request('/network')
 
 export const getScenarios = () => request('/scenarios')
 
-export const getScenario = (id) => request(`/scenarios/${id}`)
+export const getScenario = (id) => requestAsGm(`/scenarios/${id}`)
 
-// Det gemensamma läget, utan dolda mål och anteckningar. Servern filtrerar.
-// Projektorn är publik och skickar aldrig någon kod.
-export const getProjectorScenario = (id) => send(`/scenarios/${id}?view=projector`, 'GET')
+// Det gemensamma läget. Projektorn är publik och skickar aldrig någon kod, så servern
+// utelämnar dolda mål och anteckningar.
+export const getProjectorScenario = (id) => send(`/scenarios/${id}`, 'GET')
 
 // Bara ett nummer som ökar när något har ändrats.
 export const getRevision = (id) => send(`/scenarios/${id}/revision`, 'GET')
@@ -149,7 +165,7 @@ export const nextTurn = (scenarioId) => request(`/scenarios/${scenarioId}/next-t
 export const updateScenario = (scenarioId, changes) =>
   request(`/scenarios/${scenarioId}`, 'PATCH', changes)
 
-export const getReport = (scenarioId) => request(`/scenarios/${scenarioId}/report`)
+export const getReport = (scenarioId) => requestAsGm(`/scenarios/${scenarioId}/report`)
 
 // position = { x, y } i procent av kartans storlek, och action_id om flytten hör till en handling.
 export const updateToken = (tokenId, position) => request(`/tokens/${tokenId}`, 'PATCH', position)

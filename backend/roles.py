@@ -26,6 +26,10 @@ class Role:
     scenario_id: int | None = None
 
 
+GM = Role("gm")
+PUBLIC = Role("public")
+
+
 def read_gm_code() -> str:
     """Koden ur .env läses vid varje anrop, så servern behöver inte startas om."""
     return read_setting("GM_CODE") or RANDOM_GM_CODE
@@ -44,10 +48,10 @@ def describe_gm_code() -> str:
 def get_role(x_access_code: Annotated[str | None, Header()] = None) -> Role:
     """FastAPI läser headern X-Access-Code och skickar in den här."""
     if not x_access_code:
-        return Role("public")
+        return PUBLIC
     # compare_digest tar lika lång tid oavsett hur mycket av koden som är rätt.
     if secrets.compare_digest(x_access_code.encode(), read_gm_code().encode()):
-        return Role("gm")
+        return GM
     with open_db() as connection:
         actor = connection.execute(
             "SELECT id, scenario_id FROM actors WHERE access_code = ?", (x_access_code,)
@@ -63,16 +67,34 @@ def require_gm(role: Annotated[Role, Depends(get_role)]) -> None:
         raise HTTPException(status_code=403, detail="Det här kräver spelledarkoden")
 
 
-def require_gm_for_full_view(
-    role: Annotated[Role, Depends(get_role)], view: Literal["gm", "projector"] = "gm"
-) -> None:
-    """Det gemensamma läget (view=projector) är öppet. Hela scenariot är spelledarens."""
-    if view == "gm":
-        require_gm(role)
+def require_participant(role: Annotated[Role, Depends(get_role)]) -> None:
+    """Släpper igenom spelledaren och spelarna, inte publiken."""
+    if role.name == "public":
+        raise HTTPException(status_code=403, detail="Det här kräver en kod")
+
+
+def require_own_scenario(role: Role, scenario_id: int) -> None:
+    """En spelare hör bara till ett scenario."""
+    if role.name == "player" and role.scenario_id != scenario_id:
+        raise HTTPException(status_code=403, detail="Din länk gäller ett annat scenario")
+
+
+def owns_actor(role: Role, actor_id: int) -> bool:
+    """Spelledaren får se och göra allt. En spelare bara det som hör till den egna aktören."""
+    return role.name == "gm" or role.actor_id == actor_id
+
+
+def require_own_actor(role: Role, actor_id: int) -> None:
+    if not owns_actor(role, actor_id):
+        raise HTTPException(status_code=403, detail="Handlingen hör till en annan aktör")
 
 
 # Skrivs vid varje adress som bara spelledaren får använda: dependencies=GM_ONLY
 GM_ONLY = [Depends(require_gm)]
+# Adresser som även en spelare får använda. Där kontrollerar funktionen själv aktören.
+PARTICIPANTS = [Depends(require_participant)]
+# Skrivs som role: CurrentRole i funktioner som behöver veta vem som frågar.
+CurrentRole = Annotated[Role, Depends(get_role)]
 
 
 def local_addresses() -> list[str]:

@@ -8,6 +8,7 @@ from fastapi import HTTPException
 
 import db
 import main
+from roles import GM
 
 NORTH = {"x": 50, "y": 20}  # Norra byarna
 HARBOUR = {"x": 50, "y": 85}  # Hamnen
@@ -24,7 +25,7 @@ def scenario_id(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[int
 
 
 def token_id(label: str = "Reparationslag 1") -> int:
-    return next(token.id for token in main.get_scenario(1).tokens if token.label == label)
+    return next(token.id for token in main.get_scenario(1, GM).tokens if token.label == label)
 
 
 def move(position: dict[str, float], action_id: int | None = None) -> main.Token:
@@ -35,9 +36,9 @@ def add_actions(scenario_id: int = 1) -> list[int]:
     """Lägger en handling per aktör och returnerar deras id."""
     return [
         main.create_action(
-            scenario_id, main.ActionCreate(actor_id=actor.id, description="Gör något")
+            scenario_id, main.ActionCreate(actor_id=actor.id, description="Gör något"), GM
         ).id
-        for actor in main.get_scenario(scenario_id).actors
+        for actor in main.get_scenario(scenario_id, GM).actors
     ]
 
 
@@ -47,18 +48,18 @@ def decide(action_id: int) -> None:
 
 def assert_refused(position: dict[str, float], action_id: int | None, text: str) -> None:
     """Flytten nekas med 400, markören står kvar och inget loggas."""
-    before = main.get_scenario(1)
+    before = main.get_scenario(1, GM)
     with pytest.raises(HTTPException) as error:
         move(position, action_id)
     assert error.value.status_code == 400
     assert text in error.value.detail
-    after = main.get_scenario(1)
+    after = main.get_scenario(1, GM)
     assert (after.tokens, after.moves) == (before.tokens, before.moves)
 
 
 def test_setup_is_free_and_not_logged() -> None:
     assert move(NORTH).y == 20
-    assert main.get_scenario(1).moves == []
+    assert main.get_scenario(1, GM).moves == []
 
 
 def test_move_before_decision_is_refused() -> None:
@@ -77,12 +78,12 @@ def test_move_after_decision_is_logged_with_zones() -> None:
     decide(action_id)
     move(NORTH, action_id)
     move(OUTSIDE)
-    moves = main.get_scenario(1).moves
+    moves = main.get_scenario(1, GM).moves
     assert [(m.action_id, m.turn, m.from_zone, m.to_zone) for m in moves] == [
         (action_id, 1, "Kraftstationen", "Norra byarna"),
         (None, 1, "Norra byarna", "utanför zonerna"),
     ]
-    assert main.get_report(1).turns[0].moves == moves
+    assert main.get_report(1, GM).turns[0].moves == moves
 
 
 def test_move_within_a_zone_is_not_logged() -> None:
@@ -90,7 +91,7 @@ def test_move_within_a_zone_is_not_logged() -> None:
     decide(action_id)
     move(NORTH, action_id)
     move({"x": 55, "y": 22}, action_id)
-    assert len(main.get_scenario(1).moves) == 1
+    assert len(main.get_scenario(1, GM).moves) == 1
 
 
 def test_undecided_action_is_refused() -> None:
@@ -130,5 +131,5 @@ def test_reset_clears_moves_and_opens_setup() -> None:
     decide(action_id)
     move(NORTH, action_id)
     main.reset(1)
-    assert main.get_scenario(1).moves == []
+    assert main.get_scenario(1, GM).moves == []
     assert move(HARBOUR).y == 85
