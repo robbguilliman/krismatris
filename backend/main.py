@@ -7,10 +7,12 @@ from typing import Annotated
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints
 
 from db import init_db, open_db
+from game_logic import adjudicate, calculate_modifier, roll_2d6
 
+MIN_ACTORS = 2
 MAX_ACTORS = 4
 
 # Text som måste fyllas i. Mellanslag i början och slutet tas bort.
@@ -60,6 +62,10 @@ class Scenario(BaseModel):
     conclusions: str
 
 
+class ScenarioUpdate(BaseModel):
+    conclusions: str
+
+
 class ActorCreate(BaseModel):
     name: RequiredText
     goal: str = ""
@@ -72,6 +78,31 @@ class Actor(BaseModel):
     name: str
     goal: str
     color: str
+
+
+class ActionCreate(BaseModel):
+    actor_id: int
+    description: RequiredText
+    desired_result: str = ""
+    pro_arguments: str = ""
+    counter_arguments: str = ""
+
+
+class ActionUpdate(BaseModel):
+    """Skicka bara de fält som ska ändras. Övriga lämnas som de är."""
+
+    description: RequiredText = ""
+    desired_result: str = ""
+    pro_arguments: str = ""
+    counter_arguments: str = ""
+    narrative: str = ""
+
+
+class AdjudicateRequest(BaseModel):
+    """Antal starka argument enligt spelledarens bedömning."""
+
+    strong_pro: int = Field(default=0, ge=0)
+    strong_counter: int = Field(default=0, ge=0)
 
 
 class Action(BaseModel):
@@ -97,6 +128,24 @@ class ScenarioDetail(Scenario):
     actions: list[Action]
 
 
+class ActorResult(Actor):
+    successes: int
+    failures: int
+
+
+class ReportTurn(BaseModel):
+    turn: int
+    actions: list[Action]
+
+
+class Report(BaseModel):
+    """Underlag för efterhandsanalysen (AAR)."""
+
+    scenario: Scenario
+    actors: list[ActorResult]
+    turns: list[ReportTurn]
+
+
 # --- Hjälpfunktioner ---
 
 
@@ -120,6 +169,54 @@ def fetch_actions(connection: sqlite3.Connection, scenario_id: int) -> list[sqli
     return connection.execute(
         "SELECT * FROM actions WHERE scenario_id = ? ORDER BY turn, id", (scenario_id,)
     ).fetchall()
+
+
+def fetch_action(connection: sqlite3.Connection, action_id: int) -> sqlite3.Row:
+    """Hämtar en handling, eller svarar 404 om den inte finns."""
+    row = connection.execute("SELECT * FROM actions WHERE id = ?", (action_id,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Handlingen finns inte")
+    return row
+
+
+def fetch_turn_actions(
+    connection: sqlite3.Connection, scenario_id: int, turn: int
+) -> list[sqlite3.Row]:
+    return connection.execute(
+        "SELECT * FROM actions WHERE scenario_id = ? AND turn = ? ORDER BY id",
+        (scenario_id, turn),
+    ).fetchall()
+
+
+def is_adjudicated(action: sqlite3.Row) -> bool:
+    return action["roll"] is not None
+
+
+def require_turn_open(connection: sqlite3.Connection, scenario: sqlite3.Row) -> None:
+    """Simultana drag: inget får läggas till när draget har börjat avgöras."""
+    actions = fetch_turn_actions(connection, scenario["id"], scenario["current_turn"])
+    if any(is_adjudicated(action) for action in actions):
+        raise HTTPException(
+            status_code=400, detail="Draget har börjat avgöras. Vänta till nästa drag"
+        )
+
+
+def require_all_actors_ready(
+    connection: sqlite3.Connection, scenario_id: int, turn: int
+) -> None:
+    """Simultana drag: alla aktörer måste ha lagt en handling innan något avgörs."""
+    actors = fetch_actors(connection, scenario_id)
+    if len(actors) < MIN_ACTORS:
+        raise HTTPException(
+            status_code=400, detail=f"Det behövs minst {MIN_ACTORS} aktörer"
+        )
+    actions = fetch_turn_actions(connection, scenario_id, turn)
+    ready_ids = {action["actor_id"] for action in actions}
+    missing = [actor["name"] for actor in actors if actor["id"] not in ready_ids]
+    if missing:
+        raise HTTPException(
+            status_code=400, detail=f"Handling saknas från: {', '.join(missing)}"
+        )
 
 
 # --- Endpoints ---
@@ -161,7 +258,8 @@ def get_scenario(scenario_id: int) -> ScenarioDetail:
 @app.post("/api/scenarios/{scenario_id}/actors", status_code=201)
 def create_actor(scenario_id: int, actor: ActorCreate) -> Actor:
     with open_db() as connection:
-        fetch_scenario(connection, scenario_id)
+        scenario = fetch_scenario(connection, scenario_id)
+        require_turn_open(connection, scenario)
         if len(fetch_actors(connection, scenario_id)) >= MAX_ACTORS:
             raise HTTPException(
                 status_code=400, detail=f"Ett scenario kan ha högst {MAX_ACTORS} aktörer"
@@ -171,3 +269,123 @@ def create_actor(scenario_id: int, actor: ActorCreate) -> Actor:
             (scenario_id, actor.name, actor.goal, actor.color),
         )
         return Actor(id=cursor.lastrowid, scenario_id=scenario_id, **actor.model_dump())
+
+
+@app.patch("/api/scenarios/{scenario_id}")
+def update_scenario(scenario_id: int, update: ScenarioUpdate) -> Scenario:
+    """Sparar spelledarens slutsatser."""
+    with open_db() as connection:
+        fetch_scenario(connection, scenario_id)
+        connection.execute(
+            "UPDATE scenarios SET conclusions = ? WHERE id = ?",
+            (update.conclusions, scenario_id),
+        )
+        return Scenario(**fetch_scenario(connection, scenario_id))
+
+
+@app.post("/api/scenarios/{scenario_id}/actions", status_code=201)
+def create_action(scenario_id: int, action: ActionCreate) -> Action:
+    """Lägger en handling i scenariots aktuella drag."""
+    with open_db() as connection:
+        scenario = fetch_scenario(connection, scenario_id)
+        actor_ids = {actor["id"] for actor in fetch_actors(connection, scenario_id)}
+        if action.actor_id not in actor_ids:
+            raise HTTPException(status_code=400, detail="Aktören finns inte i scenariot")
+        require_turn_open(connection, scenario)
+        cursor = connection.execute(
+            """INSERT INTO actions (scenario_id, actor_id, turn, description,
+                                    desired_result, pro_arguments, counter_arguments)
+               VALUES (?, ?, ?, ?, ?, ?, ?)""",
+            (
+                scenario_id,
+                action.actor_id,
+                scenario["current_turn"],
+                action.description,
+                action.desired_result,
+                action.pro_arguments,
+                action.counter_arguments,
+            ),
+        )
+        return Action(**fetch_action(connection, cursor.lastrowid))
+
+
+@app.put("/api/actions/{action_id}")
+def update_action(action_id: int, update: ActionUpdate) -> Action:
+    """Före avgörandet ändras handlingen, efter avgörandet bara berättelsen."""
+    changes = update.model_dump(exclude_unset=True)  # bara fälten som skickades in
+    with open_db() as connection:
+        action = fetch_action(connection, action_id)
+        if is_adjudicated(action) and changes.keys() - {"narrative"}:
+            raise HTTPException(
+                status_code=400, detail="Handlingen är avgjord. Bara berättelsen kan ändras"
+            )
+        if not is_adjudicated(action) and "narrative" in changes:
+            raise HTTPException(
+                status_code=400, detail="Berättelsen skrivs när handlingen är avgjord"
+            )
+        # Kolumnnamnen kommer från ActionUpdate, aldrig direkt från användaren.
+        for column, value in changes.items():
+            connection.execute(
+                f"UPDATE actions SET {column} = ? WHERE id = ?", (value, action_id)
+            )
+        return Action(**fetch_action(connection, action_id))
+
+
+@app.post("/api/actions/{action_id}/adjudicate")
+def adjudicate_action(action_id: int, request: AdjudicateRequest) -> Action:
+    """Slår 2T6 + modifierare och sparar utfallet. Handlingen låses."""
+    with open_db() as connection:
+        action = fetch_action(connection, action_id)
+        if is_adjudicated(action):
+            raise HTTPException(status_code=400, detail="Handlingen är redan avgjord")
+        require_all_actors_ready(connection, action["scenario_id"], action["turn"])
+
+        modifier = calculate_modifier(request.strong_pro, request.strong_counter)
+        roll = roll_2d6()
+        success = adjudicate(roll, modifier)
+        connection.execute(
+            "UPDATE actions SET modifier = ?, roll = ?, success = ? WHERE id = ?",
+            (modifier, roll, success, action_id),
+        )
+        return Action(**fetch_action(connection, action_id))
+
+
+@app.post("/api/scenarios/{scenario_id}/next-turn")
+def next_turn(scenario_id: int) -> Scenario:
+    """Går till nästa drag när alla handlingar i draget är avgjorda."""
+    with open_db() as connection:
+        scenario = fetch_scenario(connection, scenario_id)
+        actions = fetch_turn_actions(connection, scenario_id, scenario["current_turn"])
+        if not actions:
+            raise HTTPException(status_code=400, detail="Draget har inga handlingar")
+        if not all(is_adjudicated(action) for action in actions):
+            raise HTTPException(status_code=400, detail="Alla handlingar är inte avgjorda")
+        connection.execute(
+            "UPDATE scenarios SET current_turn = current_turn + 1 WHERE id = ?",
+            (scenario_id,),
+        )
+        return Scenario(**fetch_scenario(connection, scenario_id))
+
+
+@app.get("/api/scenarios/{scenario_id}/report")
+def get_report(scenario_id: int) -> Report:
+    with open_db() as connection:
+        scenario = Scenario(**fetch_scenario(connection, scenario_id))
+        actors = fetch_actors(connection, scenario_id)
+        actions = [Action(**row) for row in fetch_actions(connection, scenario_id)]
+
+    actor_results = []
+    for actor in actors:
+        outcomes = [action.success for action in actions if action.actor_id == actor["id"]]
+        actor_results.append(
+            ActorResult(
+                **actor, successes=outcomes.count(True), failures=outcomes.count(False)
+            )
+        )
+
+    turn_numbers = sorted({action.turn for action in actions})
+    turns = [
+        ReportTurn(turn=number, actions=[a for a in actions if a.turn == number])
+        for number in turn_numbers
+    ]
+    return Report(scenario=scenario, actors=actor_results, turns=turns)
