@@ -1,10 +1,22 @@
 """Spelregler för matrisspelet. Rena funktioner utan databas."""
 
 import random
+from dataclasses import dataclass
 
 MAX_MODIFIER = 3
 SUCCESS_THRESHOLD = 7
 ABILITY_BONUS = 1
+
+
+@dataclass(frozen=True)
+class Modifier:
+    """Det som läggs till slaget, med varje del för sig så att den kan visas."""
+
+    argument: int
+    card: int
+    ability: int
+    uncapped: int  # summan före begränsning
+    total: int  # summan som läggs till slaget, -3..+3
 
 
 def limit_modifier(modifier: int) -> int:
@@ -12,19 +24,21 @@ def limit_modifier(modifier: int) -> int:
     return max(-MAX_MODIFIER, min(MAX_MODIFIER, modifier))
 
 
-def calculate_modifier(strong_pro: int, strong_counter: int) -> int:
-    """Starka argument för minus starka motargument, begränsat till -3..+3."""
-    return limit_modifier(strong_pro - strong_counter)
+def total_modifier(
+    strong_pro: int, strong_counter: int, card_effect: int, use_ability: bool
+) -> Modifier:
+    """Summerar argument, kort och förmåga och begränsar summan en enda gång."""
+    argument = strong_pro - strong_counter
+    ability = ABILITY_BONUS if use_ability else 0
+    uncapped = argument + card_effect + ability
+    return Modifier(argument, card_effect, ability, uncapped, limit_modifier(uncapped))
 
 
-def add_card_modifier(argument_modifier: int, card_modifier: int) -> int:
-    """Lägger till händelsekortens effekt. Summan hålls också inom -3..+3."""
-    return limit_modifier(argument_modifier + card_modifier)
-
-
-def add_ability(modifier: int) -> int:
-    """Lägger till aktörens förmåga, +1. Summan hålls också inom -3..+3."""
-    return limit_modifier(modifier + ABILITY_BONUS)
+def ability_has_effect(strong_pro: int, strong_counter: int, card_effect: int) -> bool:
+    """False när begränsningen gör att slutsumman blir densamma med och utan förmågan."""
+    without = total_modifier(strong_pro, strong_counter, card_effect, use_ability=False)
+    with_ability = total_modifier(strong_pro, strong_counter, card_effect, use_ability=True)
+    return with_ability.total != without.total
 
 
 def roll_2d6(rng: random.Random | None = None) -> int:

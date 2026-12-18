@@ -28,9 +28,9 @@ CREATE TABLE IF NOT EXISTS actors (
     ability     TEXT NOT NULL DEFAULT ''  -- ger +1 på ett slag, en gång per spel
 );
 
--- modifier, card_modifier, ability_modifier, roll och success är NULL tills handlingen är avgjord.
--- modifier är summan som lades till slaget. card_modifier och
--- ability_modifier är de delar som kom från kort och från aktörens förmåga.
+-- Modifierarna, roll och success är NULL tills handlingen är avgjord.
+-- modifier är summan som lades till slaget, begränsad till -3..+3. argument_modifier,
+-- card_modifier och ability_modifier är delarna före begränsningen.
 CREATE TABLE IF NOT EXISTS actions (
     id                INTEGER PRIMARY KEY,
     scenario_id       INTEGER NOT NULL REFERENCES scenarios(id),
@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS actions (
     pro_arguments     TEXT NOT NULL DEFAULT '',
     counter_arguments TEXT NOT NULL DEFAULT '',
     modifier          INTEGER,
+    argument_modifier INTEGER,
     card_modifier     INTEGER,
     ability_modifier  INTEGER,
     roll              INTEGER,
