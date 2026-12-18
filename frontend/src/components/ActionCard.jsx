@@ -1,0 +1,46 @@
+import { useState } from 'react'
+import ActionForm from './ActionForm.jsx'
+import Button from './Button.jsx'
+
+function ActionCard({ action, onUpdate }) {
+  const [editing, setEditing] = useState(false)
+  const adjudicated = action.roll !== null
+
+  async function handleSave(fields) {
+    const saved = await onUpdate(action.id, fields)
+    if (saved) setEditing(false)
+    return saved
+  }
+
+  if (editing) {
+    return <ActionForm action={action} onSave={handleSave} onCancel={() => setEditing(false)} />
+  }
+
+  const details = [
+    ['Önskat resultat', action.desired_result],
+    ['Argument för', action.pro_arguments],
+    ['Motargument', action.counter_arguments],
+  ]
+
+  return (
+    <article className="space-y-3 rounded border border-neutral-700 bg-neutral-950 p-3">
+      <p className="whitespace-pre-line">{action.description}</p>
+      {details.map(
+        ([label, text]) =>
+          text && (
+            <div key={label}>
+              <h4 className="font-mono text-xs text-neutral-400">{label}</h4>
+              <p className="text-sm whitespace-pre-line text-neutral-200">{text}</p>
+            </div>
+          ),
+      )}
+      {!adjudicated && (
+        <Button secondary onClick={() => setEditing(true)}>
+          Redigera
+        </Button>
+      )}
+    </article>
+  )
+}
+
+export default ActionCard
