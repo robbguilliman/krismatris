@@ -1,24 +1,23 @@
+# Våra planeringsfiler – ska INTE till GitHub
+CLAUDE.md
+GEMINI.md
+AGENTS.md
+HANDOFF.md
+docs/
+.claude/
+
 # Python
-backend/.venv/
+.venv/
 __pycache__/
 *.pyc
 .pytest_cache/
 
-# Databas (skapas om vid start)
-backend/*.db
+# Databas
+*.db
 
 # Node
-frontend/node_modules/
-frontend/dist/
+node_modules/
+dist/
 
 # Hemligheter
 .env
-backend/.env
-
-# System
-.DS_Store
-Thumbs.db
-
-/hackathon-filer
-CLAUDE.md
-PROMPTAR.md
