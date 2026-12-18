@@ -41,3 +41,8 @@ export const adjudicateAction = (actionId, strong) =>
   request(`/actions/${actionId}/adjudicate`, 'POST', strong)
 
 export const nextTurn = (scenarioId) => request(`/scenarios/${scenarioId}/next-turn`, 'POST')
+
+export const updateScenario = (scenarioId, changes) =>
+  request(`/scenarios/${scenarioId}`, 'PATCH', changes)
+
+export const getReport = (scenarioId) => request(`/scenarios/${scenarioId}/report`)

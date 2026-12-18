@@ -60,6 +60,12 @@ function ScenarioView({ scenarioId }) {
         {scenario.background && (
           <p className="mt-2 max-w-3xl whitespace-pre-line text-neutral-400">{scenario.background}</p>
         )}
+        <a
+          href={`#/scenarios/${scenarioId}/report`}
+          className="mt-3 inline-block text-sm text-neutral-300 underline"
+        >
+          Visa efterhandsanalys (AAR)
+        </a>
       </section>
 
       {error && <p className="text-red-400">{error}</p>}
