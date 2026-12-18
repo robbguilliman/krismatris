@@ -1,7 +1,8 @@
 """Databasanslutning och tabeller (SQLite)."""
 
 import sqlite3
-from contextlib import closing
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
 from pathlib import Path
 
 # Ligger alltid i backend/, oavsett vilken mapp servern startas från.
@@ -69,6 +70,14 @@ def get_connection() -> sqlite3.Connection:
     connection.row_factory = sqlite3.Row  # gör att kolumner nås med namn: row["title"]
     connection.execute("PRAGMA foreign_keys = ON")  # är avstängt som standard i SQLite
     return connection
+
+
+@contextmanager
+def open_db() -> Iterator[sqlite3.Connection]:
+    """Används med with: sparar om allt gick bra, ångrar vid fel och stänger alltid."""
+    with closing(get_connection()) as connection:
+        with connection:
+            yield connection
 
 
 def init_db() -> None:
