@@ -14,9 +14,9 @@ const toPercent = (pixels, size) =>
   Math.min(100, Math.max(0, Math.round((pixels / size) * 1000) / 10))
 
 // Kartan visar läget. Flytta genom att dra en markör, eller klicka på den och sedan på kartan.
-// turnOpen är true tills draget har börjat avgöras. Det styr bara rådet under kartan.
+// step är steget i draget, från turnPhase. Det styr bara rådet under kartan.
 // Utan onMoveToken går kartan bara att läsa (i efterhandsanalysen).
-function Map({ tokens, actors, zones = [], turnOpen, onMoveToken }) {
+function Map({ tokens, actors, zones = [], step, onMoveToken }) {
   const [selectedId, setSelectedId] = useState(null)
   const [radarId, setRadarId] = useState(null) // markören som radarn söker runt
   const [drag, setDrag] = useState(null) // { id, x, y } medan en markör dras
@@ -138,9 +138,9 @@ function Map({ tokens, actors, zones = [], turnOpen, onMoveToken }) {
       {onMoveToken && (
         <div className="border-t border-line px-4 py-2">
           <p>
-            <strong className="font-mono text-accent">Nu:</strong>{' '}
-            {turnOpen
-              ? 'använd läget i era argument. Flytta när handlingarna är avgjorda.'
+            <strong className="font-mono text-accent">Kartan:</strong>{' '}
+            {step < 5
+              ? 'använd läget i era argument. Flytta när alla handlingar är avgjorda.'
               : 'flytta de markörer som utfallet påverkade.'}
           </p>
           <p className="text-sm text-muted">

@@ -29,11 +29,16 @@ pröva dem.
 
 | Steg | Vem | Vad händer |
 |---|---|---|
-| 1. Läget | Spelledaren | Sammanfattar läget och drar eventuellt ett händelsekort. |
+| 1. Läget och kort | Spelledaren | Sammanfattar läget och drar eventuellt ett händelsekort. |
 | 2. Handlingar | Varje aktör | Anger handling, önskat resultat och argument för. Inga motargument än. |
 | 3. Motargument | Övriga aktörer | När alla handlingar är sparade går gruppen igenom dem en i taget och invänder. |
 | 4. Avgörande | Spelledaren | Räknar starka argument och slår tärningarna. |
-| 5. Följder | Spelledaren | Skriver vad som hände, flyttar markörer och går till nästa drag. |
+| 5. Berättelse och karta | Spelledaren | Skriver vad som hände och flyttar markörerna som påverkades. |
+| 6. Nästa drag | Spelledaren | Går vidare när alla är klara. |
+
+**Stegraden** överst visar var i draget ni är och vad som ska göras nu. Den följer med när ni
+rullar på sidan. Steg 5 är klart när alla berättelser är sparade. Appen vet inte vilka
+markörer som borde flyttas, så det kontrollerar ni själva.
 
 ### När skrivs motargumenten?
 

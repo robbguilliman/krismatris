@@ -41,6 +41,7 @@
 html {
   font-size: 112.5%;
   color-scheme: dark;
+  scroll-padding-top: 9rem; /* fält som får fokus hamnar inte bakom stegraden */
   background-color: var(--color-night);
 }
 
