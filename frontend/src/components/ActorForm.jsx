@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Button from './Button.jsx'
 import TextField from './TextField.jsx'
 
 // Blå, gul, grön och röd, som aktörerna i exempelscenariot.
@@ -41,12 +42,7 @@ function ActorForm({ usedColors, onAdd }) {
           className="h-9 w-16 cursor-pointer"
         />
       </label>
-      <button
-        disabled={saving}
-        className="rounded bg-neutral-100 px-4 py-2 font-mono text-neutral-950 disabled:opacity-50"
-      >
-        Lägg till
-      </button>
+      <Button disabled={saving}>Lägg till</Button>
     </form>
   )
 }

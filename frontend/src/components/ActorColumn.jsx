@@ -1,4 +1,20 @@
-function ActorColumn({ actor }) {
+import { useState } from 'react'
+import ActionCard from './ActionCard.jsx'
+import ActionForm from './ActionForm.jsx'
+import Button from './Button.jsx'
+
+// actions är aktörens handlingar i det aktuella draget.
+// turnOpen är false när draget har börjat avgöras. Då får inget läggas till.
+function ActorColumn({ actor, actions, turnOpen, onCreateAction, onUpdateAction }) {
+  const [addingExtra, setAddingExtra] = useState(false)
+  const showForm = turnOpen && (actions.length === 0 || addingExtra)
+
+  async function handleCreate(fields) {
+    const saved = await onCreateAction({ actor_id: actor.id, ...fields })
+    if (saved) setAddingExtra(false)
+    return saved
+  }
+
   return (
     <section
       className="rounded border border-l-4 border-neutral-800 bg-neutral-900 p-4"
@@ -6,6 +22,23 @@ function ActorColumn({ actor }) {
     >
       <h3 className="font-mono text-lg">{actor.name}</h3>
       <p className="mt-1 text-sm text-neutral-400">{actor.goal || 'Inget mål angivet'}</p>
+
+      <div className="mt-4 space-y-4">
+        {actions.map((action) => (
+          <ActionCard key={action.id} action={action} onUpdate={onUpdateAction} />
+        ))}
+        {showForm && (
+          <ActionForm
+            onSave={handleCreate}
+            onCancel={addingExtra ? () => setAddingExtra(false) : undefined}
+          />
+        )}
+        {turnOpen && !showForm && (
+          <Button secondary onClick={() => setAddingExtra(true)}>
+            Lägg till en handling till
+          </Button>
+        )}
+      </div>
     </section>
   )
 }

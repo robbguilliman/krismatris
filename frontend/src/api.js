@@ -30,3 +30,8 @@ export const createScenario = (scenario) => request('/scenarios', 'POST', scenar
 
 export const createActor = (scenarioId, actor) =>
   request(`/scenarios/${scenarioId}/actors`, 'POST', actor)
+
+export const createAction = (scenarioId, action) =>
+  request(`/scenarios/${scenarioId}/actions`, 'POST', action)
+
+export const updateAction = (actionId, changes) => request(`/actions/${actionId}`, 'PUT', changes)

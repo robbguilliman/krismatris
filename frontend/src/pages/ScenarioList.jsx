@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createScenario, getScenarios } from '../api.js'
+import Button from '../components/Button.jsx'
 import TextField from '../components/TextField.jsx'
 
 function ScenarioList() {
@@ -59,12 +60,7 @@ function ScenarioList() {
         <TextField label="Titel" value={title} onChange={setTitle} required />
         <TextField label="Bakgrund" value={background} onChange={setBackground} multiline />
         <TextField label="Analysfråga" value={question} onChange={setQuestion} multiline />
-        <button
-          disabled={saving}
-          className="rounded bg-neutral-100 px-4 py-2 font-mono text-neutral-950 disabled:opacity-50"
-        >
-          Skapa scenario
-        </button>
+        <Button disabled={saving}>Skapa scenario</Button>
         {error && <p className="text-red-400">{error}</p>}
       </form>
     </main>
