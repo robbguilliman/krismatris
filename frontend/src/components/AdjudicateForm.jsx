@@ -3,7 +3,7 @@ import Button from './Button.jsx'
 
 function CountField({ label, value, onChange }) {
   return (
-    <label className="flex items-center justify-between gap-3 text-sm text-neutral-300">
+    <label className="flex items-center justify-between gap-3 text-sm text-muted">
       {label}
       <input
         type="number"
@@ -12,7 +12,7 @@ function CountField({ label, value, onChange }) {
         required
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="w-16 rounded border border-neutral-600 bg-neutral-950 px-2 py-1"
+        className="w-16 border border-line bg-night px-2 py-1"
       />
     </label>
   )
@@ -32,8 +32,8 @@ function AdjudicateForm({ onAdjudicate }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-2 border-t border-neutral-800 pt-3">
-      <p className="text-sm text-neutral-300">
+    <form onSubmit={handleSubmit} className="space-y-2 border-t border-line pt-3">
+      <p className="text-sm text-muted">
         Ett starkt argument är konkret, relevant för läget och realistiskt.
       </p>
       <CountField label="Antal starka argument för" value={pro} onChange={setPro} />

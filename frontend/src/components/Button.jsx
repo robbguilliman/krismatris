@@ -1,10 +1,10 @@
 // secondary ger en diskret knapp för mindre viktiga val.
 function Button({ secondary = false, ...props }) {
   const look = secondary
-    ? 'border border-neutral-600 px-3 py-1 text-sm text-neutral-200 hover:border-neutral-300'
-    : 'bg-neutral-100 px-4 py-2 font-bold text-neutral-950 enabled:hover:bg-white'
+    ? 'border border-line px-3 py-1 text-sm text-accent hover:border-accent'
+    : 'bg-accent px-5 py-2 font-bold tracking-wide text-night enabled:hover:bg-white disabled:bg-line disabled:text-muted'
 
-  return <button className={`rounded font-mono disabled:opacity-50 ${look}`} {...props} />
+  return <button className={`font-mono disabled:cursor-not-allowed ${look}`} {...props} />
 }
 
 export default Button

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import ActionCard from './ActionCard.jsx'
 import ActionForm from './ActionForm.jsx'
 import Button from './Button.jsx'
+import StatusLamp from './StatusLamp.jsx'
 
 // actions är aktörens handlingar i det aktuella draget.
 // turnOpen är false när draget har börjat avgöras. Då får inget läggas till.
@@ -26,11 +27,12 @@ function ActorColumn({
 
   return (
     <section
-      className="rounded border border-l-8 border-neutral-800 bg-neutral-900 p-4"
-      style={{ borderLeftColor: actor.color }}
+      className="actor-surface p-4"
+      style={{ '--actor': actor.color }}
     >
-      <h3 className="font-mono text-lg font-bold">{actor.name}</h3>
-      <p className="mt-1 text-sm text-neutral-300">{actor.goal || 'Inget mål angivet'}</p>
+      <StatusLamp actions={actions} />
+      <h3 className="mt-2 font-mono text-lg font-bold">{actor.name}</h3>
+      <p className="mt-1 text-sm text-muted">{actor.goal || 'Inget mål angivet'}</p>
 
       <div className="mt-4 space-y-4">
         {actions.map((action) => (

@@ -1,22 +1,25 @@
 // Lägesfältet överst: drag (eller annan etikett), titel, analysfråga och bakgrund.
 function SituationBar({ label, scenario, children }) {
   return (
-    <section className="rounded border border-neutral-700 bg-neutral-900">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-neutral-700 px-6 py-4">
-        <p className="bg-neutral-100 px-3 py-1 font-mono text-2xl font-bold text-neutral-950">
-          {label}
-        </p>
-        <h1 className="font-mono text-2xl font-bold">{scenario.title}</h1>
-        <div className="ml-auto">{children}</div>
+    <section className="panel grid md:grid-cols-[auto_1fr]">
+      <div className="flex items-center justify-center border-b border-line bg-accent/10 px-8 py-4 md:border-r md:border-b-0">
+        <p className="font-mono text-4xl font-bold tracking-wider text-accent">{label}</p>
       </div>
-      {(scenario.question || scenario.background) && (
-        <div className="space-y-3 px-6 py-4">
-          {scenario.question && <p className="max-w-5xl text-xl">{scenario.question}</p>}
-          {scenario.background && (
-            <p className="max-w-5xl whitespace-pre-line text-neutral-300">{scenario.background}</p>
-          )}
+      <div className="space-y-4 px-6 py-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+          <h1 className="font-mono text-2xl font-bold">{scenario.title}</h1>
+          {children}
         </div>
-      )}
+        {scenario.question && (
+          <div className="border-l-2 border-accent pl-4">
+            <h2 className="font-mono text-sm tracking-widest text-accent uppercase">Analysfråga</h2>
+            <p className="max-w-5xl text-xl">{scenario.question}</p>
+          </div>
+        )}
+        {scenario.background && (
+          <p className="max-w-5xl whitespace-pre-line text-muted">{scenario.background}</p>
+        )}
+      </div>
     </section>
   )
 }

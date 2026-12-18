@@ -1,13 +1,85 @@
 @import "tailwindcss";
 
+/* Temats färger. Varje namn blir Tailwind-klasser, till exempel bg-panel och text-accent.
+   Turkos är appens egen färg. Blått, gult, grönt och rött är sparade till aktörer och stämplar. */
+@theme {
+  --color-night: #050a10;
+  --color-panel: #0b1622;
+  --color-line: #24405a;
+  --color-ink: #e8f2f7;
+  --color-muted: #a8c0cf;
+  --color-accent: #62e0e6;
+
+  --animate-stamp: stamp 350ms ease-in both;
+
+  @keyframes stamp {
+    from {
+      opacity: 0;
+      scale: 2.5;
+    }
+    70% {
+      opacity: 1;
+      scale: 0.94;
+    }
+    to {
+      scale: 1;
+    }
+  }
+}
+
 /* Alla storlekar i Tailwind utgår från html. 112,5 % = 18 px, läsbart på projektor. */
 html {
   font-size: 112.5%;
   color-scheme: dark;
+  background-color: var(--color-night);
+}
+
+/* Svagt rutnät som på en lägeskarta. Ligger still när sidan rullas. */
+body {
+  min-height: 100vh;
+  background:
+    linear-gradient(rgb(98 224 230 / 0.045) 1px, transparent 1px) 0 0 / 100% 40px,
+    linear-gradient(90deg, rgb(98 224 230 / 0.045) 1px, transparent 1px) 0 0 / 40px 100%,
+    radial-gradient(ellipse at 50% 0%, #0f2233, var(--color-night) 70%);
+  background-attachment: fixed;
 }
 
 /* Tydlig markering av det fält eller den knapp som är vald med tangentbordet. */
 :focus-visible {
   outline: 2px solid white;
   outline-offset: 2px;
+}
+
+/* Panel med ram och hörnmarkeringar som i ett sikte. */
+@utility panel {
+  position: relative;
+  border: 1px solid var(--color-line);
+  background-color: var(--color-panel);
+
+  &::after {
+    --mark: linear-gradient(var(--color-accent), var(--color-accent));
+    content: "";
+    position: absolute;
+    inset: -1px;
+    pointer-events: none;
+    background:
+      var(--mark) 0 0 / 14px 2px,
+      var(--mark) 0 0 / 2px 14px,
+      var(--mark) 100% 0 / 14px 2px,
+      var(--mark) 100% 0 / 2px 14px,
+      var(--mark) 0 100% / 14px 2px,
+      var(--mark) 0 100% / 2px 14px,
+      var(--mark) 100% 100% / 14px 2px,
+      var(--mark) 100% 100% / 2px 14px;
+    background-repeat: no-repeat;
+  }
+}
+
+/* Yta i aktörens färg: kant till vänster och ett svagt sken uppifrån. Kräver --actor. */
+@utility actor-surface {
+  border: 1px solid var(--color-line);
+  border-left: 6px solid var(--actor);
+  background:
+    linear-gradient(color-mix(in srgb, var(--actor) 22%, transparent), transparent 7rem),
+    var(--color-panel);
 }

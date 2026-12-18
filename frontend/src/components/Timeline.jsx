@@ -1,4 +1,5 @@
 import TurnActions from './TurnActions.jsx'
+import SectionTitle from './SectionTitle.jsx'
 
 // Avslutade drag, det senaste först.
 function Timeline({ actors, actions, onUpdateAction }) {
@@ -6,8 +7,8 @@ function Timeline({ actors, actions, onUpdateAction }) {
 
   return (
     <section>
-      <h2 className="mb-4 border-b border-neutral-700 pb-2 font-mono text-xl font-bold">Tidslinje</h2>
-      {turns.length === 0 && <p className="text-neutral-300">Inga avslutade drag än.</p>}
+      <SectionTitle>Tidslinje</SectionTitle>
+      {turns.length === 0 && <p className="text-muted">Inga avslutade drag än.</p>}
       <ol className="space-y-6">
         {turns.map((turn) => (
           <TurnActions

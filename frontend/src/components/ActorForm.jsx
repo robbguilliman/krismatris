@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Button from './Button.jsx'
 import TextField from './TextField.jsx'
+import SectionTitle from './SectionTitle.jsx'
 
 // Blå, gul, grön och röd, som aktörerna i exempelscenariot.
 const SUGGESTED_COLORS = ['#3b82f6', '#eab308', '#22c55e', '#ef4444']
@@ -29,11 +30,11 @@ function ActorForm({ usedColors, onAdd }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-xl space-y-3">
-      <h2 className="font-mono text-xl font-bold">Lägg till aktör</h2>
+    <form onSubmit={handleSubmit} className="panel max-w-xl space-y-3 p-6">
+      <SectionTitle>Lägg till aktör</SectionTitle>
       <TextField label="Namn" value={name} onChange={setName} required />
       <TextField label="Mål" value={goal} onChange={setGoal} />
-      <label className="flex items-center gap-3 text-sm text-neutral-300">
+      <label className="flex items-center gap-3 text-sm text-muted">
         Färg
         <input
           type="color"
