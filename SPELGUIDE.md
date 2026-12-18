@@ -123,7 +123,7 @@ Formuläret visar uträkningen och vad tärningarna måste visa innan ni klickar
   den redan är +3. Då förbrukas den inte i onödan.
 
 ### Kartan och zonerna
-- **Gör:** visar var resurser och problem finns. Dra en markör för att flytta den.
+- **Gör:** visar var resurser och problem finns, och hur de flyttas under spelet.
 - **Varför:** platsen ger underlag för argument. "Reparationslaget står redan vid
   Kraftstationen" är starkare än "vi lagar det snabbt".
 
@@ -135,18 +135,24 @@ Formuläret visar uträkningen och vad tärningarna måste visa innan ni klickar
 | Hamnen | bränsle och transporter |
 | Bron | hjälp och trafik från fastlandet |
 
-- **När flyttar man?** I slutet av draget, när handlingarna är avgjorda. Spelledaren flyttar
-  de markörer som utfallet påverkade. Exempel: handlingen "skicka Reparationslag 2 till Norra
-  byarna" lyckas, så markören flyttas dit. Misslyckas den står markören kvar, eller hamnar där
-  berättelsen säger. Även ett händelsekort kan ge en flytt.
-- **Hur långt?** Det finns ingen gräns i appen, men en flytt ska alltid följa av en handling
-  eller en händelse. Är den orimlig, till exempel för att vägen är blockerad, är det ett
-  motargument. Spelledaren har sista ordet.
+- **När flyttar man?** En flytt är en följd av något som har hänt, inte ett eget drag:
+  1. **Uppställning:** innan spelets första handling är sparad får allt flyttas fritt.
+  2. **Därefter** är markörerna låsta tills minst en handling i draget är avgjord. Det gäller
+     även neutrala markörer. Ger ett händelsekort en flytt görs den då.
+  3. **Nästa drag** låser markörerna igen. Rätta därför en felaktig flytt innan ni går vidare.
+- **Hur gör man?** Klicka på **Flytta markör** på den avgjorda handlingen, välj markör och
+  klicka på kartan. Exempel: handlingen "skicka Reparationslag 2 till Norra byarna" lyckas, så
+  markören flyttas dit. Misslyckas den står markören kvar, eller hamnar där berättelsen säger.
+- **Vad sparas?** Byter markören zon visas det under handlingen, i tidslinjen och i
+  efterhandsanalysen: "Reparationslag 2: Hamnen → Norra byarna". Markörer som dras direkt på
+  kartan hamnar under **Övriga förflyttningar**. Uppställningen sparas inte som förflyttning.
+- **Hur långt?** Det finns ingen gräns i appen. Är flytten orimlig, till exempel för att vägen
+  är blockerad, är det ett motargument. Spelledaren har sista ordet.
 - **Bra att veta:** kartan ger **inga automatiska plus**. Knappen med plustecken lägger in
   platsen i argumentet. Aktören måste själv förklara varför den spelar roll.
 
 ### Radarn
-- **Gör:** klicka på eller dra en markör, så visas en ring. Markörer inuti ringen är
+- **Gör:** klicka på en markör, så visas en ring. Det går även när markörerna är låsta. Markörer inuti ringen är
   nära och lyses upp. Ringen når en femtedel av kartans bredd åt varje håll.
 - **Varför:** ger underlag både för argument ("laget är nära strömavbrottet") och
   motargument ("ingen är i närheten"). Den begränsar inga förflyttningar.
@@ -162,7 +168,7 @@ Formuläret visar uträkningen och vad tärningarna måste visa innan ni klickar
   skickas till Anthropic, så skriv inte in känsliga uppgifter.
 
 ### Tidslinje
-- **Gör:** visar tidigare drag med kort, handlingar, slag och berättelser.
+- **Gör:** visar tidigare drag med kort, handlingar, slag, berättelser och förflyttningar.
 - **Varför:** gruppen kan bygga vidare på det som har hänt.
 
 ### Efterhandsanalys (AAR)

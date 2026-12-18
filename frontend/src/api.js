@@ -60,7 +60,7 @@ export const updateScenario = (scenarioId, changes) =>
 
 export const getReport = (scenarioId) => request(`/scenarios/${scenarioId}/report`)
 
-// position = { x, y } i procent av kartans storlek.
+// position = { x, y } i procent av kartans storlek, och action_id om flytten hör till en handling.
 export const updateToken = (tokenId, position) => request(`/tokens/${tokenId}`, 'PATCH', position)
 
 export const drawCard = (scenarioId) => request(`/scenarios/${scenarioId}/draw-card`, 'POST')

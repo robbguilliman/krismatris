@@ -2,8 +2,19 @@ const NEUTRAL_COLOR = '#e8f2f7'
 
 // En markör. x och y är procent av kartans storlek och pekar på symbolens mitt.
 // near är true när markören ligger inom radarns räckvidd. Då lyses namnet upp.
+// locked är true när markören inte får flyttas. Då går den bara att klicka på.
 // clickThrough släpper igenom klick till kartan, så att en annan markör kan ställas här.
-function Token({ token, actor, selected, near, dragging, clickThrough, onSelect, dragHandlers }) {
+function Token({
+  token,
+  actor,
+  selected,
+  near,
+  dragging,
+  locked,
+  clickThrough,
+  onSelect,
+  dragHandlers,
+}) {
   const color = actor?.color ?? NEUTRAL_COLOR
   const labelOnLeft = token.x > 65 // så att namnet inte hamnar utanför kartan
 
@@ -18,8 +29,10 @@ function Token({ token, actor, selected, near, dragging, clickThrough, onSelect,
         onSelect()
       }}
       className={`absolute flex items-center gap-2 font-mono text-sm font-bold whitespace-nowrap select-none ${
-        dragging ? 'z-10 cursor-grabbing' : 'transition-[left,top] duration-500 enabled:cursor-grab'
-      } ${onSelect ? 'touch-none' : ''} ${
+        dragging ? 'z-10 cursor-grabbing' : 'transition-[left,top] duration-500'
+      } ${onSelect && !locked ? 'touch-none' : ''} ${
+        !dragging && onSelect ? (locked ? 'cursor-pointer' : 'cursor-grab') : ''
+      } ${
         labelOnLeft ? 'flex-row-reverse' : ''
       } ${selected ? 'z-10' : ''} ${clickThrough ? 'pointer-events-none' : ''}`}
       style={{

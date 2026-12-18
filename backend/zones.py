@@ -29,9 +29,18 @@ ZONES = [
 ]
 
 
+OUTSIDE_ZONES = "utanför zonerna"
+
+
 def zone_at(x: float, y: float) -> Zone | None:
     """Zonen som punkten ligger i, eller None om den ligger utanför alla zoner."""
     for zone in ZONES:
         if zone.left <= x <= zone.right and zone.top <= y <= zone.bottom:
             return zone
     return None
+
+
+def zone_name(x: float, y: float) -> str:
+    """Zonens namn, eller "utanför zonerna"."""
+    zone = zone_at(x, y)
+    return zone.name if zone else OUTSIDE_ZONES
