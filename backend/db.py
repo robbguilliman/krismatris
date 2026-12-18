@@ -1,4 +1,4 @@
-"""Databasanslutning och tabeller (SQLite)."""
+"""Databasanslutning, tabeller och exempeldata (SQLite)."""
 
 import sqlite3
 from collections.abc import Iterator
@@ -63,6 +63,45 @@ CREATE TABLE IF NOT EXISTS cards (
 );
 """
 
+# Exempelscenariot från docs/exempelscenario.md.
+SEED_SCENARIO = {
+    "title": "Stormen över Västerö",
+    "background": (
+        "Västerö är en fiktiv skärgårdskommun med 12 000 invånare. Fastlandet och ön "
+        "förbinds av en enda bro. En kraftig vinterstorm drar in och slår ut delar av "
+        "elnätet. Samtidigt börjar falska uppgifter spridas i sociala medier: att bron är "
+        "på väg att rasa och att kommunen döljer att reservkraften på vårdcentralen har "
+        "slutat fungera."
+    ),
+    "question": (
+        "Hur påverkas kommunens förmåga att upprätthålla elförsörjning och allmänhetens "
+        "förtroende när en naturkris sammanfaller med en desinformationskampanj?"
+    ),
+}
+
+SEED_ACTORS = [
+    {
+        "name": "Västerö kommun",
+        "goal": "Återställa samhällsviktiga funktioner och behålla invånarnas förtroende",
+        "color": "#3b82f6",  # blå
+    },
+    {
+        "name": "Kraftbolaget",
+        "goal": "Få tillbaka strömmen så snabbt som möjligt, prioritera kritiska anläggningar",
+        "color": "#eab308",  # gul
+    },
+    {
+        "name": "Lokalredaktionen",
+        "goal": "Ge invånarna korrekt och snabb information, granska kommunens hantering",
+        "color": "#22c55e",  # grön
+    },
+    {
+        "name": "Okänd påverkansaktör",
+        "goal": "Underminera förtroendet för kommunen och skapa oro och splittring",
+        "color": "#ef4444",  # röd
+    },
+]
+
 
 def get_connection() -> sqlite3.Connection:
     """Öppnar databasen. Den som anropar ansvarar för att stänga anslutningen."""
@@ -84,3 +123,20 @@ def init_db() -> None:
     """Skapar de tabeller som saknas. Befintlig data rörs inte."""
     with closing(get_connection()) as connection:
         connection.executescript(SCHEMA)
+
+
+def seed_db() -> None:
+    """Lägger in exempelscenariot, men bara om det inte finns några scenarier."""
+    with open_db() as connection:
+        if connection.execute("SELECT 1 FROM scenarios LIMIT 1").fetchone():
+            return
+        scenario_id = connection.execute(
+            """INSERT INTO scenarios (title, background, question)
+               VALUES (:title, :background, :question)""",
+            SEED_SCENARIO,
+        ).lastrowid
+        connection.executemany(
+            """INSERT INTO actors (scenario_id, name, goal, color)
+               VALUES (:scenario_id, :name, :goal, :color)""",
+            [{"scenario_id": scenario_id, **actor} for actor in SEED_ACTORS],
+        )

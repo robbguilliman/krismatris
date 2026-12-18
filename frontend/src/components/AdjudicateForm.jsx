@@ -33,6 +33,9 @@ function AdjudicateForm({ onAdjudicate }) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-2 border-t border-neutral-800 pt-3">
+      <p className="text-sm text-neutral-400">
+        Ett starkt argument är konkret, relevant för läget och realistiskt.
+      </p>
       <CountField label="Antal starka argument för" value={pro} onChange={setPro} />
       <CountField label="Antal starka motargument" value={counter} onChange={setCounter} />
       <Button disabled={saving}>Avgör</Button>

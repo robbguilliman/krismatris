@@ -9,7 +9,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, StringConstraints
 
-from db import init_db, open_db
+from db import init_db, open_db, seed_db
 from game_logic import adjudicate, calculate_modifier, roll_2d6
 
 MIN_ACTORS = 2
@@ -25,6 +25,7 @@ HexColor = Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$")]
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Det före yield körs när servern startar."""
     init_db()
+    seed_db()
     yield
 
 
