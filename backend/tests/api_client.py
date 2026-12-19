@@ -17,6 +17,14 @@ def request(
     method: str, path: str, code: str | None = None, body: dict | str | None = None
 ) -> tuple[int, dict | list]:
     """Skickar ett riktigt anrop genom appen, så att även reglerna vid adresserna testas."""
+    status, content = raw_request(method, path, code, body)
+    return status, json.loads(content)
+
+
+def raw_request(
+    method: str, path: str, code: str | None = None, body: dict | str | None = None
+) -> tuple[int, bytes]:
+    """Som request, men svaret tolkas inte. För filer."""
     path, _, query = path.partition("?")
     headers = [(b"content-type", b"application/json")]
     if code is not None:
@@ -39,4 +47,4 @@ def request(
 
     asyncio.run(main.app(scope, receive, send))
     answer = b"".join(message.get("body", b"") for message in sent)
-    return sent[0]["status"], json.loads(answer)
+    return sent[0]["status"], answer

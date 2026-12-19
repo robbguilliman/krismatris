@@ -1,6 +1,25 @@
 # Arkitektur
 
-En sida om hur Krigsspelsledaren hänger ihop. Läs den innan du ändrar något.
+Hur koden i Krigsspelsledaren hänger ihop. Läs den innan du ändrar något. Vad spelet är står i
+[README.md](README.md), och reglerna i [SPELREGLER.md](SPELREGLER.md).
+
+## Översikt
+
+| Del | Teknik | Mapp |
+|---|---|---|
+| Frontend | React, Vite och Tailwind CSS | `frontend/src/`: `pages/` är sidorna, `components/` är delarna, `api.js` gör alla anrop |
+| Backend | FastAPI (Python) | `backend/`: `routers/` är adresserna, en fil per område |
+| Databas | SQLite, utan ORM | `backend/wargame.db`, skapas vid start |
+| AI | Claude via Anthropics Python-bibliotek | `backend/ai_*.py`, `scenario_ai.py` och `analysis_ai.py` |
+
+Webbläsaren anropar `/api` på port 5173, och Vite skickar det vidare till backend på port 8000. Alla adresser
+finns på <http://localhost:8000/docs> när backend är igång.
+
+Testerna körs i mappen `backend`, med den virtuella miljön aktiverad:
+
+```bash
+pytest
+```
 
 ## Kärnbegrepp
 
@@ -56,7 +75,6 @@ En sida om hur Krigsspelsledaren hänger ihop. Läs den innan du ändrar något.
 9. **Det som improviseras får `improvised_turn` och ett ingrepp.** Nollställningen tar bort det
    (`delete_improvised`) och exporten hoppar över det. Får en ny tabell improviserat innehåll ska
    båda ändras.
-
 10. **Lägen frågar listan, aldrig `mode` direkt.** `features.py` och `features.js` säger vilka
    funktioner som är på. Ett test jämför dem.
 11. **Varje anrop till AI:n går genom `ask_and_log`** i `routers/ai.py`, så att kostnaden sparas även när
@@ -71,9 +89,16 @@ En sida om hur Krigsspelsledaren hänger ihop. Läs den innan du ändrar något.
    `build_details` tar bara AI:ns text till det som är tomt, och `fillDraft` gör samma sak i
    webbläsaren. Svaret har ett eget format utan valfria fält, för API:et tillåter högst 24. För långa
    texter och fel namn rättas, sedan kontrollerar `ScenarioPackage` allt. Inget sparas före granskningen.
-14. **Lärdomarna bygger på rapporten.** `create_lessons` läser `get_report`, som redan döljer det som inte
-   är avslöjat. Svaret sparas som JSON i `scenarios.ai_summary` och skickas bara med AI-statusen, som
-   är för spelledaren. Det ändrar aldrig slutsatserna.
+14. **AI-analysen blandas aldrig med speldatan.** Den bygger på bildleken med speldata och spelledarens
+   underlag, allt skickat som data och inte i uppdraget. Svaret sparas i `ai_analyses` och skickas bara med
+   AI-statusen, som är för spelledaren. `build_parts` tar bort påståenden vars drag inte finns, och märker
+   regler som inte är citerade ur underlaget. Bara delar med status `godkänd` läggs till i leken
+   (`add_analysis`), och en ändrad text måste godkännas igen. `scenarios.ai_summary` är äldre förslag som
+   bara går att läsa.
+15. **Alla bilder kommer från samma lek.** `build_deck` i `deck.py` gör rapporten till en `Deck`, och
+   presentationen, PDF:en, PowerPoint och Markdown ritar bara den. Nytt innehåll läggs i `deck.py`, aldrig i
+   ett av formaten. Handlingar som inte är avslöjade kommer aldrig med. Varje bild har en källa (`source`)
+   med etikett och sidfot. Utseendet per källa finns i `deckSources.jsx` och `STYLES` i `deck_export.py`.
 
 ## Lägen
 
@@ -110,8 +135,14 @@ Beroendena går åt ett håll: `routers` → `rules` och `templates` →
 | `game_logic.py`, `zones.py` | spelets räkneregler och kartmallarna, utan databas |
 | `roles.py`, `settings.py` | roller, koder och `.env` |
 | `db.py` | tabeller, migrering, nollställning och `mark_changed` |
-| `lessons_ai.py` | AI:ns lärdomar efter spelet: gör om rapporten till text och frågar |
-| `ai_advisor.py` | anropen till Claude |
+| `analysis_ai.py` | AI-analysen efter spelet: frågan, och kontrollen av svaret |
+| `ai_advisor.py` | uppdraget till AI-rådgivaren, och anropen till Claude |
+| `ai_cost.py` | modellerna, priserna och månadstaket |
+| `ai_log.py` | sparar kostnader och bedömningar, och räknar hur ofta spelledaren håller med |
+| `scenarios/` | de inbyggda mallarna som JSON, en fil per scenario |
+| `tests/` | pytest. `fake_ai.py` svarar i stället för den riktiga AI:n |
+| `deck.py` | efterhandsanalysen som bilder, utan databas |
+| `deck_export.py` | ritar bilderna som PowerPoint och Markdown |
 
 En ny router läggs till i `ROUTERS` i `routers/__init__.py`. Testerna läser samma lista.
 
@@ -154,7 +185,8 @@ Komponenterna ligger i `frontend/src/components/`, sidorna i `frontend/src/pages
 | Ingrepp | `rules.py`, `actions.py`, `cards.py` | `OverrideDialog`, `GmDecision`, `InterventionReport` |
 | Improvisera | `cards.py`, `packages.py`, `map.py`, `actors.py`, `situation.py` (händelser) | `Improvise` och `Improvise*`, `PlacePicker`, `GmEvents` |
 | AI | `ai.py` (med `ai_advisor.py`, `ai_cost.py`, `ai_log.py`) | `AiAdvice`, `Narrative`, `AiPanel`, `AiMaterial`, `AiPrice` |
-| Lärdomar | `ai.py` (med `lessons_ai.py`) | `LessonsPanel` |
+| AI-analys efter spelet | `ai.py` (med `analysis_ai.py`) | `AnalysisPanel`, `AnalysisPart`, `LessonsPanel` (äldre förslag) |
+| Presentation | `deck.py` | `DeckPanel`, `Presentation`, `DeckSlide`, `DeckChart`, `PrintDeck`, `MethodNote` |
 
 Alla anrop till backend går genom `frontend/src/api.js`. Projektorn och spelarvyn frågar efter
 ändringar var tredje sekund med `usePolledScenario.js`.

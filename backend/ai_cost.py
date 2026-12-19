@@ -9,8 +9,8 @@ from typing import Any, Literal, NamedTuple
 from settings import read_setting
 
 ModelChoice = Literal["none", "haiku", "sonnet", "opus"]
-AiKind = Literal["advice", "narrative", "lessons", "sketch", "details"]
-RUN_KINDS: tuple[AiKind, ...] = ("advice", "narrative", "lessons")  # frågorna i en omgång
+AiKind = Literal["advice", "narrative", "analysis", "sketch", "details"]
+RUN_KINDS: tuple[AiKind, ...] = ("advice", "narrative", "analysis")  # frågorna i en omgång
 CACHED_KINDS: tuple[AiKind, ...] = ("advice", "narrative")  # frågas flera gånger i rad
 SETUP_KINDS: tuple[AiKind, ...] = ("sketch", "details")  # frågorna i Nytt scenario
 
@@ -73,8 +73,8 @@ MAX_HISTORY_TOKENS = 5_000  # äldre drag än så utelämnas, så att priset int
 CALL_SIZES: dict[AiKind, CallSize] = {
     "advice": CallSize(input=2_500, output=1_200, max_input=10_000, max_output=6_000),
     "narrative": CallSize(input=2_500, output=600, max_input=10_000, max_output=3_000),
-    "lessons": CallSize(
-        input=5_000, output=2_500, max_input=16_000, max_output=10_000, timeout=240
+    "analysis": CallSize(
+        input=7_000, output=5_000, max_input=16_000, max_output=20_000, timeout=400
     ),
     "sketch": CallSize(
         input=2_000, output=1_500, max_input=9_000, max_output=6_000, timeout=180

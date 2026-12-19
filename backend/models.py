@@ -226,6 +226,7 @@ class ScenarioUpdate(BaseModel):
 
     conclusions: str = ""
     gm_notes: str = ""
+    method_note: Annotated[str, StringConstraints(max_length=3_000)] = ""  # tom = standardtexten
     status: ScenarioStatus = "active"
 
 
@@ -261,7 +262,7 @@ class Lesson(BaseModel):
 
 
 class Lessons(BaseModel):
-    """AI:ns förslag på lärdomar. Sparas i omgången, så att det bara betalas en gång."""
+    """Äldre förslag på lärdomar, från före AI-analysen. Går att läsa men inte att skapa."""
 
     answer: str  # på analysfrågan
     turning_points: list[TurningPoint]
@@ -272,6 +273,36 @@ class Lessons(BaseModel):
     goals_included: bool  # False = de dolda målen var inte avslöjade då
 
 
+AnalysisPartKind = Literal["aktör", "lärdomar", "analysfrågan"]
+AnalysisStatus = Literal["utkast", "godkänd", "struken"]
+
+
+class AnalysisPart(BaseModel):
+    """En del av AI-analysen. Bara godkända delar kommer med i presentationen."""
+
+    id: int
+    part: AnalysisPartKind
+    actor_id: int | None
+    title: str
+    text: str
+    turns: list[int]  # dragen som texten hänvisar till
+    status: AnalysisStatus
+    edited: bool
+    removed: int  # påståenden som togs bort, för att hänvisningen inte stämde
+    model: str
+    cost: float  # kronor för hela analysen
+    created_at: str
+
+
+class AnalysisUpdate(BaseModel):
+    """Skicka bara det som ska ändras. En ändrad text måste godkännas igen."""
+
+    text: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=6_000)
+    ] | None = None
+    status: AnalysisStatus | None = None
+
+
 class AiStatus(BaseModel):
     """AI:ns inställningar och kostnad i omgången. Bara för spelledaren."""
 
@@ -279,7 +310,8 @@ class AiStatus(BaseModel):
     models: list[AiModelOption]  # utan 'none'
     background: str
     criteria: str
-    lessons: Lessons | None  # None = inga än
+    lessons: Lessons | None  # None = inga äldre förslag
+    analysis: list[AnalysisPart]  # tom = ingen analys än
     run_cost: float  # kronor
     month_cost: float
     budget: float
@@ -702,3 +734,65 @@ class Report(BaseModel):
     facts: list[Fact]  # alla, även startläget
     indicators: list[IndicatorResult]
     interventions: list[Intervention]
+
+
+# --- Bildleken, se deck.py ---
+
+SlideSource = Literal["data", "ai"]  # varifrån innehållet kommer
+
+
+class TextBlock(BaseModel):
+    type: Literal["text"] = "text"
+    text: str
+
+
+class ListBlock(BaseModel):
+    type: Literal["list"] = "list"
+    items: list[str]
+
+
+class TableBlock(BaseModel):
+    type: Literal["table"] = "table"
+    columns: list[str]
+    widths: list[int]  # procent av bredden
+    rows: list[list[str]]
+    colors: list[str]  # aktörens färg per rad, tom = ingen aktör
+    color_column: int  # kolumnen där färgen visas
+
+
+class ChartSeries(BaseModel):
+    name: str
+    values: list[int]
+
+
+class ChartBlock(BaseModel):
+    """Ett linjediagram. Varje serie har ett värde per kategori."""
+
+    type: Literal["chart"] = "chart"
+    categories: list[str]
+    series: list[ChartSeries]
+    min: int
+    max: int
+
+
+Block = Annotated[
+    TextBlock | ListBlock | TableBlock | ChartBlock, Field(discriminator="type")
+]
+
+
+class Slide(BaseModel):
+    kind: str  # vad bilden visar, till exempel turn eller goals
+    title: str
+    blocks: list[Block]
+    notes: str  # det som inte får plats på bilden
+    source: SlideSource
+    label: str  # källan i ord, syns på varje bild
+    footer: str
+
+
+class Deck(BaseModel):
+    """Efterhandsanalysen som bilder. Alla format ritas från den här."""
+
+    title: str
+    method_note: str  # texten på metodbilden, standardtexten om spelledaren inte har ändrat
+    slides: list[Slide]

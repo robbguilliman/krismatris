@@ -26,7 +26,8 @@ async function askOnce() {
 }
 
 // Skickar anropet med koden i X-Access-Code. Tom kod betyder publik.
-async function send(path, method, body, code) {
+// read tolkar svaret, till exempel som en fil.
+async function send(path, method, body, code, read = (response) => response.json()) {
   const headers = {}
   if (body) headers['Content-Type'] = 'application/json'
   if (code) headers['X-Access-Code'] = code
@@ -42,20 +43,20 @@ async function send(path, method, body, code) {
     error.canForce = response.headers.has('X-Can-Force')
     throw error
   }
-  return response.json()
+  return read(response)
 }
 
 // Nekas anropet frågar vi efter spelledarkoden och försöker igen. Sidan laddas inte om,
 // så text som redan är skriven finns kvar.
-async function requestWithCode(path, method, body) {
+async function requestWithCode(path, method, body, read) {
   const code = readCode()
   try {
-    return await send(path, method, body, code)
+    return await send(path, method, body, code, read)
   } catch (error) {
     if (![401, 403].includes(error.status) || !askForCode) throw error
     // Koden kan ha bytts av ett annat anrop medan vi väntade på svaret.
     if (readCode() === code && !(await askOnce())) throw error
-    return send(path, method, body, readCode())
+    return send(path, method, body, readCode(), read)
   }
 }
 
@@ -237,8 +238,12 @@ export const getAiStatus = (scenarioId) => request(`/scenarios/${scenarioId}/ai`
 export const updateAi = (scenarioId, changes) =>
   request(`/scenarios/${scenarioId}/ai`, 'PATCH', changes)
 
-// AI:ns förslag på lärdomar av en avslutad omgång. Det sparas och kommer sedan med i getAiStatus.
-export const createLessons = (scenarioId) => request(`/scenarios/${scenarioId}/lessons`, 'POST')
+// AI-analysen av en avslutad omgång. Delarna sparas och kommer sedan med i getAiStatus.
+// changes är text eller status.
+export const createAnalysis = (scenarioId) =>
+  request(`/scenarios/${scenarioId}/ai-analysis`, 'POST')
+export const updateAnalysis = (partId, changes) =>
+  request(`/ai-analyses/${partId}`, 'PATCH', changes)
 
 // AI-hjälpen i Nytt scenario: priserna, fylla i det tomma, och skapa kort och karta. Inget sparas.
 export const getAiSetup = () => request('/ai')
@@ -299,6 +304,17 @@ export const updateScenario = (scenarioId, changes) =>
   request(`/scenarios/${scenarioId}`, 'PATCH', changes)
 
 export const getReport = (scenarioId) => requestAsGm(`/scenarios/${scenarioId}/report`)
+
+// Efterhandsanalysen som bilder. include är källorna som ska med, ending är 'pptx' eller 'md'.
+export const getDeck = (scenarioId, include = 'data') =>
+  request(`/scenarios/${scenarioId}/deck?include=${include}`)
+export const getDeckFile = (scenarioId, ending, include = 'data') =>
+  requestWithCode(
+    `/scenarios/${scenarioId}/deck.${ending}?include=${include}`,
+    'GET',
+    undefined,
+    (response) => response.blob(),
+  )
 
 // position = { x, y } i procent av kartans storlek, och action_id om flytten hör till en handling.
 export const updateToken = (tokenId, position) => request(`/tokens/${tokenId}`, 'PATCH', position)

@@ -1,12 +1,5 @@
 import { useState } from 'react'
-
-// En färg och en streckning per indikator, alltid i samma ordning. Färgerna är skilda från
-// aktörernas och från bra/dåligt, och går att skilja åt för färgblinda.
-const SERIES = [
-  { color: '#9085e9', dash: undefined },
-  { color: '#dd7a30', dash: '12 7' },
-  { color: '#d55181', dash: '3 7' },
-]
+import { SERIES, placeLabels } from './chartSeries.js'
 
 const WIDTH = 1000
 const HEIGHT = 380
@@ -18,18 +11,6 @@ const LABEL_GAP = 26
 
 const turnName = (turn) => (turn === 0 ? 'Start' : `Drag ${turn}`)
 
-// Namnen till höger. Slutar två linjer nära varandra flyttas namnen isär.
-function placeLabels(ends) {
-  const placed = ends.map((y, index) => ({ y, index })).sort((a, b) => a.y - b.y)
-  for (let i = 1; i < placed.length; i++) {
-    placed[i].y = Math.max(placed[i].y, placed[i - 1].y + LABEL_GAP)
-  }
-  const overflow = Math.max(0, placed.at(-1).y - BOTTOM)
-  return placed
-    .map((label) => ({ ...label, y: label.y - overflow }))
-    .sort((a, b) => a.index - b.index)
-}
-
 // Linjediagram med värdet vid start och efter varje drag. indicators kommer från rapporten.
 // Alla indikatorer har skalan 0 till 10. Tabellen under visar samma siffror.
 function IndicatorChart({ indicators }) {
@@ -39,7 +20,11 @@ function IndicatorChart({ indicators }) {
   const step = (RIGHT - LEFT) / Math.max(turns.length - 1, 1)
   const x = (turn) => LEFT + turn * step
   const y = (value) => BOTTOM - ((value - min) / (max - min)) * (BOTTOM - TOP)
-  const labels = placeLabels(indicators.map((indicator) => y(indicator.value)))
+  const labels = placeLabels(
+    indicators.map((indicator) => y(indicator.value)),
+    BOTTOM,
+    LABEL_GAP,
+  )
 
   return (
     <div>

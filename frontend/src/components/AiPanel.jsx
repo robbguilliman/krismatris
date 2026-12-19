@@ -65,7 +65,7 @@ function AiPanel({ onUpdate }) {
                   {prices && (
                     <span className="block text-sm">
                       Råd ca {formatKr(prices.advice.typical)}, berättelse ca{' '}
-                      {formatKr(prices.narrative.typical)}, lärdomar ca {formatKr(prices.lessons.typical)} per klick
+                      {formatKr(prices.narrative.typical)}, analys efter spelet ca {formatKr(prices.analysis.typical)} per klick
                     </span>
                   )}
                 </span>

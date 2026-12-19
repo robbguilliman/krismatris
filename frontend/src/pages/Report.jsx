@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { getAiStatus, getReport, revealGoals, updateGoalResult, updateScenario } from '../api.js'
 import { AiContext } from '../aiContext.js'
+import AnalysisPanel from '../components/AnalysisPanel.jsx'
 import ConclusionsForm from '../components/ConclusionsForm.jsx'
 import ConfirmButton from '../components/ConfirmButton.jsx'
+import DeckPanel from '../components/DeckPanel.jsx'
 import Feature from '../components/Feature.jsx'
 import GoalResult from '../components/GoalResult.jsx'
 import FinishRun from '../components/FinishRun.jsx'
@@ -21,7 +23,7 @@ import { withLabels } from '../components/moveLabels.js'
 // Efterhandsanalys (AAR, After Action Review).
 function Report({ scenarioId }) {
   const [report, setReport] = useState(null) // null = inte hämtat än
-  const [aiStatus, setAiStatus] = useState(null) // bara till lärdomarna
+  const [aiStatus, setAiStatus] = useState(null) // bara till AI-analysen
   const [error, setError] = useState(null)
 
   useEffect(() => {
@@ -167,12 +169,29 @@ function Report({ scenarioId }) {
             conclusions={scenario.conclusions}
             onSave={(conclusions) => updateScenario(scenarioId, { conclusions })}
           >
-            {(text, addLine) => (
-              <AiContext value={{ status: aiStatus, refresh: refreshAi }}>
-                <LessonsPanel scenario={scenario} conclusions={text} onAdd={addLine} />
-              </AiContext>
-            )}
+            {(text, addLine) =>
+              aiStatus?.lessons && (
+                <LessonsPanel lessons={aiStatus.lessons} conclusions={text} onAdd={addLine} />
+              )
+            }
           </ConclusionsForm>
+        </section>
+
+        {aiStatus && (aiStatus.model !== 'none' || aiStatus.analysis.length > 0) && (
+          <section>
+            <SectionTitle>AI-analys</SectionTitle>
+            <AiContext value={{ status: aiStatus, refresh: refreshAi }}>
+              <AnalysisPanel report={report} />
+            </AiContext>
+          </section>
+        )}
+
+        <section>
+          <SectionTitle>Presentation</SectionTitle>
+          <DeckPanel
+            report={report}
+            hasAnalysis={Boolean(aiStatus?.analysis.some(({ status }) => status === 'godkänd'))}
+          />
         </section>
 
         <FinishRun
