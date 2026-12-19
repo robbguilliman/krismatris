@@ -18,10 +18,12 @@ function findNews(before, after) {
 // Frågar efter revision var tredje sekund och hämtar scenariot bara när den har ändrats.
 // fetchScenario måste vara samma funktion varje gång. Används av projektorn och spelarvyn.
 // news är det som hände medan sidan var öppen. Bara det animeras, inte allt efter F5.
+// gone är sant när servern svarar 404: omgången är borttagen. Då slutar frågorna.
 // refresh() kontrollerar direkt, till exempel när spelaren har sparat något.
 export function usePolledScenario(scenarioId, fetchScenario) {
   const [{ scenario, news }, setShown] = useState({ scenario: null, news: [] })
   const [error, setError] = useState(null)
+  const [gone, setGone] = useState(false)
   const checkNow = useRef(null)
 
   useEffect(() => {
@@ -45,9 +47,13 @@ export function usePolledScenario(scenarioId, fetchScenario) {
         }
         if (!stopped) setError(null)
       } catch (err) {
-        // Är omgången borttagen kan en ny få samma nummer. Då ska allt hämtas på nytt.
-        if (err.status === 404) current = null
-        if (!stopped) setError(err)
+        if (stopped) return
+        if (err.status === 404) {
+          stopped = true // inget mer att fråga efter
+          setGone(true)
+        } else {
+          setError(err)
+        }
       }
     }
 
@@ -65,5 +71,5 @@ export function usePolledScenario(scenarioId, fetchScenario) {
   }, [scenarioId, fetchScenario])
 
   const refresh = useCallback(() => checkNow.current(), [])
-  return { scenario, news, error, refresh }
+  return { scenario, news, error, gone, refresh }
 }

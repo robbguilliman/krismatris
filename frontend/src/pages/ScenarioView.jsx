@@ -46,6 +46,7 @@ import InsightButton from '../components/InsightButton.jsx'
 import InsightCounter from '../components/InsightCounter.jsx'
 import InvitePlayers from '../components/InvitePlayers.jsx'
 import Map from '../components/Map.jsx'
+import MissingRun from '../components/MissingRun.jsx'
 import OwnMap from '../components/OwnMap.jsx'
 import Question from '../components/Question.jsx'
 import ResetScenario from '../components/ResetScenario.jsx'
@@ -66,6 +67,7 @@ const MIN_ACTORS = 2
 function ScenarioView({ scenarioId }) {
   const [scenario, setScenario] = useState(null) // null = inte hämtat än
   const [error, setError] = useState(null)
+  const [gone, setGone] = useState(false) // sant när omgången är borttagen
   const [resets, setResets] = useState(0) // ingår i key, så att allt börjar om tomt
   const [doneShifts, setDoneShifts] = useState([]) // ändringar vars förslag är hanterade
   // Markören som väntar på ett klick på kartan: { tokenId, actionId } eller null.
@@ -75,14 +77,14 @@ function ScenarioView({ scenarioId }) {
   useEffect(() => {
     getScenario(scenarioId)
       .then(setScenario)
-      .catch((err) => setError(err.message))
+      .catch((err) => (err.status === 404 ? setGone(true) : setError(err.message)))
   }, [scenarioId])
 
   // Spelarna skriver på sina egna datorer, så vyn frågar efter ändringar var tredje sekund.
   // Det du håller på att skriva finns kvar, för formulären sparar sin text själva.
   const shownRevision = scenario?.revision
   useEffect(() => {
-    if (shownRevision === undefined) return
+    if (shownRevision === undefined || gone) return
     let stopped = false // true när ett nyare läge visas eller sidan stängs
     const timer = setInterval(async () => {
       try {
@@ -90,15 +92,16 @@ function ScenarioView({ scenarioId }) {
         if (stopped || revision === shownRevision) return
         const next = await refreshScenario(scenarioId)
         if (!stopped) setScenario(next)
-      } catch {
-        // Nästa försök kommer om tre sekunder. Egna ändringar visar sina fel själva.
+      } catch (err) {
+        if (!stopped && err.status === 404) setGone(true) // då slutar frågorna
+        // Annars kommer nästa försök om tre sekunder. Egna ändringar visar sina fel själva.
       }
     }, POLL_TIME)
     return () => {
       stopped = true
       clearInterval(timer)
     }
-  }, [scenarioId, shownRevision])
+  }, [scenarioId, shownRevision, gone])
 
   // Gör en ändring och hämtar sedan scenariot på nytt, så att vyn visar det som är sparat.
   async function runAndReload(change) {
@@ -113,6 +116,7 @@ function ScenarioView({ scenarioId }) {
     }
   }
 
+  if (gone) return <MissingRun />
   if (!scenario) {
     return <p className={error ? 'text-red-400' : 'text-muted'}>{error ?? 'Hämtar scenario'}</p>
   }

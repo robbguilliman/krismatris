@@ -15,6 +15,7 @@ import GoalResult from '../components/GoalResult.jsx'
 import HowToPlay from '../components/HowToPlay.jsx'
 import IndicatorMeters from '../components/IndicatorMeters.jsx'
 import Map from '../components/Map.jsx'
+import MissingRun from '../components/MissingRun.jsx'
 import OwnMap from '../components/OwnMap.jsx'
 import OtherActor from '../components/OtherActor.jsx'
 import OwnAction from '../components/OwnAction.jsx'
@@ -31,7 +32,10 @@ const COLUMN = 'min-w-0 max-lg:contents lg:flex lg:flex-col lg:gap-6'
 
 // Spelarens egen skärm. Servern skickar bara det som spelaren får se.
 function PlayerGame({ actorId, scenarioId }) {
-  const { scenario, news, error, refresh } = usePolledScenario(scenarioId, getPlayerScenario)
+  const { scenario, news, error, gone, refresh } = usePolledScenario(
+    scenarioId,
+    getPlayerScenario,
+  )
   // Var något gick fel när det sparades: { place: 'action' eller 'counter', text }.
   const [saveError, setSaveError] = useState(null)
 
@@ -49,6 +53,7 @@ function PlayerGame({ actorId, scenarioId }) {
     }
   }
 
+  if (gone) return <MissingRun />
   if (!scenario) {
     return (
       <p className={error ? 'text-red-400' : 'text-muted'}>{error?.message ?? 'Hämtar läget'}</p>
