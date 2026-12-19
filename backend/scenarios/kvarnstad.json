@@ -1,0 +1,135 @@
+{
+  "title": "Mörkt i Kvarnstad",
+  "background": "En brand i ett ställverk har gjort halva den fiktiva staden Kvarnstad strömlös. Sjukhuset ligger på andra sidan floden, och trafikljusen på den enda bron är släckta. Det är fredag kväll.",
+  "question": "Hur påverkas tilliten i en stad när elen måste fördelas och inte räcker till alla?",
+  "map_template": "city",
+  "zones": [
+    {
+      "slot": "center",
+      "name": "Stadskärnan",
+      "supports": "ledning och information"
+    },
+    {
+      "slot": "north",
+      "name": "Norrhöjden",
+      "supports": "boende och trygghet"
+    },
+    {
+      "slot": "west",
+      "name": "Verkstadsområdet",
+      "supports": "elnät och reparationer"
+    },
+    {
+      "slot": "south",
+      "name": "Söderkvarn",
+      "supports": "handel och försörjning"
+    },
+    {
+      "slot": "bridge",
+      "name": "Kvarnbron",
+      "supports": "transporter över floden"
+    },
+    {
+      "slot": "east",
+      "name": "Sjukhussidan",
+      "supports": "vård och sårbara grupper"
+    }
+  ],
+  "actors": [
+    {
+      "name": "Staden",
+      "goal": "Hålla samhällsviktig verksamhet igång",
+      "secret_goal": "Dölja att varningar om ställverket inte följdes upp.",
+      "color": "#3b82f6",
+      "capabilities": [
+        {
+          "name": "Trygghetspunkter",
+          "text": "Handlingar som når invånarna direkt",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
+        }
+      ]
+    },
+    {
+      "name": "Elnätsbolaget",
+      "goal": "Få tillbaka strömmen så fort som möjligt",
+      "secret_goal": "Låta stora företagskunder gå först.",
+      "color": "#f97316",
+      "capabilities": [
+        {
+          "name": "Mobila elverk",
+          "text": "Handlingar som ger tillfällig ström",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 1
+        }
+      ]
+    }
+  ],
+  "event_cards": [
+    {
+      "title": "Trafikstopp",
+      "text": "En bil har fått stopp på bron.",
+      "modifier": -1,
+      "actor": null
+    },
+    {
+      "title": "Reservdel på lager",
+      "text": "Rätt del finns redan i staden.",
+      "modifier": 1,
+      "actor": "Elnätsbolaget"
+    },
+    {
+      "title": "Mörkret faller",
+      "text": "Många samlas där det fortfarande är ljust.",
+      "modifier": 0,
+      "actor": null
+    }
+  ],
+  "indicators": [
+    {
+      "name": "Tillit till staden",
+      "description": "Hur mycket invånarna litar på besluten.",
+      "start_value": 6,
+      "higher_is_better": true
+    }
+  ],
+  "start_facts": [
+    "Norrhöjden och Stadskärnan saknar ström"
+  ],
+  "tokens": [
+    {
+      "label": "Ledningsbuss",
+      "actor": "Staden",
+      "zone": "Stadskärnan",
+      "confirmed": true,
+      "x": 43,
+      "y": 59
+    },
+    {
+      "label": "Reparationslag",
+      "actor": "Elnätsbolaget",
+      "zone": "Verkstadsområdet",
+      "confirmed": true,
+      "x": 15,
+      "y": 59
+    },
+    {
+      "label": "Dolt elverk",
+      "actor": "Elnätsbolaget",
+      "zone": "Söderkvarn",
+      "confirmed": false,
+      "x": 34,
+      "y": 82
+    },
+    {
+      "label": "Trafikstockning",
+      "actor": null,
+      "zone": "Kvarnbron",
+      "confirmed": true,
+      "x": 67.5,
+      "y": 50
+    }
+  ]
+}

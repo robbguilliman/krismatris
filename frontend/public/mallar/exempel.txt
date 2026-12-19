@@ -87,9 +87,12 @@ Vattenledningen i Centrum är trasig
 Sjukhuset har reservvatten för två dygn
 Rykten säger att vattnet är otjänligt
 
+KARTA
+stad
+
 ZON
 Namn: Centrum
-Plats: mitten
+Plats: centrum
 Stöder argument om: ledning och information
 
 ZON

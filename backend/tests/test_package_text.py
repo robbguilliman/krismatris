@@ -1,5 +1,6 @@
 """Tester för underlaget som vanlig text, och för mallarna som går att ladda ner."""
 
+import re
 from pathlib import Path
 
 import pytest
@@ -7,9 +8,8 @@ import pytest
 import db
 import roles
 from api_client import request
-from package_text import SLOTS
 from packages import PackageError, ScenarioPackage, parse_package
-from zones import MAP_TEMPLATES
+from zones import MAP_TEMPLATES, MapTemplate
 
 TEMPLATES = Path(__file__).parents[2] / "frontend" / "public" / "mallar"
 EXAMPLE = (TEMPLATES / "exempel.txt").read_text(encoding="utf-8")
@@ -74,6 +74,7 @@ def test_every_part_is_read() -> None:
         (6, False),
     ]
     assert len(package.start_facts) == 3
+    assert package.map_template == "city"
     assert [zone.slot for zone in package.zones] == ["center", "north", "west", "south"]
     assert [(token.actor, token.zone, token.confirmed) for token in package.tokens] == [
         ("Solköpings kommun", "Centrum", True),
@@ -83,8 +84,46 @@ def test_every_part_is_read() -> None:
     ]
 
 
-def test_every_place_on_the_map_has_a_word() -> None:
-    assert set(SLOTS.values()) == set(MAP_TEMPLATES["island"])
+def write_zones(map_name: str, *places: str) -> str:
+    zones = [f"ZON\nNamn: Z{number}\nPlats: {place}\n" for number, place in enumerate(places)]
+    return SHORT + f"KARTA\n{map_name}\n" + "".join(zones)
+
+
+@pytest.mark.parametrize("template", MAP_TEMPLATES.values(), ids=MAP_TEMPLATES)
+def test_every_map_and_place_has_a_word(template: MapTemplate) -> None:
+    places = [place.label for place in template.slots]
+    package = parse(write_zones(template.name.upper(), *(place.upper() for place in places)))
+    assert package.map_template == template.id
+    assert [zone.slot for zone in package.zones] == [place.slot for place in template.slots]
+    # Utan valda platser används de i tur och ordning.
+    assert parse(write_zones(template.name, *[""] * len(places))).zones == package.zones
+    # Det tomma underlaget förklarar kartan och alla dess platser.
+    (line,) = re.findall(rf"^> +{template.name} +platser: (.*)$", BLANK, re.M)
+    expected = "ruta 1 till ruta 6" if template.id == "grid" else ", ".join(places)
+    assert line.startswith(expected)
+
+
+def test_the_heading_karta_chooses_the_map() -> None:
+    assert parse(write_zones("", "", "", "")).map_template == "island"
+    assert parse(SHORT).map_template == "island"
+    zones = "ZON\nNamn: A\nPlats: öster\nZON\nNamn: B\nZON\nNamn: C\n"
+    package = parse(SHORT + zones + "Karta: stad\n")  # ordningen i underlaget spelar ingen roll
+    assert (package.map_template, package.zones[0].slot) == ("city", "east")
+
+
+@pytest.mark.parametrize(
+    ("text", "problem"),
+    [
+        (write_zones("måne", "norr"), 'Karta: förstår inte "måne". Skriv ö eller kust eller stad'),
+        (write_zones("stad", "hamnen"), 'plats: förstår inte "hamnen". Skriv centrum eller norr'),
+        (write_zones("ö", *[""] * 6), "Zoner: ange 3 till 5"),
+        (write_zones("rutnät", *[""] * 7), "Zoner: ange 3 till 6"),
+    ],
+)
+def test_wrong_map_or_place_is_explained(text: str, problem: str) -> None:
+    with pytest.raises(PackageError) as error:
+        parse(text)
+    assert problem in str(error.value)
 
 
 def test_a_filled_template_works_with_the_help_left() -> None:

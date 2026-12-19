@@ -9,15 +9,17 @@ Så ska svaret se ut:
 - Behåll rubrikerna och fältnamnen exakt, till exempel AKTÖR, Namn: och Dolt mål:.
 - Skriv varje fält på en egen rad, och använd inte kolon i löptexten.
 - Upprepa rubriken och fälten för varje ny aktör, varje kort, varje zon och så vidare.
+- Skriv kartans namn med små bokstäver på raden under KARTA.
 - Utelämna raderna som börjar med >.
 - Skriv inga egna rubriker, och inga rader med bara versaler i löptexten.
 
 Innehåll, om jag inte har skrivit något annat:
 - 3 eller 4 aktörer vars mål krockar, och ett dolt mål för varje aktör.
 - 2 eller 3 förmågekort per aktör, 8 till 12 händelsekort, 3 indikatorer och 3 startfakta.
-- 4 eller 5 zoner, och 1 eller 2 markörer per aktör.
+- En karta, 4 till 6 zoner och 1 eller 2 markörer per aktör.
 - Ungefär hälften av händelsekorten påverkar slaget, några positivt och några negativt.
-- Zonerna ligger på en ö. Anpassa namnen efter scenariot.
+- Välj den KARTA som passar scenariot bäst: ö, kust, stad, gräns eller rutnät. Använd bara
+  platserna som hör till den kartan, och varje plats högst en gång. Ö och kust har 5 platser.
 - Hitta på platser, företag och personer. Använd inga verkliga.
 
 Längsta tillåtna texter, i tecken:

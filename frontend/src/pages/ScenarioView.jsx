@@ -356,6 +356,7 @@ function ScenarioView({ scenarioId }) {
               key={resets}
               tokens={scenario.tokens}
               zones={scenario.zones}
+              mapTemplate={scenario.map_template}
               zoneHelp
               moveRule={moveRule}
               selection={selection}

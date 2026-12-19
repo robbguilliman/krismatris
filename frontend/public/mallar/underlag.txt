@@ -98,9 +98,19 @@ STARTFAKTA
 > AI kan hjälpa.
 
 
+KARTA
+> Valfritt. Vilken karta zonerna ritas på. Skriv ett av orden till vänster. Tomt = ö.
+>   ö       platser: mitten, norr, söder, väster, bron
+>   kust    platser: hamnen, inlandet, norra kusten, södra kusten, havet
+>   stad    platser: centrum, norr, söder, väster, öster, bron
+>   gräns   platser: övergången, nordväst, sydväst, nordost, sydost, gränsområdet
+>   rutnät  platser: ruta 1 till ruta 6. Passar när zonerna inte är riktiga platser.
+>           Ruta 1 till 3 ligger överst, från vänster. Ruta 4 till 6 ligger under.
+
+
 > ---------------------------------------------------------------------------
-> ZONER: valfritt, men behövs för att få en karta. Ange 3 till 5.
-> Kartan är alltid en ö. Plats: norr, väster, mitten, söder eller bron. Tomt = appen väljer.
+> ZONER: valfritt, men behövs för att få en karta. Ange minst 3, högst så många som kartan har
+> platser. Plats: en av platserna på kartan ni valde, se KARTA. Tomt = appen väljer.
 > Stöder argument om: vad det hjälper att vara på plats här, till exempel transporter.
 > AI kan hjälpa.
 > ---------------------------------------------------------------------------

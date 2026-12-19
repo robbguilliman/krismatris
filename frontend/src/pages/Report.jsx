@@ -128,7 +128,12 @@ function Report({ scenarioId }) {
       {tokens.length > 0 && (
         <section className="max-w-4xl">
           <SectionTitle>Kartans läge</SectionTitle>
-          <Map tokens={tokens} actors={actors} zones={zones} />
+          <Map
+            tokens={tokens}
+            actors={actors}
+            zones={zones}
+            mapTemplate={scenario.map_template}
+          />
         </section>
       )}
 

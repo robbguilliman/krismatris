@@ -27,6 +27,7 @@ from routers.scenarios import (
     reset,
 )
 from settings import read_setting
+from routers.map import list_map_templates
 from routers.templates import list_templates
 from vastero import TITLE, start_vastero
 
@@ -83,6 +84,7 @@ def test_every_endpoint_is_locked_or_open_on_purpose() -> None:
     open_endpoints = {
         get_health,
         list_scenarios,
+        list_map_templates,
         list_templates,  # aldrig paketet, se test_templates.py
         get_scenario,  # filtreras efter roll, se test_permissions.py
         get_report,

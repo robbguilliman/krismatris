@@ -28,7 +28,7 @@ def test_zone_at(x: float, y: float, name: str) -> None:
 
 
 def test_every_slot_has_room_for_twenty_tokens() -> None:
-    assert len(ZONES) == len(MAP_TEMPLATES["island"])
+    assert len(ZONES) == len(MAP_TEMPLATES["island"].slots)
     for zone in ZONES:
         places = [place_in_zone(zone, index) for index in range(20)]
         assert places[0] == ((zone.left + zone.right) / 2, (zone.top + zone.bottom) / 2)

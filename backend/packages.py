@@ -35,7 +35,7 @@ from queries import (
     fetch_tokens,
     fetch_zones,
 )
-from zones import MAP_TEMPLATES, Zone, place_in_zone, place_zones, zone_at
+from zones import DEFAULT_MAP, MAP_TEMPLATES, Zone, place_in_zone, place_zones, zone_at
 
 MAX_PACKAGE_BYTES = 200_000
 MIN_ZONES = 3  # eller inga alls, då saknar scenariot karta
@@ -116,7 +116,7 @@ class ScenarioPackage(PackagePart):
     question: text(500) = ""
     ai_background: text(20_000) = ""
     ai_criteria: text(2_000) = ""
-    map_template: str = "island"
+    map_template: str = DEFAULT_MAP
     zones: list[PackageZone] = []
     actors: list[PackageActor] = Field(min_length=MIN_ACTORS, max_length=MAX_ACTORS)
     event_cards: list[PackageCard] = Field(default=[], max_length=MAX_CARDS)
@@ -129,15 +129,18 @@ class ScenarioPackage(PackagePart):
         """Det som pekar på något annat i paketet måste finnas där."""
         template = MAP_TEMPLATES.get(self.map_template)
         if template is None:
-            raise ValueError(f"Kartmallen {self.map_template} finns inte")
+            raise ValueError(
+                f"Kartmallen {self.map_template} finns inte. Välj {', '.join(MAP_TEMPLATES)}"
+            )
+        slots = [place.slot for place in template.slots]
         problems = []
-        if self.zones and not MIN_ZONES <= len(self.zones) <= len(template):
-            problems.append(f"Zoner: ange {MIN_ZONES} till {len(template)}, eller inga alls")
+        if self.zones and not MIN_ZONES <= len(self.zones) <= len(slots):
+            problems.append(f"Zoner: ange {MIN_ZONES} till {len(slots)}, eller inga alls")
         if self.tokens and not self.zones:
             problems.append("Markörer: scenariot måste ha zoner")
         for index, zone in enumerate(self.zones, start=1):
-            if zone.slot not in template:
-                problems.append(f"Zon {index}, plats: ska vara något av {', '.join(template)}")
+            if zone.slot not in slots:
+                problems.append(f"Zon {index}, plats: ska vara något av {', '.join(slots)}")
         for label, values in {
             "Zoner, plats": [zone.slot for zone in self.zones],
             "Zoner, namn": [zone.name for zone in self.zones],

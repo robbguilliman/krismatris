@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import Button from './Button.jsx'
-import IslandSvg from './IslandSvg.jsx'
 import RadarRing from './RadarRing.jsx'
 import Token from './Token.jsx'
 import ZoneList from './ZoneList.jsx'
+import { MAP_DRAWINGS } from './mapDrawings.js'
 import { nearbyTokens } from './nearby.js'
 import { playDrop } from './sounds.js'
 import { zoneAt } from './zoneAt.js'
@@ -27,12 +27,14 @@ const toPercent = (pixels, size) =>
 // selection är den valda markören, { tokenId, actionId }, eller null. Den ägs av ScenarioView,
 // så att även handlingskorten kan välja en markör.
 // Utan onMoveToken går kartan bara att läsa. ownActorId ramar in spelarens egna markörer.
+// mapTemplate är scenariots karta, till exempel "island". Zonernas ytor kommer från backend.
 // zoneHelp förklarar zonerna: vid hovring och i en lista under kartan.
 // onConfirmToken(id, confirmed) bekräftar eller döljer den markör som senast klickades på.
 function Map({
   tokens,
   actors,
   zones,
+  mapTemplate,
   zoneHelp = false,
   moveRule,
   selection = null,
@@ -45,6 +47,7 @@ function Map({
   const [drag, setDrag] = useState(null) // { id, x, y } medan en markör dras
   const mapRef = useRef(null)
   const grab = useRef(null) // var draget började
+  const Drawing = MAP_DRAWINGS[mapTemplate]
   const selectedId = selection?.tokenId ?? null
   const selected = tokens.find((token) => token.id === selectedId)
   const locked = moveRule === 'locked'
@@ -151,7 +154,7 @@ function Map({
         onClick={handleMapClick}
         className={`relative overflow-hidden ${selected ? 'cursor-crosshair' : ''}`}
       >
-        <IslandSvg zones={zones} zoneHelp={zoneHelp} activeZone={activeZone} />
+        <Drawing zones={zones} zoneHelp={zoneHelp} activeZone={activeZone} />
         {radarToken ? (
           <RadarRing x={radarToken.x} y={radarToken.y} gliding={!drag} />
         ) : (
