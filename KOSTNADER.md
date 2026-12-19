@@ -23,7 +23,7 @@ Vi räknar med 10 kr per dollar, utan moms.
 
 Har ni Claude Max, Ultra eller Team ingår
 [API-krediter varje månad](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers)
-som ni kan hämta ut. Annars köper ni krediter i Claude Console, minst 5 dollar åt gången.
+som ni kan hämta ut. Annars köper ni krediter i Claude Console.
 
 ## Modellerna
 
