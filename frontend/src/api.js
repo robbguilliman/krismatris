@@ -228,7 +228,13 @@ export const reopenAction = (actionId, reason) =>
 export const restoreCapability = (capabilityId, reason) =>
   request(`/capabilities/${capabilityId}/restore-use`, 'POST', { reason })
 
-// AI-rådgivarens förslag. Det sparas inte och påverkar inget slag.
+// Modellen, priserna, underlaget och vad AI:n har kostat. changes är { model, background, criteria },
+// bara det som ska ändras.
+export const getAiStatus = (scenarioId) => request(`/scenarios/${scenarioId}/ai`)
+export const updateAi = (scenarioId, changes) =>
+  request(`/scenarios/${scenarioId}/ai`, 'PATCH', changes)
+
+// AI-rådgivarens förslag. Det påverkar inget slag.
 export const getAdvice = (actionId) => request(`/actions/${actionId}/advice`, 'POST')
 
 // AI:ns utkast till vad som hände. Det sparas först när spelledaren väljer det.
