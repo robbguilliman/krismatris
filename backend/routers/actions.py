@@ -5,6 +5,7 @@ import sqlite3
 
 from fastapi import APIRouter, HTTPException
 
+from ai_log import decide_judgment, reopen_judgment
 from db import mark_changed, open_db
 from game_logic import adjudicate, capability_has_effect, roll_2d6, total_modifier
 from models import (
@@ -275,6 +276,7 @@ def adjudicate_action(action_id: int, request: AdjudicateRequest) -> Action:
                 action_id,
                 forced_outcome=forced,
             )
+        decide_judgment(connection, action_id, request)
         mark_changed(connection, scenario["id"])
         return build_action(connection, fetch_action(connection, action_id))
 
@@ -333,6 +335,7 @@ def reopen_action(action_id: int, motivation: Motivation) -> Action:
             capability_ids=[card.id for card in before.capabilities],
         )
         connection.execute("DELETE FROM action_capabilities WHERE action_id = ?", (action_id,))
+        reopen_judgment(connection, action_id)
         connection.execute(
             """UPDATE actions SET modifier = NULL, argument_modifier = NULL, card_modifier = NULL,
                                   gm_modifier = 0, roll = NULL, success = NULL,

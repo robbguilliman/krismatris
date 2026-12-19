@@ -214,8 +214,14 @@ som i spelledarens adressfält. Den vyn kräver ingen kod.
 
 Allt utom rådgivaren fungerar utan nyckel. För att använda den behöver du en API-nyckel från
 [Claude Console](https://platform.claude.com). Klistra in den efter `ANTHROPIC_API_KEY=` i
-`backend/.env`. När du frågar rådgivaren skickas texterna om scenariot och handlingen till Anthropic,
+`backend/.env`. När du frågar AI:n skickas texterna om scenariot och handlingen till Anthropic,
 så skriv inte in känsliga uppgifter.
+
+**Det kostar pengar, men bara när spelledaren klickar på en AI-knapp.** Priset står vid varje knapp.
+I rutan **AI och kostnad** i spelledarvyn väljer ni modell (Haiku, Sonnet eller Opus) eller Ingen AI,
+och ser vad omgången och månaden har kostat. När månadstaket är nått svarar AI:n inte längre. Taket är
+50 kr och ändras med `AI_MONTHLY_BUDGET=` i `backend/.env`. Appens siffror är ungefärliga, så sätt
+gärna också en utgiftsgräns i Claude Console. Alla alternativ står i [KOSTNADER.md](KOSTNADER.md).
 
 ## Tester
 
@@ -332,7 +338,9 @@ backend/
   templates.py    mallar, och att starta en omgång från en mall
   package_text.py läser ett underlag skrivet som vanlig text
   scenarios/      färdiga scenarier som JSON, till exempel vastero.json
-  ai_advisor.py   AI-rådgivaren
+  ai_advisor.py   AI-rådgivaren: texterna och anropet till Claude
+  ai_cost.py      modellerna, priserna och månadstaket
+  ai_log.py       sparar kostnader och AI:ns bedömningar
   roles.py        spelledare, spelare och publik
   settings.py     läser backend/.env
   db.py           databasen, migrering och nollställning

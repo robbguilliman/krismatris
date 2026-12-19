@@ -33,5 +33,13 @@ LABELS = {
 }
 
 
+MODE_NAMES: dict[Mode, str] = {"grund": "grundläge", "full": "fullt läge"}
+
+
 def is_on(mode: Mode, feature: str) -> bool:
     return mode in FEATURES[feature]
+
+
+def names_of_off(mode: Mode) -> list[str]:
+    """Det som saknas i läget, till exempel Fakta. Tom i fullt läge."""
+    return [name for feature, name in LABELS.items() if not is_on(mode, feature)]

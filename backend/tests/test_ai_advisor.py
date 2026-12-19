@@ -5,8 +5,12 @@ from pathlib import Path
 import pytest
 
 import ai_advisor
-from ai_advisor import AdvisorError, AssessedArgument, Assessment
+from ai_advisor import AdvisorError, AssessedArgument, Assessment, Question
 from ai_advisor import ask_advisor, build_prompt, read_api_key, summarize
+
+from fake_ai import fake_claude
+
+QUESTION = Question("claude-sonnet-5-5", "uppdrag", "underlag")
 
 
 @pytest.fixture(autouse=True)
@@ -32,19 +36,16 @@ def test_read_api_key(tmp_path: Path, content: str, expected: str) -> None:
 def test_missing_key_gives_clear_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(ai_advisor, "read_api_key", lambda: "")
     with pytest.raises(AdvisorError, match="backend/.env"):
-        ask_advisor("underlag")
+        ask_advisor(QUESTION)
 
 
 @pytest.mark.parametrize(("success", "expected"), [(True, "lyckades"), (False, "misslyckades")])
 def test_draft_tells_the_outcome(
     monkeypatch: pytest.MonkeyPatch, success: bool, expected: str
 ) -> None:
-    prompts = []
-    monkeypatch.setattr(
-        ai_advisor, "ask_claude", lambda system, prompt, answer_format: prompts.append(prompt)
-    )
-    ai_advisor.draft_narrative("underlag", success)
-    assert prompts == [f"underlag\n\n## Utfall\nHandlingen {expected}."]
+    questions = fake_claude(monkeypatch)
+    ai_advisor.draft_narrative(QUESTION, success)
+    assert questions[0].prompt == f"underlag\n\n## Utfall\nHandlingen {expected}."
 
 
 def test_summarize_counts_only_strong_arguments() -> None:
@@ -63,11 +64,12 @@ def test_summarize_counts_only_strong_arguments() -> None:
 
 def test_prompt_marks_empty_fields() -> None:
     prompt = build_prompt(
-        {"title": "Västerö", "background": "", "question": "Vad krävs?"},
+        {"title": "Västerö", "background": "", "question": "Vad krävs?", "mode": "full"},
         {"name": "Kraftbolaget", "goal": "Återställa elen"},
         {"description": "Laga ledningen", "desired_result": "", "pro_arguments": "Laget är nära",
          "counter_arguments": ""},
         earlier=[],
+        events=[],
         cards=[],
         tokens=["Reparationslag 1 (Kraftbolaget): Kraftstationen"],
         facts=["Bron är öppen", "Hamnen har ström"],

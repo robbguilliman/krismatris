@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { isBudgetSpent, useAi } from '../aiContext.js'
 import { getNarrativeDraft } from '../api.js'
+import AiPrice from './AiPrice.jsx'
 import Button from './Button.jsx'
 import TextField from './TextField.jsx'
 
@@ -11,6 +13,9 @@ function Narrative({ actionId, narrative, onSave }) {
   const [saving, setSaving] = useState(false)
   const [drafting, setDrafting] = useState(false)
   const [error, setError] = useState(null)
+  const [paid, setPaid] = useState(null) // vad det senaste utkastet kostade, i kronor
+  const { status, refresh } = useAi()
+  const usesAi = status?.model !== 'none'
 
   // Utkastet hamnar i textrutan. Spelledaren läser, ändrar och sparar själv.
   async function handleDraft() {
@@ -19,10 +24,12 @@ function Narrative({ actionId, narrative, onSave }) {
     try {
       const draft = await getNarrativeDraft(actionId)
       setText((current) => current || draft.narrative) // skriv inte över det som redan står
+      setPaid(draft.cost)
     } catch (err) {
       setError(err.message)
     }
     setDrafting(false)
+    refresh() // även ett misslyckat svar kan ha kostat något
   }
 
   async function handleSubmit(event) {
@@ -51,16 +58,18 @@ function Narrative({ actionId, narrative, onSave }) {
   return (
     <form onSubmit={handleSubmit} className="space-y-2">
       <TextField label="Vad hände?" value={text} onChange={setText} multiline required />
-      {text === '' && (
+      {text === '' && usesAi && (
         <div className="space-y-2">
-          <Button secondary type="button" disabled={drafting} onClick={handleDraft}>
+          <Button secondary type="button" disabled={drafting || isBudgetSpent(status)} onClick={handleDraft}>
             {drafting ? 'AI:n skriver' : 'Föreslå text med AI'}
           </Button>
+          <AiPrice kind="narrative" paid={paid} />
           <p className="text-sm text-muted">
             Spelledaren skriver vad som hände, eller ändrar AI:ns utkast.
           </p>
         </div>
       )}
+      {text !== '' && paid !== null && <AiPrice kind="narrative" paid={paid} />}
       {error && <p className="text-sm text-red-400">{error}</p>}
       <Button disabled={saving}>Spara berättelse</Button>
     </form>
