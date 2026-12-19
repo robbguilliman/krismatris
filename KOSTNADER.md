@@ -4,7 +4,8 @@ En översikt över alla alternativ, så att ni kan välja. Skriven 2026-12-19.
 
 **Det här är uppskattningar.** Priserna per token kommer från
 [Anthropics prislista](https://platform.claude.com/docs/en/about-claude/pricing). Hur långa texterna blir
-är antaget och inte uppmätt. Jag räknar med 10 kr per dollar, utan moms.
+är ett antagande. Några riktiga anrop är uppmätta och står under [kostnad per klick](#ungefärlig-kostnad-per-klick).
+Vi räknar med 10 kr per dollar, utan moms.
 
 ## Kort svar
 
@@ -34,7 +35,7 @@ som skickas in, och modellens tänkande räknas som svar.
 | Fable 5.2 | 8 | 40 | De svåraste uppgifterna. Går inte att välja i appen |
 | Opus 5.5 | 4 | 20 | Hög kvalitet. Dubbla priset mot Sonnet |
 | Sonnet 5.5 | 2 | 10 | Förvald i appen |
-| Haiku 5.5 | 0,10 | 0,50 | Nästan gratis. Kvaliteten på svenska bedömningar behöver provas först |
+| Haiku 5.5 | 0,10 | 0,50 | Nästan gratis. Fungerade i våra få prov, men med lite sämre språk. Jämför med Sonnet först |
 
 ## Ungefärlig kostnad per klick
 

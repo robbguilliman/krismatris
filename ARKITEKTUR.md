@@ -1,6 +1,25 @@
 # Arkitektur
 
-En sida om hur Krigsspelsledaren hänger ihop. Läs den innan du ändrar något.
+Hur koden i Krigsspelsledaren hänger ihop. Läs den innan du ändrar något. Vad spelet är står i
+[README.md](README.md), och reglerna i [SPELREGLER.md](SPELREGLER.md).
+
+## Översikt
+
+| Del | Teknik | Mapp |
+|---|---|---|
+| Frontend | React, Vite och Tailwind CSS | `frontend/src/`: `pages/` är sidorna, `components/` är delarna, `api.js` gör alla anrop |
+| Backend | FastAPI (Python) | `backend/`: `routers/` är adresserna, en fil per område |
+| Databas | SQLite, utan ORM | `backend/wargame.db`, skapas vid start |
+| AI | Claude via Anthropics Python-bibliotek | `backend/ai_*.py`, `scenario_ai.py` och `analysis_ai.py` |
+
+Webbläsaren anropar `/api` på port 5173, och Vite skickar det vidare till backend på port 8000. Alla adresser
+finns på <http://localhost:8000/docs> när backend är igång.
+
+Testerna körs i mappen `backend`, med den virtuella miljön aktiverad:
+
+```bash
+pytest
+```
 
 ## Kärnbegrepp
 
@@ -56,7 +75,6 @@ En sida om hur Krigsspelsledaren hänger ihop. Läs den innan du ändrar något.
 9. **Det som improviseras får `improvised_turn` och ett ingrepp.** Nollställningen tar bort det
    (`delete_improvised`) och exporten hoppar över det. Får en ny tabell improviserat innehåll ska
    båda ändras.
-
 10. **Lägen frågar listan, aldrig `mode` direkt.** `features.py` och `features.js` säger vilka
    funktioner som är på. Ett test jämför dem.
 11. **Varje anrop till AI:n går genom `ask_and_log`** i `routers/ai.py`, så att kostnaden sparas även när
@@ -118,7 +136,11 @@ Beroendena går åt ett håll: `routers` → `rules` och `templates` →
 | `roles.py`, `settings.py` | roller, koder och `.env` |
 | `db.py` | tabeller, migrering, nollställning och `mark_changed` |
 | `analysis_ai.py` | AI-analysen efter spelet: frågan, och kontrollen av svaret |
-| `ai_advisor.py` | anropen till Claude |
+| `ai_advisor.py` | uppdraget till AI-rådgivaren, och anropen till Claude |
+| `ai_cost.py` | modellerna, priserna och månadstaket |
+| `ai_log.py` | sparar kostnader och bedömningar, och räknar hur ofta spelledaren håller med |
+| `scenarios/` | de inbyggda mallarna som JSON, en fil per scenario |
+| `tests/` | pytest. `fake_ai.py` svarar i stället för den riktiga AI:n |
 | `deck.py` | efterhandsanalysen som bilder, utan databas |
 | `deck_export.py` | ritar bilderna som PowerPoint och Markdown |
 
