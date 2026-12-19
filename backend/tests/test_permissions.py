@@ -110,6 +110,7 @@ SCENARIO = "/api/scenarios/{scenario_id}"
 GM_WRITES = [
     ("POST", "/api/scenarios", "start", {"title": "Nytt"}, {}),
     ("POST", "/api/scenarios/import", "start", db.read_example() | {"title": "Egen"}, {}),
+    ("POST", "/api/scenarios/import/preview", "start", db.read_example() | {"title": "Egen"}, {}),
     ("POST", "/api/templates/{key}/start", "start", {}, {}),
     ("DELETE", "/api/templates/{key}", "template", {}, {"key": "egen"}),
     ("POST", SCENARIO + "/cards", "start", {"title": "Nytt", "text": "X"}, {}),

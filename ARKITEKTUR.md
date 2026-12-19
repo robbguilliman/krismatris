@@ -55,6 +55,7 @@ Beroendena går åt ett håll: `routers` → `rules` och `templates` →
 | `queries.py` | hämtar, bygger svar och filtrerar efter roll |
 | `rules.py` | regler som kan säga nej, och loggen över ingrepp |
 | `packages.py` | scenariopaketen: kontroll, felmeddelanden, import och export |
+| `package_map.py` | granskning före import (`PackagePreview`, sparar inget) och byte av karta |
 | `templates.py` | läser in inbyggda mallar, sparar egna och startar omgångar |
 | `package_text.py` | gör om ett underlag i vanlig text till samma innehåll som JSON |
 | `game_logic.py`, `zones.py` | spelets räkneregler och kartmallarna, utan databas |
@@ -91,7 +92,7 @@ Komponenterna ligger i `frontend/src/components/`, sidorna i `frontend/src/pages
 |---|---|---|
 | Scenario, drag, rapport | `scenarios.py` | `ScenarioView`, `Report`, `TurnStepper`, `TurnStatus` |
 | Mallar, omgångar | `templates.py` | `TemplateCard`, `PlayIntro`, `FinishRun`, `ScenarioCard` |
-| Import och export | `packages.py` | `ImportScenario`, `ImportChecklist`, `AiInstruction`, `ExportScenario` |
+| Import och export | `packages.py`, `package_map.py` | `ImportScenario`, `ImportReview`, `ScenarioReview` (delas med Nytt scenario), `ImportChecklist`, `AiInstruction`, `ExportScenario` |
 | Aktörer | `actors.py` | `ActorColumn`, `ActorForm` |
 | Handlingar, avgörande | `actions.py` | `ActionCard`, `AdjudicateForm`, `Outcome`, `OwnAction` |
 | Karta | `map.py` | `Map`, `MapSheet`, `IslandSvg` och de andra kartorna, `Token`, `MoveToken` |

@@ -265,7 +265,7 @@ def test_nothing_is_saved_when_something_fails_halfway(monkeypatch: pytest.Monke
         raise RuntimeError
 
     before = count_rows()
-    monkeypatch.setattr("packages.insert_tokens", fail)
+    monkeypatch.setattr("packages.insert_token", fail)
     with pytest.raises(RuntimeError):
         request("POST", "/api/templates/vastero/start", GM)
     assert count_rows() == before

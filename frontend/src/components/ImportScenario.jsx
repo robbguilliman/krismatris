@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { importScenario } from '../api.js'
+import { importScenario, previewImport } from '../api.js'
 import AiInstruction from './AiInstruction.jsx'
 import Button from './Button.jsx'
 import ImportChecklist from './ImportChecklist.jsx'
+import ImportReview from './ImportReview.jsx'
 import SectionTitle from './SectionTitle.jsx'
 
 const MAX_BYTES = 200_000 // samma gräns som i backend
@@ -10,7 +11,7 @@ const DOWNLOAD =
   'inline-block border border-line px-3 py-1 font-mono text-sm text-accent hover:border-accent'
 const STEP = 'font-mono text-lg font-bold'
 
-// Steg för steg: vad som behövs, hur det skrivs och hur det blir ett scenario.
+// Steg för steg: vad som behövs, hur det skrivs, och en granskning innan det blir en mall.
 // focusCount ökar varje gång någon trycker på "Importera scenario". Importen ger en mall.
 // onSaved hämtar mallarna på nytt, och onStart(key) startar en omgång och öppnar den.
 function ImportScenario({ focusCount, onSaved, onStart, onClose }) {
@@ -18,6 +19,7 @@ function ImportScenario({ focusCount, onSaved, onStart, onClose }) {
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState(null) // mallen som just skapades
+  const [review, setReview] = useState(null) // { content, preview } medan underlaget granskas
   const panelRef = useRef(null)
   const fileRef = useRef(null)
 
@@ -26,8 +28,10 @@ function ImportScenario({ focusCount, onSaved, onStart, onClose }) {
     panelRef.current.focus({ preventScroll: true })
   }, [focusCount])
 
-  // content är en fil, eller den inklistrade texten som en Blob.
-  async function runImport(content) {
+  const showTop = () => panelRef.current.scrollIntoView({ block: 'start' })
+
+  // content är den inklistrade texten eller en fil, som en Blob.
+  async function startReview(content) {
     if (content.size > MAX_BYTES) {
       setError('Underlaget är för stort, högst 200 kB')
       return
@@ -36,13 +40,46 @@ function ImportScenario({ focusCount, onSaved, onStart, onClose }) {
     setSaved(null)
     setBusy(true)
     try {
-      setSaved(await importScenario(content))
+      setReview({ content, preview: await previewImport(content) })
+      showTop()
+    } catch (err) {
+      setError(err.message)
+    }
+    setBusy(false)
+  }
+
+  // Utgår alltid från underlaget, så att inget går förlorat när man provar flera kartor.
+  async function handlePickMap(mapId) {
+    setError(null)
+    setBusy(true)
+    try {
+      const preview = await previewImport(review.content, mapId)
+      setReview({ ...review, preview })
+    } catch (err) {
+      setError(err.message)
+    }
+    setBusy(false)
+  }
+
+  async function handleSave() {
+    setError(null)
+    setBusy(true)
+    try {
+      setSaved(await importScenario(new Blob([JSON.stringify(review.preview.package)])))
+      setReview(null)
       setText('')
+      showTop()
       await onSaved()
     } catch (err) {
       setError(err.message)
     }
     setBusy(false)
+  }
+
+  function handleEdit() {
+    setReview(null)
+    setError(null)
+    showTop()
   }
 
   async function handleStart() {
@@ -59,7 +96,27 @@ function ImportScenario({ focusCount, onSaved, onStart, onClose }) {
   function handleFile(event) {
     const [file] = event.target.files
     event.target.value = '' // så att samma fil går att välja igen när den är rättad
-    if (file) runImport(file)
+    if (file) startReview(file)
+  }
+
+  if (review) {
+    return (
+      <section
+        ref={panelRef}
+        tabIndex={-1}
+        aria-label="Importera scenario"
+        className="panel p-6 outline-none"
+      >
+        <ImportReview
+          preview={review.preview}
+          busy={busy}
+          error={error}
+          onPickMap={handlePickMap}
+          onSave={handleSave}
+          onEdit={handleEdit}
+        />
+      </section>
+    )
   }
 
   return (
@@ -73,10 +130,24 @@ function ImportScenario({ focusCount, onSaved, onStart, onClose }) {
         <SectionTitle>Importera scenario</SectionTitle>
         <p className="max-w-3xl">
           Beskriv ert scenario med vanlig text, så bygger appen en mall med karta, kort och aktörer.
-          Den går att spela flera gånger. Ni behöver ingen teknisk kunskap. Den som beställer spelet kan fylla i underlaget själv, och
-          spelledaren importerar det.
+          Den går att spela flera gånger. Ni behöver ingen teknisk kunskap. Den som beställer spelet
+          kan fylla i underlaget själv, och spelledaren importerar det.
         </p>
       </div>
+
+      {saved && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center gap-4 border border-accent bg-accent/10 p-4"
+        >
+          <p>
+            Mallen <strong>{saved.title}</strong> är sparad och finns under Mallar.
+          </p>
+          <Button type="button" disabled={busy} onClick={handleStart}>
+            Starta omgång
+          </Button>
+        </div>
+      )}
 
       <div className="space-y-3">
         <h3 className={STEP}>1. Det här behöver ni ha med</h3>
@@ -116,14 +187,15 @@ function ImportScenario({ focusCount, onSaved, onStart, onClose }) {
         className="space-y-3"
         onSubmit={(event) => {
           event.preventDefault()
-          runImport(new Blob([text]))
+          startReview(new Blob([text]))
         }}
       >
         <h3 className={STEP}>3. Importera</h3>
         <label className="block">
           <span className="text-sm text-muted">
             Klistra in hela det ifyllda underlaget, eller välj en fil. Formatet är vanlig text
-            (.txt). Filer från Exportera scenario (.json) fungerar också.
+            (.txt). Filer från Exportera scenario (.json) fungerar också. Ni får granska resultatet
+            innan något sparas.
           </span>
           <textarea
             value={text}
@@ -140,22 +212,9 @@ function ImportScenario({ focusCount, onSaved, onStart, onClose }) {
             <p className="wrap-anywhere whitespace-pre-line">{error}</p>
           </div>
         )}
-        {saved && (
-          <div
-            role="status"
-            className="flex flex-wrap items-center gap-4 border border-accent bg-accent/10 p-4"
-          >
-            <p>
-              Mallen <strong>{saved.title}</strong> är sparad och finns under Mallar.
-            </p>
-            <Button type="button" disabled={busy} onClick={handleStart}>
-              Starta omgång
-            </Button>
-          </div>
-        )}
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={busy || !text.trim()}>
-            Importera texten
+            Granska underlaget
           </Button>
           <Button
             secondary

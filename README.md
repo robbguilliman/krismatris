@@ -250,8 +250,10 @@ checklista över allt som kan finnas med. Där finns också:
 - **AI-instruktionen (valfritt):** en text att klistra in i en AI-tjänst, som fyller i underlaget
   åt er. Appen skickar inget själv. Läs igenom svaret innan ni importerar det.
 
-Klistra in det ifyllda underlaget eller välj filen. Det blir en egen mall, som ni startar omgångar
-från. Är något fel visas vad som ska rättas, och inget sparas.
+Klistra in det ifyllda underlaget eller välj filen, och tryck på **Granska underlaget**. Ni ser hur
+appen har tolkat det: aktörer, kort, karta och markörer. Där går det också att byta karta. Säger
+underlaget inte vilken karta det ska vara frågar appen. Inget sparas förrän ni trycker på **Spara som
+mall**. Är något fel visas vad som ska rättas.
 
 **Exportera scenario** i spelledarvyn sparar ett scenarios startläge som en fil (JSON), som går att
 importera igen. Det som har spelats följer inte med. Både underlaget och filen kan innehålla dolda
@@ -285,6 +287,7 @@ backend/
   rules.py        regler som kan säga nej, och spelledarens ingrepp
   game_logic.py   spelreglerna, utan databas
   zones.py        kartmallarna och zonerna
+  package_map.py  granskning före import, och byte av karta
   packages.py     importerar och exporterar scenarier
   templates.py    mallar, och att starta en omgång från en mall
   package_text.py läser ett underlag skrivet som vanlig text

@@ -49,7 +49,7 @@ from routers.cards import (
 )
 from routers.gm import reveal_actions, reveal_goals
 from routers.map import confirm_token, hide_token, update_token
-from routers.packages import create_card, import_scenario
+from routers.packages import create_card, import_scenario, preview_import
 from routers.scenarios import (
     create_scenario,
     get_report,
@@ -280,6 +280,7 @@ def test_every_change_raises_the_revision() -> None:
     unchanged = {
         create_scenario,
         import_scenario,
+        preview_import,  # sparar inget
         start_template,
         delete_template,
         remove_scenario,  # det finns inget kvar att räkna upp
