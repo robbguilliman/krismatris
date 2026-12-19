@@ -65,6 +65,10 @@ En sida om hur Krigsspelsledaren hänger ihop. Läs den innan du ändrar något.
    inte cachen. Modeller och priser finns bara i `ai_cost.py`.
 12. **`ai_usage` och `advisor_judgments` är mätdata.** Nollställningen behåller dem. Tas omgången bort
    försvinner bedömningarna men inte kostnaden, så att månadstaket stämmer.
+13. **AI-hjälpen i Nytt scenario skriver aldrig över spelledarens text.** `merge_sketch` och
+   `build_details` tar bara AI:ns text till det som är tomt, och `fillDraft` gör samma sak i
+   webbläsaren. Svaret har ett eget format utan valfria fält, för API:et tillåter högst 24. För långa
+   texter och fel namn rättas, sedan kontrollerar `ScenarioPackage` allt. Inget sparas före granskningen.
 
 ## Lägen
 
@@ -95,7 +99,8 @@ Beroendena går åt ett håll: `routers` → `rules` och `templates` →
 | `packages.py` | scenariopaketen: kontroll, felmeddelanden, import och export |
 | `package_map.py` | granskning före import (`PackagePreview`, sparar inget) och byte av karta |
 | `templates.py` | läser in inbyggda mallar, sparar egna och startar omgångar |
-| `package_text.py` | gör om ett underlag i vanlig text till samma innehåll som JSON |
+| `package_text.py` | gör om ett underlag i vanlig text till samma innehåll som JSON, och tillbaka (`write_text`) |
+| `scenario_ai.py` | AI-hjälpen i Nytt scenario: frågorna, och hur svaret sätts ihop med utkastet |
 | `features.py` | vilka funktioner som är på i varje läge, utan databas |
 | `game_logic.py`, `zones.py` | spelets räkneregler och kartmallarna, utan databas |
 | `roles.py`, `settings.py` | roller, koder och `.env` |
@@ -132,6 +137,7 @@ Komponenterna ligger i `frontend/src/components/`, sidorna i `frontend/src/pages
 | Scenario, drag, rapport | `scenarios.py` | `ScenarioView`, `Report`, `TurnStepper`, `TurnStatus` |
 | Mallar, omgångar | `templates.py` | `TemplateCard`, `PlayIntro`, `FinishRun`, `ScenarioCard` |
 | Import och export | `packages.py`, `package_map.py` | `ImportScenario`, `ImportReview`, `ScenarioReview` (delas med Nytt scenario), `ImportChecklist`, `AiInstruction`, `ExportScenario` |
+| AI-hjälp i Nytt scenario | `ai.py` (med `scenario_ai.py`) | `SetupAi`, `DetailsReview` |
 | Lägen | `gm.py` | `Feature`, `SwitchMode`, `ModePicker`, `TurnLine` |
 | Aktörer | `actors.py` | `ActorColumn`, `ActorForm` |
 | Handlingar, avgörande | `actions.py` | `ActionCard`, `AdjudicateForm`, `Outcome`, `OwnAction` |

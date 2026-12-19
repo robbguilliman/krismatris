@@ -9,7 +9,9 @@ from typing import Any, Literal, NamedTuple
 from settings import read_setting
 
 ModelChoice = Literal["none", "haiku", "sonnet", "opus"]
-AiKind = Literal["advice", "narrative"]
+AiKind = Literal["advice", "narrative", "sketch", "details"]
+RUN_KINDS: tuple[AiKind, ...] = ("advice", "narrative")  # frågorna i en omgång
+SETUP_KINDS: tuple[AiKind, ...] = ("sketch", "details")  # frågorna i Nytt scenario
 
 DEFAULT_MODEL: ModelChoice = "sonnet"
 SEK_PER_USD = 10  # ungefärlig kurs, bara för att visa priset i kronor
@@ -38,6 +40,7 @@ class CallSize(NamedTuple):
     output: int
     max_input: int
     max_output: int
+    timeout: int = 90  # sekunder. Ett avbrutet anrop kostar ändå, så hellre för lång tid
 
 
 class Usage(NamedTuple):
@@ -69,6 +72,12 @@ MAX_HISTORY_TOKENS = 5_000  # äldre drag än så utelämnas, så att priset int
 CALL_SIZES: dict[AiKind, CallSize] = {
     "advice": CallSize(input=2_500, output=1_200, max_input=10_000, max_output=6_000),
     "narrative": CallSize(input=2_500, output=600, max_input=10_000, max_output=3_000),
+    "sketch": CallSize(
+        input=2_000, output=1_500, max_input=9_000, max_output=6_000, timeout=180
+    ),
+    "details": CallSize(
+        input=4_000, output=4_500, max_input=9_000, max_output=20_000, timeout=500
+    ),
 }
 
 

@@ -6,11 +6,25 @@ import ScenarioReview from './ScenarioReview.jsx'
 import SectionTitle from './SectionTitle.jsx'
 import { MODES } from '../features.js'
 import { formatModifier } from './cardEffect.js'
+import { fileName, saveFile } from './saveFile.js'
+
+const INTRO =
+  'Så har appen tolkat underlaget. Inget är sparat än. Stämmer något inte går ni tillbaka och ändrar texten.'
 
 // Hur appen har tolkat underlaget, innan något sparas. preview kommer från backend.
 // onPickMap(id) tolkar underlaget på en annan karta, null = ingen karta.
 // onSave sparar mallen, och onEdit går tillbaka till texten.
-function ImportReview({ preview, busy, error, onPickMap, onSave, onEdit }) {
+function ImportReview({
+  preview,
+  busy,
+  error,
+  onPickMap,
+  onSave,
+  onEdit,
+  title = 'Granska före import',
+  intro = INTRO,
+  editLabel = 'Tillbaka till underlaget',
+}) {
   const [maps, setMaps] = useState([])
   const [picking, setPicking] = useState(false)
   const [mapError, setMapError] = useState(null)
@@ -41,11 +55,8 @@ function ImportReview({ preview, busy, error, onPickMap, onSave, onEdit }) {
   return (
     <div className="space-y-6">
       <div>
-        <SectionTitle>Granska före import</SectionTitle>
-        <p className="max-w-3xl">
-          Så har appen tolkat underlaget. Inget är sparat än. Stämmer något inte går ni tillbaka och
-          ändrar texten.
-        </p>
+        <SectionTitle>{title}</SectionTitle>
+        <p className="max-w-3xl">{intro}</p>
       </div>
 
       <ScenarioReview
@@ -129,6 +140,12 @@ function ImportReview({ preview, busy, error, onPickMap, onSave, onEdit }) {
         <Part title="Startfakta" items={content.start_facts}>
           {(fact) => fact}
         </Part>
+        <Part
+          title="AI-underlag och AI-kriterier"
+          items={[content.ai_background, content.ai_criteria].filter(Boolean)}
+        >
+          {(text) => <span className="whitespace-pre-line">{text}</span>}
+        </Part>
       </section>
 
       {error && (
@@ -142,10 +159,20 @@ function ImportReview({ preview, busy, error, onPickMap, onSave, onEdit }) {
           Spara som mall
         </Button>
         <Button secondary type="button" disabled={busy} onClick={onEdit}>
-          Tillbaka till underlaget
+          {editLabel}
+        </Button>
+        <Button
+          secondary
+          type="button"
+          onClick={() => saveFile(fileName(content.title, 'txt'), preview.text, 'text/plain')}
+        >
+          Ladda ner som text
         </Button>
         {!mapChosen && <span className="text-sm text-muted">Välj karta först.</span>}
       </div>
+      <p className="text-sm text-muted">
+        Textfilen innehåller de dolda målen. Dela den inte med spelarna.
+      </p>
     </div>
   )
 }

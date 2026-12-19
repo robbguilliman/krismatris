@@ -10,7 +10,7 @@ from typing import Literal, NamedTuple
 import anthropic
 from pydantic import BaseModel, ValidationError
 
-from ai_cost import CALL_SIZES, AiKind, Usage, read_usage
+from ai_cost import CALL_SIZES, RUN_KINDS, AiKind, Usage, read_usage
 from features import MODE_NAMES, is_on, names_of_off
 from settings import ENV_PATH, read_setting
 
@@ -212,25 +212,23 @@ def ask_claude[Answer: BaseModel](
         raise AdvisorError("API-nyckel saknas. Lägg in den i backend/.env")
 
     # Om modellens säkerhetsfilter säger nej prövar API:et en annan modell, där det går.
+    size = CALL_SIZES[kind]
     fallback = (
         {}
         if question.model in NO_FALLBACK
         else {"betas": ["server-side-fallback-2026-07-01"], "fallbacks": "default"}
     )
+    system = {"type": "text", "text": question.system}
+    if kind in RUN_KINDS:
+        # Cachen gäller i fem minuter. Den sparar pengar när flera handlingar bedöms i rad.
+        system["cache_control"] = {"type": "ephemeral"}
     try:
         # Inga egna nya försök: ett avbrutet anrop kan ha kostat pengar, så spelledaren avgör.
-        client = anthropic.Anthropic(api_key=api_key, timeout=90, max_retries=0)
+        client = anthropic.Anthropic(api_key=api_key, timeout=size.timeout, max_retries=0)
         response = client.beta.messages.create(
             model=question.model,
-            max_tokens=CALL_SIZES[kind].max_output,
-            # Cachen gäller i fem minuter. Den sparar pengar när flera handlingar bedöms i rad.
-            system=[
-                {
-                    "type": "text",
-                    "text": question.system,
-                    "cache_control": {"type": "ephemeral"},
-                }
-            ],
+            max_tokens=size.max_output,
+            system=[system],
             messages=[{"role": "user", "content": question.prompt}],
             output_config={
                 "effort": "medium",

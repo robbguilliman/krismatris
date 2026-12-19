@@ -4,10 +4,12 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from pydantic import BaseModel
 
 import ai_advisor
 from ai_advisor import AssessedArgument, Assessment, NarrativeDraft, Question, Reply
 from ai_cost import AiKind, Usage
+from scenario_ai import EMPTY_DETAILS, Sketch
 
 COST = 0.02  # dollar per anrop
 
@@ -23,9 +25,13 @@ def assess(strong_pro: int = 0, strong_counter: int = 0) -> Assessment:
 
 
 def fake_claude(
-    monkeypatch: pytest.MonkeyPatch, assessment: Assessment | None = None, cost: float = COST
+    monkeypatch: pytest.MonkeyPatch,
+    assessment: Assessment | None = None,
+    cost: float = COST,
+    answers: dict[AiKind, BaseModel] | None = None,
 ) -> list[Question]:
-    """Byter ut anropet till Claude. Frågorna hamnar i listan som returneras."""
+    """Byter ut anropet till Claude. Frågorna hamnar i listan som returneras.
+    answers är egna svar per sorts fråga."""
     questions: list[Question] = []
 
     def ask(kind: AiKind, question: Question, answer_format: type) -> Reply:
@@ -33,6 +39,11 @@ def fake_claude(
         answer = assessment or assess()
         if kind == "narrative":
             answer = NarrativeDraft(narrative="Utkast")
+        elif kind == "sketch":
+            answer = Sketch(title="T", background="B", question="F?", map="ö", actors=[])
+        elif kind == "details":
+            answer = EMPTY_DETAILS
+        answer = (answers or {}).get(kind, answer)
         return Reply(answer, Usage(question.model, 100, 0, 0, 50, cost))
 
     monkeypatch.setattr(ai_advisor, "ask_claude", ask)

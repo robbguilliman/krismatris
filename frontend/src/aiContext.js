@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react'
 
-// AI:ns inställningar och priser i omgången, för knapparna längre ner på sidan. ScenarioView hämtar
-// dem. status är null tills svaret har kommit. refresh hämtar kostnaden på nytt efter ett anrop.
+// AI:ns inställningar och priser för knapparna längre ner på sidan. ScenarioView och NewScenario
+// hämtar dem. status är null tills svaret har kommit. refresh hämtar kostnaden på nytt efter ett anrop.
 export const AiContext = createContext({ status: null, refresh: () => {} })
 
 export const useAi = () => useContext(AiContext)

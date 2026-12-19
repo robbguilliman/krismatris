@@ -232,6 +232,15 @@ class AiStatus(BaseModel):
     has_key: bool
 
 
+class AiSetup(BaseModel):
+    """Det som Nytt scenario behöver veta om AI:n."""
+
+    models: list[AiModelOption]
+    month_cost: float  # kronor
+    budget: float
+    has_key: bool
+
+
 class Revision(BaseModel):
     revision: int
 

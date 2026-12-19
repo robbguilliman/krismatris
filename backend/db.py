@@ -246,8 +246,8 @@ CREATE TABLE IF NOT EXISTS indicator_changes (
 -- Ett anrop till AI:n per rad. Finns kvar när omgången tas bort, för pengarna är förbrukade.
 CREATE TABLE IF NOT EXISTS ai_usage (
     id                 INTEGER PRIMARY KEY,
-    scenario_id        INTEGER REFERENCES scenarios(id),  -- NULL = omgången är borttagen
-    kind               TEXT NOT NULL,  -- 'advice' eller 'narrative'
+    scenario_id        INTEGER REFERENCES scenarios(id),  -- NULL = ett nytt scenario, eller borttagen omgång
+    kind               TEXT NOT NULL,  -- se AiKind i ai_cost.py
     model              TEXT NOT NULL,
     input_tokens       INTEGER NOT NULL,  -- det som inte gick genom cachen
     cache_write_tokens INTEGER NOT NULL,

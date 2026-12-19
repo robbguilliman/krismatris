@@ -234,6 +234,11 @@ export const getAiStatus = (scenarioId) => request(`/scenarios/${scenarioId}/ai`
 export const updateAi = (scenarioId, changes) =>
   request(`/scenarios/${scenarioId}/ai`, 'PATCH', changes)
 
+// AI-hjälpen i Nytt scenario: priserna, fylla i det tomma, och skapa kort och karta. Inget sparas.
+export const getAiSetup = () => request('/ai')
+export const fillSketch = (draft) => request('/ai/sketch', 'POST', draft)
+export const createDetails = (draft) => request('/ai/details', 'POST', draft)
+
 // AI-rådgivarens förslag. Det påverkar inget slag.
 export const getAdvice = (actionId) => request(`/actions/${actionId}/advice`, 'POST')
 
