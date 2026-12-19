@@ -2,9 +2,12 @@ import { useState } from 'react'
 import AiAdvice from './AiAdvice.jsx'
 import Button from './Button.jsx'
 import CapabilityPicker from './CapabilityPicker.jsx'
+import DicePicker from './DicePicker.jsx'
 import GmDecision from './GmDecision.jsx'
+import LockedRoll from './LockedRoll.jsx'
 import TextField from './TextField.jsx'
-import { decisionFields, NO_DECISION } from './gmDecision.js'
+import { useOwnDice } from './diceChoice.js'
+import { decisionFields, readDecision } from './gmDecision.js'
 import {
   describeModifier,
   pickCapabilities,
@@ -31,13 +34,24 @@ function CountField({ label, value, onChange }) {
 }
 
 // Spelledaren anger antalet starka argument och ser uträkningen direkt. Servern räknar
-// själv när handlingen avgörs och slår 2T6. cardEffect är händelsekortens effekt för aktören.
+// själv när handlingen avgörs och slår 2T6, om gruppen inte slår egna tärningar. Då låses
+// bedömningen först (onLock), och siffran visas för alla. cardEffect är händelsekortens effekt för aktören.
 // hand är aktörens förmågekort. Ett förbrukat kort kräver en motivering. wishedIds är de som spelaren önskar.
-function AdjudicateForm({ actionId, hand, wishedIds, cardEffect, onAdjudicate }) {
-  const [pro, setPro] = useState('0')
-  const [counter, setCounter] = useState('0')
-  const [chosenIds, setChosenIds] = useState([]) // förmågekort, i den ordning de valdes
-  const [decision, setDecision] = useState(NO_DECISION) // spelledarens ingrepp
+function AdjudicateForm({
+  action,
+  hand,
+  wishedIds,
+  cardEffect,
+  onAdjudicate,
+  onLock,
+  onUnlock,
+}) {
+  const locked = action.assessment // finns redan om sidan laddas om när siffran är visad
+  const [pro, setPro] = useState(String(locked?.strong_pro ?? 0))
+  const [counter, setCounter] = useState(String(locked?.strong_counter ?? 0))
+  const [chosenIds, setChosenIds] = useState(locked?.capability_ids ?? []) // i den ordning de valdes
+  const [decision, setDecision] = useState(() => readDecision(locked)) // spelledarens ingrepp
+  const ownDice = useOwnDice()
   const [advice, setAdvice] = useState(null) // AI:ns senaste förslag
   const [adviceReason, setAdviceReason] = useState('')
   const [saving, setSaving] = useState(false)
@@ -64,7 +78,8 @@ function AdjudicateForm({ actionId, hand, wishedIds, cardEffect, onAdjudicate })
   async function handleSubmit(event) {
     event.preventDefault() // hindrar webbläsaren från att ladda om sidan
     setSaving(true)
-    await onAdjudicate({
+    const save = ownDice && !outcome ? onLock : onAdjudicate
+    await save({
       strong_pro: Number(pro),
       strong_counter: Number(counter),
       capability_ids: pick.counted.map((card) => card.id),
@@ -79,6 +94,10 @@ function AdjudicateForm({ actionId, hand, wishedIds, cardEffect, onAdjudicate })
     setCounter(String(advice.strong_counter))
   }
 
+  if (action.announced) {
+    return <LockedRoll announced={action.announced} onRoll={onAdjudicate} onUnlock={onUnlock} />
+  }
+
   return (
     <form onSubmit={handleSubmit} className="max-w-2xl space-y-2 border-t border-line pt-3">
       <p className="text-sm text-muted">
@@ -86,7 +105,7 @@ function AdjudicateForm({ actionId, hand, wishedIds, cardEffect, onAdjudicate })
         är konkret, relevant för läget och realistiskt.
       </p>
       <AiAdvice
-        actionId={actionId}
+        actionId={action.id}
         advice={advice}
         onAdvice={setAdvice}
         onUse={handleUseAdvice}
@@ -126,7 +145,15 @@ function AdjudicateForm({ actionId, hand, wishedIds, cardEffect, onAdjudicate })
         Två tärningar slås. Starka argument ger +1, starka motargument −1. 7 eller mer lyckas.
         Summan av plus och minus stannar mellan −3 och +3.
       </p>
-      <Button disabled={saving}>{outcome ? 'Avgör utan tärning' : 'Avgör'}</Button>
+      {!outcome && <DicePicker />}
+      {!outcome && ownDice && (
+        <p className="text-sm text-muted">
+          Visa siffran för alla, slå tärningarna vid bordet och skriv in summan.
+        </p>
+      )}
+      <Button disabled={saving}>
+        {outcome ? 'Avgör utan tärning' : ownDice ? 'Visa siffran' : 'Avgör'}
+      </Button>
     </form>
   )
 }

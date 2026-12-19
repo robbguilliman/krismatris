@@ -6,7 +6,10 @@ import sqlite3
 from fastapi import HTTPException
 
 from features import Mode, is_on
+from game_logic import total_modifier
 from models import (
+    AnnouncedModifier,
+    Assessment,
     AnalysisPart,
     Action,
     Actor,
@@ -383,9 +386,37 @@ def build_action(connection: sqlite3.Connection, row: sqlite3.Row) -> Action:
         fields["ability_modifier"] = (row["ability_modifier"] or 0) + sum(
             card.value for card in used
         )
+    fields["assessment"] = fields["announced"] = None
+    if row["assessment"] and not is_adjudicated(row) and not row["lapsed"]:
+        fields["assessment"] = Assessment.model_validate_json(row["assessment"])
+        fields["announced"] = announce_modifier(connection, row, fields["assessment"])
     counters = fetch_counters(connection, row["id"])
     return Action(
         **fields, capabilities=used, player_counters=counters, counter_count=len(counters)
+    )
+
+
+def announce_modifier(
+    connection: sqlite3.Connection, action: sqlite3.Row, assessment: Assessment
+) -> AnnouncedModifier:
+    """Räknar ut siffran för en låst bedömning. Händelsekorten räknas som de är just nu."""
+    capability_sum = sum(
+        connection.execute("SELECT value FROM capabilities WHERE id = ?", (card_id,)).fetchone()[0]
+        for card_id in assessment.capability_ids
+    )
+    modifier = total_modifier(
+        assessment.strong_pro,
+        assessment.strong_counter,
+        fetch_card_effect(connection, action),
+        capability_sum,
+        assessment.gm_adjustment or 0,
+    )
+    return AnnouncedModifier(
+        argument=modifier.argument,
+        card=modifier.card,
+        capabilities=modifier.capabilities,
+        gm=modifier.gm,
+        total=modifier.total,
     )
 
 
@@ -418,7 +449,8 @@ def filter_actions(
     eller avgör just den handlingen i förväg.
     Vilka kort en aktör önskar använda syns bara för aktören själv och spelledaren.
     Spelarnas motargument syns för alla när handlingen är avgjord, innan dess bara för den som
-    skrev och spelledaren."""
+    skrev och spelledaren.
+    Den låsta bedömningen är spelledarens, men siffran (announced) syns för alla."""
     if role.name == "gm":
         return actions
     hidden = {
@@ -427,10 +459,11 @@ def filter_actions(
         "pro_arguments": "",
         "counter_arguments": "",
         "supporting_fact_ids": [],
+        "announced": None,
     }
     visible = []
     for action in actions:
-        changes = {}
+        changes = {"assessment": None}
         if not owns_actor(role, action.actor_id):
             changes["chosen_capability_ids"] = []
             if action.turn == turn and revealed_turn < turn and action.success is None:

@@ -431,28 +431,53 @@ class ActionUpdate(BaseModel):
     narrative: str = ""
 
 
-class AdjudicateRequest(Override):
-    """Antal starka argument enligt spelledarens bedömning, och valda förmågekort.
+class Assessment(Override):
+    """Spelledarens bedömning före slaget: antal starka argument, förmågekort och justering.
 
-    Spelledaren kan också justera summan eller avgöra utan tärning. Då krävs decision_reason.
-    reason hör till force, se Override."""
+    En justering kräver decision_reason. reason hör till force, se Override."""
 
     strong_pro: int = Field(default=0, ge=0)
     strong_counter: int = Field(default=0, ge=0)
     capability_ids: list[int] = []
     gm_adjustment: Literal[-3, -2, -1, 1, 2, 3] | None = None
-    forced_outcome: Literal["success", "failure"] | None = None
     decision_reason: Reason | None = None
     # Varför spelledaren ändrade AI:ns förslag. Bara mätdata, visas inte i rapporten.
     advice_reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
 
     @model_validator(mode="after")
+    def check_adjustment(self) -> Self:
+        if self.gm_adjustment and self.decision_reason is None:
+            raise ValueError("Ingreppet kräver en motivering")
+        return self
+
+
+class AdjudicateRequest(Assessment):
+    """Bedömningen och slaget. Utan own_roll slår appen tärningarna.
+
+    Spelledaren kan också avgöra utan tärning. Då krävs decision_reason."""
+
+    forced_outcome: Literal["success", "failure"] | None = None
+    own_roll: int | None = Field(default=None, ge=2, le=12)  # summan av gruppens egna tärningar
+
+    @model_validator(mode="after")
     def check_decision(self) -> Self:
         if self.gm_adjustment and self.forced_outcome:
             raise ValueError("En justering har ingen effekt utan tärning")
-        if (self.gm_adjustment or self.forced_outcome) and self.decision_reason is None:
+        if self.forced_outcome and self.decision_reason is None:
             raise ValueError("Ingreppet kräver en motivering")
+        if self.forced_outcome and self.own_roll:
+            raise ValueError("Ett slag har ingen effekt när utfallet bestäms utan tärning")
         return self
+
+
+class AnnouncedModifier(BaseModel):
+    """Siffran som visas för alla före slaget. Delarna är före begränsningen, total är summan."""
+
+    argument: int
+    card: int
+    capabilities: int
+    gm: int
+    total: int
 
 
 class PlayerCounterCreate(BaseModel):
@@ -494,6 +519,9 @@ class Action(BaseModel):
     roll: int | None  # None även om handlingen avgjordes utan tärning
     success: bool | None  # None = inte avgjord
     forced_outcome: Literal["success", "failure"] | None  # None = avgjordes inte av spelledaren
+    own_dice: bool  # True = gruppen slog egna tärningar
+    assessment: Assessment | None  # den låsta bedömningen, bara för spelledaren
+    announced: AnnouncedModifier | None  # siffran när bedömningen är låst, None när den är avgjord
     lapsed: bool  # True = utgick, draget slutade utan avgörande
     narrative: str
 

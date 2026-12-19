@@ -10,21 +10,23 @@ const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)'
 
 // Visar slag, modifierare och stämpel för en avgjord handling. Avgjorde spelledaren utan
 // tärning finns inget slag, och stämpeln SPELLEDARBESLUT visas.
+// Slog gruppen egna tärningar rullar inga digitala, de skulle visa något annat än bordet.
 // animate är true när handlingen avgjordes alldeles nyss: tärningarna rullar först,
 // sedan visas summan och stämpeln slår ned.
 // silent stänger av ljudet, för projektorvyn. Spelledarvyn spelar det redan.
 // onSettled(true) anropas när utfallet syns. Den måste vara samma funktion varje gång.
 function Outcome({ action, animate = false, silent = false, onSettled }) {
   const noDice = action.forced_outcome !== null
-  const [rolling, setRolling] = useState(animate && !noDice && !reducedMotion())
+  const showDice = !noDice && !action.own_dice
+  const [rolling, setRolling] = useState(animate && showDice && !reducedMotion())
 
   useEffect(() => {
     if (!animate) return
-    const rollTime = noDice || reducedMotion() ? 0 : ROLL_TIME
+    const rollTime = !showDice || reducedMotion() ? 0 : ROLL_TIME
     const timers = [
       setTimeout(() => {
         onSettled(false) // ett återöppnat avgörande kan redan ha visat ett utfall
-        if (!silent && !noDice) playDice()
+        if (!silent && showDice) playDice()
       }, 0),
       setTimeout(() => {
         setRolling(false)
@@ -33,7 +35,7 @@ function Outcome({ action, animate = false, silent = false, onSettled }) {
       }, rollTime),
     ]
     return () => timers.forEach(clearTimeout) // om kortet försvinner innan tärningarna stannat
-  }, [animate, silent, noDice, action.success, onSettled])
+  }, [animate, silent, showDice, action.success, onSettled])
 
   const total = action.roll + action.modifier
   // Äldre handlingar kan ha en förmåga i stället för förmågekort.
@@ -61,7 +63,7 @@ function Outcome({ action, animate = false, silent = false, onSettled }) {
 
   return (
     <div className="flex flex-col items-start gap-3 border-t border-line pt-4 pb-2">
-      {animate && !noDice && <Dice roll={action.roll} seed={action.id} />}
+      {animate && showDice && <Dice roll={action.roll} seed={action.id} />}
       {/* invisible håller platsen, så att inget hoppar när utfallet visas. */}
       {noDice ? (
         <p className="border-2 border-accent px-2 font-mono font-bold tracking-wider text-accent">
@@ -75,6 +77,7 @@ function Outcome({ action, animate = false, silent = false, onSettled }) {
           <strong className="text-2xl">{total}</strong>
         </p>
       )}
+      {action.own_dice && <p className="text-sm text-muted">Egna tärningar</p>}
       {capped && !noDice && (
         <p className={`font-mono text-sm text-muted ${rolling ? 'invisible' : ''}`}>
           {describeModifier(argument, card, capabilities, gm)}

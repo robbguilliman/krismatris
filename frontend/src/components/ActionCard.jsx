@@ -22,6 +22,7 @@ const HALF = 'min-w-0 flex-1 basis-72 space-y-3 empty:hidden'
 // tools är det som går att göra med kortet. Det som saknas visas inte:
 //   onUpdate, onAddInsight     i alla drag. Utan dem går kortet bara att läsa, som i rapporten
 //   onAdjudicate, onReopen     bara i det aktuella draget, liksom resten
+//   onLock, onUnlock           visar siffran före slaget, eller gör bedömningen ändringsbar igen
 //   onAddFact, onRevokeFact, onChangeIndicator, onDeleteIndicatorChange, onDeleteCounter
 //   suggestionsFor(actionId)   förslag på fakta när en indikator bytte nivå
 function ActionCard({
@@ -125,20 +126,22 @@ function ActionCard({
           <Button secondary onClick={() => setEditing(true)}>
             Redigera
           </Button>
-          {onAdjudicate && !canAdjudicate && !early && (
+          {onAdjudicate && !canAdjudicate && !early && !action.announced && (
             <Button secondary type="button" onClick={() => setEarly(true)}>
               Avgör ändå
             </Button>
           )}
         </div>
       )}
-      {!adjudicated && onAdjudicate && (canAdjudicate || early) && (
+      {!adjudicated && onAdjudicate && (canAdjudicate || early || action.announced) && (
         <AdjudicateForm
-          actionId={action.id}
+          action={action}
           hand={capabilities.filter((card) => card.in_hand)}
           wishedIds={action.chosen_capability_ids}
           cardEffect={cardEffect}
           onAdjudicate={(strong) => onAdjudicate(action.id, strong)}
+          onLock={(strong) => tools.onLock(action.id, strong)}
+          onUnlock={() => tools.onUnlock(action.id)}
         />
       )}
       {adjudicated && (

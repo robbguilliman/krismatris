@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import AnnouncedNumber from './AnnouncedNumber.jsx'
 import InterventionNote from './InterventionNote.jsx'
 import Outcome from './Outcome.jsx'
 import SupportingFacts from './SupportingFacts.jsx'
+
+function showInMiddle(element) {
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  element?.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' })
+}
 
 // En handling på projektorn eller i spelarvyn, bara för läsning. Servern skickar tomma texter
 // tills spelledaren har avslöjat handlingarna.
@@ -18,13 +24,16 @@ function ProjectorAction({
 }) {
   const [settled, setSettled] = useState(false) // true när tärningarna har stannat
   const outcome = useRef(null)
+  const number = useRef(null)
+  const announced = action.announced !== null
 
-  // Ingen rullar på projektorn, så sidan visar själv det som avgörs.
+  // Ingen rullar på projektorn, så sidan visar själv siffran före slaget och det som avgörs.
   useEffect(() => {
-    if (!animate || !follow) return
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    outcome.current?.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' })
+    if (follow && animate) showInMiddle(outcome.current)
   }, [animate, follow])
+  useEffect(() => {
+    if (follow && announced) showInMiddle(number.current)
+  }, [announced, follow])
 
   const handleSettled = useCallback(
     (value) => {
@@ -60,6 +69,11 @@ function ProjectorAction({
       <SupportingFacts
         facts={facts.filter((fact) => action.supporting_fact_ids.includes(fact.id))}
       />
+      {announced && (
+        <div ref={number}>
+          <AnnouncedNumber announced={action.announced} />
+        </div>
+      )}
       {intervened && <InterventionNote />}
       {decided && (
         <div ref={outcome}>

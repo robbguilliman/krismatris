@@ -91,6 +91,8 @@ CREATE TABLE IF NOT EXISTS actions (
     gm_modifier       INTEGER NOT NULL DEFAULT 0,  -- spelledarens justering, en del av summan
     forced_outcome    TEXT,  -- 'success' eller 'failure' om spelledaren avgjorde utan tärning
     lapsed            INTEGER NOT NULL DEFAULT 0,  -- 1 = utgick, draget slutade utan avgörande
+    own_dice          INTEGER NOT NULL DEFAULT 0,  -- 1 = gruppen slog egna tärningar
+    assessment        TEXT,  -- låst bedömning som JSON (Assessment), när siffran visas före slaget
     narrative         TEXT NOT NULL DEFAULT ''
 );
 
