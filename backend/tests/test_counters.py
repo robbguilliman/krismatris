@@ -6,9 +6,10 @@ from pathlib import Path
 import pytest
 
 import db
-import main
 import roles
 from api_client import player_codes, request
+from queries import fetch_action
+from routers.ai import build_advice_prompt
 
 GM = "spelledarens-kod"
 
@@ -109,7 +110,7 @@ def test_advisor_gets_both_kinds_of_counter_arguments() -> None:
     object_to(2)
     request("PUT", "/api/actions/2", GM, {"counter_arguments": "Stormen pågår"})
     with db.open_db() as connection:
-        prompt = main.build_advice_prompt(connection, main.fetch_action(connection, 2))
+        prompt = build_advice_prompt(connection, fetch_action(connection, 2))
     assert "## Motargument\nStormen pågår\nVästerö kommun: Bron är stängd" in prompt
 
 

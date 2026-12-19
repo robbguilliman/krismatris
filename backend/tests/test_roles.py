@@ -8,11 +8,24 @@ from fastapi import HTTPException
 from fastapi.routing import APIRoute
 
 import db
-import main
 import roles
 from api_client import player_codes, request
+from models import ActorCreate, ScenarioCreate
 from roles import GM as GM_ROLE
 from roles import PUBLIC, Role, get_role
+from routers import ROUTERS
+from routers.actions import create_action, create_counter, delete_counter, update_action
+from routers.actors import create_actor
+from routers.gm import get_me
+from routers.scenarios import (
+    create_scenario,
+    get_health,
+    get_report,
+    get_revision,
+    get_scenario,
+    list_scenarios,
+    reset,
+)
 from settings import read_setting
 
 GM = "spelledarens-kod"
@@ -51,7 +64,7 @@ def test_me() -> None:
 
 
 def test_invites_and_network_are_only_for_the_gm(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(main, "local_addresses", lambda: ["192.168.1.20"])
+    monkeypatch.setattr("routers.gm.local_addresses", lambda: ["192.168.1.20"])
     for path in ("/api/scenarios/1/invites", "/api/network"):
         assert request("GET", path)[0] == 403
         assert request("GET", path, player_codes()[0])[0] == 403
@@ -66,47 +79,48 @@ def test_invites_and_network_are_only_for_the_gm(monkeypatch: pytest.MonkeyPatch
 def test_every_endpoint_is_locked_or_open_on_purpose() -> None:
     """En ny adress måste få dependencies=GM_ONLY eller läggas till här."""
     open_endpoints = {
-        main.get_health,
-        main.list_scenarios,
-        main.get_scenario,  # filtreras efter roll, se test_permissions.py
-        main.get_report,
-        main.get_revision,
-        main.get_me,
+        get_health,
+        list_scenarios,
+        get_scenario,  # filtreras efter roll, se test_permissions.py
+        get_report,
+        get_revision,
+        get_me,
     }
     player_endpoints = {
-        main.create_action,
-        main.update_action,
-        main.create_counter,
-        main.delete_counter,
+        create_action,
+        update_action,
+        create_counter,
+        delete_counter,
     }
     unlocked = {}
-    for route in main.app.routes:
-        if isinstance(route, APIRoute):
-            checks = [part.call for part in route.dependant.dependencies]
-            if roles.require_gm not in checks:
-                unlocked[route.endpoint] = bool(
-                    {roles.require_participant, roles.require_player} & set(checks)
-                )
+    for router in ROUTERS:
+        for route in router.routes:
+            if isinstance(route, APIRoute):
+                checks = [part.call for part in route.dependant.dependencies]
+                if roles.require_gm not in checks:
+                    unlocked[route.endpoint] = bool(
+                        {roles.require_participant, roles.require_player} & set(checks)
+                    )
     assert unlocked.keys() == open_endpoints | player_endpoints
     assert {endpoint for endpoint, checked in unlocked.items() if checked} == player_endpoints
 
 
 def test_player_codes_never_leak() -> None:
     answers = [
-        main.get_scenario(1, GM_ROLE).model_dump_json(),
-        main.get_scenario(1, PUBLIC).model_dump_json(),
-        main.get_report(1, GM_ROLE).model_dump_json(),
-        *(scenario.model_dump_json() for scenario in main.list_scenarios()),
+        get_scenario(1, GM_ROLE).model_dump_json(),
+        get_scenario(1, PUBLIC).model_dump_json(),
+        get_report(1, GM_ROLE).model_dump_json(),
+        *(scenario.model_dump_json() for scenario in list_scenarios()),
     ]
     assert not any(code in answer for code in player_codes() for answer in answers)
 
 
 def test_new_actors_get_their_own_code_and_reset_keeps_it() -> None:
     before = player_codes()
-    main.reset(1)
+    reset(1)
     assert player_codes() == before
-    own = main.create_scenario(main.ScenarioCreate(title="Eget")).id
-    main.create_actor(own, main.ActorCreate(name="A", color="#ffffff"))
+    own = create_scenario(ScenarioCreate(title="Eget")).id
+    create_actor(own, ActorCreate(name="A", color="#ffffff"))
     codes = player_codes()
     assert len(set(codes)) == 5
     assert all(len(code) == 16 for code in codes)

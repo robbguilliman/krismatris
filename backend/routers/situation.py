@@ -1,0 +1,235 @@
+"""Läget: fakta, indikatorer och insikter."""
+
+import json
+import sqlite3
+
+from fastapi import APIRouter, HTTPException
+
+from db import insert_indicator, mark_changed, open_db
+from models import (
+    MAX_INDICATORS,
+    Fact,
+    FactCreate,
+    FactRevoke,
+    Indicator,
+    IndicatorChange,
+    IndicatorChangeCreate,
+    IndicatorCreate,
+    Insight,
+    InsightCreate,
+)
+from queries import (
+    build_indicators,
+    fetch_action,
+    fetch_actions,
+    fetch_fact,
+    fetch_indicator,
+    fetch_indicator_change,
+    fetch_insight,
+    fetch_scenario,
+)
+from roles import GM_ONLY
+from rules import RuleCheck, require_decided_action, require_no_actions, require_success
+
+router = APIRouter()
+
+
+def set_indicator_value(
+    connection: sqlite3.Connection, indicator: sqlite3.Row, value: int, advice: str = ""
+) -> None:
+    """Sparar ett nytt värde, men bara om det ryms på skalan."""
+    if not indicator["min_value"] <= value <= indicator["max_value"]:
+        raise HTTPException(
+            status_code=400,
+            detail=f"{indicator['name']} måste vara mellan {indicator['min_value']} "
+            f"och {indicator['max_value']}{advice}",
+        )
+    connection.execute(
+        "UPDATE indicators SET value = ? WHERE id = ?", (value, indicator["id"])
+    )
+
+
+@router.post("/api/scenarios/{scenario_id}/insights", status_code=201, dependencies=GM_ONLY)
+def create_insight(scenario_id: int, insight: InsightCreate) -> Insight:
+    """Sparar en lärdom i det aktuella draget."""
+    with open_db() as connection:
+        scenario = fetch_scenario(connection, scenario_id)
+        if insight.action_id is not None:
+            action = fetch_action(connection, insight.action_id)
+            if action["scenario_id"] != scenario_id:
+                raise HTTPException(
+                    status_code=400, detail="Handlingen hör till ett annat scenario"
+                )
+        new_id = connection.execute(
+            """INSERT INTO insights (scenario_id, turn, action_id, kind, text)
+               VALUES (?, ?, ?, ?, ?)""",
+            (scenario_id, scenario["current_turn"], insight.action_id, insight.kind, insight.text),
+        ).lastrowid
+        mark_changed(connection, scenario_id)
+        return Insight(**fetch_insight(connection, new_id))
+
+
+@router.delete("/api/insights/{insight_id}", dependencies=GM_ONLY)
+def delete_insight(insight_id: int) -> Insight:
+    """Tar bort en insikt och returnerar den."""
+    with open_db() as connection:
+        insight = Insight(**fetch_insight(connection, insight_id))
+        connection.execute("DELETE FROM insights WHERE id = ?", (insight_id,))
+        mark_changed(connection, insight.scenario_id)
+        return insight
+
+
+@router.post("/api/scenarios/{scenario_id}/facts", status_code=201, dependencies=GM_ONLY)
+def create_fact(scenario_id: int, fact: FactCreate) -> Fact:
+    """Lägger till ett faktum i det aktuella draget."""
+    with open_db() as connection:
+        scenario = fetch_scenario(connection, scenario_id)
+        rules = RuleCheck(fact)
+        if fact.source_action_id is not None:
+            action = require_decided_action(connection, scenario_id, fact.source_action_id)
+            rules.check(require_success, action)
+        rules.enforce()
+        rules.log(connection, scenario, fact.source_action_id)
+        new_id = connection.execute(
+            """INSERT INTO facts (scenario_id, text, source_action_id, created_turn)
+               VALUES (?, ?, ?, ?)""",
+            (scenario_id, fact.text, fact.source_action_id, scenario["current_turn"]),
+        ).lastrowid
+        mark_changed(connection, scenario_id)
+        return Fact(**fetch_fact(connection, new_id))
+
+
+@router.post("/api/facts/{fact_id}/revoke", dependencies=GM_ONLY)
+def revoke_fact(fact_id: int, revoke: FactRevoke = FactRevoke()) -> Fact:
+    """Upphäver ett faktum som inte stämmer längre. Det finns kvar i historiken."""
+    with open_db() as connection:
+        fact = fetch_fact(connection, fact_id)
+        if fact["revoked_turn"] is not None:
+            raise HTTPException(status_code=400, detail="Faktumet är redan upphävt")
+        scenario = fetch_scenario(connection, fact["scenario_id"])
+        rules = RuleCheck(revoke)
+        if revoke.action_id is not None:
+            action = require_decided_action(connection, scenario["id"], revoke.action_id)
+            rules.check(require_success, action)
+        rules.enforce()
+        rules.log(connection, scenario, revoke.action_id)
+        connection.execute(
+            "UPDATE facts SET revoked_turn = ?, revoked_by_action_id = ? WHERE id = ?",
+            (scenario["current_turn"], revoke.action_id, fact_id),
+        )
+        mark_changed(connection, scenario["id"])
+        return Fact(**fetch_fact(connection, fact_id))
+
+
+@router.post("/api/facts/{fact_id}/restore", dependencies=GM_ONLY)
+def restore_fact(fact_id: int) -> Fact:
+    """Ångrar ett upphävande från det aktuella draget, så att faktumet gäller igen."""
+    with open_db() as connection:
+        fact = fetch_fact(connection, fact_id)
+        scenario = fetch_scenario(connection, fact["scenario_id"])
+        if fact["revoked_turn"] != scenario["current_turn"]:
+            raise HTTPException(
+                status_code=400, detail="Bara det som upphävts i det aktuella draget går att ångra"
+            )
+        connection.execute(
+            "UPDATE facts SET revoked_turn = NULL, revoked_by_action_id = NULL WHERE id = ?",
+            (fact_id,),
+        )
+        mark_changed(connection, scenario["id"])
+        return Fact(**fetch_fact(connection, fact_id))
+
+
+@router.delete("/api/facts/{fact_id}", dependencies=GM_ONLY)
+def delete_fact(fact_id: int) -> Fact:
+    """Tar bort ett felskrivet faktum från det aktuella draget och returnerar det."""
+    with open_db() as connection:
+        fact = Fact(**fetch_fact(connection, fact_id))
+        scenario = fetch_scenario(connection, fact.scenario_id)
+        if fact.created_turn != scenario["current_turn"]:
+            raise HTTPException(
+                status_code=400,
+                detail="Bara fakta från det aktuella draget kan tas bort. Upphäv det i stället",
+            )
+        if any(
+            fact_id in json.loads(action["supporting_fact_ids"])
+            for action in fetch_actions(connection, fact.scenario_id)
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail="En handling hänvisar till faktumet. Upphäv det i stället",
+            )
+        connection.execute("DELETE FROM facts WHERE id = ?", (fact_id,))
+        mark_changed(connection, fact.scenario_id)
+        return fact
+
+
+@router.post("/api/scenarios/{scenario_id}/indicators", status_code=201, dependencies=GM_ONLY)
+def create_indicator(scenario_id: int, indicator: IndicatorCreate) -> Indicator:
+    """Lägger till en indikator, innan spelets första handling är sparad."""
+    with open_db() as connection:
+        scenario = fetch_scenario(connection, scenario_id)
+        if len(build_indicators(connection, scenario_id)) >= MAX_INDICATORS:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Ett scenario kan ha högst {MAX_INDICATORS} indikatorer",
+            )
+        rules = RuleCheck(indicator)
+        rules.check(require_no_actions, connection, scenario_id)
+        rules.enforce()
+        rules.log(connection, scenario)
+        insert_indicator(
+            connection, scenario_id, **indicator.model_dump(exclude={"force", "reason"})
+        )
+        mark_changed(connection, scenario_id)
+        return build_indicators(connection, scenario_id)[-1]  # den senast tillagda
+
+
+@router.post("/api/indicators/{indicator_id}/changes", status_code=201, dependencies=GM_ONLY)
+def create_indicator_change(indicator_id: int, change: IndicatorChangeCreate) -> IndicatorChange:
+    """Flyttar indikatorn ett eller två steg i det aktuella draget."""
+    with open_db() as connection:
+        indicator = fetch_indicator(connection, indicator_id)
+        scenario = fetch_scenario(connection, indicator["scenario_id"])
+        if change.action_id is not None:
+            action = require_decided_action(connection, scenario["id"], change.action_id)
+            if action["turn"] != scenario["current_turn"]:
+                raise HTTPException(
+                    status_code=400, detail="Handlingen hör inte till det aktuella draget"
+                )
+        set_indicator_value(connection, indicator, indicator["value"] + change.delta)
+        new_id = connection.execute(
+            """INSERT INTO indicator_changes (indicator_id, turn, action_id, delta, reason)
+               VALUES (?, ?, ?, ?, ?)""",
+            (
+                indicator_id,
+                scenario["current_turn"],
+                change.action_id,
+                change.delta,
+                change.reason,
+            ),
+        ).lastrowid
+        mark_changed(connection, scenario["id"])
+        return IndicatorChange(**fetch_indicator_change(connection, new_id))
+
+
+@router.delete("/api/indicator-changes/{change_id}", dependencies=GM_ONLY)
+def delete_indicator_change(change_id: int) -> IndicatorChange:
+    """Tar bort en felklickad ändring från det aktuella draget och returnerar den."""
+    with open_db() as connection:
+        change = IndicatorChange(**fetch_indicator_change(connection, change_id))
+        indicator = fetch_indicator(connection, change.indicator_id)
+        scenario = fetch_scenario(connection, indicator["scenario_id"])
+        if change.turn != scenario["current_turn"]:
+            raise HTTPException(
+                status_code=400,
+                detail="Bara ändringar från det aktuella draget kan tas bort",
+            )
+        set_indicator_value(
+            connection,
+            indicator,
+            indicator["value"] - change.delta,
+            advice=". Ta bort den senaste ändringen först",
+        )
+        connection.execute("DELETE FROM indicator_changes WHERE id = ?", (change_id,))
+        mark_changed(connection, scenario["id"])
+        return change

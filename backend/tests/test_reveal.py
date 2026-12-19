@@ -6,9 +6,10 @@ from pathlib import Path
 import pytest
 
 import db
-import main
 import roles
 from api_client import player_codes, request
+from queries import fetch_action
+from routers.ai import build_advice_prompt
 
 GM = "spelledarens-kod"
 HIDDEN = "Falska konton"
@@ -158,7 +159,7 @@ def test_advisor_does_not_know_about_hidden_tokens() -> None:
 
     def prompt() -> str:
         with db.open_db() as connection:
-            return main.build_advice_prompt(connection, main.fetch_action(connection, 1))
+            return build_advice_prompt(connection, fetch_action(connection, 1))
 
     assert HIDDEN not in prompt() and "Reporter" in prompt()
     gm("POST", f"/api/tokens/{HIDDEN_ID}/confirm")

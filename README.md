@@ -235,7 +235,11 @@ pytest
 
 ```text
 backend/
-  main.py         API-adresserna
+  main.py         startar appen
+  routers/        API-adresserna, en fil per område
+  models.py       vad API:et tar emot och skickar
+  queries.py      läser ur databasen och filtrerar efter roll
+  rules.py        regler som kan säga nej, och spelledarens ingrepp
   game_logic.py   spelreglerna, utan databas
   zones.py        kartans zoner
   ai_advisor.py   AI-rådgivaren
@@ -248,6 +252,8 @@ frontend/src/
   components/     karta, stegrad, kort, tärningar med mera
   api.js          alla anrop till backend
 ```
+
+Hur delarna hänger ihop, och reglerna som inte får brytas, står i [ARKITEKTUR.md](ARKITEKTUR.md).
 
 API:ets dokumentation finns på <http://localhost:8000/docs> när backend är igång.
 

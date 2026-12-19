@@ -1,0 +1,70 @@
+"""Kartans markörer: flytta, bekräfta och dölja."""
+
+from fastapi import APIRouter
+
+from db import mark_changed, open_db
+from models import Token, TokenUpdate
+from queries import fetch_actions, fetch_decided_ids, fetch_scenario, fetch_token
+from roles import GM_ONLY
+from rules import RuleCheck, require_move_action, require_move_allowed
+from zones import zone_name
+
+router = APIRouter()
+
+
+@router.patch("/api/tokens/{token_id}", dependencies=GM_ONLY)
+def update_token(token_id: int, update: TokenUpdate) -> Token:
+    """Flyttar en markör på kartan. Byter den zon efter uppställningen loggas det."""
+    with open_db() as connection:
+        token = fetch_token(connection, token_id)
+        scenario = fetch_scenario(connection, token["scenario_id"])
+        # Uppställning: innan spelets första handling är sparad får allt flyttas fritt.
+        setup = not fetch_actions(connection, scenario["id"])
+        rules = RuleCheck(update)
+        if not setup or update.action_id is not None:
+            decided_ids = fetch_decided_ids(connection, scenario)
+            require_move_action(decided_ids, update.action_id)
+            rules.check(require_move_allowed, decided_ids)
+        rules.enforce()
+        rules.log(connection, scenario, update.action_id, token_id=token_id)
+
+        connection.execute(
+            "UPDATE tokens SET x = ?, y = ? WHERE id = ?", (update.x, update.y, token_id)
+        )
+        from_zone = zone_name(token["x"], token["y"])
+        to_zone = zone_name(update.x, update.y)
+        if not setup and from_zone != to_zone:
+            connection.execute(
+                """INSERT INTO moves (scenario_id, token_id, action_id, turn, from_zone, to_zone)
+                   VALUES (?, ?, ?, ?, ?, ?)""",
+                (
+                    scenario["id"],
+                    token_id,
+                    update.action_id,
+                    scenario["current_turn"],
+                    from_zone,
+                    to_zone,
+                ),
+            )
+        mark_changed(connection, scenario["id"])
+        return Token(**fetch_token(connection, token_id))
+
+
+@router.post("/api/tokens/{token_id}/confirm", dependencies=GM_ONLY)
+def confirm_token(token_id: int) -> Token:
+    """Visar markören, och dess tidigare förflyttningar, för alla."""
+    return set_confirmed(token_id, True)
+
+
+@router.post("/api/tokens/{token_id}/hide", dependencies=GM_ONLY)
+def hide_token(token_id: int) -> Token:
+    """Döljer markören för alla utom spelledaren och ägaren."""
+    return set_confirmed(token_id, False)
+
+
+def set_confirmed(token_id: int, confirmed: bool) -> Token:
+    with open_db() as connection:
+        token = fetch_token(connection, token_id)
+        connection.execute("UPDATE tokens SET confirmed = ? WHERE id = ?", (confirmed, token_id))
+        mark_changed(connection, token["scenario_id"])
+        return Token(**fetch_token(connection, token_id))
