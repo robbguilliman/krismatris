@@ -6,7 +6,7 @@ Appen håller ordning på dragen och sammanställer en efterhandsanalys.
 
 Byggd under en endags-hackathon.
 
-![Startsidan: kort om spelet, stegen i ett drag och pågående scenarier](screenshots/startsida.png)
+![Startsidan: kort om spelet, stegen i ett drag och mallarna](screenshots/startsida.png)
 
 ## Så fungerar det
 
@@ -142,8 +142,8 @@ npm install
 npm run dev -- --host
 ```
 
-Öppna <http://localhost:5173>. Exempelscenariot "Stormen över Västerö" läggs in första
-gången backend startas.
+Öppna <http://localhost:5173> och klicka **Spela exemplet: Stormen över Västerö**. Appen frågar efter
+spelledarkoden, se nästa avsnitt.
 
 ### Spelledarkoden, steg för steg
 
@@ -163,8 +163,8 @@ Koden är spelledarens lösenord. Bara den som har den kan styra spelet och se d
    ```
 
 3. Spara. Koden gäller direkt, utan omstart.
-4. Öppna <http://localhost:5173> och klicka på scenariot. Skriv koden i rutan **Ange
-   spelledarkod**. Webbläsaren kommer ihåg den.
+4. Öppna <http://localhost:5173> och starta en omgång. Skriv koden i rutan **Ange spelledarkod**.
+   Webbläsaren kommer ihåg den.
 
 - **Utan egen kod:** backend skapar en vid varje start. Den står efter `Spelledarkod:` i
   terminalen där backend körs.
@@ -204,9 +204,10 @@ så kopiera länkarna på nytt på plats.
 | Inget hjälper på ett gäst- eller skolnät | Nätet kan blockera trafik mellan enheter. Dela ett nät från en mobil eller från datorn och anslut alla till det. |
 | "Länken gäller inte" | Hela länken kom inte med. Kopiera den på nytt. |
 | "Ingen kontakt med backend" | Starta backend på spelledarens dator. |
+| "Omgången finns inte längre" | Omgången är borttagen. Starta en ny från en mall och skicka nya länkar. |
 
 **Projektorn** behöver ingen egen dator. Vill ni ändå köra den från en annan dator öppnar ni
-`http://<spelledarens adress>:5173/#/scenarios/1/projektor`. Siffran 1 är scenariots nummer, samma
+`http://<spelledarens adress>:5173/#/scenarios/1/projektor`. Siffran 1 är omgångens nummer, samma
 som i spelledarens adressfält. Den vyn kräver ingen kod.
 
 ### AI-rådgivaren (valfritt)
@@ -241,8 +242,30 @@ En omgång är ett helt spel med flera drag. "Omgång 2" är det andra spelet p�
 
 ## Egna scenarier
 
-Ett eget scenario skrivs som vanlig text. Klicka **Importera scenario** på startsidan, så visas en
-checklista över allt som kan finnas med. Där finns också:
+Det finns två sätt:
+
+| | Nytt scenario | Importera scenario |
+|---|---|---|
+| Så gör ni | fyller i fyra steg i appen | skriver ett underlag som vanlig text |
+| Passar när | ni vill börja spela snabbt | ni vill ha med allt, eller någon annan skriver scenariot |
+| Händelsekort | nej | ja |
+| Resultat | ett spel som startar direkt | en mall att starta omgångar från |
+
+### Nytt scenario
+
+1. **Scenario:** titel, bakgrund och analysfråga.
+2. **Karta:** välj en av sju kartor, eller ingen om ni har en egen i rummet. På de kartor som har zoner
+   namnger ni dem själva.
+3. **Aktörer:** två till fyra, med mål, dolt mål, färg och förmågekort.
+4. **Granska och starta:** kontrollera allt. Inget sparas förrän ni startar, och sedan är aktörerna
+   låsta.
+
+![Nytt scenario, steg 2: sju kartor att välja mellan, eller ingen karta](screenshots/nytt-scenario.png)
+
+### Importera scenario
+
+Klicka **Importera scenario** på startsidan, så visas en checklista över allt som kan finnas med. Där
+finns också:
 
 - **Underlaget:** en textfil med alla rubriker, att fylla i. Den som beställer spelet kan göra det
   utan teknisk kunskap. Se [underlaget](frontend/public/mallar/underlag.txt) och
@@ -255,9 +278,17 @@ appen har tolkat det: aktörer, kort, karta och markörer. Där går det också 
 underlaget inte vilken karta det ska vara frågar appen. Inget sparas förrän ni trycker på **Spara som
 mall**. Är något fel visas vad som ska rättas.
 
+Dolda markörer syns i granskningen, så visa den inte på projektorn.
+
+![Granskningen före import: kartan med zoner och markörer, aktörerna och antalet kort](screenshots/granskning.png)
+
+### Exportera scenario
+
 **Exportera scenario** i spelledarvyn sparar ett scenarios startläge som en fil (JSON), som går att
 importera igen. Det som har spelats följer inte med. Både underlaget och filen kan innehålla dolda
 mål, så dela dem inte med spelarna.
+
+### Vad ett scenario kan innehålla
 
 | Del | Antal |
 |---|---|
@@ -298,7 +329,7 @@ backend/
   db.py           databasen, migrering och nollställning
   tests/          pytest
 frontend/src/
-  pages/          scenariolista, spelvy, projektorvy, spelarvy och efterhandsanalys
+  pages/          startsida, Nytt scenario, spelvy, projektorvy, spelarvy och efterhandsanalys
   components/     karta, stegrad, kort, tärningar med mera
   api.js          alla anrop till backend
 ```
