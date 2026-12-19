@@ -92,6 +92,9 @@ class HealthResponse(BaseModel):
     status: str
 
 
+ScenarioStatus = Literal["active", "finished"]
+
+
 class ScenarioCreate(BaseModel):
     title: RequiredText
     background: str = ""
@@ -104,11 +107,24 @@ class Scenario(BaseModel):
     background: str
     question: str
     current_turn: int
-    status: str
+    status: ScenarioStatus
     conclusions: str
     goals_revealed: bool
     revealed_turn: int  # handlingarna är avslöjade till och med det här draget
     revision: int  # ökar vid varje ändring i scenariot
+    template_key: str | None  # None = skapad utan mall
+    run_number: int | None
+
+
+class Template(BaseModel):
+    """En mall i listan på startsidan. Paketet skickas aldrig, för det innehåller dolda mål."""
+
+    key: str
+    title: str
+    description: str
+    built_in: bool
+    intro: bool  # passar första gången
+    created_at: str
 
 
 class ActorLabel(BaseModel):
@@ -129,6 +145,7 @@ class ScenarioUpdate(BaseModel):
 
     conclusions: str = ""
     gm_notes: str = ""
+    status: ScenarioStatus = "active"
 
 
 class Revision(BaseModel):

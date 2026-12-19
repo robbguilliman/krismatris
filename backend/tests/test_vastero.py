@@ -6,9 +6,9 @@ from pathlib import Path
 import pytest
 
 import db
-from packages import seed_db
 from roles import GM
 from routers.scenarios import get_scenario
+from vastero import start_vastero
 
 FIXTURE = Path(__file__).parent / "fixtures" / "vastero_start.json"
 ACTOR = "(SELECT name FROM actors WHERE id = actor_id) AS actor"
@@ -32,7 +32,7 @@ ZONE_FIELDS = {"name", "supports", "left", "right", "top", "bottom"}
 def seeded_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
     db.init_db()
-    seed_db()
+    start_vastero()
 
 
 def read_start() -> dict[str, list[dict]]:
@@ -46,4 +46,7 @@ def read_start() -> dict[str, list[dict]]:
 
 
 def test_vastero_starts_exactly_as_before() -> None:
-    assert read_start() == json.loads(FIXTURE.read_text(encoding="utf-8"))
+    start = read_start()
+    expected = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    expected["scenario"][0]["title"] += ", omgång 1"  # det enda som en omgång har utöver mallen
+    assert start == expected

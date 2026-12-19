@@ -8,13 +8,13 @@ from fastapi import HTTPException
 
 import db
 from models import ActionCreate, ActorCreate, AdjudicateRequest, ScenarioCreate, Token, TokenUpdate
-from packages import seed_db
 from roles import GM
 from routers.actions import adjudicate_action, create_action
 from routers.actors import create_actor
 from routers.gm import reveal_actions
 from routers.map import update_token
 from routers.scenarios import create_scenario, get_report, get_scenario, next_turn, reset
+from vastero import start_vastero
 
 NORTH = {"x": 50, "y": 20}  # Norra byarna
 HARBOUR = {"x": 50, "y": 85}  # Hamnen
@@ -26,7 +26,7 @@ def scenario_id(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[int
     """Exempelscenariot i en egen databas, så att det riktiga spelet inte rörs."""
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
     db.init_db()
-    seed_db()
+    start_vastero()
     yield 1
 
 

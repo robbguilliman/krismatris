@@ -45,6 +45,8 @@ export function usePolledScenario(scenarioId, fetchScenario) {
         }
         if (!stopped) setError(null)
       } catch (err) {
+        // Är omgången borttagen kan en ny få samma nummer. Då ska allt hämtas på nytt.
+        if (err.status === 404) current = null
         if (!stopped) setError(err)
       }
     }

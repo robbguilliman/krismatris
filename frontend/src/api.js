@@ -149,8 +149,15 @@ export const updateGoalResult = (actorId, goalResult) =>
 
 export const createScenario = (scenario) => request('/scenarios', 'POST', scenario)
 
-// file är ett ifyllt underlag (text) eller en exporterad fil (JSON). Servern kontrollerar den.
-export const importScenario = (file) => request('/scenarios/import', 'POST', file)
+// Mallarna på startsidan. En mall är orörd, och varje start ger en ny omgång.
+export const getTemplates = () => request('/templates')
+export const startTemplate = (key) => request(`/templates/${key}/start`, 'POST')
+export const deleteTemplate = (key) => request(`/templates/${key}`, 'DELETE')
+export const getTemplatePackage = (key) => request(`/templates/${key}/package`)
+
+// file är ett ifyllt underlag (text) eller en exporterad fil (JSON) och blir en mall. Svaret 409
+// betyder att titeln är upptagen. Det går inte att gå förbi, så request används inte här.
+export const importScenario = (file) => requestWithCode('/scenarios/import', 'POST', file)
 
 // En textmall från frontend/public/mallar.
 export async function getTemplate(name) {
@@ -230,6 +237,9 @@ export const createIndicatorChange = (indicatorId, change) =>
 // Bara för ändringar i det aktuella draget.
 export const deleteIndicatorChange = (changeId) =>
   request(`/indicator-changes/${changeId}`, 'DELETE')
+
+// Tar bort omgången för gott. Mallen finns kvar.
+export const deleteScenario = (scenarioId) => request(`/scenarios/${scenarioId}`, 'DELETE')
 
 // Börjar om från drag 1. Går inte att ångra.
 export const resetScenario = (scenarioId) => request(`/scenarios/${scenarioId}/reset`, 'POST')

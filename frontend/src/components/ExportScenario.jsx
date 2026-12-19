@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { getPackage } from '../api.js'
 import Button from './Button.jsx'
 
 // "Stormen över Västerö" blir stormen-över-västerö.json.
@@ -15,15 +14,15 @@ function saveFile(name, content) {
   URL.revokeObjectURL(url)
 }
 
-// Sparar scenariots startläge som en fil. Varningen visas före nedladdningen.
-function ExportScenario({ scenario }) {
+// Sparar startläget som en fil. Varningen visas före nedladdningen. load hämtar innehållet.
+function ExportScenario({ label = 'Exportera scenario', load }) {
   const [asking, setAsking] = useState(false)
   const [error, setError] = useState(null)
 
   if (!asking) {
     return (
       <Button secondary type="button" onClick={() => setAsking(true)}>
-        Exportera scenario
+        {label}
       </Button>
     )
   }
@@ -31,8 +30,8 @@ function ExportScenario({ scenario }) {
   async function handleExport() {
     setError(null)
     try {
-      const content = await getPackage(scenario.id)
-      saveFile(fileName(scenario.title), `${JSON.stringify(content, null, 2)}\n`)
+      const content = await load()
+      saveFile(fileName(content.title), `${JSON.stringify(content, null, 2)}\n`)
       setAsking(false)
     } catch (err) {
       setError(err.message)

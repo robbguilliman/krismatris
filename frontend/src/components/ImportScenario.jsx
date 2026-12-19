@@ -11,11 +11,13 @@ const DOWNLOAD =
 const STEP = 'font-mono text-lg font-bold'
 
 // Steg för steg: vad som behövs, hur det skrivs och hur det blir ett scenario.
-// focusCount ökar varje gång någon trycker på "Importera scenario".
-function ImportScenario({ focusCount, onClose }) {
+// focusCount ökar varje gång någon trycker på "Importera scenario". Importen ger en mall.
+// onSaved hämtar mallarna på nytt, och onStart(key) startar en omgång och öppnar den.
+function ImportScenario({ focusCount, onSaved, onStart, onClose }) {
   const [text, setText] = useState('')
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [saved, setSaved] = useState(null) // mallen som just skapades
   const panelRef = useRef(null)
   const fileRef = useRef(null)
 
@@ -31,10 +33,23 @@ function ImportScenario({ focusCount, onClose }) {
       return
     }
     setError(null)
+    setSaved(null)
     setBusy(true)
     try {
-      const scenario = await importScenario(content)
-      window.location.hash = `#/scenarios/${scenario.id}`
+      setSaved(await importScenario(content))
+      setText('')
+      await onSaved()
+    } catch (err) {
+      setError(err.message)
+    }
+    setBusy(false)
+  }
+
+  async function handleStart() {
+    setError(null)
+    setBusy(true)
+    try {
+      await onStart(saved.key)
     } catch (err) {
       setError(err.message)
       setBusy(false)
@@ -57,8 +72,8 @@ function ImportScenario({ focusCount, onClose }) {
       <div>
         <SectionTitle>Importera scenario</SectionTitle>
         <p className="max-w-3xl">
-          Beskriv ert scenario med vanlig text, så bygger appen karta, kort och aktörer. Ni behöver
-          ingen teknisk kunskap. Den som beställer spelet kan fylla i underlaget själv, och
+          Beskriv ert scenario med vanlig text, så bygger appen en mall med karta, kort och aktörer.
+          Den går att spela flera gånger. Ni behöver ingen teknisk kunskap. Den som beställer spelet kan fylla i underlaget själv, och
           spelledaren importerar det.
         </p>
       </div>
@@ -120,9 +135,22 @@ function ImportScenario({ focusCount, onClose }) {
         </label>
         {error && (
           <div role="alert" className="border border-red-400 p-3 text-sm">
-            <p className="font-bold text-red-400">Scenariot importerades inte. Rätta det här:</p>
+            <p className="font-bold text-red-400">Det gick inte. Rätta det här:</p>
             {/* Servern skriver ett fel per rad */}
             <p className="wrap-anywhere whitespace-pre-line">{error}</p>
+          </div>
+        )}
+        {saved && (
+          <div
+            role="status"
+            className="flex flex-wrap items-center gap-4 border border-accent bg-accent/10 p-4"
+          >
+            <p>
+              Mallen <strong>{saved.title}</strong> är sparad och finns under Mallar.
+            </p>
+            <Button type="button" disabled={busy} onClick={handleStart}>
+              Starta omgång
+            </Button>
           </div>
         )}
         <div className="flex flex-wrap items-center gap-3">

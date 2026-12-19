@@ -8,9 +8,9 @@ import pytest
 import db
 import roles
 from api_client import player_codes, request
-from packages import seed_db
 from queries import fetch_action
 from routers.ai import build_advice_prompt
+from vastero import start_vastero, use_old_title
 
 GM = "spelledarens-kod"
 WHY = "Gruppen var överens"
@@ -28,7 +28,7 @@ def seeded_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(roles, "read_setting", lambda name: GM)
     monkeypatch.setattr("routers.actions.roll_2d6", lambda: 6)
     db.init_db()
-    seed_db()
+    start_vastero()
 
 
 def gm(method: str, path: str, body: dict | None = None) -> dict:
@@ -380,6 +380,7 @@ def test_older_database_is_migrated() -> None:
         connection.execute("ALTER TABLE action_capabilities DROP COLUMN free")
         for column in ("gm_modifier", "forced_outcome", "lapsed"):
             connection.execute(f"ALTER TABLE actions DROP COLUMN {column}")
+    use_old_title()
     db.init_db()
     action = gm("GET", GAME)["actions"][0]
     assert (action["gm_modifier"], action["forced_outcome"], action["lapsed"]) == (0, None, False)

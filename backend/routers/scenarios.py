@@ -1,10 +1,8 @@
-"""Scenarier: skapa, importera, exportera, läsa och ändra, nästa drag, nollställning, rapport."""
+"""Scenarier: skapa, läsa och ändra, nästa drag, nollställning och rapporten."""
 
-from typing import Annotated
+from fastapi import APIRouter
 
-from fastapi import APIRouter, Depends, HTTPException, Request
-
-from db import mark_changed, open_db, reset_scenario
+from db import delete_scenario, mark_changed, open_db, reset_scenario
 from models import (
     ActorLabel,
     ActorResult,
@@ -21,14 +19,6 @@ from models import (
     ScenarioDetail,
     ScenarioSummary,
     ScenarioUpdate,
-)
-from packages import (
-    MAX_PACKAGE_BYTES,
-    PackageError,
-    ScenarioPackage,
-    create_scenario_from_package,
-    export_package,
-    parse_package,
 )
 from queries import (
     build_action,
@@ -81,46 +71,13 @@ def list_scenarios() -> list[ScenarioSummary]:
 
 @router.post("/api/scenarios", status_code=201, dependencies=GM_ONLY)
 def create_scenario(scenario: ScenarioCreate) -> Scenario:
+    """Ett tomt scenario utan mall. Aktörerna läggs till i spelvyn."""
     with open_db() as connection:
         cursor = connection.execute(
             "INSERT INTO scenarios (title, background, question) VALUES (?, ?, ?)",
             (scenario.title, scenario.background, scenario.question),
         )
         return Scenario(**fetch_scenario(connection, cursor.lastrowid))
-
-
-async def read_package_body(request: Request) -> bytes:
-    """Läser den skickade filen, men slutar så fort den är för stor."""
-    content = b""
-    async for part in request.stream():
-        content += part
-        if len(content) > MAX_PACKAGE_BYTES:
-            break
-    return content
-
-
-@router.post("/api/scenarios/import", status_code=201, dependencies=GM_ONLY)
-def import_scenario(content: Annotated[bytes, Depends(read_package_body)]) -> Scenario:
-    """Skapar ett scenario från ett ifyllt underlag (text) eller en exporterad fil (JSON)."""
-    try:
-        package = parse_package(content)
-    except PackageError as error:
-        raise HTTPException(status_code=422, detail=str(error)) from error
-    with open_db() as connection:
-        scenario_id = create_scenario_from_package(connection, package)
-        return Scenario(**fetch_scenario(connection, scenario_id))
-
-
-@router.get("/api/scenarios/{scenario_id}/package", dependencies=GM_ONLY)
-def get_package(scenario_id: int) -> ScenarioPackage:
-    """Scenariots startläge som en fil att dela. Innehåller de dolda målen."""
-    with open_db() as connection:
-        try:
-            return export_package(connection, scenario_id)
-        except PackageError as error:
-            raise HTTPException(
-                status_code=400, detail=f"Scenariot går inte att exportera än.\n{error}"
-            ) from error
 
 
 @router.get("/api/scenarios/{scenario_id}")
@@ -166,7 +123,7 @@ def get_revision(scenario_id: int) -> Revision:
 
 @router.patch("/api/scenarios/{scenario_id}", dependencies=GM_ONLY)
 def update_scenario(scenario_id: int, update: ScenarioUpdate) -> Scenario:
-    """Sparar spelledarens slutsatser eller anteckningar."""
+    """Sparar slutsatser eller anteckningar, och avslutar eller öppnar omgången."""
     with open_db() as connection:
         fetch_scenario(connection, scenario_id)
         # Kolumnnamnen kommer från ScenarioUpdate, aldrig direkt från användaren.
@@ -176,6 +133,15 @@ def update_scenario(scenario_id: int, update: ScenarioUpdate) -> Scenario:
             )
         mark_changed(connection, scenario_id)
         return Scenario(**fetch_scenario(connection, scenario_id))
+
+
+@router.delete("/api/scenarios/{scenario_id}", dependencies=GM_ONLY)
+def remove_scenario(scenario_id: int) -> Scenario:
+    """Tar bort omgången för gott, med spelarlänkar och efterhandsanalys. Mallen finns kvar."""
+    with open_db() as connection:
+        scenario = Scenario(**fetch_scenario(connection, scenario_id))
+        delete_scenario(connection, scenario_id)
+        return scenario
 
 
 @router.post("/api/scenarios/{scenario_id}/next-turn", dependencies=GM_ONLY)

@@ -16,7 +16,6 @@ from models import (
     FactRevoke,
     ScenarioCreate,
 )
-from packages import seed_db
 from queries import fetch_action
 from roles import GM
 from routers.actions import adjudicate_action, create_action, update_action
@@ -24,6 +23,7 @@ from routers.ai import build_advice_prompt
 from routers.gm import reveal_actions
 from routers.scenarios import create_scenario, get_report, get_scenario, next_turn, reset
 from routers.situation import create_fact, delete_fact, revoke_fact
+from vastero import start_vastero, use_old_title
 
 START_FACTS = db.read_example()["start_facts"]
 
@@ -33,7 +33,7 @@ def seeded_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Exempelscenariot i en egen databas, så att det riktiga spelet inte rörs."""
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
     db.init_db()
-    seed_db()
+    start_vastero()
 
 
 def facts() -> list[Fact]:
@@ -202,6 +202,7 @@ def test_older_database_is_migrated(monkeypatch: pytest.MonkeyPatch) -> None:
         connection.execute("ALTER TABLE scenarios DROP COLUMN map_template")
         connection.execute("DROP TABLE facts")
         connection.execute("ALTER TABLE actions DROP COLUMN supporting_fact_ids")
+    use_old_title()
     db.init_db()
     db.init_db()  # ska inte ge dubbla startfakta
     assert [fact.text for fact in facts()] == START_FACTS

@@ -7,11 +7,9 @@ from fastapi import APIRouter, HTTPException
 from db import insert_capability, mark_changed, open_db
 from models import (
     MAX_CAPABILITIES,
-    MAX_CARDS,
     Capability,
     CapabilityCreate,
     Card,
-    CardCreate,
     Motivation,
     Override,
 )
@@ -48,29 +46,6 @@ def create_capability(scenario_id: int, actor_id: int, capability: CapabilityCre
         return next(
             card for card in fetch_capabilities(connection, scenario_id) if card.id == new_id
         )
-
-
-@router.post("/api/scenarios/{scenario_id}/cards", status_code=201, dependencies=GM_ONLY)
-def create_card(scenario_id: int, card: CardCreate) -> Card:
-    """Lägger ett händelsekort i leken."""
-    with open_db() as connection:
-        fetch_scenario(connection, scenario_id)
-        if card.actor_id is not None:
-            fetch_actor(connection, scenario_id, card.actor_id)
-        (count,) = connection.execute(
-            "SELECT COUNT(*) FROM cards WHERE scenario_id = ?", (scenario_id,)
-        ).fetchone()
-        if count >= MAX_CARDS:
-            raise HTTPException(
-                status_code=400, detail=f"Ett scenario kan ha högst {MAX_CARDS} händelsekort"
-            )
-        card_id = connection.execute(
-            """INSERT INTO cards (scenario_id, title, text, modifier, actor_id)
-               VALUES (?, ?, ?, ?, ?)""",
-            (scenario_id, card.title, card.text, card.modifier, card.actor_id),
-        ).lastrowid
-        mark_changed(connection, scenario_id)
-        return Card(**fetch_card(connection, card_id))
 
 
 @router.post("/api/capabilities/{capability_id}/restore-use", dependencies=GM_ONLY)

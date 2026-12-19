@@ -10,11 +10,12 @@ import pytest
 import db
 import roles
 from api_client import player_codes, request
-from packages import MAX_PACKAGE_BYTES, PackageError, parse_package, seed_db
+from packages import MAX_PACKAGE_BYTES, PackageError, parse_package
+from vastero import start_vastero
 
 GM = "spelledarens-kod"
 IMPORT = "/api/scenarios/import"
-TABLES = ("scenarios", "zones", "actors", "capabilities", "cards", "indicators", "facts", "tokens")
+TABLES = ("scenario_templates", "scenarios", "zones", "actors", "capabilities", "cards", "indicators", "facts", "tokens")
 
 # Ett litet scenario med egna zoner. Markörerna saknar x och y, utom den sista.
 PACKAGE = {
@@ -50,13 +51,19 @@ def seeded_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
     monkeypatch.setattr(roles, "read_setting", lambda name: GM)
     db.init_db()
-    seed_db()
+    start_vastero()
 
 
 def gm(method: str, path: str, body: dict | None = None) -> dict | list:
     status, answer = request(method, path, GM, body)
     assert status in (200, 201), (path, answer)
     return answer
+
+
+def start(package: dict) -> int:
+    """Importerar paketet som mall och startar en omgång. Ger scenariots id."""
+    key = gm("POST", IMPORT, package)["key"]
+    return gm("POST", f"/api/templates/{key}/start")["id"]
 
 
 def count_rows() -> dict[str, int]:
@@ -79,7 +86,7 @@ def changed(path: str, value: object) -> dict:
 
 
 def test_import_creates_the_scenario() -> None:
-    new_id = gm("POST", IMPORT, PACKAGE)["id"]
+    new_id = start(PACKAGE)
     scenario = gm("GET", f"/api/scenarios/{new_id}")
     assert scenario["revision"] > 0
     assert [zone["name"] for zone in scenario["zones"]] == ["Skogen", "Fabriken", "Vägen"]
@@ -92,10 +99,12 @@ def test_import_creates_the_scenario() -> None:
 
 
 def test_export_and_import_give_the_same_start() -> None:
-    for scenario_id in (1, gm("POST", IMPORT, PACKAGE)["id"]):
+    for scenario_id in (1, start(PACKAGE)):
         first = gm("GET", f"/api/scenarios/{scenario_id}/package")
-        copy_id = gm("POST", IMPORT, first)["id"]
-        assert gm("GET", f"/api/scenarios/{copy_id}/package") == first
+        copy_id = start(first | {"title": "Kopia"})
+        assert gm("GET", f"/api/scenarios/{copy_id}/package") == (
+            first | {"title": "Kopia"}
+        )
     assert len(set(player_codes())) == len(player_codes())
 
 
@@ -133,7 +142,7 @@ def play(scenario_id: int) -> None:
 
 
 def test_export_has_only_the_start() -> None:
-    new_id = gm("POST", IMPORT, PACKAGE)["id"]
+    new_id = start(PACKAGE)
     for scenario_id in (1, new_id):
         path = f"/api/scenarios/{scenario_id}"
         before = gm("GET", path + "/package")
@@ -157,7 +166,7 @@ def test_export_keeps_what_the_gm_added() -> None:
 
 
 def test_reset_restores_the_own_tokens() -> None:
-    ids = (1, gm("POST", IMPORT, PACKAGE)["id"])
+    ids = (1, start(PACKAGE))
     for scenario_id in ids:
         path = f"/api/scenarios/{scenario_id}"
         before = gm("GET", path)
@@ -179,7 +188,7 @@ def test_own_zones_are_used_in_the_log_and_by_the_advisor(
         return {"narrative": ""}
 
     monkeypatch.setattr("routers.ai.draft_narrative", draft)
-    new_id = gm("POST", IMPORT, PACKAGE)["id"]
+    new_id = start(PACKAGE)
     play(new_id)
     scenario = gm("GET", f"/api/scenarios/{new_id}")
     assert [(move["from_zone"], move["to_zone"]) for move in scenario["moves"]] == [
@@ -195,7 +204,7 @@ def test_own_zones_are_used_in_the_log_and_by_the_advisor(
 
 
 def test_the_package_is_only_for_the_gm() -> None:
-    new_id = gm("POST", IMPORT, PACKAGE)["id"]
+    new_id = start(PACKAGE)
     for code in (None, player_codes()[-1]):
         assert request("GET", f"/api/scenarios/{new_id}/package", code)[0] == 403
         assert request("POST", IMPORT, code, PACKAGE)[0] == 403
@@ -258,7 +267,7 @@ def test_nothing_is_saved_when_something_fails_halfway(monkeypatch: pytest.Monke
     before = count_rows()
     monkeypatch.setattr("packages.insert_tokens", fail)
     with pytest.raises(RuntimeError):
-        request("POST", IMPORT, GM, PACKAGE)
+        request("POST", "/api/templates/vastero/start", GM)
     assert count_rows() == before
 
 
@@ -290,7 +299,7 @@ def test_own_scenario_without_a_map() -> None:
 def test_the_deck_has_a_limit_and_checks_the_actor() -> None:
     cards = "/api/scenarios/1/cards"
     body = {"title": "Nytt", "text": "Text"}
-    other = gm("POST", IMPORT, PACKAGE)["id"]
+    other = start(PACKAGE)
     outsider = gm("GET", f"/api/scenarios/{other}")["actors"][0]["id"]
     assert request("POST", cards, GM, {**body, "actor_id": outsider})[0] in (400, 404)
     for _ in range(3):
@@ -324,10 +333,14 @@ def test_older_database_gets_zones_and_token_starts() -> None:
 
 
 def test_restart_does_not_fill_in_an_imported_scenario() -> None:
-    """Ett paket får ha samma titel som exempelscenariot utan att kompletteras vid nästa start."""
-    title = db.read_example()["title"]
-    package = changed("title", title) | {"indicators": [], "start_facts": []}
-    path = f"/api/scenarios/{gm('POST', IMPORT, package)['id']}"
+    """Ett scenario med samma titel som exemplet kompletteras inte vid nästa start."""
+    scenario_id = start(PACKAGE | {"indicators": [], "start_facts": []})
+    with db.open_db() as connection:
+        connection.execute(
+            "UPDATE scenarios SET title = ? WHERE id = ?",
+            (db.read_example()["title"], scenario_id),
+        )
+    path = f"/api/scenarios/{scenario_id}"
     before = gm("GET", path)
     db.init_db()
     assert gm("GET", path) == before

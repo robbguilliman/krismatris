@@ -14,8 +14,6 @@ from db import (
     insert_zones,
     mark_changed,
     new_access_code,
-    open_db,
-    read_example,
 )
 from models import (
     MAX_ACTORS,
@@ -414,6 +412,11 @@ def insert_tokens(
         )
 
 
+def template_title(scenario: sqlite3.Row) -> str:
+    """Titeln utan omgångens nummer, så att en export inte heter "…, omgång 2"."""
+    return scenario["title"].removesuffix(f", omgång {scenario['run_number']}")
+
+
 def export_package(connection: sqlite3.Connection, scenario_id: int) -> ScenarioPackage:
     """Scenariots startläge. Inget från spelomgången och inga åtkomstkoder är med."""
     scenario = fetch_scenario(connection, scenario_id)
@@ -435,7 +438,7 @@ def export_package(connection: sqlite3.Connection, scenario_id: int) -> Scenario
             }
         )
     content = {
-        "title": scenario["title"],
+        "title": template_title(scenario),
         "background": scenario["background"],
         "question": scenario["question"],
         "ai_background": scenario["ai_background"],
@@ -492,11 +495,3 @@ def export_package(connection: sqlite3.Connection, scenario_id: int) -> Scenario
         return ScenarioPackage.model_validate(content)
     except ValidationError as error:
         raise PackageError(describe_errors(error)) from error
-
-
-def seed_db() -> None:
-    """Lägger in exempelscenariot, men bara om det inte finns några scenarier."""
-    with open_db() as connection:
-        if connection.execute("SELECT 1 FROM scenarios LIMIT 1").fetchone():
-            return
-        create_scenario_from_package(connection, ScenarioPackage(**read_example()))

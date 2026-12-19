@@ -8,11 +8,11 @@ from pydantic import ValidationError
 
 import db
 from models import ActionCreate, AdjudicateRequest, Insight, InsightCreate, ScenarioCreate
-from packages import seed_db
 from roles import GM
 from routers.actions import adjudicate_action, create_action
 from routers.gm import reveal_actions
 from routers.scenarios import create_scenario, get_report, get_scenario, next_turn, reset
+from vastero import start_vastero
 from routers.situation import create_insight, delete_insight
 
 
@@ -21,7 +21,7 @@ def seeded_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Exempelscenariot i en egen databas, så att det riktiga spelet inte rörs."""
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
     db.init_db()
-    seed_db()
+    start_vastero()
 
 
 def add_insight(text: str, kind: str = "insikt", action_id: int | None = None) -> Insight:

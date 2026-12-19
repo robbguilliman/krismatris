@@ -224,6 +224,17 @@ source .venv/Scripts/activate
 pytest
 ```
 
+## Mallar och omgångar
+
+Startsidan visar **mallar** och **omgångar**. En mall är ett orört scenario. **Starta ny omgång**
+gör en egen kopia med nya spelarlänkar, så samma mall går att spela hur många gånger som helst.
+"Stormen över Västerö" är en inbyggd mall och finns alltid.
+
+När spelet är klart klickar ni **Avsluta omgång** i efterhandsanalysen. Omgången flyttas då till
+**Avslutade omgångar** och går att öppna igen. **Ta bort** på startsidan raderar en omgång för gott.
+
+En omgång är ett helt spel med flera drag. "Omgång 2" är det andra spelet på samma mall.
+
 ## Egna scenarier
 
 Ett eget scenario skrivs som vanlig text. Klicka **Importera scenario** på startsidan, så visas en
@@ -235,8 +246,8 @@ checklista över allt som kan finnas med. Där finns också:
 - **AI-instruktionen (valfritt):** en text att klistra in i en AI-tjänst, som fyller i underlaget
   åt er. Appen skickar inget själv. Läs igenom svaret innan ni importerar det.
 
-Klistra in det ifyllda underlaget eller välj filen. Är något fel visas vad som ska rättas, och
-inget sparas.
+Klistra in det ifyllda underlaget eller välj filen. Det blir en egen mall, som ni startar omgångar
+från. Är något fel visas vad som ska rättas, och inget sparas.
 
 **Exportera scenario** i spelledarvyn sparar ett scenarios startläge som en fil (JSON), som går att
 importera igen. Det som har spelats följer inte med. Både underlaget och filen kan innehålla dolda
@@ -270,6 +281,7 @@ backend/
   game_logic.py   spelreglerna, utan databas
   zones.py        kartmallarna och zonerna
   packages.py     importerar och exporterar scenarier
+  templates.py    mallar, och att starta en omgång från en mall
   package_text.py läser ett underlag skrivet som vanlig text
   scenarios/      färdiga scenarier som JSON, till exempel vastero.json
   ai_advisor.py   AI-rådgivaren
@@ -298,5 +310,5 @@ API:ets dokumentation finns på <http://localhost:8000/docs> när backend är ig
 - Ett avgörande kan bara återöppnas i samma drag. Utfall i avslutade drag är låsta, men det går
   att nollställa hela scenariot.
 - Spelet sparas i `backend/wargame.db`. En äldre databas uppdateras oftast av sig själv när
-  backend startas. Vill ni börja om med ett nytt exempelscenario, stoppa backend, döp om filen
-  och starta igen.
+  backend startas. Vill ni spela exemplet från början startar ni en ny omgång på
+  startsidan.
