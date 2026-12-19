@@ -234,6 +234,10 @@ Formuläret visar uträkningen och vad tärningarna måste visa innan ni klickar
 - **Varför:** platsen ger underlag för argument. "Reparationslaget står redan vid
   Kraftstationen" är starkare än "vi lagar det snabbt".
 
+- **Egen karta:** kryssa i **Vi har en egen karta** på mallen innan ni startar. Appen visar då bara
+  platserna, och ni flyttar pjäserna i rummet. Radar, dolda markörer och loggade förflyttningar
+  finns inte då, så skriv flyttarna i berättelsen.
+
 Varje scenario har sin egen karta och sina egna zoner. I Västerö är de:
 
 | Plats | Stöder argument om |

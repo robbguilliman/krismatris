@@ -46,6 +46,7 @@ import InsightButton from '../components/InsightButton.jsx'
 import InsightCounter from '../components/InsightCounter.jsx'
 import InvitePlayers from '../components/InvitePlayers.jsx'
 import Map from '../components/Map.jsx'
+import OwnMap from '../components/OwnMap.jsx'
 import Question from '../components/Question.jsx'
 import ResetScenario from '../components/ResetScenario.jsx'
 import RevealActions from '../components/RevealActions.jsx'
@@ -130,6 +131,7 @@ function ScenarioView({ scenarioId }) {
   const turnCards = scenario.cards.filter((card) => card.drawn_turn === scenario.current_turn)
   const hasCards = scenario.cards.length > 0 || scenario.cards_left > 0
   const hasMap = scenario.tokens.length > 0
+  const hasOwnMap = !hasMap && scenario.zones.length > 0
   const phase = phaseOf(scenario)
 
   const moves = withLabels(scenario.moves, scenario.tokens)
@@ -344,6 +346,8 @@ function ScenarioView({ scenarioId }) {
           onReturn={(cardId) => runAndReload(() => returnCard(cardId))}
         />
       )}
+
+      {hasOwnMap && <OwnMap zones={scenario.zones} />}
 
       {/* Med karta: kartan till vänster och spelet till höger. Utan karta: hela bredden. */}
       <div

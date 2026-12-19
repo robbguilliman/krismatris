@@ -3,7 +3,7 @@
 from fastapi import APIRouter, HTTPException
 
 from db import open_db
-from models import Scenario, Template
+from models import Scenario, Template, TemplateStart
 from packages import PackageError, ScenarioPackage
 from queries import build_template, fetch_scenario, fetch_template
 from roles import GM_ONLY
@@ -24,12 +24,12 @@ def list_templates() -> list[Template]:
 
 
 @router.post("/api/templates/{key}/start", status_code=201, dependencies=GM_ONLY)
-def start_template(key: str) -> Scenario:
+def start_template(key: str, choice: TemplateStart = TemplateStart()) -> Scenario:
     """Startar en ny omgång. Mallen ändras inte av det som händer i omgången."""
     with open_db() as connection:
         template = fetch_template(connection, key)
         try:
-            scenario_id = start_run(connection, template)
+            scenario_id = start_run(connection, template, choice.with_map)
         except PackageError as error:
             raise HTTPException(
                 status_code=400, detail=f"Mallen går inte att starta.\n{error}"

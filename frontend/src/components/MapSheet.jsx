@@ -42,8 +42,18 @@ function ZoneName({ name, x, y, width }) {
 // children är själva ritningen. above ritas ovanpå den upplysta zonen.
 // zones är scenariots zoner. Med zoneHelp visas en förklaring när man hovrar över dem.
 // activeZone är zonen som en markör just nu dras över. Den lyses upp.
+// hideNames används för små bilder, där namnen inte går att läsa.
 // labels kan ge egna platser för namnen, och clipZone(zone) en form som klipper zonens yta.
-function MapSheet({ zones, zoneHelp, activeZone, labels, clipZone, above, children }) {
+function MapSheet({
+  zones,
+  zoneHelp,
+  activeZone,
+  hideNames = false,
+  labels,
+  clipZone,
+  above,
+  children,
+}) {
   const area = (zone) => ({ ...zoneArea(zone), clipPath: clipZone?.(zone) })
 
   return (
@@ -79,13 +89,14 @@ function MapSheet({ zones, zoneHelp, activeZone, labels, clipZone, above, childr
         textAnchor="middle"
         className="font-mono font-bold"
       >
-        {zones.map((zone) => (
-          <ZoneName
-            key={zone.slot}
-            name={zone.name}
-            {...(labels?.[zone.slot] ?? labelPlace(zone))}
-          />
-        ))}
+        {!hideNames &&
+          zones.map((zone) => (
+            <ZoneName
+              key={zone.slot}
+              name={zone.name}
+              {...(labels?.[zone.slot] ?? labelPlace(zone))}
+            />
+          ))}
       </g>
 
       {/* Osynliga ytor överst, så att hela zonen reagerar på hovring */}

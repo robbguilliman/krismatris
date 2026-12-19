@@ -15,6 +15,7 @@ import GoalResult from '../components/GoalResult.jsx'
 import HowToPlay from '../components/HowToPlay.jsx'
 import IndicatorMeters from '../components/IndicatorMeters.jsx'
 import Map from '../components/Map.jsx'
+import OwnMap from '../components/OwnMap.jsx'
 import OtherActor from '../components/OtherActor.jsx'
 import OwnAction from '../components/OwnAction.jsx'
 import Question from '../components/Question.jsx'
@@ -204,6 +205,12 @@ function PlayerGame({ actorId, scenarioId }) {
           {scenario.indicators.length > 0 && (
             <div className="max-lg:order-3">
               <IndicatorMeters indicators={scenario.indicators} turn={turn} />
+            </div>
+          )}
+
+          {scenario.tokens.length === 0 && scenario.zones.length > 0 && (
+            <div className="max-lg:order-5">
+              <OwnMap zones={scenario.zones} />
             </div>
           )}
 

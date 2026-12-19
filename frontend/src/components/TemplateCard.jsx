@@ -1,12 +1,17 @@
 import { useState } from 'react'
 import { getTemplatePackage } from '../api.js'
+import ActorNames from './ActorNames.jsx'
 import Button from './Button.jsx'
 import ConfirmButton from './ConfirmButton.jsx'
 import ExportScenario from './ExportScenario.jsx'
+import MapPreview from './MapPreview.jsx'
 
 // En mall på startsidan. Den spelas aldrig själv, utan varje start ger en ny omgång.
+// onStart(key, withMap): withMap är false när gruppen har en egen karta i rummet.
 function TemplateCard({ template, runCount, onStart, onDelete }) {
-  const { key, title, description, built_in: builtIn, intro } = template
+  const { key, title, description, built_in: builtIn, intro, actors, zones } = template
+  const hasMap = template.map_name !== null
+  const [ownMap, setOwnMap] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
 
@@ -27,11 +32,36 @@ function TemplateCard({ template, runCount, onStart, onDelete }) {
         <p className="text-muted">{builtIn ? 'Inbyggd mall' : 'Egen mall'}</p>
         {intro && <p className="border border-accent px-2 text-accent">Intro</p>}
       </div>
-      <h3 className="font-mono text-2xl font-bold wrap-anywhere">{title}</h3>
-      {description && <p className="line-clamp-3 wrap-anywhere text-muted">{description}</p>}
-      {intro && <p className="text-sm">Börja här om ni inte har spelat förut.</p>}
-      <div className="flex flex-wrap items-center gap-3 border-t border-line pt-3">
-        <Button type="button" disabled={busy} onClick={() => run(() => onStart(key))}>
+      <div className="flex flex-wrap items-start gap-x-5 gap-y-3">
+        <div className="min-w-0 flex-1 basis-72 space-y-3">
+          <h3 className="font-mono text-2xl font-bold wrap-anywhere">{title}</h3>
+          {description && <p className="line-clamp-3 wrap-anywhere text-muted">{description}</p>}
+          {intro && <p className="text-sm">Börja här om ni inte har spelat förut.</p>}
+          <p className="font-mono text-sm text-accent">
+            {actors.length} aktörer ·{' '}
+            {hasMap ? `Karta: ${template.map_name}, ${zones.length} zoner` : 'Ingen karta'}
+          </p>
+          <ActorNames actors={actors} />
+        </div>
+        {hasMap && (
+          <div className="w-44 shrink-0">
+            <MapPreview mapTemplate={template.map_template} zones={zones} />
+          </div>
+        )}
+      </div>
+      {hasMap && (
+        <label className="flex items-center gap-2 border-t border-line pt-3 text-sm">
+          <input
+            type="checkbox"
+            checked={ownMap}
+            onChange={(event) => setOwnMap(event.target.checked)}
+            className="size-4 accent-accent"
+          />
+          Vi har en egen karta. Spela utan karta i appen.
+        </label>
+      )}
+      <div className={`flex flex-wrap items-center gap-3 ${hasMap ? '' : 'border-t border-line pt-3'}`}>
+        <Button type="button" disabled={busy} onClick={() => run(() => onStart(key, !ownMap))}>
           Starta ny omgång
         </Button>
         <ExportScenario label="Exportera mall" load={() => getTemplatePackage(key)} />
