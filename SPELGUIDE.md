@@ -227,7 +227,7 @@ Formuläret visar uträkningen och vad tärningarna måste visa innan ni klickar
 - **Bra att veta:** ett kort är avstängt när det inte kan ändra summan, till exempel när den
   redan är +3. Då förbrukas det inte i onödan. Använda kort syns vid handlingen, i tidslinjen
   och i efterhandsanalysen.
-- **Egna scenarier:** lägg till upp till fyra kort när ni skapar en aktör.
+- **Egna scenarier:** ge varje aktör upp till fyra kort när ni förbereder scenariot.
 
 ### Kartan och zonerna
 - **Gör:** visar var resurser och problem finns, och hur de flyttas under spelet.
@@ -235,8 +235,8 @@ Formuläret visar uträkningen och vad tärningarna måste visa innan ni klickar
   Kraftstationen" är starkare än "vi lagar det snabbt".
 
 - **Välj karta:** i **Nytt scenario** väljer ni bland bilder av kartorna och namnger zonerna. **Tomt
-  rutnät** har rutorna A1 till H6 och passar när ni vill bestämma platserna själva. Varje aktör ni
-  lägger till får en egen markör.
+  rutnät** och **Tomt hexagonnät** har platserna A1 till H6 och passar när ni vill bestämma platserna själva. Varje aktör
+  får en egen markör, och ni väljer var den börjar.
 - **Egen karta:** kryssa i **Vi har en egen karta** på mallen innan ni startar. Appen visar då bara
   platserna, och ni flyttar pjäserna i rummet. Radar, dolda markörer och loggade förflyttningar
   finns inte då, så skriv flyttarna i berättelsen.

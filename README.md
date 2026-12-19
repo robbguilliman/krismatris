@@ -260,7 +260,7 @@ mål, så dela dem inte med spelarna.
 | Del | Antal |
 |---|---|
 | Aktörer | 2–4, med högst 4 förmågekort var |
-| Karta | ö, kust, stad, gräns, rutnät eller tomt rutnät (A1–H6, utan zoner) |
+| Karta | ö, kust, stad, gräns, rutnät, tomt rutnät eller tomt hexagonnät (A1–H6, utan zoner) |
 | Zoner | 3–5 på ö och kust, 3–6 på de andra. Inga alls om scenariot saknar karta |
 | Händelsekort | högst 15 |
 | Indikatorer | högst 3 |
@@ -310,8 +310,8 @@ API:ets dokumentation finns på <http://localhost:8000/docs> när backend är ig
   och projektorvyn går bara att titta på.
 - En spelare lägger en handling per drag. Spelledaren kan lägga till fler.
 - **Nytt scenario** har inga händelsekort. Det får ett importerat scenario, se **Egna scenarier**.
-  Kartan väljs när scenariot skapas och går inte att byta efteråt.
-- Det finns sex kartor. Platserna på dem är fasta, men zonernas namn väljer ni själva.
+  Kartan och aktörerna väljs innan spelet startar och går inte att ändra efteråt.
+- Det finns sju kartor. Platserna på dem är fasta, men zonernas namn väljer ni själva.
 - Ett avgörande kan bara återöppnas i samma drag. Utfall i avslutade drag är låsta, men det går
   att nollställa hela scenariot.
 - Spelet sparas i `backend/wargame.db`. En äldre databas uppdateras oftast av sig själv när

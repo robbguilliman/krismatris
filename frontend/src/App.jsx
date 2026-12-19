@@ -5,6 +5,7 @@ import Crosshair from './components/Crosshair.jsx'
 import GmCodeDialog from './components/GmCodeDialog.jsx'
 import OverrideDialog from './components/OverrideDialog.jsx'
 import SoundToggle from './components/SoundToggle.jsx'
+import NewScenario from './pages/NewScenario.jsx'
 import Player from './pages/Player.jsx'
 import Projector from './pages/Projector.jsx'
 import Report from './pages/Report.jsx'
@@ -13,6 +14,7 @@ import ScenarioView from './pages/ScenarioView.jsx'
 
 // Adressens #-del avgör vilken sida som visas, så att F5 och bakåtknappen fungerar:
 //   #/             scenariolistan
+//   #/nytt/2       förberedelserna för ett nytt scenario, steg 2
 //   #/scenarios/1  spelvyn för scenario 1
 //   #/scenarios/1/report  efterhandsanalysen för scenario 1
 //   #/scenarios/1/projektor  det gemensamma läget, för den delade skärmen
@@ -66,8 +68,11 @@ function App() {
     )
   }
 
+  const setup = hash.match(/^#\/nytt(?:\/([1-4]))?$/)
+
   let page = <ScenarioList />
-  if (subpage) page = <Report key={scenarioId} scenarioId={scenarioId} />
+  if (setup) page = <NewScenario wantedStep={Number(setup[1] ?? 1)} />
+  else if (subpage) page = <Report key={scenarioId} scenarioId={scenarioId} />
   else if (scenarioId) page = <ScenarioView key={scenarioId} scenarioId={scenarioId} />
 
   return (

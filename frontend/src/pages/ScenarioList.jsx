@@ -9,7 +9,6 @@ import {
 import Briefing from '../components/Briefing.jsx'
 import ImportScenario from '../components/ImportScenario.jsx'
 import ScenarioCard from '../components/ScenarioCard.jsx'
-import ScenarioForm from '../components/ScenarioForm.jsx'
 import SectionTitle from '../components/SectionTitle.jsx'
 import TemplateCard from '../components/TemplateCard.jsx'
 import TurnSteps from '../components/TurnSteps.jsx'
@@ -21,8 +20,6 @@ function ScenarioList() {
   const [scenarios, setScenarios] = useState(null) // null = inte hämtat än
   const [templates, setTemplates] = useState(null)
   const [error, setError] = useState(null)
-  const [formOpen, setFormOpen] = useState(false)
-  const [focusCount, setFocusCount] = useState(0)
   const [importCount, setImportCount] = useState(0) // antal klick på Importera, 0 = stängd
 
   useEffect(() => {
@@ -33,11 +30,6 @@ function ScenarioList() {
       })
       .catch((err) => setError(err.message))
   }, [])
-
-  function handleNewScenario() {
-    setFormOpen(true)
-    setFocusCount(focusCount + 1)
-  }
 
   async function handleStart(key, withMap) {
     const run = await startTemplate(key, withMap)
@@ -63,10 +55,8 @@ function ScenarioList() {
         intro={templates?.find((template) => template.intro)}
         loading={templates === null && !error}
         scenarios={active}
-        formOpen={formOpen}
         importOpen={importCount > 0}
         onStart={handleStart}
-        onNewScenario={handleNewScenario}
         onImport={() => setImportCount(importCount + 1)}
       />
       {importCount > 0 && (
@@ -103,25 +93,22 @@ function ScenarioList() {
         </ul>
       </section>
 
-      <div className={`grid items-start gap-8 ${formOpen ? 'lg:grid-cols-[2fr_3fr]' : ''}`}>
-        <section className="min-w-0">
-          <SectionTitle>Pågående omgångar</SectionTitle>
-          <p className="mb-4 text-muted">
-            En omgång är ett helt spel, från första till sista draget. Omgång 2 är alltså det andra
-            spelet på samma mall, inte drag 2. Vill ni spela vidare väljer ni Fortsätt spela.
-          </p>
-          {scenarios === null && !error && <p className="text-muted">Hämtar omgångar</p>}
-          {scenarios && active.length === 0 && (
-            <p className="text-muted">Ingen omgång pågår. Starta en från en mall.</p>
-          )}
-          <ul className="space-y-4">
-            {active.map((scenario) => (
-              <ScenarioCard key={scenario.id} scenario={scenario} onDelete={handleDeleteRun} />
-            ))}
-          </ul>
-        </section>
-        {formOpen && <ScenarioForm focusCount={focusCount} onCancel={() => setFormOpen(false)} />}
-      </div>
+      <section>
+        <SectionTitle>Pågående omgångar</SectionTitle>
+        <p className="mb-4 text-muted">
+          En omgång är ett helt spel, från första till sista draget. Omgång 2 är alltså det andra
+          spelet på samma mall, inte drag 2. Vill ni spela vidare väljer ni Fortsätt spela.
+        </p>
+        {scenarios === null && !error && <p className="text-muted">Hämtar omgångar</p>}
+        {scenarios && active.length === 0 && (
+          <p className="text-muted">Ingen omgång pågår. Starta en från en mall.</p>
+        )}
+        <ul className="space-y-4">
+          {active.map((scenario) => (
+            <ScenarioCard key={scenario.id} scenario={scenario} onDelete={handleDeleteRun} />
+          ))}
+        </ul>
+      </section>
 
       {finished.length > 0 && (
         <section>

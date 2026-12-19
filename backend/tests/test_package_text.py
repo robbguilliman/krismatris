@@ -106,12 +106,13 @@ def test_every_map_and_place_has_a_word(template: MapTemplate) -> None:
     assert line.startswith(expected)
 
 
-def test_the_empty_grid_has_coordinates() -> None:
-    text = SHORT + "Karta: Tomt rutnät\n"
+@pytest.mark.parametrize(("name", "key"), [("Tomt rutnät", "blank"), ("Tomt hexagonnät", "hex")])
+def test_the_empty_maps_have_coordinates(name: str, key: str) -> None:
+    text = SHORT + f"Karta: {name}\n"
     package = parse(text + "MARKÖR\nNamn: Bil\nZon: c4\nMARKÖR\nNamn: Båt\nZon: utanför\n")
-    assert (package.map_template, package.zones) == ("blank", [])
+    assert (package.map_template, package.zones) == (key, [])
     assert [token.zone for token in package.tokens] == ["C4", None]
-    assert "tomt rutnät" in BLANK and "A1 till H6" in BLANK
+    assert name.lower() in BLANK and "A1 till H6" in BLANK
     # Utan markörer får varje aktör en egen.
     assert [(token.label, token.zone) for token in parse(text).tokens] == [
         (actor.name, cell) for actor, cell in zip(parse(text).actors, ["A1", "E2"])

@@ -62,7 +62,6 @@ import { countReady, isRevealed, missingActors, phaseOf } from '../components/tu
 import { POLL_TIME } from '../usePolledScenario.js'
 
 const MIN_ACTORS = 2
-const MAX_ACTORS = 4
 
 function ScenarioView({ scenarioId }) {
   const [scenario, setScenario] = useState(null) // null = inte hämtat än
@@ -459,7 +458,8 @@ function ScenarioView({ scenarioId }) {
             onAddInsight={handleAddInsight}
           />
 
-          {scenario.actors.length < MAX_ACTORS && turnOpen && (
+          {/* Aktörerna är låsta när spelet har startat. Äldre scenarier kan ha för få. */}
+          {scenario.actors.length < MIN_ACTORS && turnOpen && (
             <ActorForm
               usedColors={scenario.actors.map((actor) => actor.color)}
               onAdd={handleAddActor}

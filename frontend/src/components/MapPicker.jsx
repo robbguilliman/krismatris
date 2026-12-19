@@ -1,6 +1,5 @@
 import MapPreview from './MapPreview.jsx'
-
-const capitalize = (text) => text[0].toUpperCase() + text.slice(1)
+import { capitalize } from './setupDraft.js'
 
 // Välj en av de färdiga kartorna, eller ingen. maps är kartmallarna från backend.
 // value är den valda mallens id, eller null för ingen karta.

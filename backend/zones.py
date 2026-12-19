@@ -64,6 +64,30 @@ def build_blank_map(columns: str, rows: int) -> MapTemplate:
     return MapTemplate(id="blank", name="tomt rutnät", fixed=True, slots=slots)
 
 
+def build_hex_map(columns: str, rows: int) -> MapTemplate:
+    """Tomma hexagoner med koordinater. Bokstaven är kolumnen, och varannan kolumn står en halv
+    hexagon längre ner. Ytan är den ruta som precis rymmer hexagonen, så rutorna går in i
+    varandra. zone_at avgör vilken hexagon en punkt ligger i."""
+    side = 66  # i kartans enheter, där kartan är 1000 x 800
+    width, height = 2 * side, 3**0.5 * side
+    slots = []
+    for row in range(1, rows + 1):
+        for column, letter in enumerate(columns):
+            x = 110 + column * 1.5 * side
+            y = 28 + (row - 1 + column % 2 / 2) * height
+            slots.append(
+                MapSlot(
+                    slot=f"{letter}{row}".lower(),
+                    label=f"{letter}{row}",
+                    left=round(x / 10, 2),
+                    right=round((x + width) / 10, 2),
+                    top=round(y / 8, 2),
+                    bottom=round((y + height) / 8, 2),
+                )
+            )
+    return MapTemplate(id="hex", name="tomt hexagonnät", fixed=True, slots=slots)
+
+
 # Kartmallarna, den enda listan över dem. Ytorna är i procent av kartan och följer linjerna i
 # kartans SVG i frontend. Lämna kanten till vänster (under 8) fri: där ställs markörer som är
 # utanför zonerna. En ny mall behöver också en SVG i frontend/src/components/mapDrawings.js.
@@ -119,6 +143,7 @@ MAP_TEMPLATES = {
             ("cell6", "ruta 6", 68, 97, 50, 95),
         ),
         build_blank_map("ABCDEFGH", rows=6),
+        build_hex_map("ABCDEFGH", rows=6),
     )
 }
 DEFAULT_MAP = "island"
@@ -187,15 +212,23 @@ def shrink(size: float, reach: float) -> float:
     """Hur mycket avstånden krymps i en liten zon, så att markörerna stannar i den.
     reach är det längsta avståndet från mitten när 20 markörer står i zonen."""
     half = size / 2
-    return 1 if half >= reach else (half - 0.5) / reach
+    return 1 if half >= reach else half * 0.6 / reach  # 0.6 ryms även i en hexagon
 
 
 def zone_at(zones: list[Zone], x: float, y: float) -> Zone | None:
-    """Zonen som punkten ligger i, eller None om den ligger utanför alla zoner."""
-    for zone in zones:
-        if zone.left <= x <= zone.right and zone.top <= y <= zone.bottom:
-            return zone
-    return None
+    """Zonen som punkten ligger i, eller None om den ligger utanför alla zoner. Går zonernas ytor
+    in i varandra gäller den med närmast mitt. Mellan hexagoner blir det precis deras gränser."""
+
+    def distance(zone: Zone) -> float:
+        # Kartan är 1000 x 800, så en procent är längre i x än i y.
+        across = (x - (zone.left + zone.right) / 2) * 10
+        down = (y - (zone.top + zone.bottom) / 2) * 8
+        return across**2 + down**2
+
+    inside = [
+        zone for zone in zones if zone.left <= x <= zone.right and zone.top <= y <= zone.bottom
+    ]
+    return min(inside, key=distance, default=None)
 
 
 def zone_name(zones: list[Zone], x: float, y: float) -> str:

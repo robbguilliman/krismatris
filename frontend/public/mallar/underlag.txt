@@ -108,6 +108,7 @@ KARTA
 >           Ruta 1 till 3 ligger överst, från vänster. Ruta 4 till 6 ligger under.
 >   tomt rutnät  Rutor med koordinater, A1 till H6. Hoppa över ZONER. Skriv rutan på
 >           markören, till exempel Zon: C4.
+>   tomt hexagonnät  Samma sak, men med hexagoner i stället för rutor.
 
 
 > ---------------------------------------------------------------------------
@@ -134,7 +135,8 @@ Stöder argument om:
 
 
 > ---------------------------------------------------------------------------
-> MARKÖRER: valfritt, högst 20. Pjäser på kartan. Kräver zoner eller tomt rutnät.
+> MARKÖRER: valfritt, högst 20. Pjäser på kartan. Kräver zoner, tomt rutnät eller
+> tomt hexagonnät.
 > Har ni valt en KARTA men inga markörer får varje aktör en egen.
 > Tillhör: aktörens namn, eller neutral. Zon: zonens namn, eller utanför.
 > Dold: ja eller nej. En dold markör ser bara aktören och spelledaren.

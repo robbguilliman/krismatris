@@ -3,6 +3,7 @@ import BorderSvg from './BorderSvg.jsx'
 import CitySvg from './CitySvg.jsx'
 import CoastSvg from './CoastSvg.jsx'
 import GridSvg from './GridSvg.jsx'
+import HexSvg from './HexSvg.jsx'
 import IslandSvg from './IslandSvg.jsx'
 
 // Ritningen till varje kartmall. Nycklarna är samma som i MAP_TEMPLATES i backend/zones.py,
@@ -14,4 +15,5 @@ export const MAP_DRAWINGS = {
   border: BorderSvg,
   grid: GridSvg,
   blank: BlankSvg,
+  hex: HexSvg,
 }

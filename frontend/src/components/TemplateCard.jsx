@@ -6,12 +6,15 @@ import ConfirmButton from './ConfirmButton.jsx'
 import ExportScenario from './ExportScenario.jsx'
 import MapPreview from './MapPreview.jsx'
 
+// Vad platserna kallas på kartorna med färdiga koordinater.
+const FIXED_WORDS = { blank: 'rutor', hex: 'hexagoner' }
+
 // En mall på startsidan. Den spelas aldrig själv, utan varje start ger en ny omgång.
 // onStart(key, withMap): withMap är false när gruppen har en egen karta i rummet.
 function TemplateCard({ template, runCount, onStart, onDelete }) {
   const { key, title, description, built_in: builtIn, intro, actors, zones } = template
   const hasMap = template.map_name !== null
-  const zoneWord = template.map_template === 'blank' ? 'rutor' : 'zoner'
+  const zoneWord = FIXED_WORDS[template.map_template] ?? 'zoner'
   const [ownMap, setOwnMap] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)

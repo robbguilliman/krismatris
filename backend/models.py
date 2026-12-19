@@ -102,12 +102,26 @@ class ZoneCreate(BaseModel):
     supports: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] = ""
 
 
+class ActorSetup(BaseModel):
+    """En aktör i ett nytt scenario. Innehållet kontrolleras i ScenarioPackage."""
+
+    name: str
+    goal: str = ""
+    secret_goal: str = ""
+    color: str
+    capabilities: list[dict] = []
+    # Var aktörens markör börjar, i procent. None = appen väljer, om scenariot har en karta.
+    x: float | None = None
+    y: float | None = None
+
+
 class ScenarioCreate(BaseModel):
     title: RequiredText
     background: str = ""
     question: str = ""
     map_template: str | None = None  # None = ingen karta i appen
     zones: list[ZoneCreate] = []
+    actors: list[ActorSetup] = []  # tom = läggs till efteråt
 
 
 class Scenario(BaseModel):
