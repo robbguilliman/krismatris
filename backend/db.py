@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS scenarios (
     ai_background TEXT NOT NULL DEFAULT '',  -- underlag till AI:n, bara för spelledaren
     ai_criteria  TEXT NOT NULL DEFAULT '',  -- vad som gör ett argument starkt i scenariot
     ai_model     TEXT NOT NULL DEFAULT 'sonnet',  -- se MODELS i ai_cost.py. 'none' = ingen AI
+    ai_summary   TEXT NOT NULL DEFAULT '',  -- AI:ns lärdomar som JSON (Lessons). Tom = inga än
     template_key TEXT,  -- mallen som omgången startades från. NULL = skapad utan mall
     run_number   INTEGER  -- omgångens nummer för mallen
 );
@@ -659,7 +660,7 @@ def mark_changed(connection: sqlite3.Connection, scenario_id: int) -> None:
 
 def reset_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
     """Börjar om från drag 1: tömmer handlingar, motargument, ingrepp, förflyttningar, insikter och
-    slutsatser, lägger tillbaka alla kort och markörer. Förmågekorten blir oanvända igen, och bara
+    slutsatser med AI:ns lärdomar, lägger tillbaka alla kort och markörer. Förmågekorten blir oanvända igen, och bara
     startfakta finns kvar. Indikatorerna får tillbaka sina startvärden. De dolda målen döljs
     igen. Det som improviserades tas bort, och omgången går tillbaka till läget den startades i. Spelledarens anteckningar finns kvar, och revision
     börjar aldrig om."""
@@ -704,7 +705,8 @@ def reset_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
     delete_improvised(connection, scenario_id)
     connection.execute("UPDATE cards SET drawn_turn = NULL WHERE scenario_id = ?", (scenario_id,))
     connection.execute(
-        """UPDATE scenarios SET current_turn = 1, conclusions = '', goals_revealed = 0,
+        """UPDATE scenarios SET current_turn = 1, conclusions = '', ai_summary = '',
+                                goals_revealed = 0,
                                 revealed_turn = 0, status = 'active', mode = start_mode
            WHERE id = ?""",
         (scenario_id,),

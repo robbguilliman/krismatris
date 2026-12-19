@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { getReport, revealGoals, updateGoalResult, updateScenario } from '../api.js'
+import { getAiStatus, getReport, revealGoals, updateGoalResult, updateScenario } from '../api.js'
+import { AiContext } from '../aiContext.js'
 import ConclusionsForm from '../components/ConclusionsForm.jsx'
 import ConfirmButton from '../components/ConfirmButton.jsx'
 import Feature from '../components/Feature.jsx'
@@ -8,6 +9,7 @@ import FinishRun from '../components/FinishRun.jsx'
 import IndicatorReport from '../components/IndicatorReport.jsx'
 import InsightReport from '../components/InsightReport.jsx'
 import InterventionReport from '../components/InterventionReport.jsx'
+import LessonsPanel from '../components/LessonsPanel.jsx'
 import Map from '../components/Map.jsx'
 import SituationBar from '../components/SituationBar.jsx'
 import SituationReport from '../components/SituationReport.jsx'
@@ -19,13 +21,18 @@ import { withLabels } from '../components/moveLabels.js'
 // Efterhandsanalys (AAR, After Action Review).
 function Report({ scenarioId }) {
   const [report, setReport] = useState(null) // null = inte hämtat än
+  const [aiStatus, setAiStatus] = useState(null) // bara till lärdomarna
   const [error, setError] = useState(null)
 
   useEffect(() => {
     getReport(scenarioId)
       .then(setReport)
       .catch((err) => setError(err.message))
+    // Utan svaret saknas bara AI-rutan, resten av analysen fungerar.
+    getAiStatus(scenarioId).then(setAiStatus, () => {})
   }, [scenarioId])
+
+  const refreshAi = () => getAiStatus(scenarioId).then(setAiStatus, () => {})
 
   // Gör en ändring och hämtar rapporten på nytt.
   async function runAndReload(change) {
@@ -159,7 +166,13 @@ function Report({ scenarioId }) {
             button="Spara slutsatser"
             conclusions={scenario.conclusions}
             onSave={(conclusions) => updateScenario(scenarioId, { conclusions })}
-          />
+          >
+            {(text, addLine) => (
+              <AiContext value={{ status: aiStatus, refresh: refreshAi }}>
+                <LessonsPanel scenario={scenario} conclusions={text} onAdd={addLine} />
+              </AiContext>
+            )}
+          </ConclusionsForm>
         </section>
 
         <FinishRun

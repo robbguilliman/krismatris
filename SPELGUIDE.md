@@ -333,6 +333,11 @@ Varje scenario har sin egen karta och sina egna zoner. I Västerö är de:
   skickas till Anthropic, så skriv inte in känsliga uppgifter.
 - **Ändrar ni antalen** frågar appen varför. Svaret är valfritt. Det sparas bredvid AI:ns förslag,
   så att ni senare kan se hur ofta ni håller med. Det visas inte i efterhandsanalysen.
+- **Hur ofta håller ni med?** Klicka på **Hur ofta höll ni med AI:n?** vid mallen på startsidan. Att hålla
+  med betyder att ni valde samma antal starka argument på båda sidor. Handlingar som avgjordes utan
+  tärning räknas inte. Siffran visar om ni är överens, inte vem som har rätt. Är ni sällan överens
+  hjälper det ofta att skriva tydligare AI-kriterier. **Ladda ner bedömningarna** ger en fil med spelarnas
+  texter, så dela den med omdöme. Tar ni bort en omgång försvinner dess bedömningar.
 
 ### AI och kostnad (för spelledaren)
 - **Gör:** i rutan **AI och kostnad** väljer ni modell och ser vad AI:n har kostat. Valet gäller
@@ -411,6 +416,17 @@ Frågor att diskutera:
 - Vilka argument återkom, och vilka höll inte?
 - Vilken händelse ställde till mest problem, och varför?
 - Vad hade kunnat förberedas före krisen?
+
+### Lärdomar från AI (valfritt, för spelledaren)
+- **Gör:** klicka på **Avsluta omgång** i efterhandsanalysen och sedan på **Föreslå lärdomar**. AI:n
+  läser hela omgången och föreslår ett svar på analysfrågan, vändpunkter, lärdomar och vad spelet inte
+  visar. **Lägg till** kopierar ett stycke till slutsatserna, där ni kan ändra det innan ni sparar.
+- **Varför:** ni får ett utkast att diskutera när ni är trötta efter spelet. Gruppens egna slutsatser
+  är viktigare, så prata först och fråga AI:n sedan.
+- **Dolda mål** är med bara om ni har avslöjat dem. Gör det först om ni vill att AI:n tar hänsyn till dem.
+- **Bra att veta:** förslaget sparas, så ni betalar en gång. **Skriv om lärdomarna** kostar en gång
+  till. Spelarna och projektorvyn får det inte, men visar ni efterhandsanalysen ser alla det. En
+  nollställning tar bort det.
 
 ### Spelledarens ingrepp
 - **Varför:** reglerna ska hjälpa spelet, inte stoppa det. Därför får spelledaren gå förbi dem, men

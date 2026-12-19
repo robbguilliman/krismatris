@@ -9,6 +9,7 @@ from fastapi.routing import APIRoute
 from pydantic import ValidationError
 
 import db
+from fake_ai import fake_claude
 from models import (
     ActionCreate,
     ActionUpdate,
@@ -47,6 +48,7 @@ from routers.ai import (
     advise_action,
     build_advice_prompt,
     create_details,
+    create_lessons,
     draft_action_narrative,
     fill_sketch,
     update_ai,
@@ -224,8 +226,10 @@ def finish_turn() -> None:
     assert get_revision(1).revision > before
 
 
-def test_every_change_raises_the_revision() -> None:
+def test_every_change_raises_the_revision(monkeypatch: pytest.MonkeyPatch) -> None:
     """Går igenom alla ändrande adresser. En ny adress måste läggas till här."""
+    fake_claude(monkeypatch)
+    finished = ScenarioUpdate(status="finished")
     own = create_scenario(ScenarioCreate(title="Eget")).id
     basic = create_scenario(ScenarioCreate(title="Grund", mode="grund")).id
     actor = ActorCreate(name="A", color="#ffffff")
@@ -288,6 +292,8 @@ def test_every_change_raises_the_revision() -> None:
             1,
             lambda: update_actor(1, ActorUpdate(goal_result="inte")),
         ),
+        (update_scenario, 1, lambda: update_scenario(1, finished)),
+        (create_lessons, 1, lambda: create_lessons(1)),
         (reset, 1, lambda: reset(1)),
     ]
     for endpoint, scenario_id, call in steps:

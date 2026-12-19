@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { getTemplatePackage } from '../api.js'
 import ActorNames from './ActorNames.jsx'
+import AdvisorStats from './AdvisorStats.jsx'
 import Button from './Button.jsx'
 import ConfirmButton from './ConfirmButton.jsx'
 import ExportScenario from './ExportScenario.jsx'
@@ -90,6 +91,7 @@ function TemplateCard({ template, runCount, onStart, onDelete }) {
           />
         )}
       </div>
+      {runCount > 0 && <AdvisorStats template={template} />}
       {error && (
         <p role="alert" className="text-sm wrap-anywhere whitespace-pre-line text-red-400">
           {error}
