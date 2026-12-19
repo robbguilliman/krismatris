@@ -80,7 +80,7 @@ function AdjudicateForm({ actionId, hand, wishedIds, cardEffect, onAdjudicate })
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-2 border-t border-line pt-3">
+    <form onSubmit={handleSubmit} className="max-w-2xl space-y-2 border-t border-line pt-3">
       <p className="text-sm text-muted">
         Före slaget: räkna de starka argumenten och skriv antalen här. Ett starkt argument
         är konkret, relevant för läget och realistiskt.

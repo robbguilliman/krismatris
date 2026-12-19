@@ -53,6 +53,15 @@ Projektorvyn har inga knappar och följer med av sig själv inom några sekunder
 4. Öppna **Bjud in spelare** i spelet, klicka **Kopiera länk** vid en aktör och skicka länken till den spelaren.
 5. Spelaren öppnar länken och kontrollerar att rätt aktör visas överst.
 
+På mobilen har spelaren fyra flikar längst ned. En prick betyder att något nytt har hänt där.
+
+| Flik | Innehåll |
+|---|---|
+| **Nu** | det som ska göras just nu: skriva handlingen, eller läsa de andras och skriva motargument |
+| **Läget** | analysfrågan, händelsekort, fakta, indikatorer och tidigare drag |
+| **Mitt** | aktörens mål, dolda mål och förmågekort |
+| **Karta** | kartan, eller platserna om ni har en egen karta |
+
 Prova en länk på en mobil innan gruppen kommer. Datorns adress kan ändras när den byter nätverk, så kopiera länkarna
 på nytt på plats. Krånglar det finns en tabell i [avsnitt 9](#9-om-något-krånglar).
 
@@ -94,7 +103,7 @@ rutnät. **Spänning vid Norrvallsgränsen** är större och gjord för fullt l�
 
 Granskningen visar dolda mål och markörer, så visa den inte på projektorn.
 
-**Dela ett scenario:** **Exportera mall** eller **Exportera scenario** sparar startläget som en fil att importera
+**Dela ett scenario:** **Exportera mall** på startsidan eller **Exportera scenario** under **Meny** i spelet sparar startläget som en fil att importera
 igen. Det ni har spelat följer inte med. Filen innehåller dolda mål, så ge den inte till spelarna.
 
 **Det här får plats:**
@@ -116,7 +125,7 @@ Välj läge på mallen:
 - **Spela grundläge:** handlingar, motargument, tärning, dolda mål och karta. Välj det första gången.
 - **Spela fullt läge:** dessutom händelsekort, förmågekort, fakta, indikatorer och insikter.
 
-Ni kan klicka **Byt till fullt läge** mitt i spelet, men inte gå tillbaka.
+Ni kan byta mitt i spelet med **Meny**, **Byt till fullt läge**, men inte gå tillbaka.
 
 **Har ni en egen karta i rummet** kryssar ni i **Vi har en egen karta** innan ni startar. Appen visar då bara
 platserna. Radar, dolda markörer och sparade förflyttningar finns inte, så skriv flyttarna i berättelsen.
@@ -127,6 +136,9 @@ platserna. Radar, dolda markörer och sparade förflyttningar finns inte, så sk
 drag ni tänker spela, och hur lång tid ni sparar till analysen.
 
 ## 4. Led ett drag
+
+Till vänster visas en aktör i taget. Byt i raden med namnen, eller klicka **Nästa** under handlingen för att komma till
+nästa som är kvar. Det ni har börjat skriva finns kvar när ni byter. Till höger finns kartan, korten och läget.
 
 ### Samla in handlingarna
 
@@ -243,13 +255,13 @@ Det ni lägger till hör bara till den här omgången. Mallen ändras aldrig.
 **Det här går inte att gå förbi:** en tom kortlek, en annan aktörs kort, en fjärde indikator, värden utanför
 mätarnas skala och avgöranden från tidigare drag. Rätta ett äldre drag med en spelledarhändelse.
 
-**Börja om:** **Nollställ scenariot** tar er till drag 1. Handlingar, insikter, slutsatser och allt från Ingrip
+**Börja om:** **Nollställ scenariot** under **Meny** tar er till drag 1. Handlingar, insikter, slutsatser och allt från Ingrip
 tas bort, och det går inte att ångra. Spelarnas länkar och era anteckningar finns kvar. Vill ni behålla spelet startar ni en ny
 omgång i stället.
 
 ## 7. Avsluta och analysera
 
-Öppna **Visa efterhandsanalys (AAR)**. Räkna med att samtalet här tar tid, det är spelets egentliga resultat.
+Öppna **Meny** och **Visa efterhandsanalys (AAR)**. Räkna med att samtalet här tar tid, det är spelets egentliga resultat.
 
 1. **Avslöja dolda mål** och bedöm varje mål: uppnått, delvis eller inte uppnått.
 2. **Gå igenom dragen.** Sidan visar alla handlingar, slag, kort, förflyttningar, ingrepp och hur indikatorerna ändrades.
@@ -347,4 +359,4 @@ som har rätt. Är ni sällan överens hjälper det ofta att skriva tydligare kr
 - Allt sparas i `backend/wargame.db` på spelledarens dator. Kopiera filen om ni vill ha en säkerhetskopia, när backend är stoppad.
 - Projektorvyn går att öppna från en annan dator: `http://<spelledarens adress>:5173/#/scenarios/1/projektor`. Siffran är
   omgångens nummer, samma som i er adressrad.
-- Ljudet för tärningar och kort stängs av uppe till höger.
+- Ljudet för tärningar och kort stängs av under **Meny** i spelet, eller uppe till höger på startsidan.

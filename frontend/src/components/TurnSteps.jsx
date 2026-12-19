@@ -7,7 +7,6 @@ import {
   PinIcon,
   RevealIcon,
 } from './icons.jsx'
-import SectionTitle from './SectionTitle.jsx'
 import { STEP_NAMES } from './turnPhase.js'
 
 // En ikon och en text per steg, i samma ordning som STEP_NAMES.
@@ -21,16 +20,18 @@ const STEPS = [
   [ForwardIcon, 'När allt är avgjort börjar nästa drag.'],
 ]
 
-// Startsidans översikt över stegen i ett drag.
+// Startsidans översikt över stegen i ett drag, hopfälld från början.
 function TurnSteps() {
   return (
-    <section>
-      <SectionTitle>Så går ett drag till</SectionTitle>
-      <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-7">
+    <details className="panel px-6 py-4">
+      <summary className="cursor-pointer font-mono text-lg font-bold text-accent">
+        Så går ett drag till
+      </summary>
+      <ol className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-7">
         {STEP_NAMES.map((name, index) => {
           const [StepIcon, text] = STEPS[index]
           return (
-            <li key={name} className="space-y-2 border border-line bg-panel p-5">
+            <li key={name} className="space-y-2 border border-line bg-night p-5 max-sm:p-3">
               <div className="flex items-center justify-between">
                 <span className="font-mono text-sm text-muted">0{index + 1}</span>
                 <StepIcon />
@@ -41,7 +42,7 @@ function TurnSteps() {
           )
         })}
       </ol>
-    </section>
+    </details>
   )
 }
 

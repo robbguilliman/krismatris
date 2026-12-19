@@ -73,6 +73,8 @@ function App() {
 
   const setup = hash.match(/^#\/nytt(?:\/([1-4]))?$/)
 
+  const inGame = scenarioId && !subpage // där ligger ljudet under Meny
+
   let page = <ScenarioList />
   if (setup) page = <NewScenario wantedStep={Number(setup[1] ?? 1)} />
   else if (include)
@@ -83,11 +85,11 @@ function App() {
   return (
     <div className="p-6 text-ink">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line pb-4">
-        <a href="#/" className="inline-flex items-center gap-3 font-mono text-lg font-bold tracking-widest uppercase">
+        <a href="#/" className="inline-flex items-center gap-3 font-mono text-lg font-bold tracking-widest uppercase max-sm:text-sm max-sm:tracking-normal">
           <Crosshair />
           Krigsspelsledaren
         </a>
-        <SoundToggle />
+        {!inGame && <SoundToggle />}
       </header>
       {page}
       {question && <GmCodeDialog onDone={handleCode} />}

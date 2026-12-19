@@ -19,7 +19,7 @@ function TurnStatus({ phase, actors, turnActions, skippedIds, onNextTurn }) {
         <Button blocked={phase.step < ALL_DECIDED} onClick={onNextTurn}>
           Nästa drag
         </Button>
-        <div className="min-w-0 flex-1 space-y-2">
+        <div className="min-w-0 flex-1 basis-60 space-y-2">
           <p className="text-lg">{phase.instruction}</p>
           {total > 0 && (
             <div className="flex items-center gap-3">

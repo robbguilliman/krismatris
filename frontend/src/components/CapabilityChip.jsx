@@ -31,7 +31,7 @@ function CapabilityChip({
       onClick={onClick}
       disabled={onClick ? disabled : undefined}
       aria-pressed={pressed}
-      className={`inline-flex min-h-9 items-center gap-2 border-2 px-2 py-1 text-left leading-tight wrap-anywhere ${look} ${
+      className={`inline-flex min-h-9 items-center max-md:min-h-11 gap-2 border-2 px-2 py-1 text-left leading-tight wrap-anywhere ${look} ${
         onClick ? 'enabled:hover:border-accent disabled:cursor-not-allowed' : ''
       }`}
       {...rest}

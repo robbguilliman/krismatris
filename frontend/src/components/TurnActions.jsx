@@ -50,8 +50,7 @@ function TurnActions({
               moves={moves.filter((move) => move.action_id === action.id)}
               facts={facts}
               indicators={indicators}
-              onUpdate={onUpdateAction}
-              onAddInsight={onAddInsight}
+              tools={{ onUpdate: onUpdateAction, onAddInsight }}
             />
           </div>
         ))}

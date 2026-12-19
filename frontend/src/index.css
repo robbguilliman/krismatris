@@ -50,6 +50,21 @@ html {
   background-color: var(--color-night);
 }
 
+/* Lätta att träffa med fingret. Markörerna på kartan (absolute) har sin egen storlek. */
+@layer base {
+  @media (width < 48rem) {
+    button:not(.absolute),
+    select,
+    input:not([type="checkbox"], [type="radio"]) {
+      min-height: 44px;
+    }
+
+    summary {
+      padding-block: 0.5rem;
+    }
+  }
+}
+
 /* Svagt rutnät som på en lägeskarta. Ligger still när sidan rullas. */
 body {
   min-height: 100vh;

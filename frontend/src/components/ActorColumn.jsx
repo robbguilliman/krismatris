@@ -4,7 +4,6 @@ import ActionForm from './ActionForm.jsx'
 import Button from './Button.jsx'
 import CapabilityHand from './CapabilityHand.jsx'
 import SecretGoal from './SecretGoal.jsx'
-import StatusLamp from './StatusLamp.jsx'
 import { cardEffectFor, formatModifier } from './cardEffect.js'
 import { describeZone, zoneAt } from './zoneAt.js'
 
@@ -15,6 +14,7 @@ import { describeZone, zoneAt } from './zoneAt.js'
 // facts är alla fakta i scenariot, även upphävda.
 // selection är den valda markören, { tokenId, actionId }, eller null.
 // canAdjudicate är true när dragets handlingar är avslöjade.
+// tools är det som går att göra med handlingskorten, se ActionCard.
 function ActorColumn({
   actor,
   actions,
@@ -26,19 +26,10 @@ function ActorColumn({
   selection,
   onSelect,
   canAdjudicate,
-  onCreateAction,
-  onUpdateAction,
-  onAdjudicate,
-  onReopen,
-  onRestoreCapability,
-  onAddInsight,
-  onAddFact,
-  onRevokeFact,
   indicators,
-  onChangeIndicator,
-  onDeleteIndicatorChange,
-  suggestionsFor,
-  onDeleteCounter,
+  tools,
+  onCreateAction,
+  onRestoreCapability,
 }) {
   const [addingExtra, setAddingExtra] = useState(false)
   const cardEffect = cardEffectFor(actor.id, cards)
@@ -68,8 +59,7 @@ function ActorColumn({
       className="actor-surface p-4"
       style={{ '--actor': actor.color }}
     >
-      <StatusLamp actions={actions} />
-      <h3 className="mt-2 font-mono text-lg font-bold">{actor.name}</h3>
+      <h3 className="font-mono text-lg font-bold">{actor.name}</h3>
       {actor.gm_controlled && <p className="text-sm text-accent">Styrs av spelledaren</p>}
       <p className="mt-1 text-sm text-muted">{actor.goal || 'Inget mål angivet'}</p>
       {actor.secret_goal && <SecretGoal goal={actor.secret_goal} />}
@@ -107,17 +97,8 @@ function ActorColumn({
             moving={moving}
             places={places}
             facts={facts}
-            onAddFact={onAddFact}
-            onRevokeFact={onRevokeFact}
             indicators={indicators}
-            onChangeIndicator={onChangeIndicator}
-            onDeleteIndicatorChange={onDeleteIndicatorChange}
-            suggestionsFor={suggestionsFor}
-            onUpdate={onUpdateAction}
-            onAdjudicate={onAdjudicate}
-            onReopen={onReopen}
-            onAddInsight={onAddInsight}
-            onDeleteCounter={onDeleteCounter}
+            tools={tools}
           />
         ))}
         {showForm && (
