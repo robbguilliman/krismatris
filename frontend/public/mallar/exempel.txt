@@ -13,6 +13,9 @@ Nu har en stor vattenledning gått sönder. Samtidigt sprids rykten om att vattn
 ANALYSFRÅGA
 Hur påverkas stadens förmåga att skydda sårbara grupper när vattnet inte räcker till alla?
 
+LÄGE
+full
+
 AKTÖR 1
 Namn: Solköpings kommun
 Färg: blå

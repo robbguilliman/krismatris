@@ -109,7 +109,7 @@ def test_export_and_import_give_the_same_start() -> None:
 
 
 def test_example_file_is_an_export() -> None:
-    assert gm("GET", "/api/scenarios/1/package") == db.read_example()
+    assert gm("GET", "/api/scenarios/1/package") == db.read_example() | {"default_mode": "full"}
 
 
 def play(scenario_id: int) -> None:

@@ -27,6 +27,8 @@ CREATE TABLE IF NOT EXISTS scenarios (
     revealed_turn INTEGER NOT NULL DEFAULT 0,  -- senaste draget med avslöjade handlingar
     revision     INTEGER NOT NULL DEFAULT 0,  -- ökar vid varje ändring (se mark_changed)
     map_template TEXT NOT NULL DEFAULT 'island',  -- se MAP_TEMPLATES i zones.py
+    mode         TEXT NOT NULL DEFAULT 'full',  -- 'grund' eller 'full', se features.py
+    start_mode   TEXT NOT NULL DEFAULT 'full',  -- läget som omgången startades i
     ai_background TEXT NOT NULL DEFAULT '',  -- underlag till AI:n, skickas bara i paketet
     ai_criteria  TEXT NOT NULL DEFAULT '',
     template_key TEXT,  -- mallen som omgången startades från. NULL = skapad utan mall
@@ -624,7 +626,7 @@ def reset_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
     """Börjar om från drag 1: tömmer handlingar, motargument, ingrepp, förflyttningar, insikter och
     slutsatser, lägger tillbaka alla kort och markörer. Förmågekorten blir oanvända igen, och bara
     startfakta finns kvar. Indikatorerna får tillbaka sina startvärden. De dolda målen döljs
-    igen. Det som improviserades tas bort. Spelledarens anteckningar finns kvar, och revision
+    igen. Det som improviserades tas bort, och omgången går tillbaka till läget den startades i. Spelledarens anteckningar finns kvar, och revision
     börjar aldrig om."""
     # Allt som pekar på handlingarna måste tas bort före dem.
     connection.execute(
@@ -661,7 +663,7 @@ def reset_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
     connection.execute("UPDATE cards SET drawn_turn = NULL WHERE scenario_id = ?", (scenario_id,))
     connection.execute(
         """UPDATE scenarios SET current_turn = 1, conclusions = '', goals_revealed = 0,
-                                revealed_turn = 0, status = 'active'
+                                revealed_turn = 0, status = 'active', mode = start_mode
            WHERE id = ?""",
         (scenario_id,),
     )

@@ -265,7 +265,7 @@ def test_a_failed_event_saves_nothing() -> None:
         connection.execute("UPDATE indicators SET value = 10 WHERE id = 1")
     assert request("POST", GAME + "/events", GM, EVENT | step)[0] == 400
     assert request("POST", GAME + "/events", GM, EVENT | {"indicator_id": 1})[0] == 422
-    other = gm("POST", "/api/templates/vastero/start")["id"]
+    other = gm("POST", "/api/templates/vastero/start", {"mode": "full"})["id"]
     foreign = gm("GET", f"/api/scenarios/{other}")["indicators"][0]["id"]
     body = step | {"indicator_id": foreign}
     assert request("POST", GAME + "/events", GM, EVENT | body)[0] == 400

@@ -1,3 +1,4 @@
+import Feature from './Feature.jsx'
 import PlacePicker from './PlacePicker.jsx'
 import SelectField from './SelectField.jsx'
 import TextField from './TextField.jsx'
@@ -23,15 +24,17 @@ function ImproviseToken({ fields, scenario, onChange }) {
           options={[['', 'Ingen (neutral)'], ...scenario.actors.map(({ id, name }) => [id, name])]}
           onChange={set('actorId')}
         />
-        <SelectField
-          label="Syns för"
-          value={fields.confirmed ? 'alla' : 'dold'}
-          options={[
-            ['alla', 'Alla (bekräftad)'],
-            ['dold', fields.actorId ? 'Bara dig och ägaren (dold)' : 'Bara dig (dold)'],
-          ]}
-          onChange={(value) => set('confirmed')(value === 'alla')}
-        />
+        <Feature name="hidden_tokens">
+          <SelectField
+            label="Syns för"
+            value={fields.confirmed ? 'alla' : 'dold'}
+            options={[
+              ['alla', 'Alla (bekräftad)'],
+              ['dold', fields.actorId ? 'Bara dig och ägaren (dold)' : 'Bara dig (dold)'],
+            ]}
+            onChange={(value) => set('confirmed')(value === 'alla')}
+          />
+        </Feature>
       </div>
       <PlacePicker
         mapTemplate={scenario.map_template}

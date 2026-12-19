@@ -14,7 +14,13 @@ from queries import (
     has_map,
 )
 from roles import GM_ONLY
-from rules import RuleCheck, log_intervention, require_move_action, require_move_allowed
+from rules import (
+    RuleCheck,
+    log_intervention,
+    require_feature,
+    require_move_action,
+    require_move_allowed,
+)
 from zones import MAP_TEMPLATES, MapTemplate, zone_name
 
 router = APIRouter()
@@ -31,6 +37,8 @@ def create_token(scenario_id: int, token: TokenCreate) -> Token:
     """Improviserar en markör mitt i spelet. Den hör bara till omgången."""
     with open_db() as connection:
         scenario = fetch_scenario(connection, scenario_id)
+        if not token.confirmed:
+            require_feature(scenario, "hidden_tokens")
         if token.actor_id is not None:
             fetch_actor(connection, scenario_id, token.actor_id)
         if not has_map(connection, scenario_id):

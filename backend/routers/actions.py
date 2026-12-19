@@ -46,6 +46,7 @@ from rules import (
     require_all_actors_ready,
     require_counters_open,
     require_facts_valid,
+    require_feature,
     require_gm_fields,
     require_not_lapsed,
     require_not_revealed,
@@ -54,6 +55,20 @@ from rules import (
 )
 
 router = APIRouter()
+
+# Fälten på en handling som hör till en funktion, se features.py.
+FIELD_FEATURES = {
+    "desired_result": "desired_result",
+    "supporting_fact_ids": "facts",
+    "chosen_capability_ids": "capabilities",
+}
+
+
+def require_fields_on(scenario: sqlite3.Row, fields: dict[str, object]) -> None:
+    """Nekar ifyllda fält som är avslagna i omgångens läge."""
+    for field, feature in FIELD_FEATURES.items():
+        if fields.get(field):
+            require_feature(scenario, feature)
 
 
 @router.post("/api/scenarios/{scenario_id}/actions", status_code=201, dependencies=PARTICIPANTS)
@@ -66,6 +81,7 @@ def create_action(scenario_id: int, action: ActionCreate, role: CurrentRole) -> 
         require_gm_fields(role, {"counter_arguments"})
     with open_db() as connection:
         scenario = fetch_scenario(connection, scenario_id)
+        require_fields_on(scenario, action.model_dump())
         actor_ids = {actor["id"] for actor in fetch_actors(connection, scenario_id)}
         if action.actor_id not in actor_ids:
             raise HTTPException(status_code=400, detail="Aktören finns inte i scenariot")
@@ -119,9 +135,10 @@ def update_action(action_id: int, update: ActionUpdate, role: CurrentRole) -> Ac
             raise HTTPException(
                 status_code=400, detail="Berättelsen skrivs när handlingen är avgjord"
             )
+        scenario = fetch_scenario(connection, action["scenario_id"])
         if not is_adjudicated(action):
-            scenario = fetch_scenario(connection, action["scenario_id"])
             require_not_revealed(scenario, role)
+        require_fields_on(scenario, changes)
         if "supporting_fact_ids" in changes:
             fact_ids = changes["supporting_fact_ids"]
             require_facts_valid(connection, action["scenario_id"], fact_ids)
@@ -189,6 +206,8 @@ def adjudicate_action(action_id: int, request: AdjudicateRequest) -> Action:
             raise HTTPException(status_code=400, detail="Handlingen är redan avgjord")
         require_not_lapsed(action)
         scenario = fetch_scenario(connection, action["scenario_id"])
+        if request.capability_ids:
+            require_feature(scenario, "capabilities")
         rules = RuleCheck(request)
         rules.check(require_all_actors_ready, connection, scenario["id"], action["turn"])
         rules.check(require_revealed, scenario)

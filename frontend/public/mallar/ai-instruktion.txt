@@ -10,6 +10,7 @@ Så ska svaret se ut:
 - Skriv varje fält på en egen rad, och använd inte kolon i löptexten.
 - Upprepa rubriken och fälten för varje ny aktör, varje kort, varje zon och så vidare.
 - Skriv kartans namn med små bokstäver på raden under KARTA.
+- Skriv grund eller full med små bokstäver på raden under LÄGE. Har jag inget skrivit, skriv full.
 - Utelämna raderna som börjar med >.
 - Skriv inga egna rubriker, och inga rader med bara versaler i löptexten.
 

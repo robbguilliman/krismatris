@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import ActorNames from './ActorNames.jsx'
 import ConfirmButton from './ConfirmButton.jsx'
+import { modeName } from '../features.js'
 
 const MIN_ACTORS = 2
 
@@ -38,7 +39,9 @@ function ScenarioCard({ scenario, onDelete }) {
           />
           {status}
         </p>
-        <p className={ready ? 'text-accent' : 'text-muted'}>Drag {turn}</p>
+        <p className={ready ? 'text-accent' : 'text-muted'}>
+          {modeName(scenario.mode)} · Drag {turn}
+        </p>
       </div>
       <h3 className="font-mono text-2xl font-bold wrap-anywhere">{title}</h3>
       {question && <p className="wrap-anywhere text-muted">{question}</p>}

@@ -15,7 +15,13 @@ from queries import (
     is_revealed,
 )
 from roles import GM, GM_ONLY
-from rules import RuleCheck, log_intervention, require_actors_open, require_turn_open
+from rules import (
+    RuleCheck,
+    log_intervention,
+    require_actors_open,
+    require_feature,
+    require_turn_open,
+)
 from zones import pick_start, place_in_zone
 
 router = APIRouter()
@@ -48,6 +54,8 @@ def create_actor(scenario_id: int, actor: ActorCreate) -> Actor:
     omgången: spelledaren styr den, och den får ingen kod och ingen markör."""
     with open_db() as connection:
         scenario = fetch_scenario(connection, scenario_id)
+        if actor.ability.strip():
+            require_feature(scenario, "capabilities")
         count = len(fetch_actors(connection, scenario_id))
         shows_map = has_map(connection, scenario_id)
         rules = RuleCheck(actor)

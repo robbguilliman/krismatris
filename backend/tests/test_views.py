@@ -49,7 +49,7 @@ from routers.cards import (
     restore_capability_use,
     return_card,
 )
-from routers.gm import reveal_actions, reveal_goals
+from routers.gm import reveal_actions, reveal_goals, switch_to_full_mode
 from routers.map import confirm_token, create_token, hide_token, update_token
 from routers.packages import create_card, import_scenario, preview_import
 from routers.scenarios import (
@@ -219,6 +219,7 @@ def finish_turn() -> None:
 def test_every_change_raises_the_revision() -> None:
     """Går igenom alla ändrande adresser. En ny adress måste läggas till här."""
     own = create_scenario(ScenarioCreate(title="Eget")).id
+    basic = create_scenario(ScenarioCreate(title="Grund", mode="grund")).id
     actor = ActorCreate(name="A", color="#ffffff")
     card = CapabilityCreate(name="Kort", kind="bonus", value=1)
     indicator = IndicatorCreate(name="I")
@@ -236,6 +237,7 @@ def test_every_change_raises_the_revision() -> None:
         (create_actor, own, lambda: create_actor(own, actor)),
         (create_capability, own, lambda: create_capability(own, 5, card)),
         (create_indicator, own, lambda: create_indicator(own, indicator)),
+        (switch_to_full_mode, basic, lambda: switch_to_full_mode(basic, why)),
         (update_scenario, 1, lambda: update_scenario(1, notes)),
         (draw_card, 1, lambda: draw_card(1)),
         (create_card, 1, lambda: create_card(1, CardCreate(title="Nytt", text="Text"))),

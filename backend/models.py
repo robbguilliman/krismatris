@@ -5,6 +5,7 @@ from typing import Annotated, Literal, Self
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from db import MAX_CAPABILITY_NAME
+from features import Mode
 from zones import Zone
 
 MIN_ACTORS = 2
@@ -49,6 +50,7 @@ InterventionKind = Literal[
     "kort tillbaka",
     "improviserat",  # nytt kort, ny markör eller ny aktör
     "händelse",  # spelledarhändelse
+    "läge",  # bytet till fullt läge
 ]
 
 
@@ -129,6 +131,7 @@ class ScenarioCreate(BaseModel):
     question: str = ""
     map_template: str | None = None  # None = ingen karta i appen
     zones: list[ZoneCreate] = []
+    mode: Mode = "full"
     actors: list[ActorSetup] = []  # tom = läggs till efteråt
 
 
@@ -144,6 +147,8 @@ class Scenario(BaseModel):
     revealed_turn: int  # handlingarna är avslöjade till och med det här draget
     revision: int  # ökar vid varje ändring i scenariot
     map_template: str  # vilken karta som ritas, se MAP_TEMPLATES i zones.py
+    mode: Mode  # vilka funktioner som är på, se features.py
+    start_mode: Mode  # dit nollställningen går tillbaka
     template_key: str | None  # None = skapad utan mall
     run_number: int | None
 
@@ -163,6 +168,7 @@ class Template(BaseModel):
     description: str
     built_in: bool
     intro: bool  # passar första gången
+    default_mode: Mode  # förvalet när en omgång startas
     created_at: str
     actors: list[ActorLabel]
     map_template: str
@@ -174,6 +180,7 @@ class TemplateStart(BaseModel):
     """Valen när en omgång startas."""
 
     with_map: bool = True  # False = gruppen har en egen karta i rummet
+    mode: Mode | None = None  # None = mallens förval
 
 
 class ScenarioSummary(Scenario):

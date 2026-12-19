@@ -70,6 +70,10 @@ def play_to(stage: str) -> None:
     if stage == "undone":  # faktum 1 är upphävt
         gm("POST", "/api/facts/1/revoke")
         return
+    if stage == "basic":  # omgången i grundläge
+        with db.open_db() as connection:
+            connection.execute("UPDATE scenarios SET mode = 'grund'")
+        return
     if stage == "own":
         lay_actions((1,))
         return
@@ -124,6 +128,7 @@ GM_WRITES = [
     ("POST", SCENARIO + "/events", "start", {"text": "Ny", "reason": "X"}, {}),
     ("PATCH", SCENARIO, "start", {"conclusions": "X"}, {}),
     ("DELETE", SCENARIO, "start", {}, {}),
+    ("POST", SCENARIO + "/full-mode", "basic", {"reason": "X"}, {}),
     ("POST", SCENARIO + "/reveal-goals", "start", {}, {}),
     ("POST", SCENARIO + "/reveal-actions", "ready", {}, {}),
     ("PATCH", "/api/actors/{actor_id}", "revealed", {"goal_result": "delvis"}, {}),

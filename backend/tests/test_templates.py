@@ -34,6 +34,11 @@ def gm(method: str, path: str, body: dict | str | None = None) -> dict | list:
     return answer
 
 
+def start_full() -> dict:
+    """Testerna här använder kort, fakta och indikatorer, som finns i fullt läge."""
+    return gm("POST", START, {"mode": "full"})
+
+
 def stored_package(key: str) -> str:
     with db.open_db() as connection:
         row = connection.execute(
@@ -65,7 +70,7 @@ def test_the_app_starts_with_templates_but_no_run(
 
 
 def test_two_runs_are_independent() -> None:
-    first, second = gm("POST", START), gm("POST", START)
+    first, second = start_full(), start_full()
     assert [run["title"] for run in (first, second)] == [
         f"{TITLE}, omgång 1",
         f"{TITLE}, omgång 2",
@@ -88,7 +93,7 @@ def test_two_runs_are_independent() -> None:
 
 def test_a_changed_run_does_not_change_the_template() -> None:
     before = stored_package("vastero")
-    run = gm("POST", START)
+    run = start_full()
     path = f"/api/scenarios/{run['id']}"
     gm("POST", path + "/cards", {"title": "Nytt kort", "text": "Text"})
     actor = gm("GET", path)["actors"][0]
@@ -99,8 +104,8 @@ def test_a_changed_run_does_not_change_the_template() -> None:
     )
     assert stored_package("vastero") == before
     assert gm("GET", path + "/package") != gm("GET", "/api/templates/vastero/package")
-    fresh = gm("GET", f"/api/scenarios/{gm('POST', START)['id']}/package")
-    assert fresh == gm("GET", "/api/templates/vastero/package")
+    fresh = gm("GET", f"/api/scenarios/{start_full()['id']}/package")
+    assert fresh == gm("GET", "/api/templates/vastero/package") | {"default_mode": "full"}
 
 
 def test_the_actors_of_a_run_are_locked() -> None:
@@ -158,12 +163,14 @@ def test_import_cannot_replace_a_built_in_template(title: str) -> None:
 
 
 def test_export_of_a_run_has_the_title_of_the_template() -> None:
-    run = gm("POST", START)
-    assert gm("GET", f"/api/scenarios/{run['id']}/package") == db.read_example()
+    run = start_full()
+    assert gm("GET", f"/api/scenarios/{run['id']}/package") == db.read_example() | {
+        "default_mode": "full"
+    }
 
 
 def test_only_the_gm_starts_runs_and_reads_packages() -> None:
-    gm("POST", START)
+    start_full()
     own = gm("POST", IMPORT, OWN_TEXT)["key"]
     for code in (None, player_codes()[0]):
         status, templates = request("GET", "/api/templates", code)
@@ -189,7 +196,7 @@ def test_own_templates_can_be_removed() -> None:
 
 
 def test_a_run_can_be_finished_and_opened_again() -> None:
-    path = f"/api/scenarios/{gm('POST', START)['id']}"
+    path = f"/api/scenarios/{start_full()['id']}"
     for status in ("finished", "active"):
         assert gm("PATCH", path, {"status": status})["status"] == status
         assert gm("GET", path + "/report")["scenario"]["status"] == status
@@ -211,10 +218,10 @@ def row_counts() -> dict[str, int]:
 
 
 def test_removing_a_played_run_leaves_nothing_behind() -> None:
-    kept = gm("POST", START)["id"]
+    kept = start_full()["id"]
     before, rows = gm("GET", f"/api/scenarios/{kept}"), row_counts()
 
-    path = f"/api/scenarios/{gm('POST', START)['id']}"
+    path = f"/api/scenarios/{start_full()['id']}"
     gm("POST", path + "/draw-card")
     game = gm("GET", path)
     codes = player_codes()[4:]
@@ -261,7 +268,7 @@ def test_older_games_become_runs() -> None:
     old, own = gm("GET", "/api/scenarios")
     assert (old["title"], old["template_key"], old["run_number"]) == (TITLE, "vastero", 1)
     assert (own["template_key"], own["run_number"]) == (None, None)
-    assert gm("POST", START)["run_number"] == 2
+    assert start_full()["run_number"] == 2
 
 
 def test_keys_are_plain() -> None:
@@ -283,11 +290,11 @@ def test_templates_show_actors_and_map_but_no_secrets() -> None:
 
 
 def test_a_run_can_be_played_on_an_own_map() -> None:
-    status, run = request("POST", START, GM, {"with_map": False})
+    status, run = request("POST", START, GM, {"with_map": False, "mode": "full"})
     path = f"/api/scenarios/{run['id']}"
     scenario = gm("GET", path)
     assert (status, scenario["tokens"], len(scenario["zones"])) == (201, [], 5)
-    with_map = gm("GET", f"/api/scenarios/{gm('POST', START)['id']}")
+    with_map = gm("GET", f"/api/scenarios/{start_full()['id']}")
     for part in ("facts", "indicators"):  # allt annat är detsamma
         assert len(scenario[part]) == len(with_map[part]) > 0
     assert [actor["name"] for actor in scenario["actors"]] == [

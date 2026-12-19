@@ -3,6 +3,7 @@ import Button from './Button.jsx'
 import RadarRing from './RadarRing.jsx'
 import Token from './Token.jsx'
 import ZoneList from './ZoneList.jsx'
+import { useFeature } from '../features.js'
 import { MAP_DRAWINGS } from './mapDrawings.js'
 import { nearbyTokens } from './nearby.js'
 import { playDrop } from './sounds.js'
@@ -46,6 +47,8 @@ function Map({
   const [radarId, setRadarId] = useState(null) // markören som radarn söker runt
   const [drag, setDrag] = useState(null) // { id, x, y } medan en markör dras
   const mapRef = useRef(null)
+  const showsRadar = useFeature('radar')
+  const ownerSeesHidden = useFeature('hidden_tokens')
   const grab = useRef(null) // var draget började
   const Drawing = MAP_DRAWINGS[mapTemplate]
   const selectedId = selection?.tokenId ?? null
@@ -64,9 +67,9 @@ function Map({
   // Markörerna så som de syns just nu, även mitt i ett drag.
   const shown = tokens.map((token) => (drag?.id === token.id ? { ...token, ...drag } : token))
   const radarToken = shown.find((token) => token.id === (drag?.id ?? selectedId ?? radarId))
-  const near = radarToken ? nearbyTokens(radarToken, shown) : []
+  const near = radarToken && showsRadar ? nearbyTokens(radarToken, shown) : []
   const radarOwner = actors.find((actor) => actor.id === radarToken?.actor_id)
-  const hiddenNote = radarOwner
+  const hiddenNote = radarOwner && ownerSeesHidden
     ? `syns bara för dig och ${radarOwner.name}.`
     : 'syns bara för dig.'
   const activeZone = drag ? zoneAt(zones, drag) : undefined
@@ -155,9 +158,10 @@ function Map({
         className={`relative overflow-hidden ${selected ? 'cursor-crosshair' : ''}`}
       >
         <Drawing zones={zones} zoneHelp={zoneHelp} activeZone={activeZone} />
-        {radarToken ? (
+        {showsRadar && radarToken && (
           <RadarRing x={radarToken.x} y={radarToken.y} gliding={!drag} />
-        ) : (
+        )}
+        {showsRadar && !radarToken && (
           <div className="radar pointer-events-none absolute inset-0" />
         )}
         {shown.map((token) => (
@@ -204,7 +208,12 @@ function Map({
             : 'Dra en markör för att flytta den, eller klicka på den och sedan på kartan.'}
         </p>
       )}
-      {onMoveToken && (
+      {onMoveToken && !showsRadar && !radarToken && (
+        <p className={`px-4 pb-2 ${locked ? 'border-t border-line pt-2' : ''}`}>
+          Klicka på en markör för att bekräfta den eller dölja den.
+        </p>
+      )}
+      {onMoveToken && showsRadar && (
         <p className={`px-4 pb-2 ${locked ? 'border-t border-line pt-2' : ''}`}>
           {!radarToken && 'Radarn visar vem som är nära. Klicka på en markör för att söka runt den, bekräfta den eller dölja den.'}
           {radarToken && (

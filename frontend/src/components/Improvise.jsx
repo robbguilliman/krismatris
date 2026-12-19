@@ -6,6 +6,7 @@ import ImproviseCard from './ImproviseCard.jsx'
 import ImproviseEvent from './ImproviseEvent.jsx'
 import ImproviseToken from './ImproviseToken.jsx'
 import ReasonField from './ReasonField.jsx'
+import { useFeature } from '../features.js'
 import { ACTOR_COLORS } from './setupDraft.js'
 import { isRevealed } from './turnPhase.js'
 
@@ -31,6 +32,8 @@ function Improvise({ scenario, turnOpen, onSave }) {
   const [failed, setFailed] = useState(false)
   const [saved, setSaved] = useState(null) // vad som sparades senast
 
+  const hasDeck = useFeature('event_deck')
+
   const usedColors = scenario.actors.map((actor) => actor.color)
   const freeColor = COLORS.find((color) => !usedColors.includes(color)) ?? COLORS.at(-1)
   const actorDraft = { ...drafts.actor, color: drafts.actor.color ?? freeColor }
@@ -38,7 +41,7 @@ function Improvise({ scenario, turnOpen, onSave }) {
   const setDraft = (name) => (fields) => setDrafts({ ...drafts, [name]: fields })
 
   const choices = [
-    {
+    hasDeck && {
       key: 'card',
       name: 'Ny händelse',
       form: (
@@ -90,7 +93,7 @@ function Improvise({ scenario, turnOpen, onSave }) {
     },
     {
       key: 'event',
-      name: 'Spelledarhändelse',
+      name: hasDeck ? 'Spelledarhändelse' : 'Ny händelse',
       form: (
         <ImproviseEvent
           fields={event}

@@ -22,6 +22,8 @@ En sida om hur Krigsspelsledaren hänger ihop. Läs den innan du ändrar något.
   (`map_template`). Mallen ritar
   kartan och bestämmer platserna, scenariot namnger zonerna.
 - **Zon:** ett namngivet område på kartan. Platsen (`slot`) och ytan kommer från kartmallen.
+- **Läge:** `grund` eller `full` (`scenarios.mode`). Styr vad som visas, aldrig spelreglerna. Mallen har
+  ett förval (`default_mode`), och `start_mode` är läget som nollställningen går tillbaka till.
 - **Ingrepp:** när spelledaren går förbi en regel, ändrar ett utfall eller improviserar, med
   motivering.
 - **Improviserat:** kort, markörer, aktörer och förmågekort som lades till mitt i spelet
@@ -54,6 +56,24 @@ En sida om hur Krigsspelsledaren hänger ihop. Läs den innan du ändrar något.
    (`delete_improvised`) och exporten hoppar över det. Får en ny tabell improviserat innehåll ska
    båda ändras.
 
+10. **Lägen frågar listan, aldrig `mode` direkt.** `features.py` och `features.js` säger vilka
+   funktioner som är på. Ett test jämför dem.
+
+## Lägen
+
+`FEATURES` i `features.py` listar varje funktion och i vilka lägen den är på. Vill ni flytta en funktion
+ändrar ni listan där och i `frontend/src/features.js`.
+
+- **Backend:** `require_feature` nekar anrop till en avslagen funktion. Svaren innehåller inte heller
+  dess data, för någon roll. Data finns kvar i databasen och kommer fram vid byte till fullt läge.
+- **Frontend:** `<Feature name="...">` eller `useFeature` visar delen bara när den är på. Sidorna ger
+  omgångens läge med `<ModeContext>`.
+- **Undantag från regel 5:** en avslagen funktion går inte att gå förbi med `force`, spelledaren byter
+  läge i stället. Båda svarar 409. Bara regler som går att gå förbi har headern `X-Can-Force`, och
+  bara då öppnas "Gör ändå".
+- **Byte:** `POST /api/scenarios/{id}/full-mode`, bara från grund till full. Loggas som ingreppet `läge`.
+- Dolda handlingar och avslöjandet är en fast regel i båda lägena och finns inte i listan.
+
 ## Backend
 
 Beroendena går åt ett håll: `routers` → `rules` och `templates` →
@@ -69,6 +89,7 @@ Beroendena går åt ett håll: `routers` → `rules` och `templates` →
 | `package_map.py` | granskning före import (`PackagePreview`, sparar inget) och byte av karta |
 | `templates.py` | läser in inbyggda mallar, sparar egna och startar omgångar |
 | `package_text.py` | gör om ett underlag i vanlig text till samma innehåll som JSON |
+| `features.py` | vilka funktioner som är på i varje läge, utan databas |
 | `game_logic.py`, `zones.py` | spelets räkneregler och kartmallarna, utan databas |
 | `roles.py`, `settings.py` | roller, koder och `.env` |
 | `db.py` | tabeller, migrering, nollställning och `mark_changed` |
@@ -104,6 +125,7 @@ Komponenterna ligger i `frontend/src/components/`, sidorna i `frontend/src/pages
 | Scenario, drag, rapport | `scenarios.py` | `ScenarioView`, `Report`, `TurnStepper`, `TurnStatus` |
 | Mallar, omgångar | `templates.py` | `TemplateCard`, `PlayIntro`, `FinishRun`, `ScenarioCard` |
 | Import och export | `packages.py`, `package_map.py` | `ImportScenario`, `ImportReview`, `ScenarioReview` (delas med Nytt scenario), `ImportChecklist`, `AiInstruction`, `ExportScenario` |
+| Lägen | `gm.py` | `Feature`, `SwitchMode`, `ModePicker`, `TurnLine` |
 | Aktörer | `actors.py` | `ActorColumn`, `ActorForm` |
 | Handlingar, avgörande | `actions.py` | `ActionCard`, `AdjudicateForm`, `Outcome`, `OwnAction` |
 | Karta | `map.py` | `Map`, `MapSheet`, `IslandSvg` och de andra kartorna, `Token`, `MoveToken` |

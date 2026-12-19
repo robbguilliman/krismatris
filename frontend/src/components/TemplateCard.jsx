@@ -5,12 +5,13 @@ import Button from './Button.jsx'
 import ConfirmButton from './ConfirmButton.jsx'
 import ExportScenario from './ExportScenario.jsx'
 import MapPreview from './MapPreview.jsx'
+import { MODES } from '../features.js'
 
 // Vad platserna kallas på kartorna med färdiga koordinater.
 const FIXED_WORDS = { blank: 'rutor', hex: 'hexagoner' }
 
 // En mall på startsidan. Den spelas aldrig själv, utan varje start ger en ny omgång.
-// onStart(key, withMap): withMap är false när gruppen har en egen karta i rummet.
+// onStart(key, { withMap, mode }): withMap är false när gruppen har en egen karta i rummet.
 function TemplateCard({ template, runCount, onStart, onDelete }) {
   const { key, title, description, built_in: builtIn, intro, actors, zones } = template
   const hasMap = template.map_name !== null
@@ -65,9 +66,20 @@ function TemplateCard({ template, runCount, onStart, onDelete }) {
         </label>
       )}
       <div className={`flex flex-wrap items-center gap-3 ${hasMap ? '' : 'border-t border-line pt-3'}`}>
-        <Button type="button" disabled={busy} onClick={() => run(() => onStart(key, !ownMap))}>
-          Starta ny omgång
-        </Button>
+        {/* Mallens förval är den tydliga knappen. */}
+        {MODES.map(({ id, playLabel, text }) => (
+          <Button
+            key={id}
+            type="button"
+            secondary={id !== template.default_mode}
+            disabled={busy}
+            title={text}
+            onClick={() => run(() => onStart(key, { withMap: !ownMap, mode: id }))}
+          >
+            {playLabel}
+            {id === template.default_mode && ' (förval)'}
+          </Button>
+        ))}
         <ExportScenario label="Exportera mall" load={() => getTemplatePackage(key)} />
         {!builtIn && (
           <ConfirmButton
