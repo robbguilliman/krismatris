@@ -11,6 +11,7 @@ import Background from '../components/Background.jsx'
 import CapabilityHand from '../components/CapabilityHand.jsx'
 import EventCard from '../components/EventCard.jsx'
 import FactList from '../components/FactList.jsx'
+import GmEvents from '../components/GmEvents.jsx'
 import GoalResult from '../components/GoalResult.jsx'
 import HowToPlay from '../components/HowToPlay.jsx'
 import IndicatorMeters from '../components/IndicatorMeters.jsx'
@@ -71,6 +72,8 @@ function PlayerGame({ actorId, scenarioId }) {
     .filter((token) => token.actor_id === actorId)
     .map((token) => ({ ...token, zone: zoneAt(scenario.zones, token) }))
   const turnCards = scenario.cards.filter((card) => card.drawn_turn === turn)
+
+  const turnEvents = scenario.events.filter((event) => event.turn === turn)
 
   const errorAt = (place) =>
     saveError?.place === place && (
@@ -183,6 +186,13 @@ function PlayerGame({ actorId, scenarioId }) {
             <section className="max-lg:order-2">
               <SectionTitle>Mina förmågekort</SectionTitle>
               <CapabilityHand cards={me.capabilities} showUses />
+            </section>
+          )}
+
+          {turnEvents.length > 0 && (
+            <section className="max-lg:order-1">
+              <SectionTitle>Nytt i draget</SectionTitle>
+              <GmEvents events={turnEvents} />
             </section>
           )}
 

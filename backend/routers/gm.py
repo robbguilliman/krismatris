@@ -32,7 +32,8 @@ def get_network() -> Network:
 
 @router.get("/api/scenarios/{scenario_id}/invites", dependencies=GM_ONLY)
 def list_invites(scenario_id: int) -> list[Invite]:
-    """En spelarlänk per aktör. Det här är enda svaret som innehåller spelarnas koder."""
+    """En spelarlänk per aktör, utom dem som spelledaren styr. Det här är enda svaret som
+    innehåller spelarnas koder."""
     with open_db() as connection:
         fetch_scenario(connection, scenario_id)
         return [
@@ -43,6 +44,7 @@ def list_invites(scenario_id: int) -> list[Invite]:
                 path=f"/#/spela/{actor['access_code']}",
             )
             for actor in fetch_actors(connection, scenario_id)
+            if not actor["gm_controlled"]
         ]
 
 

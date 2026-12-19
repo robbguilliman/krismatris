@@ -70,6 +70,7 @@ function ActorColumn({
     >
       <StatusLamp actions={actions} />
       <h3 className="mt-2 font-mono text-lg font-bold">{actor.name}</h3>
+      {actor.gm_controlled && <p className="text-sm text-accent">Styrs av spelledaren</p>}
       <p className="mt-1 text-sm text-muted">{actor.goal || 'Inget mål angivet'}</p>
       {actor.secret_goal && <SecretGoal goal={actor.secret_goal} />}
       {actor.capabilities.length > 0 && (

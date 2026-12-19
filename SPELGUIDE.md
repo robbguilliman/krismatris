@@ -377,12 +377,31 @@ Frågor att diskutera:
 - **Före återöppning:** ta först bort fakta och indikatorändringar som följde av handlingen. Ett
   upphävt faktum får ni tillbaka med **Ångra upphävandet** i Läget. Flyttade markörer står kvar.
 - **Går inte att gå förbi:** en tom kortlek, en annan aktörs kort, värden utanför mätarens skala
-  och ett förmågekort som inte ändrar summan. En ny aktör läggs till innan draget börjar avgöras.
+  och ett förmågekort som inte ändrar summan. Ett scenario har högst tre indikatorer, och bara
+  avgöranden i det aktuella draget går att återöppna. Rätta äldre drag med en spelledarhändelse.
+
+### Spelledarens frihet: Ingrip
+- **Gör:** lägger till något mitt i spelet, när det händer något som scenariot inte räknade med.
+  Öppna rutan **Ingrip**, välj vad ni vill lägga till och skriv varför.
+
+| Val | Vad som händer |
+|---|---|
+| Ny händelse | Ett eget händelsekort dras direkt, med −2 till +2 för en aktör eller för alla. Har draget börjat avgöras påverkar kortet bara handlingarna som är kvar. **Ta bort kortet** ångrar det. |
+| Ny markör | Klicka på kartan där markören ska stå. Den kan tillhöra en aktör eller vara neutral, och synas för alla eller vara dold. Valet saknas om ni spelar på en egen karta. |
+| Ny aktör | Spelledaren styr aktören och lägger dess handlingar. Den får ingen spelarlänk. Är draget redan avslöjat är den med från nästa drag. |
+| Spelledarhändelse | Berätta vad som händer, utan att det hör till en handling. Den kan också skapa ett faktum och ändra en indikator. |
+
+- **Syns var:** texten i en spelledarhändelse syns direkt för alla. Motiveringen visas i
+  efterhandsanalysen. En dold markör visas där först när de dolda målen är avslöjade.
+- **Bara den här omgången:** en nollställning tar bort allt som ni har lagt till. Mallen och det
+  exporterade scenariot ändras aldrig.
+- **Bra att veta:** en ny markör, aktör eller spelledarhändelse går inte att ta bort för sig, bara med
+  en nollställning. En markör går att dölja.
 
 ### Nollställ scenariot
 - **Gör:** börjar om från drag 1. Handlingar, nya fakta, insikter och slutsatser tas
   bort. Korten läggs tillbaka, och markörer, startfakta och
-  indikatorer återställs. Dolda mål döljs igen, men spelledarens anteckningar finns kvar.
+  indikatorer återställs. Det som ni har lagt till med **Ingrip** försvinner. Dolda mål döljs igen, men spelledarens anteckningar finns kvar.
 - **Varför:** samma scenario kan spelas av flera grupper och jämföras.
 - **Bra att veta:** det går inte att ångra.
 

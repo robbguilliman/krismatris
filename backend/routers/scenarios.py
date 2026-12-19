@@ -31,6 +31,7 @@ from queries import (
     fetch_actors,
     fetch_deck,
     fetch_drawn_cards,
+    fetch_events,
     fetch_facts,
     fetch_scenario,
     fetch_skipped_actor_ids,
@@ -173,6 +174,7 @@ def get_scenario(scenario_id: int, role: CurrentRole) -> ScenarioDetail:
             zones=fetch_zones(connection, scenario_id),
             has_map=has_map(connection, scenario_id),
             interventions=visible_interventions(connection, scenario_id, tokens),
+            events=fetch_events(connection, scenario_id),
             skipped_actor_ids=fetch_skipped_actor_ids(
                 connection, scenario_id, scenario["current_turn"]
             ),
@@ -269,6 +271,7 @@ def get_report(scenario_id: int, role: CurrentRole) -> Report:
         facts = [Fact(**row) for row in fetch_facts(connection, scenario_id)]
         indicators = build_indicators(connection, scenario_id)
         interventions = visible_interventions(connection, scenario_id, tokens)
+        events = fetch_events(connection, scenario_id)
         zones = fetch_zones(connection, scenario_id)
 
     actor_results = []
@@ -285,6 +288,7 @@ def get_report(scenario_id: int, role: CurrentRole) -> Report:
     turn_numbers = (
         {action.turn for action in actions}
         | {card.drawn_turn for card in cards}
+        | {event.turn for event in events}
         | {insight.turn for insight in insights}
         | {fact.created_turn for fact in facts if fact.created_turn > 0}
         | {fact.revoked_turn for fact in facts if fact.revoked_turn is not None}
@@ -293,6 +297,7 @@ def get_report(scenario_id: int, role: CurrentRole) -> Report:
     turns = [
         ReportTurn(
             turn=number,
+            events=[event for event in events if event.turn == number],
             cards=[card for card in cards if card.drawn_turn == number],
             actions=[action for action in actions if action.turn == number],
             moves=[move for move in moves if move.turn == number],

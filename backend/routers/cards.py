@@ -6,16 +6,27 @@ from fastapi import APIRouter, HTTPException
 
 from db import insert_capability, mark_changed, open_db
 from models import (
-    MAX_CAPABILITIES,
     Capability,
     CapabilityCreate,
     Card,
     Motivation,
     Override,
 )
-from queries import fetch_actor, fetch_capabilities, fetch_card, fetch_deck, fetch_scenario
+from queries import (
+    fetch_actions,
+    fetch_actor,
+    fetch_capabilities,
+    fetch_card,
+    fetch_deck,
+    fetch_scenario,
+)
 from roles import GM_ONLY
-from rules import RuleCheck, log_intervention, require_turn_open
+from rules import (
+    RuleCheck,
+    log_intervention,
+    require_room_for_capability,
+    require_turn_open,
+)
 
 router = APIRouter()
 
@@ -26,22 +37,31 @@ router = APIRouter()
     dependencies=GM_ONLY,
 )
 def create_capability(scenario_id: int, actor_id: int, capability: CapabilityCreate) -> Capability:
-    """Ger en aktör ett förmågekort."""
+    """Ger en aktör ett förmågekort. Har spelet börjat hör kortet bara till omgången."""
     with open_db() as connection:
         scenario = fetch_scenario(connection, scenario_id)
         actor = fetch_actor(connection, scenario_id, actor_id)
-        require_turn_open(connection, scenario)
         existing = [
             card
             for card in fetch_capabilities(connection, scenario_id)
             if card.actor_id == actor_id
         ]
-        if len(existing) >= MAX_CAPABILITIES:
-            raise HTTPException(
-                status_code=400,
-                detail=f"En aktör kan ha högst {MAX_CAPABILITIES} förmågekort",
-            )
-        new_id = insert_capability(connection, actor, **capability.model_dump())
+        rules = RuleCheck(capability)
+        rules.check(require_turn_open, connection, scenario)
+        rules.check(require_room_for_capability, len(existing))
+        rules.enforce()
+        rules.log(connection, scenario)
+        improvised = (
+            rules.broken
+            or actor["improvised_turn"] is not None
+            or fetch_actions(connection, scenario_id)
+        )
+        new_id = insert_capability(
+            connection,
+            actor,
+            **capability.model_dump(exclude={"force", "reason"}),
+            improvised_turn=scenario["current_turn"] if improvised else None,
+        )
         mark_changed(connection, scenario_id)
         return next(
             card for card in fetch_capabilities(connection, scenario_id) if card.id == new_id
@@ -110,7 +130,8 @@ def draw_card(scenario_id: int, override: Override = Override()) -> Card:
 
 @router.post("/api/cards/{card_id}/return", dependencies=GM_ONLY)
 def return_card(card_id: int, override: Override = Override()) -> Card:
-    """Lägger tillbaka ett kort i leken, så länge inget i draget är avgjort."""
+    """Lägger tillbaka ett kort i leken, så länge inget i draget är avgjort. Ett improviserat kort
+    tas bort i stället, så att det inte dras igen av en slump."""
     with open_db() as connection:
         card = fetch_card(connection, card_id)
         scenario = fetch_scenario(connection, card["scenario_id"])
@@ -120,6 +141,15 @@ def return_card(card_id: int, override: Override = Override()) -> Card:
         rules.check(require_turn_open, connection, scenario)
         rules.enforce()
         rules.log(connection, scenario)
-        connection.execute("UPDATE cards SET drawn_turn = NULL WHERE id = ?", (card_id,))
+        if card["improvised_turn"] is None:
+            connection.execute("UPDATE cards SET drawn_turn = NULL WHERE id = ?", (card_id,))
+        else:
+            connection.execute("DELETE FROM cards WHERE id = ?", (card_id,))
+            if not rules.broken:  # kortet hann inte påverka något, så ingreppet är också ångrat
+                connection.execute(
+                    """DELETE FROM gm_interventions
+                       WHERE scenario_id = ? AND json_extract(payload, '$.card_id') = ?""",
+                    (scenario["id"], card_id),
+                )
         mark_changed(connection, scenario["id"])
-        return Card(**fetch_card(connection, card_id))
+        return Card(**dict(card) | {"drawn_turn": None})

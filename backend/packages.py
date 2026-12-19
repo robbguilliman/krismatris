@@ -23,7 +23,7 @@ from models import (
     MAX_INDICATORS,
     MAX_TOKEN_LABEL,
     MIN_ACTORS,
-    CapabilityCreate,
+    CapabilityFields,
     CardFields,
     HexColor,
     RequiredText,
@@ -71,7 +71,7 @@ class PackageZone(PackagePart, ZoneCreate):
     pass
 
 
-class PackageCapability(PackagePart, CapabilityCreate):
+class PackageCapability(PackagePart, CapabilityFields):
     pass
 
 
@@ -447,16 +447,31 @@ def template_title(scenario: sqlite3.Row) -> str:
     return scenario["title"].removesuffix(f", omgång {scenario['run_number']}")
 
 
+def without_improvised(rows: list[sqlite3.Row]) -> list[sqlite3.Row]:
+    """Det som hör till startläget."""
+    return [row for row in rows if row["improvised_turn"] is None]
+
+
 def export_package(connection: sqlite3.Connection, scenario_id: int) -> ScenarioPackage:
-    """Scenariots startläge. Inget från spelomgången och inga åtkomstkoder är med."""
+    """Scenariots startläge. Inget från spelomgången, inget improviserat och inga åtkomstkoder är
+    med."""
     scenario = fetch_scenario(connection, scenario_id)
     zones = fetch_zones(connection, scenario_id)
     fixed = MAP_TEMPLATES[scenario["map_template"]].fixed  # då kommer rutorna från kartmallen
-    actors = fetch_actors(connection, scenario_id)
+    actors = without_improvised(fetch_actors(connection, scenario_id))
     names = {None: None} | {actor["id"]: actor["name"] for actor in actors}
-    capabilities = fetch_capabilities(connection, scenario_id)
+    start_card_ids = {
+        row["id"]
+        for row in connection.execute(
+            "SELECT id FROM capabilities WHERE scenario_id = ? AND improvised_turn IS NULL",
+            (scenario_id,),
+        )
+    }
+    capabilities = [
+        card for card in fetch_capabilities(connection, scenario_id) if card.id in start_card_ids
+    ]
     tokens = []
-    for token in fetch_tokens(connection, scenario_id):
+    for token in without_improvised(fetch_tokens(connection, scenario_id)):
         zone = zone_at(zones, token["start_x"], token["start_y"])
         tokens.append(
             {
@@ -502,7 +517,9 @@ def export_package(connection: sqlite3.Connection, scenario_id: int) -> Scenario
                 "actor": names[card["actor_id"]],
             }
             for card in connection.execute(
-                "SELECT * FROM cards WHERE scenario_id = ? ORDER BY id", (scenario_id,)
+                """SELECT * FROM cards WHERE scenario_id = ? AND improvised_turn IS NULL
+                   ORDER BY id""",
+                (scenario_id,),
             )
         ],
         "indicators": [

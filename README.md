@@ -45,7 +45,7 @@ med sköld går att använda flera gånger. Spelledaren bedömer om kortet passa
 
 Appen stoppar aldrig spelledaren. Säger en regel nej visas **Gör ändå**, som frågar efter en
 motivering. Spelledaren kan också justera summan, avgöra utan tärning, återöppna ett avgörande och
-ge tillbaka ett förmågekort. Varje ingrepp visas med sin motivering i efterhandsanalysen.
+ge tillbaka ett förmågekort. Med **Ingrip** lägger spelledaren till en händelse, en markör eller en aktör mitt i spelet. Varje ingrepp visas med sin motivering i efterhandsanalysen.
 
 ![Spelledarens ingrepp i efterhandsanalysen: en justering med motivering](screenshots/ingrepp.png)
 

@@ -106,7 +106,7 @@ def test_a_changed_run_does_not_change_the_template() -> None:
 def test_the_actors_of_a_run_are_locked() -> None:
     run = gm("POST", "/api/templates/tallmo/start")
     new = {"name": "Pressen", "color": "#ffffff"}
-    assert request("POST", f"/api/scenarios/{run['id']}/actors", GM, new)[0] == 400
+    assert request("POST", f"/api/scenarios/{run['id']}/actors", GM, new)[0] == 409
     assert len(gm("GET", f"/api/scenarios/{run['id']}")["actors"]) == 3
 
 

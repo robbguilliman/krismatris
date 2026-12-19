@@ -51,6 +51,10 @@ const TOPICS = [
     text: 'Appen stoppar aldrig dig som spelledare. Säger en regel nej kan du välja Gör ändå och skriva varför. Vid avgörandet kan du justera summan eller bestämma utfallet utan tärning. Alla ingrepp och motiveringar syns i efterhandsanalysen.',
   },
   {
+    name: 'Ingrip',
+    text: 'Händer något som scenariot inte räknade med? Öppna Ingrip och lägg till en händelse, en markör, en aktör som du själv styr eller berätta vad som händer. Skriv varför. Allt syns i efterhandsanalysen och försvinner om ni nollställer.',
+  },
+  {
     name: 'Insikter',
     text: 'Markera insikt sparar en lärdom, risk eller fråga medan ni spelar. De samlas överst i efterhandsanalysen.',
   },

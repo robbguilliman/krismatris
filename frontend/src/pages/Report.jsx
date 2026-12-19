@@ -42,7 +42,9 @@ function Report({ scenarioId }) {
 
   const { scenario, actors, turns, tokens, zones, facts, indicators } = report
   // Ett drag kan ha insikter utan att något annat har hänt.
-  const playedTurns = turns.filter(({ actions, cards }) => actions.length + cards.length > 0)
+  const playedTurns = turns.filter(
+    ({ actions, cards, events }) => actions.length + cards.length + events.length > 0,
+  )
 
   return (
     <main className="space-y-8">
@@ -80,6 +82,9 @@ function Report({ scenarioId }) {
               style={{ '--actor': actor.color }}
             >
               <h3 className="font-mono text-lg font-bold">{actor.name}</h3>
+              {actor.gm_controlled && (
+                <p className="text-sm text-accent">Styrdes av spelledaren</p>
+              )}
               <p className="mt-1 text-sm text-muted">{actor.goal}</p>
               <p className="mt-3 flex flex-wrap gap-x-4 font-mono text-lg font-bold">
                 <span className="text-green-400">Lyckade: {actor.successes}</span>
@@ -100,13 +105,14 @@ function Report({ scenarioId }) {
         <SectionTitle>Händelseförlopp</SectionTitle>
         {playedTurns.length === 0 && <p className="text-muted">Inga handlingar än.</p>}
         <ol className="space-y-6">
-          {playedTurns.map(({ turn, actions, cards, moves }) => (
+          {playedTurns.map(({ turn, actions, cards, events, moves }) => (
             <TurnActions
               key={turn}
               turn={turn}
               actors={actors}
               actions={actions}
               cards={cards}
+              events={events}
               moves={withLabels(moves, tokens)}
               facts={facts}
               indicators={indicators}

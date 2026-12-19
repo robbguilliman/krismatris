@@ -346,9 +346,9 @@ def test_a_new_scenario_starts_with_all_its_actors() -> None:
 
 def test_the_actors_are_locked_when_the_game_has_started() -> None:
     path = f"/api/scenarios/{gm('POST', '/api/scenarios', SETUP)['id']}"
-    new = {"name": "Sen", "color": "#ffffff", "force": True, "reason": "X"}
+    new = {"name": "Sen", "color": "#ffffff"}
     status, answer = request("POST", path + "/actors", GM, new)
-    assert (status, answer["detail"]) == (400, "Aktörerna är låsta när spelet har startat")
+    assert (status, answer["detail"]) == (409, "Aktörerna är låsta när spelet har startat")
     assert len(gm("GET", path)["actors"]) == 2
 
 

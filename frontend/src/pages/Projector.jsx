@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { getProjectorScenario } from '../api.js'
 import EventCard from '../components/EventCard.jsx'
 import FactList from '../components/FactList.jsx'
+import GmEvents from '../components/GmEvents.jsx'
 import GoalResult from '../components/GoalResult.jsx'
 import InterventionNote from '../components/InterventionNote.jsx'
 import IndicatorMeters from '../components/IndicatorMeters.jsx'
@@ -64,6 +65,7 @@ function Projector({ scenarioId }) {
             <SectionTitle>Läget</SectionTitle>
             <FactList facts={scenario.facts} turn={turn} />
           </section>
+          <GmEvents events={scenario.events.filter((event) => event.turn === turn)} />
           {turnCards.map((card) => (
             <EventCard
               key={card.id}
@@ -112,6 +114,9 @@ function Projector({ scenarioId }) {
                   >
                     <StatusLamp actions={actions} />
                     <h3 className="mt-2 font-mono text-xl font-bold">{actor.name}</h3>
+                    {actor.gm_controlled && (
+                      <p className="text-sm text-accent">Styrs av spelledaren</p>
+                    )}
                     <p className="mt-1 text-sm text-muted">{actor.goal}</p>
                     {/* null tills spelledaren har avslöjat målen */}
                     {actor.secret_goal && <GoalResult actor={actor} />}

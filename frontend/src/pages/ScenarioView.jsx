@@ -36,12 +36,14 @@ import ActorForm from '../components/ActorForm.jsx'
 import Background from '../components/Background.jsx'
 import EventDeck from '../components/EventDeck.jsx'
 import ExportScenario from '../components/ExportScenario.jsx'
+import GmEvents from '../components/GmEvents.jsx'
 import HowToPlay from '../components/HowToPlay.jsx'
 import IndicatorMeters from '../components/IndicatorMeters.jsx'
 import Button from '../components/Button.jsx'
 import ConclusionsForm from '../components/ConclusionsForm.jsx'
 import ConfirmButton from '../components/ConfirmButton.jsx'
 import IndicatorSuggestion from '../components/IndicatorSuggestion.jsx'
+import Improvise from '../components/Improvise.jsx'
 import InsightButton from '../components/InsightButton.jsx'
 import InsightCounter from '../components/InsightCounter.jsx'
 import InvitePlayers from '../components/InvitePlayers.jsx'
@@ -132,6 +134,7 @@ function ScenarioView({ scenarioId }) {
     missingActors(scenario.actors, turnActions, scenario.skipped_actor_ids).length === 0
 
   const turnCards = scenario.cards.filter((card) => card.drawn_turn === scenario.current_turn)
+  const turnEvents = scenario.events.filter((event) => event.turn === scenario.current_turn)
   const hasCards = scenario.cards.length > 0 || scenario.cards_left > 0
   const hasMap = scenario.has_map
   const hasOwnMap = !hasMap && scenario.zones.length > 0
@@ -350,6 +353,16 @@ function ScenarioView({ scenarioId }) {
         />
       )}
 
+      <div className="space-y-4">
+        <GmEvents events={turnEvents} />
+        <Improvise
+          key={`improvise-${resets}`}
+          scenario={scenario}
+          turnOpen={turnOpen}
+          onSave={runAndReload}
+        />
+      </div>
+
       {hasOwnMap && <OwnMap zones={scenario.zones} />}
 
       {/* Med karta: kartan till vänster och spelet till höger. Utan karta: hela bredden. */}
@@ -455,6 +468,7 @@ function ScenarioView({ scenarioId }) {
             actors={scenario.actors}
             actions={pastActions}
             cards={scenario.cards}
+            events={scenario.events.filter((event) => event.turn < scenario.current_turn)}
             moves={moves}
             facts={scenario.facts}
             indicators={scenario.indicators}
