@@ -16,6 +16,7 @@ from models import (
     IndicatorCreate,
     ScenarioCreate,
 )
+from packages import seed_db
 from roles import GM
 from routers.actions import adjudicate_action, create_action
 from routers.actors import create_actor
@@ -31,7 +32,7 @@ def seeded_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Exempelscenariot i en egen databas, så att det riktiga spelet inte rörs."""
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
     db.init_db()
-    db.seed_db()
+    seed_db()
 
 
 def values() -> list[int]:
@@ -198,8 +199,9 @@ def test_own_scenario_gets_at_most_three_before_the_first_action() -> None:
 
 
 def test_older_database_is_migrated() -> None:
-    own = create_scenario(ScenarioCreate(title=db.SEED_SCENARIO["title"])).id
+    own = create_scenario(ScenarioCreate(title=db.read_example()["title"])).id
     with db.open_db() as connection:
+        connection.execute("ALTER TABLE scenarios DROP COLUMN map_template")
         connection.execute("DROP TABLE indicator_changes")
         connection.execute("DROP TABLE indicators")
     db.init_db()

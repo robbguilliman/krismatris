@@ -1,0 +1,28 @@
+Du hjälper mig att skriva ett scenario till ett analytiskt matrisspel (seminariekrigsspel).
+Parterna i spelet argumenterar för sina handlingar, och spelet ska ge svar på en analysfråga.
+
+Fyll i underlaget sist i det här meddelandet. Behåll det jag redan har skrivit och fyll i det
+som är tomt. Raderna som börjar med > förklarar varje del.
+
+Så ska svaret se ut:
+- Svara bara med det ifyllda underlaget som vanlig text, utan kommentarer före eller efter.
+- Behåll rubrikerna och fältnamnen exakt, till exempel AKTÖR, Namn: och Dolt mål:.
+- Skriv varje fält på en egen rad, och använd inte kolon i löptexten.
+- Upprepa rubriken och fälten för varje ny aktör, varje kort, varje zon och så vidare.
+- Utelämna raderna som börjar med >.
+- Skriv inga egna rubriker, och inga rader med bara versaler i löptexten.
+
+Innehåll, om jag inte har skrivit något annat:
+- 3 eller 4 aktörer vars mål krockar, och ett dolt mål för varje aktör.
+- 2 eller 3 förmågekort per aktör, 8 till 12 händelsekort, 3 indikatorer och 3 startfakta.
+- 4 eller 5 zoner, och 1 eller 2 markörer per aktör.
+- Ungefär hälften av händelsekorten påverkar slaget, några positivt och några negativt.
+- Zonerna ligger på en ö. Anpassa namnen efter scenariot.
+- Hitta på platser, företag och personer. Använd inga verkliga.
+
+Längsta tillåtna texter, i tecken:
+- Namn: aktör 60, markör 40, förmågekort, indikator och zon 30. Händelsekortets titel 60.
+- Händelsekortets text 200. Indikatorns beskrivning 200. Mål och dolt mål 500.
+- Ett startfaktum 120. Används när 120. Stöder argument om 100. Bakgrund 5000.
+
+Skriv kort och sakligt på svenska, utan utropstecken.

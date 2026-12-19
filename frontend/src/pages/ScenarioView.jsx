@@ -34,6 +34,7 @@ import ActorColumn from '../components/ActorColumn.jsx'
 import ActorForm from '../components/ActorForm.jsx'
 import Background from '../components/Background.jsx'
 import EventDeck from '../components/EventDeck.jsx'
+import ExportScenario from '../components/ExportScenario.jsx'
 import HowToPlay from '../components/HowToPlay.jsx'
 import IndicatorMeters from '../components/IndicatorMeters.jsx'
 import Button from '../components/Button.jsx'
@@ -289,6 +290,7 @@ function ScenarioView({ scenarioId }) {
           >
             Visa efterhandsanalys (AAR)
           </a>
+          <ExportScenario scenario={scenario} />
           <ResetScenario onReset={handleReset} />
         </div>
         {scenario.background && (
@@ -353,6 +355,7 @@ function ScenarioView({ scenarioId }) {
               key={resets}
               tokens={scenario.tokens}
               zones={scenario.zones}
+              zoneHelp
               moveRule={moveRule}
               selection={selection}
               onSelect={setSelection}

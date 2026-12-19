@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getScenarios } from '../api.js'
 import Briefing from '../components/Briefing.jsx'
+import ImportScenario from '../components/ImportScenario.jsx'
 import ScenarioCard from '../components/ScenarioCard.jsx'
 import ScenarioForm from '../components/ScenarioForm.jsx'
 import SectionTitle from '../components/SectionTitle.jsx'
@@ -14,6 +15,7 @@ function ScenarioList() {
   const [error, setError] = useState(null)
   const [formOpen, setFormOpen] = useState(false)
   const [focusCount, setFocusCount] = useState(0)
+  const [importCount, setImportCount] = useState(0) // antal klick på Importera, 0 = stängd
 
   useEffect(() => {
     getScenarios()
@@ -28,7 +30,16 @@ function ScenarioList() {
 
   return (
     <main className="mx-auto max-w-7xl space-y-10">
-      <Briefing scenarios={scenarios} formOpen={formOpen} onNewScenario={handleNewScenario} />
+      <Briefing
+        scenarios={scenarios}
+        formOpen={formOpen}
+        importOpen={importCount > 0}
+        onNewScenario={handleNewScenario}
+        onImport={() => setImportCount(importCount + 1)}
+      />
+      {importCount > 0 && (
+        <ImportScenario focusCount={importCount} onClose={() => setImportCount(0)} />
+      )}
       <TurnSteps />
 
       <div className={`grid items-start gap-8 ${formOpen ? 'lg:grid-cols-[3fr_2fr]' : ''}`}>

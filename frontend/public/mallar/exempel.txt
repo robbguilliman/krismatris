@@ -1,0 +1,132 @@
+> IFYLLT EXEMPEL. Så här kan ett färdigt underlag se ut. Det går att importera som det är.
+> Rader som börjar med > är hjälp och läses inte in.
+
+TITEL
+Värmebölja i Solköping
+
+BAKGRUND
+Solköping är en fiktiv stad med 90 000 invånare. Det har varit över 33 grader i nio dagar och
+grundvattnet är rekordlågt.
+
+Nu har en stor vattenledning gått sönder. Samtidigt sprids rykten om att vattnet är otjänligt.
+
+ANALYSFRÅGA
+Hur påverkas stadens förmåga att skydda sårbara grupper när vattnet inte räcker till alla?
+
+AKTÖR 1
+Namn: Solköpings kommun
+Färg: blå
+Mål: Säkra dricksvatten till vård och äldreomsorg
+Dolt mål: Undvika att det blir känt att ledningen skulle ha bytts förra året.
+
+AKTÖR 2
+Namn: Vattenbolaget
+Färg: turkos
+Mål: Laga ledningen och hålla trycket i nätet
+Dolt mål: Få kommunen att betala reparationen.
+
+AKTÖR 3
+Namn: Livsmedelsfabriken
+Färg: orange
+Mål: Hålla produktionen igång
+Dolt mål: Säkra eget vatten även om andra blir utan.
+
+FÖRMÅGEKORT
+Namn: Krisledningsnämnd
+Tillhör: Solköpings kommun
+Används när: Beslut som rör flera verksamheter
+Plus: 2
+Antal gånger: 1
+
+FÖRMÅGEKORT
+Namn: Egna tekniker
+Tillhör: Vattenbolaget
+Används när: Arbete på ledningsnätet
+Plus: 1
+Antal gånger: obegränsat
+
+FÖRMÅGEKORT
+Namn: Tankbilar
+Tillhör: Livsmedelsfabriken
+Används när: Transport av vatten
+Plus: 2
+Antal gånger: 2
+
+HÄNDELSEKORT
+Titel: Ny värmetopp
+Text: Termometern visar 36 grader. Allt arbete utomhus går långsammare.
+Påverkan: -1
+Gäller: alla
+
+HÄNDELSEKORT
+Titel: Reservdelen är framme
+Text: En rördel kommer tidigare än väntat.
+Påverkan: +1
+Gäller: Vattenbolaget
+
+HÄNDELSEKORT
+Titel: Filmklipp sprids
+Text: Ett klipp visar brunt kranvatten. Ingen vet var det är filmat.
+Påverkan: ingen
+Gäller: alla
+
+INDIKATOR
+Namn: Tillgång på vatten
+Beskrivning: Hur stor del av staden som har vatten.
+Startvärde: 5
+Högt värde är: bra
+
+INDIKATOR
+Namn: Oro bland invånarna
+Beskrivning: Hur rädda och osäkra invånarna är.
+Startvärde: 6
+Högt värde är: dåligt
+
+STARTFAKTA
+Vattenledningen i Centrum är trasig
+Sjukhuset har reservvatten för två dygn
+Rykten säger att vattnet är otjänligt
+
+ZON
+Namn: Centrum
+Plats: mitten
+Stöder argument om: ledning och information
+
+ZON
+Namn: Sjukhusområdet
+Plats: norr
+Stöder argument om: vård och sårbara grupper
+
+ZON
+Namn: Vattenverket
+Plats: väster
+Stöder argument om: vatten och reparationer
+
+ZON
+Namn: Industrihamnen
+Plats: söder
+Stöder argument om: transporter och produktion
+
+MARKÖR
+Namn: Krisledning
+Tillhör: Solköpings kommun
+Zon: Centrum
+Dold: nej
+
+MARKÖR
+Namn: Reparationslag
+Tillhör: Vattenbolaget
+Zon: Vattenverket
+Dold: nej
+
+MARKÖR
+Namn: Tankbil
+Tillhör: Livsmedelsfabriken
+Zon: Industrihamnen
+Dold: ja
+
+MARKÖR
+Namn: Läcka
+Tillhör: neutral
+Zon: Centrum
+Dold: nej

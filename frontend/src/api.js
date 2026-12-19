@@ -33,7 +33,8 @@ async function send(path, method, body, code) {
   const response = await fetch(`/api${path}`, {
     method,
     headers,
-    body: body ? JSON.stringify(body) : undefined,
+    // En fil skickas som den är, allt annat som JSON.
+    body: body && !(body instanceof Blob) ? JSON.stringify(body) : body,
   })
   if (!response.ok) {
     const error = new Error(await readError(response))
@@ -147,6 +148,19 @@ export const updateGoalResult = (actorId, goalResult) =>
   request(`/actors/${actorId}`, 'PATCH', { goal_result: goalResult })
 
 export const createScenario = (scenario) => request('/scenarios', 'POST', scenario)
+
+// file är ett ifyllt underlag (text) eller en exporterad fil (JSON). Servern kontrollerar den.
+export const importScenario = (file) => request('/scenarios/import', 'POST', file)
+
+// En textmall från frontend/public/mallar.
+export async function getTemplate(name) {
+  const response = await fetch(`/mallar/${name}`)
+  if (!response.ok) throw new Error('Mallen gick inte att hämta')
+  return response.text()
+}
+
+// Scenariots startläge, med de dolda målen. Bara för spelledaren.
+export const getPackage = (scenarioId) => request(`/scenarios/${scenarioId}/package`)
 
 export const createActor = (scenarioId, actor) =>
   request(`/scenarios/${scenarioId}/actors`, 'POST', actor)

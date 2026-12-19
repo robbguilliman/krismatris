@@ -73,7 +73,7 @@ function Projector({ scenarioId }) {
           {hasMap && (
             <section>
               <SectionTitle>Karta</SectionTitle>
-              <Map tokens={scenario.tokens} actors={scenario.actors} />
+              <Map tokens={scenario.tokens} actors={scenario.actors} zones={scenario.zones} />
             </section>
           )}
         </div>

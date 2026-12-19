@@ -1,11 +1,14 @@
-"""Databasanslutning, tabeller och exempeldata (SQLite)."""
+"""Databasanslutning, tabeller, migrering och nollställning (SQLite)."""
 
+import json
 import secrets
 import sqlite3
 import textwrap
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from pathlib import Path
+
+from zones import Zone, place_zones
 
 # Ligger alltid i backend/, oavsett vilken mapp servern startas från.
 DB_PATH = Path(__file__).parent / "wargame.db"
@@ -22,7 +25,10 @@ CREATE TABLE IF NOT EXISTS scenarios (
     gm_notes     TEXT NOT NULL DEFAULT '',  -- spelledarens anteckningar, aldrig på projektorn
     goals_revealed INTEGER NOT NULL DEFAULT 0,  -- 1 = de dolda målen är avslöjade
     revealed_turn INTEGER NOT NULL DEFAULT 0,  -- senaste draget med avslöjade handlingar
-    revision     INTEGER NOT NULL DEFAULT 0  -- ökar vid varje ändring, se mark_changed
+    revision     INTEGER NOT NULL DEFAULT 0,  -- ökar vid varje ändring (se mark_changed)
+    map_template TEXT NOT NULL DEFAULT 'island',  -- se MAP_TEMPLATES i zones.py
+    ai_background TEXT NOT NULL DEFAULT '',  -- underlag till AI:n, skickas bara i paketet
+    ai_criteria  TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS actors (
@@ -73,7 +79,24 @@ CREATE TABLE IF NOT EXISTS tokens (
     label       TEXT NOT NULL,
     x           REAL NOT NULL,
     y           REAL NOT NULL,
-    confirmed   INTEGER NOT NULL DEFAULT 1  -- 0 = syns bara för spelledaren och ägaren
+    confirmed   INTEGER NOT NULL DEFAULT 1,  -- 0 = syns bara för spelledaren och ägaren
+    start_x     REAL,  -- startläget, dit nollställningen flyttar tillbaka markören
+    start_y     REAL,
+    start_confirmed INTEGER
+);
+
+-- Scenariots zoner på kartan, i procent. Inga rader = scenariot saknar karta.
+-- slot är platsen på kartmallen. left och right är ord i SQL och skrivs därför inom citattecken.
+CREATE TABLE IF NOT EXISTS zones (
+    id          INTEGER PRIMARY KEY,
+    scenario_id INTEGER NOT NULL REFERENCES scenarios(id),
+    slot        TEXT NOT NULL,
+    name        TEXT NOT NULL,
+    supports    TEXT NOT NULL DEFAULT '',
+    "left"      REAL NOT NULL,
+    "right"     REAL NOT NULL,
+    top         REAL NOT NULL,
+    bottom      REAL NOT NULL
 );
 
 -- drawn_turn är NULL så länge kortet ligger kvar i leken.
@@ -201,256 +224,13 @@ MIGRATED_TABLES = ("scenarios", "actors", "actions", "tokens", "action_capabilit
 
 MAX_CAPABILITY_NAME = 30  # tecken
 
-# Mätarna i exempelscenariot. De hör ihop med analysfrågan.
-SEED_INDICATORS = [
-    {
-        "name": "Förtroende för kommunen",
-        "description": "Hur mycket invånarna litar på kommunens besked.",
-        "start_value": 6,
-        "higher_is_better": True,
-    },
-    {
-        "name": "Elförsörjning",
-        "description": "Hur stor del av ön som har el.",
-        "start_value": 4,
-        "higher_is_better": True,
-    },
-    {
-        "name": "Oro bland invånarna",
-        "description": "Hur rädda och osäkra invånarna är.",
-        "start_value": 5,
-        "higher_is_better": False,
-    },
-]
+# Exempelscenariot, i samma format som en exporterad fil (se packages.py).
+EXAMPLE_PATH = Path(__file__).parent / "scenarios" / "vastero.json"
 
-# Det som är sant när exempelscenariot börjar.
-SEED_FACTS = [
-    "Elen är ute i Norra byarna och Hamnen",
-    "Bron är öppen",
-    "Rykten om att bron är skadad sprids i sociala medier",
-]
 
-# Exempelscenariot från docs/exempelscenario.md.
-SEED_SCENARIO = {
-    "title": "Stormen över Västerö",
-    "background": (
-        "Västerö är en fiktiv skärgårdskommun med 12 000 invånare. Fastlandet och ön "
-        "förbinds av en enda bro. En kraftig vinterstorm drar in och slår ut delar av "
-        "elnätet. Samtidigt börjar falska uppgifter spridas i sociala medier: att bron är "
-        "på väg att rasa och att kommunen döljer att reservkraften på vårdcentralen har "
-        "slutat fungera."
-    ),
-    "question": (
-        "Hur påverkas kommunens förmåga att upprätthålla elförsörjning och allmänhetens "
-        "förtroende när en naturkris sammanfaller med en desinformationskampanj?"
-    ),
-}
-
-SEED_ACTORS = [
-    {
-        "name": "Västerö kommun",
-        "goal": "Återställa samhällsviktiga funktioner och behålla invånarnas förtroende",
-        "color": "#3b82f6",  # blå
-        "secret_goal": "Förhindra att det blir känt att vårdcentralens reservaggregat inte har "
-        "servats enligt plan.",
-    },
-    {
-        "name": "Kraftbolaget",
-        "goal": "Få tillbaka strömmen så snabbt som möjligt, prioritera kritiska anläggningar",
-        "color": "#eab308",  # gul
-        "secret_goal": "Prioritera Hamnen, där ett avtal med vite gäller, före Norra byarna.",
-    },
-    {
-        "name": "Lokalredaktionen",
-        "goal": "Ge invånarna korrekt och snabb information, granska kommunens hantering",
-        "color": "#22c55e",  # grön
-        "secret_goal": "Bli först med en granskning av kommunens krisberedskap.",
-    },
-    {
-        "name": "Okänd påverkansaktör",
-        "goal": "Underminera förtroendet för kommunen och skapa oro och splittring",
-        "color": "#ef4444",  # röd
-        "secret_goal": "Få kommunen att stänga bron i minst ett drag.",
-    },
-]
-
-# Förmågekorten för varje aktör. 'bonus' förbrukas, 'privileged' går att använda flera gånger.
-# Spelledaren bedömer om kortets text passar handlingen.
-SEED_CAPABILITIES = {
-    "Västerö kommun": [
-        {
-            "name": "Krisledningsstab",
-            "text": "En samordnande handling som berör flera aktörer",
-            "kind": "bonus",
-            "value": 2,
-            "uses": 1,
-        },
-        {
-            "name": "Kommunens kanaler",
-            "text": "Officiell information till invånarna",
-            "kind": "privileged",
-            "value": 1,
-            "uses": None,
-        },
-        {
-            "name": "Frivilligorganisation",
-            "text": "Handlingar som kräver många händer",
-            "kind": "bonus",
-            "value": 1,
-            "uses": 1,
-        },
-    ],
-    "Kraftbolaget": [
-        {
-            "name": "Nätägare",
-            "text": "Handlingar som rör elnätet",
-            "kind": "privileged",
-            "value": 1,
-            "uses": None,
-        },
-        {
-            "name": "Reservaggregat",
-            "text": "Återställa ström till en enskild anläggning",
-            "kind": "bonus",
-            "value": 2,
-            "uses": 1,
-        },
-        {
-            "name": "Beredskapsavtal",
-            "text": "Ta in extra personal eller material",
-            "kind": "bonus",
-            "value": 1,
-            "uses": 1,
-        },
-    ],
-    "Lokalredaktionen": [
-        {
-            "name": "Reporter på plats",
-            "text": "Granska något i samma zon som reportern",
-            "kind": "privileged",
-            "value": 1,
-            "uses": None,
-        },
-        {
-            "name": "Källnätverk",
-            "text": "Få fram information som andra döljer",
-            "kind": "bonus",
-            "value": 1,
-            "uses": 1,
-        },
-        {
-            "name": "Förstasida",
-            "text": "Nå hela ön med ett budskap",
-            "kind": "bonus",
-            "value": 2,
-            "uses": 1,
-        },
-    ],
-    "Okänd påverkansaktör": [
-        {
-            "name": "Falska konton",
-            "text": "Sprida rykten i sociala medier",
-            "kind": "privileged",
-            "value": 1,
-            "uses": None,
-        },
-        {
-            "name": "Djupförfalskning",
-            "text": "Ett trovärdigt falskt bild- eller ljudklipp",
-            "kind": "bonus",
-            "value": 2,
-            "uses": 1,
-        },
-        {
-            "name": "Lokal medlöpare",
-            "text": "Handlingar som kräver någon på plats på ön",
-            "kind": "bonus",
-            "value": 1,
-            "uses": 1,
-        },
-    ],
-}
-
-# Startmarkörer. x och y är procent av kartans storlek. Utan aktör är markören neutral.
-# Med confirmed: False är markören dold för de andra tills spelledaren bekräftar den.
-SEED_TOKENS = [
-    {"actor": "Västerö kommun", "label": "Krisledning", "x": 47, "y": 49},
-    {"actor": "Kraftbolaget", "label": "Reparationslag 1", "x": 15, "y": 54},
-    {"actor": "Kraftbolaget", "label": "Reparationslag 2", "x": 43, "y": 80},
-    {"actor": "Lokalredaktionen", "label": "Reporter", "x": 47, "y": 58},
-    {
-        "actor": "Okänd påverkansaktör",
-        "label": "Falska konton",
-        "x": 5,
-        "y": 93,
-        "confirmed": False,
-    },
-    {"actor": None, "label": "Strömavbrott", "x": 43, "y": 25},
-    {"actor": None, "label": "Strömavbrott", "x": 43, "y": 87},
-]
-
-# Händelsekorten som spelledaren kan dra. De sex första är berättande: spelledaren väger in
-# dem själv. De sex sista påverkar slagen i draget, för en aktör eller för alla.
-SEED_CARDS = [
-    {
-        "title": "Träd över vägen",
-        "text": "Vägen till Norra byarna blockeras. Reparationer där kräver en extra handling.",
-    },
-    {
-        "title": "Viralt filmklipp",
-        "text": "Ett gammalt klipp på en svajande bro sprids som om det vore nytt.",
-    },
-    {
-        "title": "Reservkraften hackar",
-        "text": "Vårdcentralens reservaggregat behöver bränsle från Hamnen inom ett drag.",
-    },
-    {
-        "title": "Mobilnätet går ner",
-        "text": "I Norra byarna går det inte att nå invånare digitalt.",
-    },
-    {
-        "title": "Frivilliga anmäler sig",
-        "text": "30 frivilliga vill hjälpa till. Vem tar hand om dem?",
-    },
-    {
-        "title": "Stormen bedarrar",
-        "text": "Reparationer får +1 nästa drag.",
-    },
-    {
-        "title": "Orkanbyar",
-        "text": "Vinden ökar till orkanstyrka. Allt arbete försvåras.",
-        "modifier": -1,
-    },
-    {
-        "title": "Stormens öga",
-        "text": "Vinden mojnar tillfälligt.",
-        "modifier": 1,
-    },
-    {
-        "title": "Förstärkning från fastlandet",
-        "text": "Ett extra reparationslag hinner över bron.",
-        "modifier": 1,
-        "actor": "Kraftbolaget",
-    },
-    {
-        "title": "Växeln överbelastad",
-        "text": "Kommunens telefonväxel klarar inte trycket.",
-        "modifier": -1,
-        "actor": "Västerö kommun",
-    },
-    {
-        "title": "Källa träder fram",
-        "text": "En insider lämnar bevis till redaktionen.",
-        "modifier": 1,
-        "actor": "Lokalredaktionen",
-    },
-    {
-        "title": "Läckt mejl",
-        "text": "Ett internt mejl om reservkraften sprids.",
-        "modifier": 1,
-        "actor": "Okänd påverkansaktör",
-    },
-]
+def read_example() -> dict:
+    """Exempelscenariot Västerö som det står i filen."""
+    return json.loads(EXAMPLE_PATH.read_text(encoding="utf-8"))
 
 
 def get_connection() -> sqlite3.Connection:
@@ -481,9 +261,14 @@ def init_db() -> None:
             hide_start_tokens(connection)
         fill_modifier_parts(connection)
         migrate_abilities(connection)
-        add_missing_start_facts(connection)
-        add_missing_indicators(connection)
-        add_missing_secret_goals(connection)
+        # Spel från tiden före scenariopaketen: bara exempelscenariot hade markörer. Nyare
+        # scenarier kompletteras aldrig, för där är det som saknas borttaget med flit.
+        if "map_template" in added["scenarios"]:
+            add_missing_start_facts(connection)
+            add_missing_indicators(connection)
+            add_missing_secret_goals(connection)
+            add_missing_zones(connection)
+            fill_token_starts(connection)
         fill_access_codes(connection)
 
 
@@ -510,14 +295,51 @@ def hide_start_tokens(connection: sqlite3.Connection) -> None:
                  AND scenario_id NOT IN (SELECT scenario_id FROM actions)""",
         [
             {"label": token["label"], "actor": token["actor"]}
-            for token in SEED_TOKENS
-            if not is_confirmed(token)
+            for token in read_example()["tokens"]
+            if not token["confirmed"]
         ],
     )
 
 
-def is_confirmed(seed_token: dict) -> bool:
-    return seed_token.get("confirmed", True)
+def insert_zones(connection: sqlite3.Connection, scenario_id: int, zones: list[Zone]) -> None:
+    connection.executemany(
+        """INSERT INTO zones
+               (scenario_id, slot, name, supports, "left", "right", top, bottom)
+           VALUES (:scenario_id, :slot, :name, :supports, :left, :right, :top, :bottom)""",
+        [{"scenario_id": scenario_id, **zone.model_dump()} for zone in zones],
+    )
+
+
+def add_missing_zones(connection: sqlite3.Connection) -> None:
+    """Ger äldre scenarier med markörer Västerös zoner, som tidigare gällde alla kartor."""
+    example = read_example()
+    zones = place_zones(example["map_template"], example["zones"])
+    for scenario in connection.execute(
+        """SELECT DISTINCT scenario_id AS id FROM tokens
+           WHERE scenario_id NOT IN (SELECT scenario_id FROM zones)"""
+    ).fetchall():
+        insert_zones(connection, scenario["id"], zones)
+
+
+def fill_token_starts(connection: sqlite3.Connection) -> None:
+    """Ger äldre markörer ett startläge. De skapades i samma ordning som i exempelscenariot."""
+    starts = read_example()["tokens"]
+    for scenario in connection.execute("SELECT DISTINCT scenario_id AS id FROM tokens").fetchall():
+        tokens = connection.execute(
+            "SELECT id FROM tokens WHERE scenario_id = ? ORDER BY id", (scenario["id"],)
+        ).fetchall()
+        connection.executemany(
+            "UPDATE tokens SET start_x = ?, start_y = ?, start_confirmed = ? WHERE id = ?",
+            [
+                (start["x"], start["y"], start["confirmed"], token["id"])
+                for start, token in zip(starts, tokens)
+            ],
+        )
+    # Reserv för en markör som inte finns i exempelscenariot: dess nuvarande läge.
+    connection.execute(
+        """UPDATE tokens SET start_x = x, start_y = y, start_confirmed = confirmed
+           WHERE start_x IS NULL"""
+    )
 
 
 def add_missing_columns(connection: sqlite3.Connection, table: str) -> set[str]:
@@ -557,7 +379,7 @@ def fill_modifier_parts(connection: sqlite3.Connection) -> None:
 
 def insert_capability(
     connection: sqlite3.Connection,
-    actor: sqlite3.Row,
+    actor: sqlite3.Row | dict,
     name: str,
     text: str,
     kind: str,
@@ -606,24 +428,27 @@ def migrate_abilities(connection: sqlite3.Connection) -> None:
         )
 
 
-def insert_start_facts(connection: sqlite3.Connection, scenario_id: int) -> None:
+def insert_start_facts(
+    connection: sqlite3.Connection, scenario_id: int, texts: list[str]
+) -> None:
     connection.executemany(
         "INSERT INTO facts (scenario_id, text, created_turn) VALUES (?, ?, 0)",
-        [(scenario_id, text) for text in SEED_FACTS],
+        [(scenario_id, text) for text in texts],
     )
 
 
 def add_missing_start_facts(connection: sqlite3.Connection) -> None:
     """Ger ett exempelscenario från före lägesfakta sina startfakta."""
-    # Bara exempelscenariot har markörer, så ett eget scenario med samma titel påverkas inte.
+    # Bara exempelscenariot hade markörer, så ett eget scenario med samma titel påverkas inte.
+    example = read_example()
     scenarios = connection.execute(
         """SELECT id FROM scenarios
            WHERE title = ? AND id IN (SELECT scenario_id FROM tokens)
                  AND id NOT IN (SELECT scenario_id FROM facts WHERE created_turn = 0)""",
-        (SEED_SCENARIO["title"],),
+        (example["title"],),
     ).fetchall()
     for scenario in scenarios:
-        insert_start_facts(connection, scenario["id"])
+        insert_start_facts(connection, scenario["id"], example["start_facts"])
 
 
 def insert_indicator(
@@ -645,19 +470,28 @@ def insert_indicator(
 
 def add_missing_indicators(connection: sqlite3.Connection) -> None:
     """Ger ett exempelscenario från före indikatorerna sina tre indikatorer."""
+    example = read_example()
     scenarios = connection.execute(
         """SELECT id FROM scenarios
            WHERE title = ? AND id IN (SELECT scenario_id FROM tokens)
                  AND id NOT IN (SELECT scenario_id FROM indicators)""",
-        (SEED_SCENARIO["title"],),
+        (example["title"],),
     ).fetchall()
     for scenario in scenarios:
-        for indicator in SEED_INDICATORS:
-            insert_indicator(connection, scenario["id"], **indicator)
+        for indicator in example["indicators"]:
+            insert_indicator(
+                connection,
+                scenario["id"],
+                indicator["name"],
+                indicator["description"],
+                indicator["start_value"],
+                indicator["higher_is_better"],
+            )
 
 
 def add_missing_secret_goals(connection: sqlite3.Connection) -> None:
     """Ger aktörerna i ett äldre exempelscenario sina dolda mål."""
+    example = read_example()
     connection.executemany(
         """UPDATE actors SET secret_goal = :secret_goal
            WHERE name = :name AND secret_goal = '' AND scenario_id IN (
@@ -667,9 +501,9 @@ def add_missing_secret_goals(connection: sqlite3.Connection) -> None:
             {
                 "name": actor["name"],
                 "secret_goal": actor["secret_goal"],
-                "title": SEED_SCENARIO["title"],
+                "title": example["title"],
             }
-            for actor in SEED_ACTORS
+            for actor in example["actors"]
         ],
     )
 
@@ -696,65 +530,6 @@ def mark_changed(connection: sqlite3.Connection, scenario_id: int) -> None:
     connection.execute(
         "UPDATE scenarios SET revision = revision + 1 WHERE id = ?", (scenario_id,)
     )
-
-
-def seed_db() -> None:
-    """Lägger in exempelscenariot, men bara om det inte finns några scenarier."""
-    with open_db() as connection:
-        if connection.execute("SELECT 1 FROM scenarios LIMIT 1").fetchone():
-            return
-        scenario_id = connection.execute(
-            """INSERT INTO scenarios (title, background, question)
-               VALUES (:title, :background, :question)""",
-            SEED_SCENARIO,
-        ).lastrowid
-        connection.executemany(
-            """INSERT INTO actors (scenario_id, name, goal, color, secret_goal, access_code)
-               VALUES (:scenario_id, :name, :goal, :color, :secret_goal, :access_code)""",
-            [
-                {"scenario_id": scenario_id, "access_code": new_access_code(), **actor}
-                for actor in SEED_ACTORS
-            ],
-        )
-        actors = connection.execute(
-            "SELECT * FROM actors WHERE scenario_id = ?", (scenario_id,)
-        ).fetchall()
-        actor_ids = {actor["name"]: actor["id"] for actor in actors}
-        for actor in actors:
-            for capability in SEED_CAPABILITIES[actor["name"]]:
-                insert_capability(connection, actor, **capability)
-        connection.executemany(
-            """INSERT INTO tokens (scenario_id, actor_id, label, x, y, confirmed)
-               VALUES (?, ?, ?, ?, ?, ?)""",
-            [
-                (
-                    scenario_id,
-                    actor_ids.get(token["actor"]),
-                    token["label"],
-                    token["x"],
-                    token["y"],
-                    is_confirmed(token),
-                )
-                for token in SEED_TOKENS
-            ],
-        )
-        connection.executemany(
-            """INSERT INTO cards (scenario_id, title, text, modifier, actor_id)
-               VALUES (?, ?, ?, ?, ?)""",
-            [
-                (
-                    scenario_id,
-                    card["title"],
-                    card["text"],
-                    card.get("modifier", 0),
-                    actor_ids.get(card.get("actor")),
-                )
-                for card in SEED_CARDS
-            ],
-        )
-        insert_start_facts(connection, scenario_id)
-        for indicator in SEED_INDICATORS:
-            insert_indicator(connection, scenario_id, **indicator)
 
 
 def reset_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
@@ -801,14 +576,8 @@ def reset_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
         (scenario_id,),
     )
     connection.execute("UPDATE actors SET goal_result = NULL WHERE scenario_id = ?", (scenario_id,))
-    # Bara exempelscenariot har markörer. De skapades i samma ordning som SEED_TOKENS.
-    tokens = connection.execute(
-        "SELECT id FROM tokens WHERE scenario_id = ? ORDER BY id", (scenario_id,)
-    ).fetchall()
-    connection.executemany(
-        "UPDATE tokens SET x = ?, y = ?, confirmed = ? WHERE id = ?",
-        [
-            (seed["x"], seed["y"], is_confirmed(seed), token["id"])
-            for seed, token in zip(SEED_TOKENS, tokens)
-        ],
+    connection.execute(
+        """UPDATE tokens SET x = start_x, y = start_y, confirmed = start_confirmed
+           WHERE scenario_id = ?""",
+        (scenario_id,),
     )

@@ -27,11 +27,13 @@ const toPercent = (pixels, size) =>
 // selection är den valda markören, { tokenId, actionId }, eller null. Den ägs av ScenarioView,
 // så att även handlingskorten kan välja en markör.
 // Utan onMoveToken går kartan bara att läsa. ownActorId ramar in spelarens egna markörer.
+// zoneHelp förklarar zonerna: vid hovring och i en lista under kartan.
 // onConfirmToken(id, confirmed) bekräftar eller döljer den markör som senast klickades på.
 function Map({
   tokens,
   actors,
-  zones = [],
+  zones,
+  zoneHelp = false,
   moveRule,
   selection = null,
   ownActorId,
@@ -149,7 +151,7 @@ function Map({
         onClick={handleMapClick}
         className={`relative overflow-hidden ${selected ? 'cursor-crosshair' : ''}`}
       >
-        <IslandSvg zones={zones} activeZone={activeZone} />
+        <IslandSvg zones={zones} zoneHelp={zoneHelp} activeZone={activeZone} />
         {radarToken ? (
           <RadarRing x={radarToken.x} y={radarToken.y} gliding={!drag} />
         ) : (
@@ -237,7 +239,7 @@ function Map({
           )}
         </div>
       )}
-      {zones.length > 0 && <ZoneList zones={zones} active={activeZone} />}
+      {zoneHelp && <ZoneList zones={zones} active={activeZone} />}
     </div>
   )
 }

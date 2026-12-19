@@ -10,12 +10,13 @@ import db
 import roles
 from ai_advisor import Advice, NarrativeDraft
 from api_client import player_codes, request
+from packages import seed_db
 from queries import fetch_action
 from routers import ROUTERS
 from routers.ai import build_advice_prompt
 
 GM = "spelledarens-kod"
-SECRETS = [actor["secret_goal"] for actor in db.SEED_ACTORS]
+SECRETS = [actor["secret_goal"] for actor in db.read_example()["actors"]]
 
 
 @pytest.fixture(autouse=True)
@@ -28,7 +29,7 @@ def seeded_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     draft = NarrativeDraft(narrative="Utkast")
     monkeypatch.setattr("routers.ai.draft_narrative", lambda prompt, success: draft)
     db.init_db()
-    db.seed_db()
+    seed_db()
     gm("POST", "/api/scenarios", {"title": "Eget"})
     gm("POST", "/api/scenarios/2/actors", {"name": "A", "color": "#ffffff"})
 
@@ -104,6 +105,8 @@ SCENARIO = "/api/scenarios/{scenario_id}"
 # (metod, adress, läge i spelet, innehåll, avvikande id)
 GM_WRITES = [
     ("POST", "/api/scenarios", "start", {"title": "Nytt"}, {}),
+    ("POST", "/api/scenarios/import", "start", db.read_example(), {}),
+    ("POST", SCENARIO + "/cards", "start", {"title": "Nytt", "text": "X"}, {}),
     ("PATCH", SCENARIO, "start", {"conclusions": "X"}, {}),
     ("POST", SCENARIO + "/reveal-goals", "start", {}, {}),
     ("POST", SCENARIO + "/reveal-actions", "ready", {}, {}),

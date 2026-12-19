@@ -1,0 +1,135 @@
+> UNDERLAG FÖR ETT SCENARIO I KRIGSSPELSLEDAREN
+>
+> Fyll i med vanlig text efter kolon eller under rubriken. Ingen teknisk kunskap behövs.
+> Rader som börjar med > är hjälp. De läses inte in och kan stå kvar.
+>
+> SÅ GÖR DU
+> 1. Fyll i det du vet. Delar märkta MÅSTE behövs, resten är valfritt.
+> 2. Behöver du fler av något, till exempel en aktör, kopiera hela delen med rubrik och fält.
+> 3. Delar som du inte behöver lämnar du tomma.
+> 4. Spara som vanlig text (.txt), eller kopiera allt och klistra in det i appen.
+>
+> ANVÄNDA AI (valfritt)
+> Delar märkta "AI kan hjälpa" går snabbt att ta fram med en AI-tjänst. I appen, under
+> Importera scenario, finns en färdig instruktion att kopiera. Läs alltid igenom det AI:n har
+> skrivit. Skriv inte in känsliga eller skyddsvärda uppgifter i en AI-tjänst.
+>
+> Underlaget kan innehålla dolda mål. Dela det inte med spelarna.
+
+
+TITEL
+> MÅSTE. Ett kort namn på scenariot, högst 120 tecken.
+
+
+BAKGRUND
+> Bör finnas. Vad har hänt, var, när och vilka berörs? Några stycken fri text.
+> AI kan hjälpa.
+
+
+ANALYSFRÅGA
+> Bör finnas. Frågan som spelet ska ge svar på, högst 500 tecken.
+> Formulera den helst själv. Den styr allt annat.
+
+
+> ---------------------------------------------------------------------------
+> AKTÖRER: MÅSTE, 2 till 4. Parterna i spelet.
+> Namn måste finnas. Mål ser alla. Dolt mål ser bara aktören och spelledaren.
+> Färg: blå, gul, grön, röd, lila, orange, rosa eller turkos. Tomt = appen väljer.
+> AI kan hjälpa med mål och dolda mål.
+> ---------------------------------------------------------------------------
+
+AKTÖR 1
+Namn:
+Färg:
+Mål:
+Dolt mål:
+
+AKTÖR 2
+Namn:
+Färg:
+Mål:
+Dolt mål:
+
+
+> ---------------------------------------------------------------------------
+> FÖRMÅGEKORT: valfritt, högst 4 per aktör. Det en aktör är särskilt bra på.
+> Tillhör: aktörens namn. Används när: vilka handlingar kortet passar till.
+> Plus: 1, 2 eller 3. Antal gånger: en siffra, eller obegränsat. Tomt = 1.
+> AI kan hjälpa.
+> ---------------------------------------------------------------------------
+
+FÖRMÅGEKORT
+Namn:
+Tillhör:
+Används när:
+Plus:
+Antal gånger:
+
+
+> ---------------------------------------------------------------------------
+> HÄNDELSEKORT: valfritt, högst 15. Oväntade händelser som spelledaren drar.
+> Titel och text måste finnas. Påverkan på tärningsslaget: från -2 till +2, eller ingen.
+> Gäller: en aktörs namn, eller alla.
+> AI kan hjälpa.
+> ---------------------------------------------------------------------------
+
+HÄNDELSEKORT
+Titel:
+Text:
+Påverkan:
+Gäller:
+
+
+> ---------------------------------------------------------------------------
+> INDIKATORER: valfritt, högst 3. Mätare som visar vart läget är på väg.
+> Startvärde: 0 till 10. Tomt = 5. Högt värde är: bra eller dåligt.
+> AI kan hjälpa med förslag. Välj själv de som hör till analysfrågan.
+> ---------------------------------------------------------------------------
+
+INDIKATOR
+Namn:
+Beskrivning:
+Startvärde:
+Högt värde är:
+
+
+STARTFAKTA
+> Valfritt, högst 6. Det som är sant när spelet börjar. Ett faktum per rad, högst 120 tecken.
+> AI kan hjälpa.
+
+
+> ---------------------------------------------------------------------------
+> ZONER: valfritt, men behövs för att få en karta. Ange 3 till 5.
+> Kartan är alltid en ö. Plats: norr, väster, mitten, söder eller bron. Tomt = appen väljer.
+> Stöder argument om: vad det hjälper att vara på plats här, till exempel transporter.
+> AI kan hjälpa.
+> ---------------------------------------------------------------------------
+
+ZON
+Namn:
+Plats:
+Stöder argument om:
+
+ZON
+Namn:
+Plats:
+Stöder argument om:
+
+ZON
+Namn:
+Plats:
+Stöder argument om:
+
+
+> ---------------------------------------------------------------------------
+> MARKÖRER: valfritt, högst 20. Pjäser på kartan. Kräver zoner.
+> Tillhör: aktörens namn, eller neutral. Zon: zonens namn, eller utanför.
+> Dold: ja eller nej. En dold markör ser bara aktören och spelledaren.
+> AI kan hjälpa.
+> ---------------------------------------------------------------------------
+
+MARKÖR
+Namn:
+Tillhör:
+Zon:
+Dold:

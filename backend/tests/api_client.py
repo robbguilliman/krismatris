@@ -14,7 +14,7 @@ def player_codes() -> list[str]:
 
 
 def request(
-    method: str, path: str, code: str | None = None, body: dict | None = None
+    method: str, path: str, code: str | None = None, body: dict | str | None = None
 ) -> tuple[int, dict | list]:
     """Skickar ett riktigt anrop genom appen, så att även reglerna vid adresserna testas."""
     path, _, query = path.partition("?")
@@ -29,9 +29,10 @@ def request(
         "headers": headers,
     }
     sent: list[dict] = []
+    content = body if isinstance(body, str) else json.dumps(body or {})  # text skickas som den är
 
     async def receive() -> dict:
-        return {"type": "http.request", "body": json.dumps(body or {}).encode()}
+        return {"type": "http.request", "body": content.encode()}
 
     async def send(message: dict) -> None:
         sent.append(message)

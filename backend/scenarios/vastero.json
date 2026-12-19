@@ -1,0 +1,316 @@
+{
+  "title": "Stormen över Västerö",
+  "background": "Västerö är en fiktiv skärgårdskommun med 12 000 invånare. Fastlandet och ön förbinds av en enda bro. En kraftig vinterstorm drar in och slår ut delar av elnätet. Samtidigt börjar falska uppgifter spridas i sociala medier: att bron är på väg att rasa och att kommunen döljer att reservkraften på vårdcentralen har slutat fungera.",
+  "question": "Hur påverkas kommunens förmåga att upprätthålla elförsörjning och allmänhetens förtroende när en naturkris sammanfaller med en desinformationskampanj?",
+  "ai_background": "",
+  "ai_criteria": "",
+  "map_template": "island",
+  "zones": [
+    {
+      "slot": "north",
+      "name": "Norra byarna",
+      "supports": "att nå avskurna invånare"
+    },
+    {
+      "slot": "west",
+      "name": "Kraftstationen",
+      "supports": "elnät och reparationer"
+    },
+    {
+      "slot": "center",
+      "name": "Centralorten",
+      "supports": "ledning, vård och information"
+    },
+    {
+      "slot": "south",
+      "name": "Hamnen",
+      "supports": "bränsle och transporter"
+    },
+    {
+      "slot": "bridge",
+      "name": "Bron",
+      "supports": "hjälp och trafik från fastlandet"
+    }
+  ],
+  "actors": [
+    {
+      "name": "Västerö kommun",
+      "goal": "Återställa samhällsviktiga funktioner och behålla invånarnas förtroende",
+      "secret_goal": "Förhindra att det blir känt att vårdcentralens reservaggregat inte har servats enligt plan.",
+      "color": "#3b82f6",
+      "capabilities": [
+        {
+          "name": "Krisledningsstab",
+          "text": "En samordnande handling som berör flera aktörer",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 1
+        },
+        {
+          "name": "Kommunens kanaler",
+          "text": "Officiell information till invånarna",
+          "kind": "privileged",
+          "value": 1,
+          "uses": null
+        },
+        {
+          "name": "Frivilligorganisation",
+          "text": "Handlingar som kräver många händer",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
+        }
+      ]
+    },
+    {
+      "name": "Kraftbolaget",
+      "goal": "Få tillbaka strömmen så snabbt som möjligt, prioritera kritiska anläggningar",
+      "secret_goal": "Prioritera Hamnen, där ett avtal med vite gäller, före Norra byarna.",
+      "color": "#eab308",
+      "capabilities": [
+        {
+          "name": "Nätägare",
+          "text": "Handlingar som rör elnätet",
+          "kind": "privileged",
+          "value": 1,
+          "uses": null
+        },
+        {
+          "name": "Reservaggregat",
+          "text": "Återställa ström till en enskild anläggning",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 1
+        },
+        {
+          "name": "Beredskapsavtal",
+          "text": "Ta in extra personal eller material",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
+        }
+      ]
+    },
+    {
+      "name": "Lokalredaktionen",
+      "goal": "Ge invånarna korrekt och snabb information, granska kommunens hantering",
+      "secret_goal": "Bli först med en granskning av kommunens krisberedskap.",
+      "color": "#22c55e",
+      "capabilities": [
+        {
+          "name": "Reporter på plats",
+          "text": "Granska något i samma zon som reportern",
+          "kind": "privileged",
+          "value": 1,
+          "uses": null
+        },
+        {
+          "name": "Källnätverk",
+          "text": "Få fram information som andra döljer",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
+        },
+        {
+          "name": "Förstasida",
+          "text": "Nå hela ön med ett budskap",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 1
+        }
+      ]
+    },
+    {
+      "name": "Okänd påverkansaktör",
+      "goal": "Underminera förtroendet för kommunen och skapa oro och splittring",
+      "secret_goal": "Få kommunen att stänga bron i minst ett drag.",
+      "color": "#ef4444",
+      "capabilities": [
+        {
+          "name": "Falska konton",
+          "text": "Sprida rykten i sociala medier",
+          "kind": "privileged",
+          "value": 1,
+          "uses": null
+        },
+        {
+          "name": "Djupförfalskning",
+          "text": "Ett trovärdigt falskt bild- eller ljudklipp",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 1
+        },
+        {
+          "name": "Lokal medlöpare",
+          "text": "Handlingar som kräver någon på plats på ön",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
+        }
+      ]
+    }
+  ],
+  "event_cards": [
+    {
+      "title": "Träd över vägen",
+      "text": "Vägen till Norra byarna blockeras. Reparationer där kräver en extra handling.",
+      "modifier": 0,
+      "actor": null
+    },
+    {
+      "title": "Viralt filmklipp",
+      "text": "Ett gammalt klipp på en svajande bro sprids som om det vore nytt.",
+      "modifier": 0,
+      "actor": null
+    },
+    {
+      "title": "Reservkraften hackar",
+      "text": "Vårdcentralens reservaggregat behöver bränsle från Hamnen inom ett drag.",
+      "modifier": 0,
+      "actor": null
+    },
+    {
+      "title": "Mobilnätet går ner",
+      "text": "I Norra byarna går det inte att nå invånare digitalt.",
+      "modifier": 0,
+      "actor": null
+    },
+    {
+      "title": "Frivilliga anmäler sig",
+      "text": "30 frivilliga vill hjälpa till. Vem tar hand om dem?",
+      "modifier": 0,
+      "actor": null
+    },
+    {
+      "title": "Stormen bedarrar",
+      "text": "Reparationer får +1 nästa drag.",
+      "modifier": 0,
+      "actor": null
+    },
+    {
+      "title": "Orkanbyar",
+      "text": "Vinden ökar till orkanstyrka. Allt arbete försvåras.",
+      "modifier": -1,
+      "actor": null
+    },
+    {
+      "title": "Stormens öga",
+      "text": "Vinden mojnar tillfälligt.",
+      "modifier": 1,
+      "actor": null
+    },
+    {
+      "title": "Förstärkning från fastlandet",
+      "text": "Ett extra reparationslag hinner över bron.",
+      "modifier": 1,
+      "actor": "Kraftbolaget"
+    },
+    {
+      "title": "Växeln överbelastad",
+      "text": "Kommunens telefonväxel klarar inte trycket.",
+      "modifier": -1,
+      "actor": "Västerö kommun"
+    },
+    {
+      "title": "Källa träder fram",
+      "text": "En insider lämnar bevis till redaktionen.",
+      "modifier": 1,
+      "actor": "Lokalredaktionen"
+    },
+    {
+      "title": "Läckt mejl",
+      "text": "Ett internt mejl om reservkraften sprids.",
+      "modifier": 1,
+      "actor": "Okänd påverkansaktör"
+    }
+  ],
+  "indicators": [
+    {
+      "name": "Förtroende för kommunen",
+      "description": "Hur mycket invånarna litar på kommunens besked.",
+      "min_value": 0,
+      "max_value": 10,
+      "start_value": 6,
+      "higher_is_better": true
+    },
+    {
+      "name": "Elförsörjning",
+      "description": "Hur stor del av ön som har el.",
+      "min_value": 0,
+      "max_value": 10,
+      "start_value": 4,
+      "higher_is_better": true
+    },
+    {
+      "name": "Oro bland invånarna",
+      "description": "Hur rädda och osäkra invånarna är.",
+      "min_value": 0,
+      "max_value": 10,
+      "start_value": 5,
+      "higher_is_better": false
+    }
+  ],
+  "start_facts": [
+    "Elen är ute i Norra byarna och Hamnen",
+    "Bron är öppen",
+    "Rykten om att bron är skadad sprids i sociala medier"
+  ],
+  "tokens": [
+    {
+      "label": "Krisledning",
+      "actor": "Västerö kommun",
+      "zone": "Centralorten",
+      "x": 47,
+      "y": 49,
+      "confirmed": true
+    },
+    {
+      "label": "Reparationslag 1",
+      "actor": "Kraftbolaget",
+      "zone": "Kraftstationen",
+      "x": 15,
+      "y": 54,
+      "confirmed": true
+    },
+    {
+      "label": "Reparationslag 2",
+      "actor": "Kraftbolaget",
+      "zone": "Hamnen",
+      "x": 43,
+      "y": 80,
+      "confirmed": true
+    },
+    {
+      "label": "Reporter",
+      "actor": "Lokalredaktionen",
+      "zone": "Centralorten",
+      "x": 47,
+      "y": 58,
+      "confirmed": true
+    },
+    {
+      "label": "Falska konton",
+      "actor": "Okänd påverkansaktör",
+      "zone": null,
+      "x": 5,
+      "y": 93,
+      "confirmed": false
+    },
+    {
+      "label": "Strömavbrott",
+      "actor": null,
+      "zone": "Norra byarna",
+      "x": 43,
+      "y": 25,
+      "confirmed": true
+    },
+    {
+      "label": "Strömavbrott",
+      "actor": null,
+      "zone": "Hamnen",
+      "x": 43,
+      "y": 87,
+      "confirmed": true
+    }
+  ]
+}

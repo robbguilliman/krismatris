@@ -11,6 +11,7 @@ MIN_ACTORS = 2
 MAX_ACTORS = 4
 MAX_INDICATORS = 3
 MAX_CAPABILITIES = 4  # per aktör
+MAX_CARDS = 15  # händelsekort per scenario
 
 # Text som måste fyllas i. Mellanslag i början och slutet tas bort.
 RequiredText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
@@ -322,6 +323,18 @@ class Move(BaseModel):
     to_zone: str
 
 
+class CardFields(BaseModel):
+    """Det som går att välja på ett händelsekort."""
+
+    title: Annotated[RequiredText, StringConstraints(max_length=60)]
+    text: Annotated[RequiredText, StringConstraints(max_length=200)]
+    modifier: int = Field(default=0, ge=-2, le=2)
+
+
+class CardCreate(CardFields):
+    actor_id: int | None = None  # None = gäller alla aktörer
+
+
 class Card(BaseModel):
     """Ett händelsekort."""
 
@@ -466,6 +479,7 @@ class Report(BaseModel):
     actors: list[ActorResult]
     turns: list[ReportTurn]
     tokens: list[Token]
+    zones: list[Zone]
     facts: list[Fact]  # alla, även startläget
     indicators: list[IndicatorResult]
     interventions: list[Intervention]

@@ -114,6 +114,14 @@ fel vy, inte för att stoppa någon som försöker fuska.
   uppnått, delvis eller inte uppnått.
 - **Egna scenarier:** skriv ett dolt mål när du lägger till aktören.
 
+### Importera och exportera scenarier
+- **Gör:** **Importera scenario** på startsidan bygger ett scenario av ett underlag i vanlig text.
+  Där finns en checklista, ett underlag att ladda ner och en valfri AI-instruktion. **Exportera
+  scenario** i spelledarvyn sparar startläget som en fil.
+- **Varför:** ett scenario går att återanvända, ändra och dela med en annan spelledare.
+- **Bra att veta:** underlaget och filen innehåller de dolda målen, så dela dem inte med spelarna. Spelade drag
+  följer inte med, och spelarna får nya länkar i det importerade scenariot.
+
 ### Aktörer och mål
 - **Gör:** varje part har namn, mål och färg. Färgen återkommer på kartan och i tidslinjen.
 - **Varför:** olika mål skapar de konflikter som analysen handlar om.

@@ -4,7 +4,13 @@ from fastapi import APIRouter
 
 from db import mark_changed, open_db
 from models import Token, TokenUpdate
-from queries import fetch_actions, fetch_decided_ids, fetch_scenario, fetch_token
+from queries import (
+    fetch_actions,
+    fetch_decided_ids,
+    fetch_scenario,
+    fetch_token,
+    fetch_zones,
+)
 from roles import GM_ONLY
 from rules import RuleCheck, require_move_action, require_move_allowed
 from zones import zone_name
@@ -31,8 +37,9 @@ def update_token(token_id: int, update: TokenUpdate) -> Token:
         connection.execute(
             "UPDATE tokens SET x = ?, y = ? WHERE id = ?", (update.x, update.y, token_id)
         )
-        from_zone = zone_name(token["x"], token["y"])
-        to_zone = zone_name(update.x, update.y)
+        zones = fetch_zones(connection, scenario["id"])
+        from_zone = zone_name(zones, token["x"], token["y"])
+        to_zone = zone_name(zones, update.x, update.y)
         if not setup and from_zone != to_zone:
             connection.execute(
                 """INSERT INTO moves (scenario_id, token_id, action_id, turn, from_zone, to_zone)

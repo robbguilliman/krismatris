@@ -214,6 +214,7 @@ function PlayerGame({ actorId, scenarioId }) {
                 tokens={scenario.tokens}
                 actors={scenario.actors}
                 zones={scenario.zones}
+                zoneHelp
                 ownActorId={actorId}
               />
               {places.length > 0 && (

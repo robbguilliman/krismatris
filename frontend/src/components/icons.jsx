@@ -105,3 +105,9 @@ export const BulbIcon = () => (
     <path d="M10 21h4" />
   </Icon>
 )
+
+export const UploadIcon = () => (
+  <Icon className="size-5" strokeWidth={2}>
+    <path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4" />
+  </Icon>
+)

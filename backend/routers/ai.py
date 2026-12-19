@@ -23,6 +23,7 @@ from queries import (
     fetch_facts,
     fetch_scenario,
     fetch_tokens,
+    fetch_zones,
     is_adjudicated,
     outcome_name,
 )
@@ -47,12 +48,13 @@ def build_advice_prompt(connection: sqlite3.Connection, action: sqlite3.Row) -> 
         for card in fetch_drawn_cards(connection, scenario["id"])
         if card["drawn_turn"] == action["turn"]
     ]
+    zones = fetch_zones(connection, scenario["id"])
     tokens = []
     for token in fetch_tokens(connection, scenario["id"]):
         if not token["confirmed"]:
             continue  # berättelsen visas på projektorn, så AI:n ska inte känna till markören
         owner = actors[token["actor_id"]]["name"] if token["actor_id"] else "neutral"
-        tokens.append(f"{token['label']} ({owner}): {zone_name(token['x'], token['y'])}")
+        tokens.append(f"{token['label']} ({owner}): {zone_name(zones, token['x'], token['y'])}")
     all_facts = fetch_facts(connection, scenario["id"])
     # Läget i handlingens drag, även om berättelsen skrivs senare.
     facts = [

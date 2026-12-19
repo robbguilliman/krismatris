@@ -8,6 +8,7 @@ import pytest
 import db
 import roles
 from api_client import player_codes, request
+from packages import seed_db
 from queries import fetch_action
 from routers.ai import build_advice_prompt
 
@@ -20,7 +21,7 @@ def seeded_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
     monkeypatch.setattr(roles, "read_setting", lambda name: GM)
     db.init_db()
-    db.seed_db()
+    seed_db()
     request("POST", "/api/scenarios", GM, {"title": "Eget"})
     request("POST", "/api/scenarios/2/actors", GM, {"name": "A", "color": "#ffffff"})
 
