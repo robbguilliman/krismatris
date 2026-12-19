@@ -127,6 +127,24 @@ har godkänt det.
 
 Det kostar bara när spelledaren klickar på en AI-knapp, och priset står bredvid. Se [KOSTNADER.md](KOSTNADER.md).
 
+## Bakgrund
+
+**Metoden.** Matrisspelet skapades av Chris Engle [1988](https://wargamingmiscellany.blogspot.com/2016/07/28-years-later-my-small-part-in-early.html).
+Appen bygger på hans upplägg och är inspirerad av [MaGCK](https://paxsims.wordpress.com/magck/), av Rex Brynen,
+Tom Fisher och Tom Mouat.
+
+**Ursprunget.** Appen började som ett bidrag till ett endagshackathon på Teknikhögskolan den 18 december 2026, med temat
+vibe engineering, tillsammans med Andreas ([physioulus](https://github.com/physioulus)). Den versionen finns kvar under taggen
+[hackathon-2026-12-18](https://github.com/robbguilliman/krismatris/tree/hackathon-2026-12-18).
+
+**Arbetssättet.** Appen är utvecklad med Claude Code som programmerare. robbguilliman har stått för idén, speldesignen, kraven
+i varje steg och granskningen av resultatet med tester och säkerhetskontroller.
+
+## Status
+
+Appen är en prototyp. Den har ännu inte provspelats i en hel omgång med en full grupp. Ett matrisspel visar hur
+argument och beslut samspelar, inte vad som kommer att hända.
+
 ## Kom igång
 
 Bara spelledarens dator behöver det här. Spelarna behöver en webbläsare. Installera Python, Node.js och Git
@@ -175,6 +193,9 @@ Hur ni ansluter mobiler och projektor, och vad ni gör om något krånglar, stå
 | [SPELGUIDE.md](SPELGUIDE.md) | Hur leder man spelet med appen? |
 | [KOSTNADER.md](KOSTNADER.md) | Vad kostar AI:n? |
 | [ARKITEKTUR.md](ARKITEKTUR.md) | Hur är koden byggd? |
+| [LICENSE](LICENSE) | Hur får koden användas? |
 
 Byggd med React, FastAPI och SQLite. Spelen sparas bara på spelledarens dator. Använder ni AI:n skickas
 texterna om spelet till Anthropic.
+
+Licens: [MIT](LICENSE).
