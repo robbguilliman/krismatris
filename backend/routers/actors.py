@@ -3,17 +3,19 @@
 from fastapi import APIRouter, HTTPException
 
 from db import insert_ability_card, insert_token, mark_changed, new_access_code, open_db
-from models import MIN_ACTORS, MAX_TOKEN_LABEL, Actor, ActorCreate, ActorUpdate
+from models import MAX_TOKEN_LABEL, Actor, ActorCreate, ActorUpdate
 from queries import (
     build_actors,
     fetch_actor,
     fetch_actors,
+    fetch_decided_ids,
     fetch_scenario,
     fetch_zones,
     has_map,
+    is_revealed,
 )
 from roles import GM, GM_ONLY
-from rules import require_turn_open
+from rules import RuleCheck, log_intervention, require_actors_open, require_turn_open
 from zones import pick_start, place_in_zone
 
 router = APIRouter()
@@ -41,34 +43,51 @@ def update_actor(actor_id: int, update: ActorUpdate) -> Actor:
 
 @router.post("/api/scenarios/{scenario_id}/actors", status_code=201, dependencies=GM_ONLY)
 def create_actor(scenario_id: int, actor: ActorCreate) -> Actor:
-    """Lägger till en aktör i ett äldre scenario som har för få. Nya scenarier skapas med alla
-    aktörer, och då är de låsta. Har scenariot en karta får aktören en markör på den."""
+    """Lägger till en aktör. Äldre scenarier kan ha för få, och då får den en spelarlänk och en
+    markör. Annars är aktörerna låsta. Med force improviserar spelledaren en aktör som hör till
+    omgången: spelledaren styr den, och den får ingen kod och ingen markör."""
     with open_db() as connection:
         scenario = fetch_scenario(connection, scenario_id)
-        require_turn_open(connection, scenario)
         count = len(fetch_actors(connection, scenario_id))
         shows_map = has_map(connection, scenario_id)
-        if count >= MIN_ACTORS:
-            raise HTTPException(
-                status_code=400, detail="Aktörerna är låsta när spelet har startat"
-            )
+        rules = RuleCheck(actor)
+        rules.check(require_actors_open, count)
+        rules.check(require_turn_open, connection, scenario)
+        rules.enforce()
+        improvised = bool(rules.broken)
+        improvised_turn = scenario["current_turn"] if improvised else None
         cursor = connection.execute(
-            """INSERT INTO actors (scenario_id, name, goal, color, secret_goal, access_code)
-               VALUES (?, ?, ?, ?, ?, ?)""",
+            """INSERT INTO actors (scenario_id, name, goal, color, secret_goal, access_code,
+                                   gm_controlled, improvised_turn)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 scenario_id,
                 actor.name,
                 actor.goal,
                 actor.color,
                 actor.secret_goal,
-                new_access_code(),
+                None if improvised else new_access_code(),
+                improvised,
+                improvised_turn,
             ),
         )
         if actor.ability.strip():
             row = fetch_actor(connection, scenario_id, cursor.lastrowid)
             insert_ability_card(connection, row, actor.ability.strip())
         zones = fetch_zones(connection, scenario_id)
-        if shows_map and zones:
+        if improvised:
+            # Är draget redan avslöjat deltar aktören från nästa drag, så att inget väntar på den.
+            started = is_revealed(scenario) or fetch_decided_ids(connection, scenario)
+            log_intervention(
+                connection,
+                scenario,
+                "improviserat",
+                actor.reason,
+                rules.describe(f"Ny aktör: {actor.name}"),
+                actor_id=cursor.lastrowid,
+                skipped_actor_ids=[cursor.lastrowid] if started else [],
+            )
+        elif shows_map and zones:
             x, y = place_in_zone(pick_start(zones, count), count // len(zones))
             label = actor.name[:MAX_TOKEN_LABEL]
             insert_token(connection, scenario_id, cursor.lastrowid, label, x, y)

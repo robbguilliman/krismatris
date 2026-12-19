@@ -6,7 +6,7 @@ from collections.abc import Callable, Set
 
 from fastapi import HTTPException
 
-from models import MIN_ACTORS, Capability, InterventionKind, Override
+from models import MAX_CAPABILITIES, MIN_ACTORS, Capability, InterventionKind, Override
 from queries import (
     fetch_action,
     fetch_actions,
@@ -55,6 +55,10 @@ class RuleCheck:
             status = 409 if self.role.name == "gm" else 400
             raise HTTPException(status_code=status, detail=". ".join(self.broken))
 
+    def describe(self, text: str) -> str:
+        """Texten om ett ingrepp, med reglerna som det gick förbi."""
+        return ". Gick förbi: ".join([text, *([". ".join(self.broken)] if self.broken else [])])
+
     def log(
         self,
         connection: sqlite3.Connection,
@@ -83,9 +87,9 @@ def log_intervention(
     description: str,
     action_id: int | None = None,
     **payload: object,
-) -> None:
-    """Sparar ett ingrepp i det aktuella draget."""
-    connection.execute(
+) -> int:
+    """Sparar ett ingrepp i det aktuella draget och returnerar dess id."""
+    return connection.execute(
         """INSERT INTO gm_interventions (scenario_id, turn, kind, action_id, payload, reason)
            VALUES (?, ?, ?, ?, ?, ?)""",
         (
@@ -96,7 +100,7 @@ def log_intervention(
             json.dumps({"description": description, **payload}, ensure_ascii=False),
             reason,
         ),
-    )
+    ).lastrowid
 
 
 def require_not_lapsed(action: sqlite3.Row) -> None:
@@ -240,6 +244,17 @@ def require_all_decided(actions: list[sqlite3.Row]) -> None:
         raise BrokenRule("Draget har inga handlingar")
     if not all(is_adjudicated(action) for action in actions):
         raise BrokenRule("Alla handlingar är inte avgjorda")
+
+
+def require_actors_open(count: int) -> None:
+    """Nya scenarier skapas med alla aktörer. Bara äldre kan ha för få."""
+    if count >= MIN_ACTORS:
+        raise BrokenRule("Aktörerna är låsta när spelet har startat")
+
+
+def require_room_for_capability(count: int) -> None:
+    if count >= MAX_CAPABILITIES:
+        raise BrokenRule(f"En aktör kan ha högst {MAX_CAPABILITIES} förmågekort")
 
 
 def require_no_actions(connection: sqlite3.Connection, scenario_id: int) -> None:

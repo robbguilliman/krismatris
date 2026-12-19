@@ -1,18 +1,20 @@
-"""Kartmallarna, och kartans markörer: flytta, bekräfta och dölja."""
+"""Kartmallarna, och kartans markörer: lägga till, flytta, bekräfta och dölja."""
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 
-from db import mark_changed, open_db
-from models import Token, TokenUpdate
+from db import insert_token, mark_changed, open_db
+from models import Token, TokenCreate, TokenUpdate
 from queries import (
     fetch_actions,
+    fetch_actor,
     fetch_decided_ids,
     fetch_scenario,
     fetch_token,
     fetch_zones,
+    has_map,
 )
 from roles import GM_ONLY
-from rules import RuleCheck, require_move_action, require_move_allowed
+from rules import RuleCheck, log_intervention, require_move_action, require_move_allowed
 from zones import MAP_TEMPLATES, MapTemplate, zone_name
 
 router = APIRouter()
@@ -22,6 +24,35 @@ router = APIRouter()
 def list_map_templates() -> list[MapTemplate]:
     """Kartorna som ett scenario kan ha, med platserna på varje karta."""
     return list(MAP_TEMPLATES.values())
+
+
+@router.post("/api/scenarios/{scenario_id}/tokens", status_code=201, dependencies=GM_ONLY)
+def create_token(scenario_id: int, token: TokenCreate) -> Token:
+    """Improviserar en markör mitt i spelet. Den hör bara till omgången."""
+    with open_db() as connection:
+        scenario = fetch_scenario(connection, scenario_id)
+        if token.actor_id is not None:
+            fetch_actor(connection, scenario_id, token.actor_id)
+        if not has_map(connection, scenario_id):
+            raise HTTPException(status_code=400, detail="Omgången spelas utan karta i appen")
+        token_id = insert_token(
+            connection,
+            scenario_id,
+            **token.model_dump(exclude={"reason"}),
+            improvised_turn=scenario["current_turn"],
+        )
+        zone = zone_name(fetch_zones(connection, scenario_id), token.x, token.y)
+        # Med token_id följer ingreppet markörens synlighet, se visible_interventions.
+        log_intervention(
+            connection,
+            scenario,
+            "improviserat",
+            token.reason,
+            f"Ny markör: {token.label}, {zone}",
+            token_id=token_id,
+        )
+        mark_changed(connection, scenario_id)
+        return Token(**fetch_token(connection, token_id))
 
 
 @router.patch("/api/tokens/{token_id}", dependencies=GM_ONLY)

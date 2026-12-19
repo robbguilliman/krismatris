@@ -1,4 +1,4 @@
-"""Läget: fakta, indikatorer och insikter."""
+"""Läget: fakta, indikatorer, insikter och spelledarhändelser."""
 
 import json
 import sqlite3
@@ -11,6 +11,8 @@ from models import (
     Fact,
     FactCreate,
     FactRevoke,
+    GmEvent,
+    GmEventCreate,
     Indicator,
     IndicatorChange,
     IndicatorChangeCreate,
@@ -29,9 +31,17 @@ from queries import (
     fetch_scenario,
 )
 from roles import GM_ONLY
-from rules import RuleCheck, require_decided_action, require_no_actions, require_success
+from rules import (
+    RuleCheck,
+    log_intervention,
+    require_decided_action,
+    require_no_actions,
+    require_success,
+)
 
 router = APIRouter()
+
+MAX_CHANGE_REASON = 120  # tecken, samma gräns som i databasen
 
 
 def set_indicator_value(
@@ -47,6 +57,60 @@ def set_indicator_value(
     connection.execute(
         "UPDATE indicators SET value = ? WHERE id = ?", (value, indicator["id"])
     )
+
+
+def insert_fact(
+    connection: sqlite3.Connection,
+    scenario: sqlite3.Row,
+    text: str,
+    source_action_id: int | None = None,
+) -> int:
+    """Skapar ett faktum i det aktuella draget och returnerar dess id."""
+    return connection.execute(
+        """INSERT INTO facts (scenario_id, text, source_action_id, created_turn)
+           VALUES (?, ?, ?, ?)""",
+        (scenario["id"], text, source_action_id, scenario["current_turn"]),
+    ).lastrowid
+
+
+def insert_indicator_change(
+    connection: sqlite3.Connection,
+    scenario: sqlite3.Row,
+    indicator: sqlite3.Row,
+    delta: int,
+    reason: str,
+    action_id: int | None = None,
+) -> int:
+    """Flyttar indikatorn i det aktuella draget och returnerar ändringens id."""
+    set_indicator_value(connection, indicator, indicator["value"] + delta)
+    return connection.execute(
+        """INSERT INTO indicator_changes (indicator_id, turn, action_id, delta, reason)
+           VALUES (?, ?, ?, ?, ?)""",
+        (indicator["id"], scenario["current_turn"], action_id, delta, reason),
+    ).lastrowid
+
+
+@router.post("/api/scenarios/{scenario_id}/events", status_code=201, dependencies=GM_ONLY)
+def create_event(scenario_id: int, event: GmEventCreate) -> GmEvent:
+    """Berättar en händelse som inte hör till någon handling. Den kan också skapa ett faktum och
+    ändra en indikator. Går något fel sparas ingenting."""
+    with open_db() as connection:
+        scenario = fetch_scenario(connection, scenario_id)
+        if event.fact is not None:
+            insert_fact(connection, scenario, event.fact)
+        if event.indicator_id is not None:
+            indicator = fetch_indicator(connection, event.indicator_id)
+            if indicator["scenario_id"] != scenario_id:
+                raise HTTPException(
+                    status_code=400, detail="Indikatorn hör till ett annat scenario"
+                )
+            reason = event.text
+            if len(reason) > MAX_CHANGE_REASON:
+                reason = reason[: MAX_CHANGE_REASON - 1] + "…"
+            insert_indicator_change(connection, scenario, indicator, event.delta, reason)
+        event_id = log_intervention(connection, scenario, "händelse", event.reason, event.text)
+        mark_changed(connection, scenario_id)
+        return GmEvent(id=event_id, turn=scenario["current_turn"], text=event.text)
 
 
 @router.post("/api/scenarios/{scenario_id}/insights", status_code=201, dependencies=GM_ONLY)
@@ -90,11 +154,7 @@ def create_fact(scenario_id: int, fact: FactCreate) -> Fact:
             rules.check(require_success, action)
         rules.enforce()
         rules.log(connection, scenario, fact.source_action_id)
-        new_id = connection.execute(
-            """INSERT INTO facts (scenario_id, text, source_action_id, created_turn)
-               VALUES (?, ?, ?, ?)""",
-            (scenario_id, fact.text, fact.source_action_id, scenario["current_turn"]),
-        ).lastrowid
+        new_id = insert_fact(connection, scenario, fact.text, fact.source_action_id)
         mark_changed(connection, scenario_id)
         return Fact(**fetch_fact(connection, new_id))
 
@@ -196,18 +256,9 @@ def create_indicator_change(indicator_id: int, change: IndicatorChangeCreate) ->
                 raise HTTPException(
                     status_code=400, detail="Handlingen hör inte till det aktuella draget"
                 )
-        set_indicator_value(connection, indicator, indicator["value"] + change.delta)
-        new_id = connection.execute(
-            """INSERT INTO indicator_changes (indicator_id, turn, action_id, delta, reason)
-               VALUES (?, ?, ?, ?, ?)""",
-            (
-                indicator_id,
-                scenario["current_turn"],
-                change.action_id,
-                change.delta,
-                change.reason,
-            ),
-        ).lastrowid
+        new_id = insert_indicator_change(
+            connection, scenario, indicator, change.delta, change.reason, change.action_id
+        )
         mark_changed(connection, scenario["id"])
         return IndicatorChange(**fetch_indicator_change(connection, new_id))
 

@@ -9,6 +9,7 @@ from models import (
     Action,
     Actor,
     Capability,
+    GmEvent,
     Indicator,
     IndicatorChange,
     Insight,
@@ -39,10 +40,23 @@ def visible_interventions(
     return interventions
 
 
+def fetch_events(connection: sqlite3.Connection, scenario_id: int) -> list[GmEvent]:
+    """Spelledarhändelserna, som alla får läsa."""
+    rows = connection.execute(
+        "SELECT * FROM gm_interventions WHERE scenario_id = ? AND kind = 'händelse' ORDER BY id",
+        (scenario_id,),
+    )
+    return [
+        GmEvent(id=row["id"], turn=row["turn"], text=json.loads(row["payload"])["description"])
+        for row in rows
+    ]
+
+
 def fetch_skipped_actor_ids(
     connection: sqlite3.Connection, scenario_id: int, turn: int
 ) -> list[int]:
-    """Aktörerna som saknade handling när spelledaren avslöjade draget ändå."""
+    """Aktörerna som saknade handling när spelledaren avslöjade draget ändå, eller som lades till
+    efter avslöjandet."""
     rows = connection.execute(
         "SELECT payload FROM gm_interventions WHERE scenario_id = ? AND turn = ?",
         (scenario_id, turn),
@@ -324,6 +338,7 @@ def build_actors(
                 capability_count=sum(is_usable(card) for card in own_cards),
                 secret_goal=row["secret_goal"] if show_goal else None,
                 goal_result=row["goal_result"] if show_goal else None,
+                gm_controlled=bool(row["gm_controlled"]),
             )
         )
     return actors

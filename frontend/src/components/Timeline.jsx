@@ -6,13 +6,14 @@ function Timeline({
   actors,
   actions,
   cards,
+  events,
   moves,
   facts,
   indicators,
   onUpdateAction,
   onAddInsight,
 }) {
-  const turns = [...new Set(actions.map((action) => action.turn))].sort((a, b) => b - a)
+  const turns = [...new Set([...actions, ...events].map(({ turn }) => turn))].sort((a, b) => b - a)
 
   return (
     <section>
@@ -26,6 +27,7 @@ function Timeline({
             actors={actors}
             actions={actions.filter((action) => action.turn === turn)}
             cards={cards.filter((card) => card.drawn_turn === turn)}
+            events={events.filter((event) => event.turn === turn)}
             moves={moves.filter((move) => move.turn === turn)}
             facts={facts}
             indicators={indicators}

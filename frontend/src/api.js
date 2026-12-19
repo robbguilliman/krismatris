@@ -186,6 +186,18 @@ export const getPackage = (scenarioId) => request(`/scenarios/${scenarioId}/pack
 export const createActor = (scenarioId, actor) =>
   request(`/scenarios/${scenarioId}/actors`, 'POST', actor)
 
+// En improviserad markör. token = { label, actor_id, x, y, confirmed, reason }.
+export const createToken = (scenarioId, token) =>
+  request(`/scenarios/${scenarioId}/tokens`, 'POST', token)
+
+// Med draw dras kortet direkt. Då krävs en motivering i reason.
+export const createCard = (scenarioId, card) =>
+  request(`/scenarios/${scenarioId}/cards`, 'POST', card)
+
+// Spelledarhändelse. event = { text, fact, indicator_id, delta, reason }, där null betyder inget.
+export const createEvent = (scenarioId, event) =>
+  request(`/scenarios/${scenarioId}/events`, 'POST', event)
+
 export const createCapability = (scenarioId, actorId, capability) =>
   request(`/scenarios/${scenarioId}/actors/${actorId}/capabilities`, 'POST', capability)
 

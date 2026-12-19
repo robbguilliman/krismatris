@@ -8,6 +8,8 @@ const KINDS = [
   ['regel', 'Gick förbi en regel'],
   ['återöppnat', 'Återöppnat avgörande'],
   ['kort tillbaka', 'Kort tillbaka'],
+  ['improviserat', 'Improviserat'],
+  ['händelse', 'Spelledarhändelse'],
 ]
 
 // Allt som spelledaren har gjort utöver reglerna, med motivering. interventions, turns och
