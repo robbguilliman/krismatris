@@ -66,8 +66,8 @@ helt spel från drag 1. "Omgång 2" är alltså det andra spelet på samma mall,
 
 ![Mallar på startsidan, med knapparna Spela grundläge och Spela fullt läge](screenshots/mallar.png)
 
-Appen har fem mallar. Börja med **Stormen över Västerö**. De andra fyra är kortare och visar varsin karta: kust, stad,
-gräns och rutnät.
+Appen har sex mallar. Börja med **Stormen över Västerö**. Fyra är kortare och visar varsin karta: kust, stad, gräns och
+rutnät. **Spänning vid Norrvallsgränsen** är större och gjord för fullt läge.
 
 ### Göra ett eget
 

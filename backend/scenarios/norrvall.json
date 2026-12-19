@@ -1,0 +1,265 @@
+{
+  "title": "Spänning vid Norrvallsgränsen",
+  "background": "Republiken Velmark var under mer än sextio år ockuperad av grannen Dorvakien och har varit självständig i trettio år. Nu växer spänningen längs gränsen. Dorvakien hävdar att den stora dorvakiska minoriteten i Velmark behandlas illa och har börjat uppträda hotfullt mot flera grannländer. Samtidigt för Dorvakien ett ockupationskrig mot ett tredje land, Ostmarken, vilket binder dess resurser och skärper tonen. Velmarks regering vill trappa ner utan att ge avkall på sin suveränitet. Regionala organisationen Nordliga Samrådet försöker medla, och minoritetens egna företrädare pressas från flera håll. Spelet utspelas under några veckor i gränsstaden Haldmark.",
+  "question": "Hur kan Velmark dämpa en växande gränskris och möta anklagelser om minoritetens situation utan att ge Dorvakien en ursäkt att eskalera?",
+  "ai_background": "Haldmark är en gränsstad i Velmark nära övergången Norrvall. Staden ligger inom några timmars resa från Velmarks huvudstad, och beslut från regeringen kan nå staden samma dag. Dorvakien är större och har en stark armé, men är bunden av ett dyrt ockupationskrig mot Ostmarken, vilket begränsar vad ledningen kan göra vid gränsen. Velmark var ockuperat i över sextio år och har varit självständigt i trettio. Den dorvakiska minoriteten är stor, bor i stadsdelar och byar nära gränsen och har egna skolor och föreningar. Dorvakien hävdar att minoriteten behandlas illa. Velmarks regering ansvarar för rättssäkerhet, gränskontroll och skola. Nordliga Samrådet är en regional organisation med medlare och observatörer, men har ingen egen militär och begränsad vilja att ta på sig åtaganden. Minoritetens företrädare har lokal legitimitet men pressas av både Velmark och Dorvakien. Spelet pågår under några veckor, så åtgärder som kräver långa reformer eller stora resurser hinner bara delvis få effekt. Information och rykten sprids snabbt mellan staden, byarna och huvudstäderna. Argument som kräver kontakt mellan platser bör ta hänsyn till avstånd och tid.",
+  "ai_criteria": "Ett starkt argument följer av aktörens mål, resurser och position i scenariot. Det passar tid och plats, till exempel att en insats i Haldmark hinner ge effekt inom några veckor. Det tar hänsyn till hur Dorvakien kan tolka åtgärden och om den ger en ursäkt att eskalera. Det ger också en tydlig orsakskedja till ett resultat. Starka argument är konkreta och på beslutsnivå, som samordning, information och förhandling. Ett svagt argument är orealistiskt snabbt eller kräver resurser aktören saknar. Det ignorerar andra aktörers intressen och bygger på att motparten gör precis som man vill. Det är också svagt om det är vagt eller skulle trappa upp krisen utan att aktören kan stå för följderna.",
+  "default_mode": "full",
+  "map_template": "border",
+  "zones": [
+    {
+      "slot": "crossing",
+      "name": "Gränsövergången Norrvall",
+      "supports": "Kontroll över passage och gränsflöden ger tyngd åt krav på säkerhet och insyn."
+    },
+    {
+      "slot": "northwest",
+      "name": "Haldmarks rådhus",
+      "supports": "Närvaro visar lokalt ansvar och ger tyngd åt argument om styrning och rättssäkerhet."
+    },
+    {
+      "slot": "southwest",
+      "name": "Skolkvarteren",
+      "supports": "Närvaro stärker argument om språk, utbildning och minoritetens vardag."
+    },
+    {
+      "slot": "northeast",
+      "name": "Samrådets medlingshus",
+      "supports": "Närvaro ger tyngd åt förhandling, medling och krav på att båda sidor lyssnar."
+    },
+    {
+      "slot": "southeast",
+      "name": "Handelshamnen",
+      "supports": "Närvaro stärker argument om ekonomi, transporter och vad en kris kostar för båda länder."
+    },
+    {
+      "slot": "borderland",
+      "name": "Gränsbyarna",
+      "supports": "Närvaro ger tyngd åt argument om lokal trygghet, folks oro och hur gränsen upplevs."
+    }
+  ],
+  "actors": [
+    {
+      "name": "Velmarks regering",
+      "goal": "Dämpa spänningarna, skydda gränsen och visa att minoriteten har full rättssäkerhet.",
+      "secret_goal": "Regeringen vill dölja att tidigare minoritetsklagomål har hanterats slarvigt och söker snabbt stöd från Samrådet för att undvika granskning.",
+      "color": "#3b82f6",
+      "capabilities": [
+        {
+          "name": "Öppen redovisning",
+          "text": "Handlingar som visar insyn, rättssäkerhet och att regeringen svarar på anklagelser.",
+          "kind": "privileged",
+          "value": 1,
+          "uses": null
+        },
+        {
+          "name": "Krisdiplomati",
+          "text": "Handlingar där regeringen söker stöd hos Samrådet eller andra stater för att dämpa krisen.",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 1
+        }
+      ]
+    },
+    {
+      "name": "Dorvakiens ledning",
+      "goal": "Öka trycket på Velmark och kräva internationell uppmärksamhet kring minoritetens situation.",
+      "secret_goal": "Ledningen vill avleda uppmärksamheten från det dyra kriget mot Ostmarken och behöver en kris som samlar hemmaopinionen.",
+      "color": "#eab308",
+      "capabilities": [
+        {
+          "name": "Mediekampanj",
+          "text": "Handlingar som sprider Dorvakiens bild av minoritetens situation till omvärlden.",
+          "kind": "privileged",
+          "value": 1,
+          "uses": null
+        },
+        {
+          "name": "Hemmaopinionen",
+          "text": "Handlingar som bygger på stöd från Dorvakiens egen befolkning och stärker ledningens ton.",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 1
+        }
+      ]
+    },
+    {
+      "name": "Nordliga Samrådet",
+      "goal": "Förmedla en lösning, hålla båda sidor vid förhandlingsbordet och förhindra en väpnad konflikt.",
+      "secret_goal": "Samrådets ledning vill undvika att dras in militärt och är beredd att tona ner Velmarks krav för att slippa åtaganden.",
+      "color": "#22c55e",
+      "capabilities": [
+        {
+          "name": "Neutral medlare",
+          "text": "Handlingar där Samrådet för samman parterna och håller samtalen igång.",
+          "kind": "privileged",
+          "value": 1,
+          "uses": null
+        },
+        {
+          "name": "Observatörsuppdrag",
+          "text": "Handlingar som skickar oberoende observatörer eller tar fram fakta om läget.",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 1
+        }
+      ]
+    },
+    {
+      "name": "Minoritetens företrädare",
+      "goal": "Få garantier för språk, skola och politisk representation i Velmark.",
+      "secret_goal": "Företrädarna vill öka sitt eget politiska inflytande och tar gärna emot dorvakiskt stöd, även om det riskerar att försämra läget.",
+      "color": "#ef4444",
+      "capabilities": [
+        {
+          "name": "Förankring i samhället",
+          "text": "Handlingar som bygger på stöd från minoritetens familjer, skolor och föreningar.",
+          "kind": "privileged",
+          "value": 1,
+          "uses": null
+        },
+        {
+          "name": "Vittnesmål",
+          "text": "Handlingar där företrädarna lägger fram egna berättelser inför Samrådet och pressen.",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 1
+        }
+      ]
+    }
+  ],
+  "event_cards": [
+    {
+      "title": "Lugn natt vid gränsen",
+      "text": "Natten förblir stilla och flera byar rapporterar ingen oro. Det ger parterna andrum.",
+      "modifier": 0,
+      "actor": null
+    },
+    {
+      "title": "Rykte om misshandel sprids",
+      "text": "Ett obekräftat rykte om att en minoritetsfamilj trakasserats sprids i sociala medier och väcker känslor.",
+      "modifier": 0,
+      "actor": null
+    },
+    {
+      "title": "Dorvakisk tidning angriper Velmark",
+      "text": "En stor dorvakisk tidning publicerar en hård artikel om Velmarks behandling av minoriteten.",
+      "modifier": -1,
+      "actor": "Velmarks regering"
+    },
+    {
+      "title": "Dyra förluster i Ostmarken",
+      "text": "Dorvakiens krigföring i Ostmarken kostar mer än väntat och ledningen får svårt att försvara sin prioritering.",
+      "modifier": -1,
+      "actor": "Dorvakiens ledning"
+    },
+    {
+      "title": "Samrådet kallar till toppmöte",
+      "text": "Samrådets ordförande bjuder in till ett snabbt möte i Haldmark och många vill delta.",
+      "modifier": 1,
+      "actor": "Nordliga Samrådet"
+    },
+    {
+      "title": "Intern kritik mot Samrådet",
+      "text": "Flera medlemsländer ifrågasätter om Samrådet ska engagera sig så starkt och kräver återhållsamhet.",
+      "modifier": -1,
+      "actor": "Nordliga Samrådet"
+    },
+    {
+      "title": "Skolstrejk i minoritetskvarteren",
+      "text": "Föräldrar och lärare protesterar mot nedskuren språkundervisning och får stor uppmärksamhet.",
+      "modifier": 1,
+      "actor": "Minoritetens företrädare"
+    },
+    {
+      "title": "Oberoende rapport om klagomålen",
+      "text": "En utomstående granskare visar att äldre klagomål från minoriteten hanterats långsamt och ojämnt.",
+      "modifier": -2,
+      "actor": "Velmarks regering"
+    }
+  ],
+  "indicators": [
+    {
+      "name": "Spänningsnivå vid gränsen",
+      "description": "Hur hög den samlade spänningen är mellan Velmark och Dorvakien.",
+      "min_value": 0,
+      "max_value": 10,
+      "start_value": 6,
+      "higher_is_better": false
+    },
+    {
+      "name": "Minoritetens förtroende",
+      "description": "Hur stort förtroende minoriteten har för Velmarks institutioner.",
+      "min_value": 0,
+      "max_value": 10,
+      "start_value": 4,
+      "higher_is_better": true
+    },
+    {
+      "name": "Internationellt stöd",
+      "description": "Hur starkt omvärlden står bakom Velmarks hållning i krisen.",
+      "min_value": 0,
+      "max_value": 10,
+      "start_value": 5,
+      "higher_is_better": true
+    }
+  ],
+  "start_facts": [
+    "Velmark har varit självständigt i trettio år efter över sextio år under Dorvakien.",
+    "Dorvakien för ett ockupationskrig mot Ostmarken.",
+    "Dorvakien hävdar att den dorvakiska minoriteten i Velmark behandlas illa.",
+    "Nordliga Samrådet har erbjudit sig att medla i Haldmark."
+  ],
+  "tokens": [
+    {
+      "label": "Velmarks krisstab",
+      "actor": "Velmarks regering",
+      "zone": "Haldmarks rådhus",
+      "confirmed": true
+    },
+    {
+      "label": "Velmarks gränsförvaltning",
+      "actor": "Velmarks regering",
+      "zone": "Gränsövergången Norrvall",
+      "confirmed": true
+    },
+    {
+      "label": "Dorvakiens delegation",
+      "actor": "Dorvakiens ledning",
+      "zone": "Gränsövergången Norrvall",
+      "confirmed": true
+    },
+    {
+      "label": "Dorvakiska kontaktnät",
+      "actor": "Dorvakiens ledning",
+      "zone": "Gränsbyarna",
+      "confirmed": false
+    },
+    {
+      "label": "Samrådets medlare",
+      "actor": "Nordliga Samrådet",
+      "zone": "Samrådets medlingshus",
+      "confirmed": true
+    },
+    {
+      "label": "Samrådets observatörer",
+      "actor": "Nordliga Samrådet",
+      "zone": null,
+      "x": 5.0,
+      "y": 93.0,
+      "confirmed": true
+    },
+    {
+      "label": "Minoritetens talespersoner",
+      "actor": "Minoritetens företrädare",
+      "zone": "Skolkvarteren",
+      "confirmed": true
+    },
+    {
+      "label": "Hemliga kontakter med Dorvakien",
+      "actor": "Minoritetens företrädare",
+      "zone": "Handelshamnen",
+      "confirmed": false
+    }
+  ]
+}

@@ -153,7 +153,7 @@ def exported(package, scenario: dict) -> dict:
 def test_only_vastero_is_the_intro() -> None:
     templates = request("GET", "/api/templates")[1]
     assert [template["key"] for template in templates if template["intro"]] == ["vastero"]
-    assert len(templates) == len(EXAMPLES) == 5
+    assert len(templates) == len(EXAMPLES) == 6
     assert all(template["built_in"] for template in templates)
 
 
