@@ -16,6 +16,7 @@ from models import (
     ActorCreate,
     ActorUpdate,
     AdjudicateRequest,
+    Assessment,
     AiUpdate,
     AnalysisUpdate,
     CapabilityCreate,
@@ -41,7 +42,9 @@ from routers.actions import (
     create_action,
     create_counter,
     delete_counter,
+    lock_assessment,
     reopen_action,
+    unlock_assessment,
     update_action,
 )
 from routers.actors import create_actor, update_actor
@@ -270,6 +273,8 @@ def test_every_change_raises_the_revision(monkeypatch: pytest.MonkeyPatch) -> No
             1,
             lambda: adjudicate_action(1, AdjudicateRequest(capability_ids=[1])),
         ),
+        (lock_assessment, 1, lambda: lock_assessment(2, Assessment(strong_pro=1))),
+        (unlock_assessment, 1, lambda: unlock_assessment(2)),
         (restore_capability_use, 1, lambda: restore_capability_use(1, why)),
         (reopen_action, 1, lambda: reopen_action(1, why)),
         (

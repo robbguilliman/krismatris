@@ -62,6 +62,10 @@ const TOPICS = [
     text: 'En obekräftad markör har streckad ram. Den syns bara för dig och aktören som äger den, inte på projektorn. Klicka på markören och välj Bekräfta position när de andra har upptäckt den.',
   },
   {
+    name: 'Egna tärningar',
+    text: 'Välj Egna tärningar vid avgörandet om ni vill slå på bordet. Klicka på Visa siffran: den räknar in argument, kort och din justering, och syns för alla. Slå två tärningar och skriv in summan. Med Digitala tärningar slår appen.',
+  },
+  {
     name: 'Gå förbi regler',
     text: 'Appen stoppar aldrig dig som spelledare. Säger en regel nej kan du välja Gör ändå och skriva varför. Vid avgörandet kan du justera summan eller bestämma utfallet utan tärning. Alla ingrepp och motiveringar syns i efterhandsanalysen.',
   },

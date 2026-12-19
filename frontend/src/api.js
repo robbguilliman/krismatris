@@ -220,9 +220,16 @@ export const deleteCounter = (id) => request(`/counters/${id}`, 'DELETE')
 export const updateAction = (actionId, changes) => request(`/actions/${actionId}`, 'PUT', changes)
 
 // strong = { strong_pro, strong_counter, capability_ids }, och vid ett ingrepp även
-// gm_adjustment eller forced_outcome med decision_reason. Servern räknar och slår tärningen.
+// gm_adjustment eller forced_outcome med decision_reason. Servern räknar och slår tärningen,
+// om inte own_roll finns: summan av gruppens egna tärningar.
 export const adjudicateAction = (actionId, strong) =>
   request(`/actions/${actionId}/adjudicate`, 'POST', strong)
+
+// Låser bedömningen och visar siffran för alla före slaget. Samma fält som adjudicateAction.
+export const lockAssessment = (actionId, strong) =>
+  request(`/actions/${actionId}/assessment`, 'POST', strong)
+export const unlockAssessment = (actionId) =>
+  request(`/actions/${actionId}/assessment`, 'DELETE')
 
 // Tar bort avgörandet och ger tillbaka korten. Bara i det aktuella draget.
 export const reopenAction = (actionId, reason) =>

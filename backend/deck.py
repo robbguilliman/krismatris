@@ -422,7 +422,8 @@ def describe_outcome(action: Action) -> str:
         return word
     modifier = action.modifier or 0
     sign = "-" if modifier < 0 else "+"
-    return f"{word}. {action.roll} {sign} {abs(modifier)} = {action.roll + modifier}"
+    dice = " (egna tärningar)" if action.own_dice else ""
+    return f"{word}. {action.roll}{dice} {sign} {abs(modifier)} = {action.roll + modifier}"
 
 
 # --- Dela upp det som inte får plats ---

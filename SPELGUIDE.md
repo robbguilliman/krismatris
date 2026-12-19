@@ -161,9 +161,15 @@ Gå igenom alla handlingar innan ni avgör den första.
 1. Räkna de starka argumenten på varje sida och skriv antalen. Säg högt varför, så att gruppen kan följa er.
 2. Välj förmågekort som passar. Kort som spelaren har önskat är märkta **Önskas**.
 3. Läs uträkningen. Den visar vad tärningarna måste ge.
-4. Klicka **Avgör**.
+4. Välj vem som slår. Valet ligger kvar till nästa handling.
+   - **Digitala tärningar:** klicka **Avgör**, så slår appen.
+   - **Egna tärningar:** klicka **Visa siffran**. Alla ser vad som läggs till slaget och vad ni behöver. Slå två tärningar
+     på bordet, skriv in summan och klicka **Spara slaget**.
 
 <p align="center"><img src="screenshots/avgorande.png" width="380" alt="Formuläret för avgörande med antal starka argument, förmågekort och uträkning"></p>
+
+När siffran är visad är bedömningen låst. Avsluta därför diskussionen först. Blev något fel klickar ni **Ändra
+bedömningen**.
 
 Ett förmågekort är avstängt när det inte kan ändra summan, så att det inte förbrukas i onödan.
 
@@ -236,6 +242,7 @@ alla ser i efterhandsanalysen. Skriv därför inget hemligt. Projektorn visar ba
 |---|---|
 | Justera summan | Öppna **Spelledarens ingrepp** vid avgörandet, välj −3 till +3 |
 | Bestämma utfallet utan tärning | Samma ställe, välj Lyckad eller Misslyckad |
+| Rätta ett felskrivet slag | **Återöppna avgörande** på handlingen. Siffran finns kvar, skriv in rätt slag |
 | Göra om ett avgörande | **Återöppna avgörande** på handlingen, i samma drag. Ta först bort fakta och indikatorändringar som följde av den |
 | Ge tillbaka ett förmågekort | Klicka på det använda kortet hos aktören |
 

@@ -45,6 +45,8 @@ Slå två tärningar och lägg till plus och minus. **7 eller mer lyckas.**
 - Varje **starkt motargument** ger **−1**.
 - Plus och minus räknas ihop till en summa som stannar mellan **−3 och +3**.
 
+Tärningarna kan slås i appen eller på bordet. Slår ni själva får alla se summan innan någon slår.
+
 | Summa | −3 | −2 | −1 | 0 | +1 | +2 | +3 |
 |---|---|---|---|---|---|---|---|
 | Chans att lyckas | 17 % | 28 % | 42 % | 58 % | 72 % | 83 % | 92 % |

@@ -7,12 +7,14 @@ from fastapi import APIRouter, HTTPException
 
 from ai_log import decide_judgment, reopen_judgment
 from db import mark_changed, open_db
-from game_logic import adjudicate, capability_has_effect, roll_2d6, total_modifier
+from game_logic import Modifier, adjudicate, capability_has_effect, roll_2d6, total_modifier
 from models import (
     Action,
     ActionCreate,
     ActionUpdate,
     AdjudicateRequest,
+    Assessment,
+    Capability,
     Motivation,
     PlayerCounter,
     PlayerCounterCreate,
@@ -196,48 +198,116 @@ def delete_counter(counter_id: int, role: CurrentRole) -> PlayerCounter:
         return next(item for item in counters if item.id == counter_id)
 
 
+def assess(
+    connection: sqlite3.Connection,
+    scenario: sqlite3.Row,
+    action: sqlite3.Row,
+    request: Assessment,
+    rules: RuleCheck,
+    forced: bool = False,
+) -> tuple[list[Capability], Modifier]:
+    """Prövar bedömningen mot reglerna och räknar ut modifieraren. Sparar inget.
+
+    forced = handlingen avgörs utan slag."""
+    if request.capability_ids:
+        require_feature(scenario, "capabilities")
+    rules.check(require_all_actors_ready, connection, scenario["id"], action["turn"])
+    rules.check(require_revealed, scenario)
+    adjustment = request.gm_adjustment or 0
+    strong = (request.strong_pro, request.strong_counter)
+    card_effect = fetch_card_effect(connection, action)
+    chosen = choose_capabilities(
+        connection, scenario["id"], action["actor_id"], request.capability_ids, rules
+    )
+    capability_sum = sum(card.value for card in chosen)
+    for card in chosen:
+        has_effect = capability_has_effect(
+            *strong, card_effect, capability_sum, card.value, adjustment
+        )
+        if not has_effect and not forced:  # utan slag finns ingen summa att påverka
+            raise HTTPException(
+                status_code=400,
+                detail=f"Kortet {card.name} ger ingen effekt: summan blir densamma utan det",
+            )
+    rules.enforce()
+    return chosen, total_modifier(*strong, card_effect, capability_sum, adjustment)
+
+
+def fetch_open_action(connection: sqlite3.Connection, action_id: int) -> sqlite3.Row:
+    """Hämtar en handling som går att avgöra, eller svarar 400."""
+    action = fetch_action(connection, action_id)
+    if is_adjudicated(action):
+        raise HTTPException(status_code=400, detail="Handlingen är redan avgjord")
+    require_not_lapsed(action)
+    return action
+
+
+def save_assessment(
+    connection: sqlite3.Connection, action: sqlite3.Row, assessment: str | None
+) -> Action:
+    connection.execute(
+        "UPDATE actions SET assessment = ? WHERE id = ?", (assessment, action["id"])
+    )
+    mark_changed(connection, action["scenario_id"])
+    return build_action(connection, fetch_action(connection, action["id"]))
+
+
+@router.post("/api/actions/{action_id}/assessment", dependencies=GM_ONLY)
+def lock_assessment(action_id: int, assessment: Assessment) -> Action:
+    """Låser bedömningen och visar siffran för alla, innan någon slår.
+
+    Ett ingrepp loggas först när handlingen avgörs. Till dess går bedömningen att låsa upp."""
+    with open_db() as connection:
+        action = fetch_open_action(connection, action_id)
+        scenario = fetch_scenario(connection, action["scenario_id"])
+        assess(connection, scenario, action, assessment, RuleCheck(assessment))
+        return save_assessment(connection, action, assessment.model_dump_json())
+
+
+@router.delete("/api/actions/{action_id}/assessment", dependencies=GM_ONLY)
+def unlock_assessment(action_id: int) -> Action:
+    """Låser upp bedömningen, så att den går att ändra. Siffran visas inte längre."""
+    with open_db() as connection:
+        return save_assessment(connection, fetch_open_action(connection, action_id), None)
+
+
+def use_locked(action: sqlite3.Row, request: AdjudicateRequest) -> AdjudicateRequest:
+    """Byter till den låsta bedömningen om det finns en. Bara slaget tas från anropet."""
+    if action["assessment"] is None or request.forced_outcome:
+        return request
+    locked = json.loads(action["assessment"])
+    return AdjudicateRequest(
+        **locked
+        | {
+            "own_roll": request.own_roll,
+            "force": request.force or locked["force"],
+            "reason": request.reason or locked["reason"],
+        }
+    )
+
+
 @router.post("/api/actions/{action_id}/adjudicate", dependencies=GM_ONLY)
 def adjudicate_action(action_id: int, request: AdjudicateRequest) -> Action:
     """Slår 2T6 + modifierare från argument, händelsekort och förmågekort. Handlingen låses.
 
+    Med own_roll har gruppen slagit egna tärningar. Är bedömningen låst gäller den.
     Spelledaren kan justera summan, eller bestämma utfallet utan att något slag görs."""
     with open_db() as connection:
-        action = fetch_action(connection, action_id)
-        if is_adjudicated(action):
-            raise HTTPException(status_code=400, detail="Handlingen är redan avgjord")
-        require_not_lapsed(action)
+        action = fetch_open_action(connection, action_id)
+        request = use_locked(action, request)
         scenario = fetch_scenario(connection, action["scenario_id"])
-        if request.capability_ids:
-            require_feature(scenario, "capabilities")
         rules = RuleCheck(request)
-        rules.check(require_all_actors_ready, connection, scenario["id"], action["turn"])
-        rules.check(require_revealed, scenario)
         adjustment = request.gm_adjustment or 0
         forced = request.forced_outcome
-        strong = (request.strong_pro, request.strong_counter)
-        card_effect = fetch_card_effect(connection, action)
-        chosen = choose_capabilities(
-            connection, scenario["id"], action["actor_id"], request.capability_ids, rules
+        chosen, modifier = assess(
+            connection, scenario, action, request, rules, forced is not None
         )
-        capability_sum = sum(card.value for card in chosen)
-        for card in chosen:
-            has_effect = capability_has_effect(
-                *strong, card_effect, capability_sum, card.value, adjustment
-            )
-            if not has_effect and not forced:  # utan slag finns ingen summa att påverka
-                raise HTTPException(
-                    status_code=400,
-                    detail=f"Kortet {card.name} ger ingen effekt: summan blir densamma utan det",
-                )
-
-        rules.enforce()
-
-        modifier = total_modifier(*strong, card_effect, capability_sum, adjustment)
-        roll = None if forced else roll_2d6()
+        roll = None if forced else request.own_roll or roll_2d6()
         success = forced == "success" if forced else adjudicate(roll, modifier.total)
         connection.execute(
             """UPDATE actions SET modifier = ?, argument_modifier = ?, card_modifier = ?,
-                                  gm_modifier = ?, roll = ?, success = ?, forced_outcome = ?
+                                  gm_modifier = ?, roll = ?, success = ?, forced_outcome = ?,
+                                  own_dice = ?
                WHERE id = ?""",
             (
                 modifier.total,
@@ -247,6 +317,7 @@ def adjudicate_action(action_id: int, request: AdjudicateRequest) -> Action:
                 roll,
                 success,
                 forced,
+                request.own_roll is not None,
                 action_id,
             ),
         )
@@ -303,7 +374,9 @@ def describe_links(connection: sqlite3.Connection, action_id: int) -> list[str]:
 
 @router.post("/api/actions/{action_id}/reopen", dependencies=GM_ONLY)
 def reopen_action(action_id: int, motivation: Motivation) -> Action:
-    """Tar bort ett avgörande i det aktuella draget och ger tillbaka korten som användes."""
+    """Tar bort ett avgörande i det aktuella draget och ger tillbaka korten som användes.
+
+    Var bedömningen låst före slaget är den det igen, så att ett felskrivet slag går att rätta."""
     with open_db() as connection:
         action = fetch_action(connection, action_id)
         scenario = fetch_scenario(connection, action["scenario_id"])
@@ -339,7 +412,7 @@ def reopen_action(action_id: int, motivation: Motivation) -> Action:
         connection.execute(
             """UPDATE actions SET modifier = NULL, argument_modifier = NULL, card_modifier = NULL,
                                   gm_modifier = 0, roll = NULL, success = NULL,
-                                  forced_outcome = NULL, narrative = ''
+                                  forced_outcome = NULL, own_dice = 0, narrative = ''
                WHERE id = ?""",
             (action_id,),
         )

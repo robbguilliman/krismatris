@@ -30,7 +30,8 @@ pytest
 - **Aktör:** en part i spelet, med mål, dolt mål och egna förmågekort.
 - **Drag:** ett varv i spelet där alla lägger handlingar samtidigt. `current_turn` är det aktuella.
 - **Handling:** det en aktör gör i ett drag, med argument för och emot.
-- **Avgörande:** 2T6 + modifierare, 7 eller mer lyckas. Spelledaren kan avgöra utan tärning.
+- **Avgörande:** 2T6 + modifierare, 7 eller mer lyckas. Spelledaren kan avgöra utan tärning. Slår gruppen egna
+  tärningar låses bedömningen först (`assessment`), och alla ser siffran (`announced`) före slaget.
 - **Faktum:** något som är sant i spelet just nu. Ger inga automatiska plus.
 - **Indikator:** en mätare från 0 till 10 som visar vart läget är på väg.
 - **Kort:** händelsekort dras ur en gemensam lek, förmågekort tillhör en aktör.
@@ -177,7 +178,7 @@ Komponenterna ligger i `frontend/src/components/`, sidorna i `frontend/src/pages
 | AI-hjälp i Nytt scenario | `ai.py` (med `scenario_ai.py`) | `SetupAi`, `DetailsReview` |
 | Lägen | `gm.py` | `Feature`, `SwitchMode`, `ModePicker`, `TurnLine` |
 | Aktörer | `actors.py` | `ActorColumn`, `ActorForm` |
-| Handlingar, avgörande | `actions.py` | `ActionCard`, `ActionOutcome`, `AdjudicateForm`, `Outcome`, `OwnAction` |
+| Handlingar, avgörande | `actions.py` | `ActionCard`, `ActionOutcome`, `AdjudicateForm`, `LockedRoll`, `AnnouncedNumber`, `Outcome`, `OwnAction` |
 | Karta | `map.py` | `Map`, `MapSheet`, `IslandSvg` och de andra kartorna, `Token`, `MoveToken` |
 | Kort | `cards.py`, `packages.py` (nytt händelsekort) | `EventDeck`, `CapabilityHand`, `CapabilityPicker` |
 | Fakta, indikatorer, insikter | `situation.py` | `SituationFacts`, `IndicatorMeters`, `InsightButton` |

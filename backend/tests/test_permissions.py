@@ -165,6 +165,8 @@ GM_WRITES = [
     ("PATCH", "/api/ai-analyses/{part_id}", "analysed", {"status": "godkänd"}, {}),
     ("POST", ACTION + "/narrative-draft", "decided", {}, {}),
     ("POST", ACTION + "/adjudicate", "laid", {}, {}),
+    ("POST", ACTION + "/assessment", "laid", {"strong_pro": 1}, {}),
+    ("DELETE", ACTION + "/assessment", "laid", {}, {}),
     ("POST", ACTION + "/reopen", "decided", {"reason": "Felklick"}, {}),
     ("POST", "/api/capabilities/{capability_id}/restore-use", "used", {"reason": "X"}, {}),
     ("POST", "/api/facts/{fact_id}/restore", "undone", {}, {"fact_id": 1}),
