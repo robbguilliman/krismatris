@@ -21,7 +21,15 @@ Ett drag har sju steg. En stegrad i spelet visar var gruppen är och vad som ska
    påverkades.
 7. **Nästa drag:** utfallet blir det nya läget.
 
-![Spelvyn: stegraden överst, karta med radar till vänster och aktörernas handlingar till höger](screenshots/spelvy.png)
+Överst i spelet ligger **Så spelar ni**, en kort genomgång av stegen. Spelledaren och spelarna har
+varsin version. Därunder har analysfrågan, stegen, indikatorerna, läget och händelsekorten egna
+rutor.
+
+![Spelledarvyn överst: analysfrågan, steg i draget, indikatorer, läget och händelsekort](screenshots/spelledarvy.png)
+
+Längre ned ligger kartan och aktörernas handlingar. Stegraden följer med när ni rullar.
+
+![Spelledarvyn längre ned: stegraden, karta med radar till vänster och aktörernas handlingar till höger](screenshots/spelvy.png)
 
 ### Avgörandet
 
@@ -38,6 +46,8 @@ med sköld går att använda flera gånger. Spelledaren bedömer om kortet passa
 Appen stoppar aldrig spelledaren. Säger en regel nej visas **Gör ändå**, som frågar efter en
 motivering. Spelledaren kan också justera summan, avgöra utan tärning, återöppna ett avgörande och
 ge tillbaka ett förmågekort. Varje ingrepp visas med sin motivering i efterhandsanalysen.
+
+![Spelledarens ingrepp i efterhandsanalysen: en justering med motivering](screenshots/ingrepp.png)
 
 ### Läget: fakta, indikatorer och insikter
 
@@ -82,15 +92,15 @@ Så gör ni: [Spelledarkoden](#spelledarkoden-steg-för-steg) och
 
 Varje spelare kan ha sin egen skärm, öppnad med spelarlänken. Där lämnar spelaren in sin handling,
 följer den från Inlämnad till utfallet, ser sitt dolda mål och sina förmågekort, och skriver
-motargument när spelledaren har avslöjat handlingarna. Spelledaren ser allt inom några sekunder och avgör
-som vanligt. Spelarvyn är valfri: spelledaren kan också skriva in handlingar åt en aktör.
+motargument när spelledaren har avslöjat handlingarna. Spelledaren ser allt inom några sekunder och
+avgör som vanligt. Spelarvyn är valfri: spelledaren kan också skriva in handlingar åt en aktör.
 
-![Spelarvyn: den egna handlingen med utfall, de andras handlingar, det dolda målet, läget och kartan](screenshots/spelare.png)
+![Spelarvyn: analysfrågan och stegen överst, den egna handlingen med utfall, de andras handlingar, det dolda målet, förmågekorten, läget, indikatorerna och kartan](screenshots/spelare.png)
 
 ### Efterhandsanalysen
 
 När spelet är slut visar efterhandsanalysen (AAR) insikter, alla drag, utfall, använda kort och
-förflyttningar. Ett diagram visar hur indikatorerna ändrades, med en motivering till varje ändring.
+förflyttningar, samt spelledarens ingrepp. Ett diagram visar hur indikatorerna ändrades, med en motivering till varje ändring.
 Där avslöjar och bedömer ni också de dolda målen och skriver era slutsatser.
 
 ![Efterhandsanalysen: utfall per aktör och händelseförlopp med använda förmågekort](screenshots/aar.png)
@@ -248,7 +258,8 @@ API:ets dokumentation finns på <http://localhost:8000/docs> när backend är ig
 - En spelare lägger en handling per drag. Spelledaren kan lägga till fler.
 - Kartan och händelsekorten följer med exempelscenariot. Egna scenarier spelas utan dem, men
   kan ha egna förmågekort, indikatorer och dolda mål.
-- Ett avgörande går inte att ångra. Det går att nollställa hela scenariot.
+- Ett avgörande kan bara återöppnas i samma drag. Utfall i avslutade drag är låsta, men det går
+  att nollställa hela scenariot.
 - Spelet sparas i `backend/wargame.db`. En äldre databas uppdateras oftast av sig själv när
   backend startas. Vill ni börja om med ett nytt exempelscenario, stoppa backend, döp om filen
   och starta igen.
