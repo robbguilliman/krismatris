@@ -412,6 +412,17 @@ Frågor att diskutera:
 - Vilken händelse ställde till mest problem, och varför?
 - Vad hade kunnat förberedas före krisen?
 
+### Lärdomar från AI (valfritt, för spelledaren)
+- **Gör:** klicka på **Avsluta omgång** i efterhandsanalysen och sedan på **Föreslå lärdomar**. AI:n
+  läser hela omgången och föreslår ett svar på analysfrågan, vändpunkter, lärdomar och vad spelet inte
+  visar. **Lägg till** kopierar ett stycke till slutsatserna, där ni kan ändra det innan ni sparar.
+- **Varför:** ni får ett utkast att diskutera när ni är trötta efter spelet. Gruppens egna slutsatser
+  är viktigare, så prata först och fråga AI:n sedan.
+- **Dolda mål** är med bara om ni har avslöjat dem. Gör det först om ni vill att AI:n tar hänsyn till dem.
+- **Bra att veta:** förslaget sparas, så ni betalar en gång. **Skriv om lärdomarna** kostar en gång
+  till. Spelarna och projektorvyn får det inte, men visar ni efterhandsanalysen ser alla det. En
+  nollställning tar bort det.
+
 ### Spelledarens ingrepp
 - **Varför:** reglerna ska hjälpa spelet, inte stoppa det. Därför får spelledaren gå förbi dem, men
   alla ska kunna se vad som gjordes och varför.

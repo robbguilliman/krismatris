@@ -219,6 +219,28 @@ class AiModelOption(BaseModel):
     prices: dict[AiKind, AiPrice]
 
 
+class TurningPoint(BaseModel):
+    turn: int
+    text: str
+
+
+class Lesson(BaseModel):
+    text: str
+    turns: list[int]  # dragen som lärdomen bygger på
+
+
+class Lessons(BaseModel):
+    """AI:ns förslag på lärdomar. Sparas i omgången, så att det bara betalas en gång."""
+
+    answer: str  # på analysfrågan
+    turning_points: list[TurningPoint]
+    lessons: list[Lesson]
+    limits: list[str]  # vad spelet inte visar
+    model: str
+    cost: float  # kronor
+    goals_included: bool  # False = de dolda målen var inte avslöjade då
+
+
 class AiStatus(BaseModel):
     """AI:ns inställningar och kostnad i omgången. Bara för spelledaren."""
 
@@ -226,6 +248,7 @@ class AiStatus(BaseModel):
     models: list[AiModelOption]  # utan 'none'
     background: str
     criteria: str
+    lessons: Lessons | None  # None = inga än
     run_cost: float  # kronor
     month_cost: float
     budget: float

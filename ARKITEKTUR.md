@@ -69,6 +69,9 @@ En sida om hur Krigsspelsledaren hänger ihop. Läs den innan du ändrar något.
    `build_details` tar bara AI:ns text till det som är tomt, och `fillDraft` gör samma sak i
    webbläsaren. Svaret har ett eget format utan valfria fält, för API:et tillåter högst 24. För långa
    texter och fel namn rättas, sedan kontrollerar `ScenarioPackage` allt. Inget sparas före granskningen.
+14. **Lärdomarna bygger på rapporten.** `create_lessons` läser `get_report`, som redan döljer det som inte
+   är avslöjat. Svaret sparas som JSON i `scenarios.ai_summary` och skickas bara med AI-statusen, som
+   är för spelledaren. Det ändrar aldrig slutsatserna.
 
 ## Lägen
 
@@ -105,6 +108,7 @@ Beroendena går åt ett håll: `routers` → `rules` och `templates` →
 | `game_logic.py`, `zones.py` | spelets räkneregler och kartmallarna, utan databas |
 | `roles.py`, `settings.py` | roller, koder och `.env` |
 | `db.py` | tabeller, migrering, nollställning och `mark_changed` |
+| `lessons_ai.py` | AI:ns lärdomar efter spelet: gör om rapporten till text och frågar |
 | `ai_advisor.py` | anropen till Claude |
 
 En ny router läggs till i `ROUTERS` i `routers/__init__.py`. Testerna läser samma lista.
@@ -148,6 +152,7 @@ Komponenterna ligger i `frontend/src/components/`, sidorna i `frontend/src/pages
 | Ingrepp | `rules.py`, `actions.py`, `cards.py` | `OverrideDialog`, `GmDecision`, `InterventionReport` |
 | Improvisera | `cards.py`, `packages.py`, `map.py`, `actors.py`, `situation.py` (händelser) | `Improvise` och `Improvise*`, `PlacePicker`, `GmEvents` |
 | AI | `ai.py` (med `ai_advisor.py`, `ai_cost.py`, `ai_log.py`) | `AiAdvice`, `Narrative`, `AiPanel`, `AiMaterial`, `AiPrice` |
+| Lärdomar | `ai.py` (med `lessons_ai.py`) | `LessonsPanel` |
 
 Alla anrop till backend går genom `frontend/src/api.js`. Projektorn och spelarvyn frågar efter
 ändringar var tredje sekund med `usePolledScenario.js`.

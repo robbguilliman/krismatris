@@ -74,6 +74,10 @@ def play_to(stage: str) -> None:
     if stage == "own":
         lay_actions((1,))
         return
+    if stage == "finished":  # avslutad med handling 1 avgjord
+        play_to("decided")
+        gm("PATCH", "/api/scenarios/1", {"status": "finished"})
+        return
     lay_actions()
     if stage == "ready":
         return
@@ -151,6 +155,7 @@ GM_WRITES = [
     ),
     ("PATCH", SCENARIO + "/ai", "start", {"model": "haiku"}, {}),
     ("POST", ACTION + "/advice", "laid", {}, {}),
+    ("POST", SCENARIO + "/lessons", "finished", {}, {}),
     ("POST", ACTION + "/narrative-draft", "decided", {}, {}),
     ("POST", ACTION + "/adjudicate", "laid", {}, {}),
     ("POST", ACTION + "/reopen", "decided", {"reason": "Felklick"}, {}),

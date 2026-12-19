@@ -10,7 +10,7 @@ from typing import Literal, NamedTuple
 import anthropic
 from pydantic import BaseModel, ValidationError
 
-from ai_cost import CALL_SIZES, RUN_KINDS, AiKind, Usage, read_usage
+from ai_cost import CACHED_KINDS, CALL_SIZES, AiKind, Usage, read_usage
 from features import MODE_NAMES, is_on, names_of_off
 from settings import ENV_PATH, read_setting
 
@@ -219,7 +219,7 @@ def ask_claude[Answer: BaseModel](
         else {"betas": ["server-side-fallback-2026-07-01"], "fallbacks": "default"}
     )
     system = {"type": "text", "text": question.system}
-    if kind in RUN_KINDS:
+    if kind in CACHED_KINDS:
         # Cachen gäller i fem minuter. Den sparar pengar när flera handlingar bedöms i rad.
         system["cache_control"] = {"type": "ephemeral"}
     try:

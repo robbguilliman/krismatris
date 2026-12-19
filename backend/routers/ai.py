@@ -33,7 +33,8 @@ from ai_cost import (
 from ai_log import measured_cost, save_judgment, save_usage, spent_in_run, spent_this_month
 from db import mark_changed, open_db
 from features import is_on
-from models import AiModelOption, AiPrice, AiSetup, AiStatus, AiUpdate
+from lessons_ai import ask_lessons, build_lessons
+from models import AiModelOption, AiPrice, AiSetup, AiStatus, AiUpdate, Lessons
 from package_map import build_preview
 from packages import PackageError, PackagePreview
 from queries import (
@@ -50,7 +51,8 @@ from queries import (
     is_adjudicated,
     outcome_name,
 )
-from roles import GM_ONLY
+from roles import GM, GM_ONLY
+from routers.scenarios import get_report
 from scenario_ai import (
     EMPTY_DETAILS,
     ScenarioDraft,
@@ -145,14 +147,18 @@ def build_advice_prompt(connection: sqlite3.Connection, action: sqlite3.Row) -> 
 def build_question(connection: sqlite3.Connection, action: sqlite3.Row, kind: AiKind) -> Question:
     """Frågan till modellen som spelledaren har valt. Nekar om AI:n är av eller taket är nått."""
     scenario = fetch_scenario(connection, action["scenario_id"])
-    if scenario["ai_model"] == "none":
-        raise HTTPException(status_code=400, detail="AI:n är avstängd i den här omgången")
-    require_budget(connection)
+    require_ai(connection, scenario)
     return Question(
         model=MODELS[scenario["ai_model"]].id,
         system=build_system(kind, scenario),
         prompt=build_advice_prompt(connection, action),
     )
+
+
+def require_ai(connection: sqlite3.Connection, scenario: sqlite3.Row) -> None:
+    if scenario["ai_model"] == "none":
+        raise HTTPException(status_code=400, detail="AI:n är avstängd i den här omgången")
+    require_budget(connection)
 
 
 def require_budget(connection: sqlite3.Connection) -> None:
@@ -213,6 +219,32 @@ def draft_action_narrative(action_id: int) -> NarrativeAnswer:
     return NarrativeAnswer(narrative=draft.narrative, cost=to_sek(usage.cost))
 
 
+@router.post("/api/scenarios/{scenario_id}/lessons", dependencies=GM_ONLY)
+def create_lessons(scenario_id: int) -> Lessons:
+    """Ber AI:n om lärdomar av en avslutad omgång och sparar dem. Slutsatserna ändras inte."""
+    with open_db() as connection:
+        scenario = fetch_scenario(connection, scenario_id)
+        if scenario["status"] != "finished":
+            raise HTTPException(status_code=400, detail="Avsluta omgången först")
+        if not any(is_adjudicated(row) for row in fetch_actions(connection, scenario_id)):
+            raise HTTPException(status_code=400, detail="Ingen handling är avgjord")
+        require_ai(connection, scenario)
+    report = get_report(scenario_id, GM)  # filtrerad: dolda mål bara om de är avslöjade
+    model = MODELS[scenario["ai_model"]]
+    answer, usage = ask_and_log(
+        scenario_id, "lessons", lambda: ask_lessons(model.id, report, scenario["ai_background"])
+    )
+    lessons = build_lessons(answer, report, model.name, to_sek(usage.cost))
+    with open_db() as connection:
+        # Omgången kan ha öppnats eller nollställts medan AI:n svarade. Då sparas inget.
+        connection.execute(
+            "UPDATE scenarios SET ai_summary = ? WHERE id = ? AND status = 'finished'",
+            (lessons.model_dump_json(), scenario_id),
+        )
+        mark_changed(connection, scenario_id)
+    return lessons
+
+
 def build_options(
     connection: sqlite3.Connection, kinds: tuple[AiKind, ...], material: int = 0
 ) -> list[AiModelOption]:
@@ -232,12 +264,14 @@ def build_options(
 
 
 def build_status(connection: sqlite3.Connection, scenario: sqlite3.Row) -> AiStatus:
+    saved = scenario["ai_summary"]
     material = count_tokens(scenario["ai_background"] + scenario["ai_criteria"])
     return AiStatus(
         model=scenario["ai_model"],
         models=build_options(connection, RUN_KINDS, material),
         background=scenario["ai_background"],
         criteria=scenario["ai_criteria"],
+        lessons=Lessons.model_validate_json(saved) if saved else None,
         run_cost=spent_in_run(connection, scenario["id"]),
         month_cost=spent_this_month(connection),
         budget=read_budget(),
