@@ -2,9 +2,12 @@ import { useState } from 'react'
 import AiAdvice from './AiAdvice.jsx'
 import Button from './Button.jsx'
 import CapabilityPicker from './CapabilityPicker.jsx'
+import GmDecision from './GmDecision.jsx'
+import { decisionFields, NO_DECISION } from './gmDecision.js'
 import {
   describeModifier,
   pickCapabilities,
+  pickFreely,
   SUCCESS_THRESHOLD,
   totalModifier,
 } from './modifier.js'
@@ -28,17 +31,21 @@ function CountField({ label, value, onChange }) {
 
 // Spelledaren anger antalet starka argument och ser uträkningen direkt. Servern räknar
 // själv när handlingen avgörs och slår 2T6. cardEffect är händelsekortens effekt för aktören.
-// hand är aktörens förmågekort som går att använda. wishedIds är de som spelaren önskar.
+// hand är aktörens förmågekort. Ett förbrukat kort kräver en motivering. wishedIds är de som spelaren önskar.
 function AdjudicateForm({ actionId, hand, wishedIds, cardEffect, onAdjudicate }) {
   const [pro, setPro] = useState('0')
   const [counter, setCounter] = useState('0')
   const [chosenIds, setChosenIds] = useState([]) // förmågekort, i den ordning de valdes
+  const [decision, setDecision] = useState(NO_DECISION) // spelledarens ingrepp
   const [saving, setSaving] = useState(false)
 
   const argument = Number(pro) - Number(counter)
-  const pick = pickCapabilities(argument, cardEffect, hand, chosenIds)
+  const { adjustment, outcome } = decision
+  const pick = outcome
+    ? pickFreely(hand, chosenIds)
+    : pickCapabilities(argument, cardEffect, hand, chosenIds, adjustment)
   const capabilitySum = pick.counted.reduce((sum, card) => sum + card.value, 0)
-  const { total } = totalModifier(argument, cardEffect, capabilitySum)
+  const { total } = totalModifier(argument, cardEffect, capabilitySum, adjustment)
 
   function handleToggle(id) {
     setChosenIds(
@@ -53,6 +60,7 @@ function AdjudicateForm({ actionId, hand, wishedIds, cardEffect, onAdjudicate })
       strong_pro: Number(pro),
       strong_counter: Number(counter),
       capability_ids: pick.counted.map((card) => card.id),
+      ...decisionFields(decision),
     })
     setSaving(false)
   }
@@ -79,15 +87,24 @@ function AdjudicateForm({ actionId, hand, wishedIds, cardEffect, onAdjudicate })
           onToggle={handleToggle}
         />
       )}
+      <GmDecision value={decision} onChange={setDecision} />
       <p className="border border-line bg-night p-2 font-mono text-sm" aria-live="polite">
-        {describeModifier(argument, cardEffect, pick.counted)} →{' '}
-        <strong>ni behöver {SUCCESS_THRESHOLD - total} eller mer på tärningarna</strong>
+        {outcome ? (
+          <strong>
+            Inget slag görs. Handlingen blir {outcome === 'success' ? 'lyckad' : 'misslyckad'}.
+          </strong>
+        ) : (
+          <>
+            {describeModifier(argument, cardEffect, pick.counted, adjustment)} →{' '}
+            <strong>ni behöver {SUCCESS_THRESHOLD - total} eller mer på tärningarna</strong>
+          </>
+        )}
       </p>
       <p className="text-sm text-muted">
         Två tärningar slås. Starka argument ger +1, starka motargument −1. 7 eller mer lyckas.
         Summan av plus och minus stannar mellan −3 och +3.
       </p>
-      <Button disabled={saving}>Avgör</Button>
+      <Button disabled={saving}>{outcome ? 'Avgör utan tärning' : 'Avgör'}</Button>
     </form>
   )
 }

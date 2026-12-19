@@ -5,7 +5,7 @@ function StatusLamp({ actions }) {
   if (actions.length === 0) {
     label = 'Väntar'
     lamp = 'border-2 border-muted'
-  } else if (actions.every((action) => action.roll !== null)) {
+  } else if (actions.every((action) => action.success !== null)) {
     label = 'Avgjord'
     lamp = 'bg-ink'
   }

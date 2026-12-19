@@ -9,8 +9,9 @@ const limit = (value) => Math.max(-MAX_MODIFIER, Math.min(MAX_MODIFIER, value))
 const sumOf = (capabilities) => capabilities.reduce((sum, card) => sum + card.value, 0)
 
 // Allt summeras först och begränsas en enda gång.
-export function totalModifier(argument, card, capabilitySum) {
-  const uncapped = argument + card + capabilitySum
+// gm är spelledarens justering.
+export function totalModifier(argument, card, capabilitySum, gm = 0) {
+  const uncapped = argument + card + capabilitySum + gm
   return { uncapped, total: limit(uncapped) }
 }
 
@@ -28,8 +29,8 @@ function blockedReason(base, selected, candidate) {
 //   selected: korten som är påslagna
 //   counted:  korten som räknas och förbrukas
 //   blocked:  kortets id -> varför det är avstängt
-export function pickCapabilities(argument, cardEffect, hand, chosenIds) {
-  const base = argument + cardEffect
+export function pickCapabilities(argument, cardEffect, hand, chosenIds, gm = 0) {
+  const base = argument + cardEffect + gm
   const blocked = {}
 
   // Så långt under -3 att inte ens alla kort tillsammans lyfter summan.
@@ -57,11 +58,22 @@ export function pickCapabilities(argument, cardEffect, hand, chosenIds) {
   return { selected, counted, blocked }
 }
 
+// Utan tärning finns ingen summa att påverka. Då räknas alla kort som är valda.
+export function pickFreely(hand, chosenIds) {
+  const selected = hand.filter((card) => chosenIds.includes(card.id))
+  return { selected, counted: selected, blocked: {} }
+}
+
 // 'Argument +5 · Kort −2 · Nätägare +1 = +4, begränsas till +3'
 // Delar som är 0 visas inte. Är alla 0 blir det bara '+0'.
-export function describeModifier(argument, card, capabilities) {
-  const { uncapped, total } = totalModifier(argument, card, sumOf(capabilities))
-  const parts = [{ name: 'Argument', value: argument }, { name: 'Kort', value: card }, ...capabilities]
+export function describeModifier(argument, card, capabilities, gm = 0) {
+  const { uncapped, total } = totalModifier(argument, card, sumOf(capabilities), gm)
+  const parts = [
+    { name: 'Argument', value: argument },
+    { name: 'Kort', value: card },
+    ...capabilities,
+    { name: 'Spelledaren', value: gm },
+  ]
     .filter(({ value }) => value !== 0)
     .map(({ name, value }) => `${name} ${formatModifier(value)}`)
   if (parts.length === 0) return formatModifier(0)

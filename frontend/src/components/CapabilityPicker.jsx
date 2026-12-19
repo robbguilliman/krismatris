@@ -17,6 +17,7 @@ function CapabilityPicker({ hand, pick, wishedIds, onToggle }) {
             key={card.id}
             card={card}
             showValue
+            spent={card.uses_left === 0}
             note={wishedIds.includes(card.id) ? 'Önskas' : undefined}
             pressed={pick.selected.includes(card)}
             disabled={card.id in pick.blocked}

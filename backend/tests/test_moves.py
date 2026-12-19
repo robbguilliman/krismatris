@@ -49,12 +49,14 @@ def decide(action_id: int) -> None:
     main.adjudicate_action(action_id, main.AdjudicateRequest())
 
 
-def assert_refused(position: dict[str, float], action_id: int | None, text: str) -> None:
-    """Flytten nekas med 400, markören står kvar och inget loggas."""
+def assert_refused(
+    position: dict[str, float], action_id: int | None, text: str, status_code: int = 400
+) -> None:
+    """Flytten nekas, markören står kvar och inget loggas."""
     before = main.get_scenario(1, GM)
     with pytest.raises(HTTPException) as error:
         move(position, action_id)
-    assert error.value.status_code == 400
+    assert error.value.status_code == status_code
     assert text in error.value.detail
     after = main.get_scenario(1, GM)
     assert (after.tokens, after.moves) == (before.tokens, before.moves)
@@ -67,7 +69,7 @@ def test_setup_is_free_and_not_logged() -> None:
 
 def test_move_before_decision_is_refused() -> None:
     add_actions()
-    assert_refused(NORTH, None, "efter att en handling har avgjorts")
+    assert_refused(NORTH, None, "efter att en handling har avgjorts", 409)
 
 
 def test_neutral_tokens_follow_the_same_rule() -> None:
@@ -104,7 +106,7 @@ def test_undecided_action_is_refused() -> None:
 
 
 def test_unknown_action_is_refused() -> None:
-    assert_refused(NORTH, 999, "avgjorts")  # även under uppställningen
+    assert_refused(NORTH, 999, "avgjord handling")  # även under uppställningen
     decide(add_actions()[0])
     assert_refused(NORTH, 999, "avgjord handling")
 
@@ -124,7 +126,7 @@ def test_next_turn_locks_the_tokens_again() -> None:
     for action_id in action_ids:
         decide(action_id)
     main.next_turn(1)
-    assert_refused(NORTH, None, "efter att en handling har avgjorts")
+    assert_refused(NORTH, None, "efter att en handling har avgjorts", 409)
     decide(add_actions()[0])
     assert_refused(NORTH, action_ids[0], "i det här draget")
 

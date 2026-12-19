@@ -14,6 +14,7 @@ export const STEP_NAMES = [
 // turnActions och turnCards är handlingarna och händelsekorten i det aktuella draget.
 // needsIndicators är true när scenariot har indikatorer som inte har ändrats i draget.
 // revealed är true när spelledaren har avslöjat dragets handlingar.
+// skippedIds är aktörer utan handling som spelledaren har gått vidare utan.
 // hasDeck, canDraw och hasMap: egna scenarier saknar kort och karta, och leken kan ta slut.
 export function turnPhase(
   actors,
@@ -21,6 +22,7 @@ export function turnPhase(
   turnCards,
   {
     revealed = false,
+    skippedIds = [],
     hasDeck = true,
     canDraw = hasDeck,
     hasMap = true,
@@ -53,19 +55,24 @@ export function turnPhase(
     return phase(1, 'Läs läget. Lägg sedan första handlingen.')
   }
 
-  const missing = namesWhere((actor) => !turnActions.some((action) => action.actor_id === actor.id))
+  const missing = missingActors(actors, turnActions, skippedIds)
+    .map((actor) => actor.name)
+    .join(', ')
   if (missing) return phase(2, `Väntar på handling från: ${missing}`)
 
-  if (!revealed) return phase(3, 'Alla har lämnat in. Spelledaren avslöjar handlingarna.')
+  const pending = actorsWith((action) => action.success === null)
+  // Spelledaren kan ha avgjort allt utan att avslöja draget först.
+  if (!revealed && pending) {
+    return phase(3, 'Alla har lämnat in. Spelledaren avslöjar handlingarna.')
+  }
 
-  const nothingDecided = turnActions.every((action) => action.roll === null)
+  const nothingDecided = turnActions.every((action) => action.success === null)
   // counter_count är motargumenten som spelarna har skrivit själva.
   const unopposed = (action) => !action.counter_arguments && !action.counter_count
   if (nothingDecided && turnActions.some(unopposed)) {
     return phase(4, 'Handlingarna är avslöjade. Gå igenom motargumenten innan ni avgör.')
   }
 
-  const pending = actorsWith((action) => action.roll === null)
   if (pending) return phase(5, `Kvar att avgöra: ${pending}`)
 
   // Appen vet inte vilka markörer som borde flyttas. Därför påminner texten bara om dem.
@@ -93,6 +100,14 @@ export const isRevealed = (scenario) => scenario.revealed_turn >= scenario.curre
 export const countReady = (actors, turnActions) =>
   actors.filter((actor) => turnActions.some((action) => action.actor_id === actor.id)).length
 
+// Aktörerna som draget väntar på.
+export const missingActors = (actors, turnActions, skippedIds = []) =>
+  actors.filter(
+    (actor) =>
+      !skippedIds.includes(actor.id) &&
+      !turnActions.some((action) => action.actor_id === actor.id),
+  )
+
 // Samma sak för ett helt scenario från API:et. Används av alla tre vyerna.
 export function phaseOf(scenario) {
   const isCurrent = (turn) => turn === scenario.current_turn
@@ -102,6 +117,7 @@ export function phaseOf(scenario) {
     scenario.cards.filter((card) => isCurrent(card.drawn_turn)),
     {
       revealed: isRevealed(scenario),
+      skippedIds: scenario.skipped_actor_ids,
       hasDeck: scenario.cards.length > 0 || scenario.cards_left > 0,
       canDraw: scenario.cards_left > 0,
       hasMap: scenario.tokens.length > 0,

@@ -5,11 +5,11 @@ export const POLL_TIME = 3000 // millisekunder
 
 // Handlingar som har avgjorts och kort som har dragits sedan förra hämtningen.
 function findNews(before, after) {
-  const wasDecided = (id) => before.actions.some((old) => old.id === id && old.roll !== null)
+  const wasDecided = (id) => before.actions.some((old) => old.id === id && old.success !== null)
   const wasDrawn = (id) => before.cards.some((old) => old.id === id)
   return [
     ...after.actions
-      .filter(({ id, roll }) => roll !== null && !wasDecided(id))
+      .filter(({ id, success }) => success !== null && !wasDecided(id))
       .map(({ id }) => `action-${id}`),
     ...after.cards.filter(({ id }) => !wasDrawn(id)).map(({ id }) => `card-${id}`),
   ]

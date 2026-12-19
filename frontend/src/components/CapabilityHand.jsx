@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import CapabilityChip from './CapabilityChip.jsx'
+import ReasonButton from './ReasonButton.jsx'
 import { formatModifier } from './cardEffect.js'
 
 const isSpent = (card) => card.uses_left === 0 // null betyder obegränsat
 
 // Aktörens förmågekort. Klick på en bricka visar texten, ett kort i taget.
-function CapabilityHand({ cards, title = 'Förmågekort', showUses = false }) {
+// onRestore(id, motivering) finns bara i spelledarvyn och ger tillbaka en användning.
+function CapabilityHand({ cards, title = 'Förmågekort', showUses = false, onRestore }) {
   const [openId, setOpenId] = useState(null)
   const open = cards.find((card) => card.id === openId)
 
@@ -35,6 +37,16 @@ function CapabilityHand({ cards, title = 'Förmågekort', showUses = false }) {
               ? 'Privilegierat: kan användas flera gånger'
               : `Bonus: ${open.uses_left} av ${open.uses} kvar`}
           </p>
+          {onRestore && open.uses !== null && open.uses_left < open.uses && (
+            <div className="mt-2">
+              <ReasonButton
+                key={open.id}
+                label="Ge tillbaka kort"
+                note="Aktören får tillbaka en användning. Utfallet där kortet användes ändras inte."
+                onConfirm={(reason) => onRestore(open.id, reason)}
+              />
+            </div>
+          )}
         </div>
       )}
     </div>

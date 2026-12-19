@@ -18,6 +18,7 @@ function SituationFacts({
   usedIds,
   onAdd,
   onRevoke,
+  onRestore,
   onDelete,
 }) {
   const [showAll, setShowAll] = useState(false)
@@ -30,6 +31,8 @@ function SituationFacts({
   const earlierTexts = [...new Set(revoked.map((fact) => fact.text))].filter(
     (text) => !facts.some((fact) => fact.text === text),
   )
+
+  const revokedNow = revoked.filter((fact) => fact.revoked_turn === turn)
 
   const noteFor = (fact) =>
     indicators.some((indicator) => fact.text.startsWith(`${indicator.name}:`))
@@ -135,6 +138,22 @@ function SituationFacts({
           </li>
         ))}
       </ul>
+      {revokedNow.length > 0 && (
+        <ul aria-label="Upphävda i det här draget" className="mt-2 space-y-1 text-muted">
+          {revokedNow.map((fact) => (
+            <li key={fact.id} className="flex flex-wrap items-baseline gap-x-3">
+              <span className="min-w-0 wrap-anywhere line-through">{fact.text}</span>
+              <button
+                type="button"
+                onClick={() => onRestore(fact.id)}
+                className="text-sm underline underline-offset-4 hover:text-accent"
+              >
+                Ångra upphävandet
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       {facts.length > VISIBLE && (
         <button
           type="button"

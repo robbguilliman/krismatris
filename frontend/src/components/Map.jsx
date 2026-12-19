@@ -22,7 +22,8 @@ const toPercent = (pixels, size) =>
   Math.min(100, Math.max(0, Math.round((pixels / size) * 1000) / 10))
 
 // Kartan visar läget. Flytta genom att dra en markör, eller klicka på den och sedan på kartan.
-// moveRule är 'setup', 'locked' eller 'open'. När flytt är låst går det bara att använda radarn.
+// moveRule är 'setup', 'locked' eller 'open'. När flytt är låst går det bara att använda radarn,
+// om inte spelledaren väljer Flytta ändå.
 // selection är den valda markören, { tokenId, actionId }, eller null. Den ägs av ScenarioView,
 // så att även handlingskorten kan välja en markör.
 // Utan onMoveToken går kartan bara att läsa. ownActorId ramar in spelarens egna markörer.
@@ -127,7 +128,7 @@ function Map({
     const wasDragged = grab.current?.moved
     grab.current = null
     if (wasDragged) return // webbläsaren skickar ett klick även efter ett drag
-    if (locked) {
+    if (locked && selectedId === null) {
       setRadarId(token.id === radarId ? null : token.id)
       return
     }
@@ -191,7 +192,7 @@ function Map({
           )}
         </div>
       )}
-      {onMoveToken && !locked && (
+      {onMoveToken && (!locked || selected) && (
         <p className={`border-t border-line px-4 py-2 ${selected ? 'text-accent' : 'text-muted'}`}>
           {selected
             ? `Klicka på kartan där ${selected.label} ska stå. Klicka på markören igen för att avbryta.`
@@ -225,6 +226,15 @@ function Map({
           >
             {radarToken.confirmed ? 'Dölj' : 'Bekräfta position'}
           </Button>
+          {locked && !selected && (
+            <Button
+              secondary
+              type="button"
+              onClick={() => onSelect({ tokenId: radarToken.id, actionId: null })}
+            >
+              Flytta ändå
+            </Button>
+          )}
         </div>
       )}
       {zones.length > 0 && <ZoneList zones={zones} active={activeZone} />}

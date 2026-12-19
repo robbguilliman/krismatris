@@ -3,6 +3,7 @@ import { getProjectorScenario } from '../api.js'
 import EventCard from '../components/EventCard.jsx'
 import FactList from '../components/FactList.jsx'
 import GoalResult from '../components/GoalResult.jsx'
+import InterventionNote from '../components/InterventionNote.jsx'
 import IndicatorMeters from '../components/IndicatorMeters.jsx'
 import Map from '../components/Map.jsx'
 import ProjectorAction from '../components/ProjectorAction.jsx'
@@ -38,6 +39,7 @@ function Projector({ scenarioId }) {
   const turnActions = scenario.actions.filter((action) => action.turn === turn)
   const readyCount = countReady(scenario.actors, turnActions)
   const turnCards = scenario.cards.filter((card) => card.drawn_turn === turn)
+  const interventions = scenario.interventions.filter((item) => item.turn === turn)
 
   return (
     <main className="space-y-6 p-6 text-ink">
@@ -80,6 +82,11 @@ function Projector({ scenarioId }) {
           <IndicatorMeters indicators={scenario.indicators} turn={turn} />
           <section className="@container">
             <SectionTitle>Aktörer</SectionTitle>
+            {interventions.some((item) => item.action_id === null) && (
+              <div className="mb-4">
+                <InterventionNote />
+              </div>
+            )}
             {!isRevealed(scenario) && (
               <p className="mb-4 font-mono text-xl font-bold text-accent" aria-live="polite">
                 {readyCount < scenario.actors.length || readyCount === 0
@@ -108,6 +115,7 @@ function Projector({ scenarioId }) {
                           action={action}
                           facts={scenario.facts}
                           animate={news.includes(`action-${action.id}`)}
+                          intervened={interventions.some((item) => item.action_id === action.id)}
                           follow
                         />
                       ))}

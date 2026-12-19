@@ -1,12 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import InterventionNote from './InterventionNote.jsx'
 import Outcome from './Outcome.jsx'
 import SupportingFacts from './SupportingFacts.jsx'
 
 // En handling på projektorn eller i spelarvyn, bara för läsning. Servern skickar tomma texter
 // tills spelledaren har avslöjat handlingarna.
 // animate är true när handlingen avgjordes alldeles nyss. follow rullar sidan till utfallet.
+// intervened är true när spelledaren har gjort ett ingrepp som gäller handlingen.
 // onSettled(true) anropas när tärningarna har stannat.
-function ProjectorAction({ action, facts, animate, follow = false, onSettled }) {
+function ProjectorAction({
+  action,
+  facts,
+  animate,
+  follow = false,
+  intervened = false,
+  onSettled,
+}) {
   const [settled, setSettled] = useState(false) // true när tärningarna har stannat
   const outcome = useRef(null)
 
@@ -27,7 +36,7 @@ function ProjectorAction({ action, facts, animate, follow = false, onSettled }) 
 
   if (!action.description) return <p className="text-lg text-muted">Har lagt sin handling.</p>
 
-  const decided = action.roll !== null
+  const decided = action.success !== null
   const usedCards = action.capabilities.filter((card) => card.value > 0)
   const details = [
     ['Önskat resultat', action.desired_result],
@@ -51,6 +60,7 @@ function ProjectorAction({ action, facts, animate, follow = false, onSettled }) 
       <SupportingFacts
         facts={facts.filter((fact) => action.supporting_fact_ids.includes(fact.id))}
       />
+      {intervened && <InterventionNote />}
       {decided && (
         <div ref={outcome}>
           <Outcome action={action} animate={animate} silent onSettled={handleSettled} />

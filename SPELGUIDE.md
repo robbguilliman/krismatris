@@ -56,7 +56,8 @@ markörer som borde flyttas, så det kontrollerar ni själva.
 
 **Varför då?** Motargumenten ska bemöta det som faktiskt står, så argumenten måste finnas
 först. Alla ska också ha bestämt sin handling innan diskussionen börjar, annars kan någon
-anpassa sig efter vad de andra gör. När en handling är avgjord är den låst.
+anpassa sig efter vad de andra gör. När en handling är avgjord är den låst, om inte spelledaren
+återöppnar avgörandet.
 
 ## Funktionerna
 
@@ -149,7 +150,8 @@ Spelarens egen skärm. Den är valfri: saknar någon dator skriver spelledaren i
 - **Gör:** ingen handling kan avgöras förrän alla aktörer har lagt en och spelledaren har klickat
   **Avslöja handlingar**. Bredvid knappen står hur många som har lämnat in.
 - **Går det att ångra?** Nej, alla har ju redan sett handlingarna. Därför frågar knappen en gång till.
-- **Saknas en spelare?** Skriv in handlingen åt aktören i spelledarvyn.
+- **Saknas en spelare?** Skriv in handlingen åt aktören i spelledarvyn, eller avslöja ändå med en
+  motivering. Då väntar draget inte på den aktören.
 - **Varför:** i verkligheten agerar parterna samtidigt, utan att veta vad de andra gör.
 
 ### Avgörande och tärningar
@@ -161,6 +163,7 @@ Spelarens egen skärm. Den är valfri: saknar någon dator skriver spelledaren i
 | Starkt motargument | −1 per styck |
 | Händelsekort | Plus eller minus, om det står på kortet |
 | Förmågekort | +1 till +3, det som står på kortet |
+| Spelledarens justering | −3 till +3, med motivering |
 
 Allt räknas ihop först. Sedan begränsas summan en gång, till mellan **−3 och +3**.
 Exempel: 5 starka argument, händelsekort −2 och ett förmågekort +1 blir +4, som begränsas till +3.
@@ -186,7 +189,7 @@ Formuläret visar uträkningen och vad tärningarna måste visa innan ni klickar
   plus eller minus på dragets slag.
 - **Varför:** prövar hur parterna klarar det de inte har planerat för.
 - **Bra att veta:** kortet kan läggas tillbaka tills den första handlingen är avgjord.
-  Därefter är leken låst till nästa drag.
+  Därefter är leken låst till nästa drag, om inte spelledaren går förbi regeln.
 
 ### Förmågekort
 - **Gör:** varje aktör har egna kort för det den är särskilt bra på. Klicka på ett kort för att
@@ -326,6 +329,27 @@ Frågor att diskutera:
 - Vilka argument återkom, och vilka höll inte?
 - Vilken händelse ställde till mest problem, och varför?
 - Vad hade kunnat förberedas före krisen?
+
+### Spelledarens ingrepp
+- **Varför:** reglerna ska hjälpa spelet, inte stoppa det. Därför får spelledaren gå förbi dem, men
+  alla ska kunna se vad som gjordes och varför.
+
+| Ingrepp | Så gör ni |
+|---|---|
+| Justera summan | Öppna **Spelledarens ingrepp** vid avgörandet och välj −3 till +3. Summan begränsas fortfarande till −3 och +3. |
+| Avgör utan tärning | Samma ställe: välj Lyckad eller Misslyckad. Utfallet får stämpeln SPELLEDARBESLUT. Valda förmågekort förbrukas. |
+| Gå förbi en regel | Klicka som vanligt. Säger en regel nej visas varför, och knappen **Gör ändå**. |
+| Återöppna avgörande | På den avgjorda handlingen, i samma drag. Slaget, utfallet och berättelsen tas bort och korten ges tillbaka. |
+| Ge tillbaka kort | Klicka på det använda förmågekortet hos aktören. Utfallet ändras inte. |
+
+- **Motiveringen syns för alla** i efterhandsanalysen, i avsnittet **Spelledarens ingrepp**. Skriv
+  därför inget hemligt. Projektorn visar bara "Spelledaren har ingripit".
+- **Utgick:** går ni till nästa drag med oavgjorda handlingar får de stämpeln UTGICK. De räknas
+  varken som lyckade eller misslyckade.
+- **Före återöppning:** ta först bort fakta och indikatorändringar som följde av handlingen. Ett
+  upphävt faktum får ni tillbaka med **Ångra upphävandet** i Läget. Flyttade markörer står kvar.
+- **Går inte att gå förbi:** en tom kortlek, en annan aktörs kort, värden utanför mätarens skala
+  och ett förmågekort som inte ändrar summan. En ny aktör läggs till innan draget börjar avgöras.
 
 ### Nollställ scenariot
 - **Gör:** börjar om från drag 1. Handlingar, nya fakta, insikter och slutsatser tas

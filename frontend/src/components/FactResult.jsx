@@ -4,7 +4,8 @@ import ConfirmButton from './ConfirmButton.jsx'
 import FactForm from './FactForm.jsx'
 import FoldHeading from './FoldHeading.jsx'
 
-// Vad en lyckad handling ändrade i läget. facts är alla fakta, även upphävda.
+// Vad handlingen ändrade i läget. facts är alla fakta, även upphävda. Misslyckades handlingen
+// säger en regel nej, och då frågar OverrideDialog efter en motivering.
 // Formuläret är hopfällt tills man klickar på rubriken. Det som är sparat syns alltid.
 // Utan onAdd går det bara att läsa (i tidslinjen och efterhandsanalysen).
 function FactResult({ actionId, facts, onAdd, onRevoke }) {

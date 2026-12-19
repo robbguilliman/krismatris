@@ -80,7 +80,7 @@ def test_each_role_sees_the_plans_at_the_right_time() -> None:
 def test_reveal_waits_for_everyone() -> None:
     lay_actions(1, 2, 3)
     status, answer = reveal()
-    assert (status, answer["detail"]) == (400, "Handling saknas från: Okänd påverkansaktör")
+    assert (status, answer["detail"]) == (409, "Handling saknas från: Okänd påverkansaktör")
     assert plans_seen_by(None) == [""] * 3
     lay_actions(4)
     assert reveal(player_codes()[0])[0] == 403
@@ -91,7 +91,7 @@ def test_reveal_waits_for_everyone() -> None:
 def test_nothing_is_decided_before_the_reveal() -> None:
     lay_actions(1, 2, 3, 4)
     status, answer = request("POST", "/api/actions/1/adjudicate", GM)
-    assert (status, answer["detail"]) == (400, "Avslöja handlingarna innan ni avgör dem")
+    assert (status, answer["detail"]) == (409, "Avslöja handlingarna innan ni avgör dem")
     assert gm("GET", "/api/scenarios/1")["actions"][0]["roll"] is None
     reveal()
     gm("POST", "/api/actions/1/adjudicate")
@@ -105,7 +105,7 @@ def test_next_turn_is_hidden_again_and_earlier_turns_stay() -> None:
     gm("POST", "/api/scenarios/1/next-turn")
     lay_actions(1)
     assert plans_seen_by(None) == ["Plan 1", "Plan 2", "Plan 3", "Plan 4", ""]
-    assert request("POST", "/api/actions/5/adjudicate", GM)[0] == 400
+    assert request("POST", "/api/actions/5/adjudicate", GM)[0] == 409
 
 
 # --- Markörerna ---

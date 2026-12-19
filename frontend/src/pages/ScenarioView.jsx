@@ -19,7 +19,10 @@ import {
   hideToken,
   nextTurn,
   refreshScenario,
+  reopenAction,
   resetScenario,
+  restoreCapability,
+  restoreFact,
   returnCard,
   revealActions,
   revokeFact,
@@ -50,7 +53,7 @@ import TurnStepper from '../components/TurnStepper.jsx'
 import SectionTitle from '../components/SectionTitle.jsx'
 import { contradicts, isClear, levelShift, suggestedFact } from '../components/indicatorLevel.js'
 import { withLabels } from '../components/moveLabels.js'
-import { countReady, isRevealed, phaseOf } from '../components/turnPhase.js'
+import { countReady, isRevealed, missingActors, phaseOf } from '../components/turnPhase.js'
 import { POLL_TIME } from '../usePolledScenario.js'
 
 const MIN_ACTORS = 2
@@ -112,11 +115,13 @@ function ScenarioView({ scenarioId }) {
 
   const turnActions = scenario.actions.filter((action) => action.turn === scenario.current_turn)
   const pastActions = scenario.actions.filter((action) => action.turn < scenario.current_turn)
-  const turnOpen = turnActions.every((action) => action.roll === null)
+  const turnOpen = turnActions.every((action) => action.success === null)
   const readyCount = countReady(scenario.actors, turnActions)
   const revealed = isRevealed(scenario)
   // En aktör som läggs till efter avslöjandet måste också lägga sin handling.
-  const canAdjudicate = revealed && readyCount === scenario.actors.length
+  const canAdjudicate =
+    revealed &&
+    missingActors(scenario.actors, turnActions, scenario.skipped_actor_ids).length === 0
 
   const turnCards = scenario.cards.filter((card) => card.drawn_turn === scenario.current_turn)
   const hasCards = scenario.cards.length > 0 || scenario.cards_left > 0
@@ -268,7 +273,7 @@ function ScenarioView({ scenarioId }) {
               key={`indicators-${resets}`}
               indicators={scenario.indicators}
               turn={scenario.current_turn}
-              canAdd={scenario.actions.length === 0}
+              canAdd
               suggestions={[...suggestionsFor(null), ...staleFacts()]}
               onAdd={(indicator) => runAndReload(() => createIndicator(scenarioId, indicator))}
               onChange={handleChangeIndicator}
@@ -283,6 +288,7 @@ function ScenarioView({ scenarioId }) {
               usedIds={usedFactIds}
               onAdd={handleAddFact}
               onRevoke={handleRevokeFact}
+              onRestore={(id) => runAndReload(() => restoreFact(id))}
               onDelete={(id) => runAndReload(() => deleteFact(id))}
             />
           </>
@@ -378,13 +384,16 @@ function ScenarioView({ scenarioId }) {
                   facts={scenario.facts}
                   selection={selection}
                   onSelect={setSelection}
-                  turnOpen={turnOpen}
                   canAdjudicate={canAdjudicate}
                   onCreateAction={(action) =>
                     runAndDeselect(() => createAction(scenarioId, action))
                   }
                   onUpdateAction={handleUpdateAction}
                   onAdjudicate={(id, strong) => runAndReload(() => adjudicateAction(id, strong))}
+                  onReopen={(id, reason) => runAndDeselect(() => reopenAction(id, reason))}
+                  onRestoreCapability={(id, reason) =>
+                    runAndReload(() => restoreCapability(id, reason))
+                  }
                   onAddInsight={handleAddInsight}
                   onAddFact={handleAddFact}
                   onRevokeFact={handleRevokeFact}
@@ -402,6 +411,7 @@ function ScenarioView({ scenarioId }) {
             phase={phase}
             actors={scenario.actors}
             turnActions={turnActions}
+            skippedIds={scenario.skipped_actor_ids}
             onNextTurn={() => runAndDeselect(() => nextTurn(scenarioId))}
           />
 

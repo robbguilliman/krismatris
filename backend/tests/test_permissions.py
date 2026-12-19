@@ -61,6 +61,9 @@ def play_to(stage: str) -> None:
         gm("POST", "/api/scenarios/1/facts", {"text": "Nytt"})
         gm("POST", "/api/indicators/1/changes", {"delta": 1, "reason": "Därför"})
         return
+    if stage == "undone":  # faktum 1 är upphävt
+        gm("POST", "/api/facts/1/revoke")
+        return
     if stage == "own":
         lay_actions((1,))
         return
@@ -68,6 +71,9 @@ def play_to(stage: str) -> None:
     if stage == "ready":
         return
     gm("POST", "/api/scenarios/1/reveal-actions")
+    if stage == "used":  # kort 1 är använt
+        gm("POST", "/api/actions/1/adjudicate", {"capability_ids": [1]})
+        return
     if stage == "counter":  # motargument 1, skrivet av aktör 1 mot handling 2
         path = "/api/actions/2/counters"
         assert request("POST", path, player_codes()[0], {"text": "Nej"})[0] == 201
@@ -87,6 +93,7 @@ IDS = {
     "change_id": 1,
     "token_id": 1,
     "counter_id": 1,
+    "capability_id": 1,
 }
 OWN = {"scenario_id": 2}  # det egna scenariot har plats för fler aktörer och indikatorer
 ACTION = "/api/actions/{action_id}"
@@ -110,6 +117,9 @@ GM_WRITES = [
     ("POST", ACTION + "/advice", "laid", {}, {}),
     ("POST", ACTION + "/narrative-draft", "decided", {}, {}),
     ("POST", ACTION + "/adjudicate", "laid", {}, {}),
+    ("POST", ACTION + "/reopen", "decided", {"reason": "Felklick"}, {}),
+    ("POST", "/api/capabilities/{capability_id}/restore-use", "used", {"reason": "X"}, {}),
+    ("POST", "/api/facts/{fact_id}/restore", "undone", {}, {"fact_id": 1}),
     ("POST", SCENARIO + "/next-turn", "done", {}, {}),
     ("POST", SCENARIO + "/insights", "start", {"kind": "risk", "text": "X"}, {}),
     ("DELETE", "/api/insights/{insight_id}", "notes", {}, {}),
