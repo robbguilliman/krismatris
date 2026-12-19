@@ -11,6 +11,7 @@ import db
 import roles
 from api_client import player_codes, request
 from models import ActorCreate, ScenarioCreate
+from packages import seed_db
 from roles import GM as GM_ROLE
 from roles import PUBLIC, Role, get_role
 from routers import ROUTERS
@@ -37,7 +38,7 @@ def seeded_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
     monkeypatch.setattr(roles, "read_setting", lambda name: GM)
     db.init_db()
-    db.seed_db()
+    seed_db()
 
 
 def test_role_follows_the_code() -> None:
@@ -59,7 +60,7 @@ def test_me() -> None:
     status, me = request("GET", "/api/me", player_codes()[1])
     assert (status, me["role"]) == (200, "player")
     assert me["actor"] == {"id": 2, "name": "Kraftbolaget", "color": "#eab308"}
-    assert me["scenario"] == {"id": 1, "title": db.SEED_SCENARIO["title"]}
+    assert me["scenario"] == {"id": 1, "title": db.read_example()["title"]}
     assert request("GET", "/api/me", "fel") == (401, {"detail": "Fel kod"})
 
 

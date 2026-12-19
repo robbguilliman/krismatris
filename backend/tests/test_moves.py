@@ -8,6 +8,7 @@ from fastapi import HTTPException
 
 import db
 from models import ActionCreate, ActorCreate, AdjudicateRequest, ScenarioCreate, Token, TokenUpdate
+from packages import seed_db
 from roles import GM
 from routers.actions import adjudicate_action, create_action
 from routers.actors import create_actor
@@ -25,7 +26,7 @@ def scenario_id(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[int
     """Exempelscenariot i en egen databas, så att det riktiga spelet inte rörs."""
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
     db.init_db()
-    db.seed_db()
+    seed_db()
     yield 1
 
 

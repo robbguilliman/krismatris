@@ -1,0 +1,338 @@
+"""Läser ett scenario skrivet som vanlig text: rubriker, och rader som "Namn: Facket".
+
+Resultatet är samma innehåll som i en JSON-fil. packages.py kontrollerar det sedan på samma sätt.
+Mallen som användaren fyller i finns i frontend/public/mallar/underlag.txt.
+"""
+
+import re
+
+# Rubriker med fri text under, och fältet i paketet som texten hamnar i.
+TEXT_HEADINGS = {
+    "titel": "title",
+    "bakgrund": "background",
+    "analysfråga": "question",
+    "startfakta": "start_facts",
+}
+# Rubriker med fält under. Varje rubrik är en sak, till exempel en aktör.
+BLOCK_HEADINGS = {
+    "aktör": ("namn", "färg", "mål", "dolt mål"),
+    "förmågekort": ("namn", "tillhör", "används när", "plus", "antal gånger"),
+    "händelsekort": ("titel", "text", "påverkan", "gäller"),
+    "indikator": ("namn", "beskrivning", "startvärde", "högt värde är"),
+    "zon": ("namn", "plats", "stöder argument om"),
+    "markör": ("namn", "tillhör", "zon", "dold"),
+}
+ALL_FIELDS = {name for names in BLOCK_HEADINGS.values() for name in names}
+
+COLORS = {
+    "blå": "#3b82f6",
+    "gul": "#eab308",
+    "grön": "#22c55e",
+    "röd": "#ef4444",
+    "lila": "#a855f7",
+    "orange": "#f97316",
+    "rosa": "#ec4899",
+    "turkos": "#14b8a6",
+}
+# Platserna på kartmallen "island". Utan vald plats används de i den här ordningen.
+SLOTS = {
+    "mitten": "center",
+    "norr": "north",
+    "söder": "south",
+    "väster": "west",
+    "bron": "bridge",
+}
+OUTSIDE = {"", "utanför", "ingen"}
+NUMBER_WORDS = {"en": 1, "ett": 1, "två": 2, "tre": 3}
+
+# "Dolt mål: text" eller "Aktör 1: Facket". Högst fyra ord före kolon.
+LABEL = re.compile(
+    r"(?P<label>[^\W\d_]+(?: [^\W\d_]+){0,3})\s*(?P<number>\d+)?\s*:(?P<rest>.*)"
+)
+PLAIN_HEADING = re.compile(r"(?P<label>[^\W\d_]+)\s*\d*")
+
+
+class TextError(Exception):
+    """Underlaget går inte att läsa. Ett fel per rad."""
+
+
+class Block:
+    """En rubrik med sina fält, till exempel en aktör."""
+
+    def __init__(self, heading: str, line_number: int) -> None:
+        self.heading = heading
+        self.line_number = line_number
+        self.fields: dict[str, str] = {}
+
+    def get(self, name: str) -> str:
+        return self.fields.get(name, "")
+
+
+def clean_line(line: str) -> str:
+    """Tar bort punkter, stjärnor och # som ordbehandlare och AI-tjänster lägger till."""
+    line = line.replace("\u00a0", " ").strip()
+    line = re.sub(r"^#+\s*", "", line)
+    line = re.sub(r"^[-*•]\s+", "", line)
+    return line.replace("**", "").strip()
+
+
+def is_skipped(line: str) -> bool:
+    """Hjälptexten i mallen börjar med >. Streck och kodmarkeringar är bara utseende."""
+    line = line.strip()
+    return line.startswith((">", "```")) or bool(re.fullmatch(r"[-=_*]{3,}", line))
+
+
+def find_heading(label: str) -> str | None:
+    """Rubriken i entalsform, eller None. "Aktörer" räknas som Aktör."""
+    for name in (*TEXT_HEADINGS, *BLOCK_HEADINGS):
+        if label.lower() in (name, name + "er"):
+            return name
+    return None
+
+
+class Reader:
+    """Går igenom texten rad för rad och samlar rubriker, fält och fel."""
+
+    def __init__(self) -> None:
+        self.texts: dict[str, list[str]] = {}
+        self.blocks: list[Block] = []
+        self.problems: list[str] = []
+        self.heading: str | None = None  # rubriken som läses just nu
+        self.field: str | None = None  # fältet som läses just nu
+
+    def read(self, text: str) -> None:
+        for number, line in enumerate(text.splitlines(), start=1):
+            if not is_skipped(line):
+                self.read_line(number, clean_line(line))
+
+    def read_line(self, number: int, line: str) -> None:
+        match = LABEL.fullmatch(line)
+        label = match["label"].lower() if match else ""
+        rest = match["rest"].strip() if match else ""
+        fields = BLOCK_HEADINGS.get(self.heading, ())
+        # Fältet går före rubriken: "Titel: Brand" under HÄNDELSEKORT är kortets titel.
+        if label in fields and match["number"] is None:
+            self.start_field(number, label, rest)
+            return
+        heading = find_heading(label)
+        if heading is None and (plain := PLAIN_HEADING.fullmatch(line)):
+            heading = find_heading(plain["label"])
+        if heading:
+            self.start_heading(number, heading, rest)
+            return
+        # Ett felstavat ord får inte hamna i texten ovanför. Då kan ett dolt mål bli synligt.
+        if len(line) > 5 and line.isupper():
+            self.problems.append(f'Rad {number}: känner inte igen rubriken "{line[:40]}"')
+        elif fields and match:
+            self.problems.append(
+                f'Rad {number}: "{match["label"]}" finns inte under {self.heading.upper()}. '
+                f"Använd {', '.join(name.capitalize() for name in fields)}"
+            )
+        elif label in ALL_FIELDS:
+            self.problems.append(
+                f'Rad {number}: "{match["label"]}" saknar rubrik ovanför, till exempel AKTÖR'
+            )
+        else:
+            self.add_text(number, line)
+
+    def start_heading(self, number: int, heading: str, rest: str) -> None:
+        self.heading, self.field = heading, None
+        if heading in BLOCK_HEADINGS:
+            self.blocks.append(Block(heading, number))
+            if rest:  # "Aktör 1: Facket" ger namnet direkt
+                self.start_field(number, BLOCK_HEADINGS[heading][0], rest)
+            return
+        if heading in self.texts:
+            self.problems.append(f"Rad {number}: rubriken {heading.upper()} finns två gånger")
+        self.texts[heading] = [rest] if rest else []
+
+    def start_field(self, number: int, name: str, value: str) -> None:
+        block = self.blocks[-1]
+        if block.get(name):
+            self.problems.append(
+                f"Rad {number}: {name.capitalize()} finns två gånger. "
+                f"Skriv en ny rubrik {block.heading.upper()} för nästa"
+            )
+        block.fields[name] = value
+        self.field = name
+
+    def add_text(self, number: int, line: str) -> None:
+        if self.heading in TEXT_HEADINGS:
+            self.texts[self.heading].append(line)
+        elif line and self.field:  # texten fortsätter på en ny rad
+            block = self.blocks[-1]
+            block.fields[self.field] = f"{block.get(self.field)} {line}".strip()
+        elif line:
+            self.problems.append(f'Rad {number}: "{line[:40]}" står inte under någon rubrik')
+
+
+class Builder:
+    """Översätter ord som "blå", "alla" och "obegränsat" till värdena i paketet."""
+
+    def __init__(self, reader: Reader) -> None:
+        self.texts = reader.texts
+        self.problems = reader.problems
+        # Delar av mallen som inte är ifyllda hoppas över.
+        self.blocks = [block for block in reader.blocks if any(block.fields.values())]
+
+    def blocks_of(self, heading: str) -> list[Block]:
+        return [block for block in self.blocks if block.heading == heading]
+
+    def fail(self, block: Block, name: str, advice: str) -> None:
+        value = block.get(name)
+        problem = f'förstår inte "{value[:40]}"' if value else "saknas"
+        self.problems.append(
+            f"{block.heading.capitalize()} på rad {block.line_number}, {name}: "
+            f"{problem}. {advice}"
+        )
+
+    def number(self, block: Block, name: str, default: int) -> int:
+        value = block.get(name).lower().replace("−", "-").replace("–", "-")
+        if not value:
+            return default
+        if value in NUMBER_WORDS:
+            return NUMBER_WORDS[value]
+        # Tillåter "+2", "2 av 10" och "1 gång", men inte "2,5".
+        match = re.match(r"([+-]?) ?(\d{1,4})(?![\d.,]*\d)\b", value)
+        if match:
+            return int(match[1] + match[2])
+        self.fail(block, name, "Skriv en siffra")
+        return default
+
+    def choice[T](self, block: Block, name: str, words: dict[str, T], default: T) -> T:
+        value = block.get(name).lower().rstrip(".")
+        if not value:
+            return default
+        if value in words:
+            return words[value]
+        self.fail(block, name, f"Skriv {' eller '.join(words)}")
+        return default
+
+    def reference(
+        self, block: Block, name: str, target: str, none_words: set[str]
+    ) -> str | None:
+        """Namnet på en aktör eller zon. Stora och små bokstäver spelar ingen roll."""
+        value = block.get(name).lower()
+        for other in self.blocks_of(target):
+            if value and other.get("namn").lower() == value:
+                return other.get("namn")
+        if value not in none_words:
+            self.fail(block, name, f"Skriv namnet precis som under {target.upper()}")
+        return None
+
+    def build(self) -> dict:
+        texts = {
+            TEXT_HEADINGS[heading]: "\n".join(lines).strip()
+            for heading, lines in self.texts.items()
+            if heading != "startfakta"
+        }
+        return texts | {
+            "start_facts": [line for line in self.texts.get("startfakta", []) if line],
+            "actors": self.actors(),
+            "event_cards": [self.event_card(block) for block in self.blocks_of("händelsekort")],
+            "indicators": [self.indicator(block) for block in self.blocks_of("indikator")],
+            "zones": self.zones(),
+            "tokens": self.tokens(),
+        }
+
+    def actors(self) -> list[dict]:
+        blocks = self.blocks_of("aktör")
+        cards = self.capabilities()
+        return [
+            named(block, "name")
+            | {
+                "goal": block.get("mål"),
+                "secret_goal": block.get("dolt mål"),
+                "color": color,
+                "capabilities": cards.get(block.get("namn"), []),
+            }
+            for block, color in zip(blocks, self.colors(blocks))
+        ]
+
+    def colors(self, blocks: list[Block]) -> list[str]:
+        """Aktörernas färger. Den som inte har valt får en ledig."""
+        chosen = []
+        for block in blocks:
+            value = block.get("färg").lower()
+            is_code = re.fullmatch(r"#[0-9a-f]{6}", value)
+            chosen.append(value if is_code else self.choice(block, "färg", COLORS, ""))
+        return fill_empty(chosen, list(COLORS.values()))
+
+    def capabilities(self) -> dict[str | None, list[dict]]:
+        """Förmågekorten, samlade per aktör."""
+        cards: dict[str | None, list[dict]] = {}
+        for block in self.blocks_of("förmågekort"):
+            owner = self.reference(block, "tillhör", "aktör", none_words=set())
+            unlimited = block.get("antal gånger").lower().startswith("obegräns")
+            card = named(block, "name") | {
+                "text": block.get("används när"),
+                "kind": "privileged" if unlimited else "bonus",
+                "value": self.number(block, "plus", default=1),
+                "uses": None if unlimited else self.number(block, "antal gånger", default=1),
+            }
+            cards.setdefault(owner, []).append(card)
+        return cards
+
+    def event_card(self, block: Block) -> dict:
+        no_effect = block.get("påverkan").lower().rstrip(".") in ("ingen", "inget")
+        return named(block, "title", "titel") | {
+            "text": block.get("text"),
+            "modifier": 0 if no_effect else self.number(block, "påverkan", default=0),
+            "actor": self.reference(block, "gäller", "aktör", {"", "alla", "alla aktörer"}),
+        }
+
+    def indicator(self, block: Block) -> dict:
+        return named(block, "name") | {
+            "description": block.get("beskrivning"),
+            "start_value": self.number(block, "startvärde", default=5),
+            "higher_is_better": self.choice(
+                block, "högt värde är", {"bra": True, "dåligt": False}, True
+            ),
+        }
+
+    def zones(self) -> list[dict]:
+        blocks = self.blocks_of("zon")
+        chosen = [self.choice(block, "plats", SLOTS, "") for block in blocks]
+        return [
+            named(block, "name") | {"slot": slot, "supports": block.get("stöder argument om")}
+            for block, slot in zip(blocks, fill_empty(chosen, list(SLOTS.values())))
+        ]
+
+    def tokens(self) -> list[dict]:
+        tokens = []
+        outside = 0
+        for block in self.blocks_of("markör"):
+            zone = self.reference(block, "zon", "zon", OUTSIDE)
+            token = named(block, "label") | {
+                "actor": self.reference(block, "tillhör", "aktör", {"", "ingen", "neutral"}),
+                "zone": zone,
+                "confirmed": not self.choice(block, "dold", {"ja": True, "nej": False}, False),
+            }
+            if zone is None:
+                # I kartans vänstra kant, utanför alla zoner. Den första längst ned.
+                token |= {"x": 5, "y": 93 - 8 * (outside % 11)}
+                outside += 1
+            tokens.append(token)
+        return tokens
+
+
+def named(block: Block, key: str, field: str = "namn") -> dict[str, str]:
+    """Ett tomt namn utelämnas, så att felet blir "saknas"."""
+    return {key: block.get(field)} if block.get(field) else {}
+
+
+def fill_empty(chosen: list[str], options: list[str]) -> list[str]:
+    """Ger varje tomt val ett ledigt alternativ. Är alla tagna används det första igen, och då
+    säger kontrollen av paketet ifrån om antalet."""
+    free = [option for option in options if option not in chosen]
+    return [choice or (free.pop(0) if free else options[0]) for choice in chosen]
+
+
+def parse_text(text: str) -> dict:
+    """Gör om underlaget till innehållet i ett paket."""
+    reader = Reader()
+    reader.read(text)
+    package = Builder(reader).build()
+    if reader.problems:
+        raise TextError("\n".join(reader.problems))
+    return package

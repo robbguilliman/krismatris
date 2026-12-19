@@ -20,6 +20,7 @@ from models import (
     UsedCapability,
 )
 from roles import Role, owns_actor
+from zones import Zone
 
 
 def visible_interventions(
@@ -90,6 +91,14 @@ def fetch_tokens(connection: sqlite3.Connection, scenario_id: int) -> list[sqlit
     return connection.execute(
         "SELECT * FROM tokens WHERE scenario_id = ? ORDER BY id", (scenario_id,)
     ).fetchall()
+
+
+def fetch_zones(connection: sqlite3.Connection, scenario_id: int) -> list[Zone]:
+    """Scenariots zoner. Tom lista om scenariot saknar karta."""
+    rows = connection.execute(
+        "SELECT * FROM zones WHERE scenario_id = ? ORDER BY id", (scenario_id,)
+    )
+    return [Zone(**row) for row in rows]
 
 
 def fetch_token(connection: sqlite3.Connection, token_id: int) -> sqlite3.Row:

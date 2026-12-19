@@ -16,6 +16,7 @@ from models import (
     FactRevoke,
     ScenarioCreate,
 )
+from packages import seed_db
 from queries import fetch_action
 from roles import GM
 from routers.actions import adjudicate_action, create_action, update_action
@@ -24,13 +25,15 @@ from routers.gm import reveal_actions
 from routers.scenarios import create_scenario, get_report, get_scenario, next_turn, reset
 from routers.situation import create_fact, delete_fact, revoke_fact
 
+START_FACTS = db.read_example()["start_facts"]
+
 
 @pytest.fixture(autouse=True)
 def seeded_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Exempelscenariot i en egen databas, så att det riktiga spelet inte rörs."""
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
     db.init_db()
-    db.seed_db()
+    seed_db()
 
 
 def facts() -> list[Fact]:
@@ -79,7 +82,7 @@ def assert_refused(call, text: str, status_code: int = 400) -> None:
 
 
 def test_seed_has_start_facts() -> None:
-    assert [fact.text for fact in facts()] == db.SEED_FACTS
+    assert [fact.text for fact in facts()] == START_FACTS
     assert all(
         (fact.created_turn, fact.revoked_turn, fact.source_action_id) == (0, None, None)
         for fact in facts()
@@ -122,7 +125,7 @@ def test_revoke_and_reset(monkeypatch: pytest.MonkeyPatch) -> None:
     assert revoke_fact(facts()[1].id).revoked_by_action_id is None  # av spelledaren
     reset(1)
     assert [(fact.text, fact.revoked_turn, fact.revoked_by_action_id) for fact in facts()] == [
-        (text, None, None) for text in db.SEED_FACTS
+        (text, None, None) for text in START_FACTS
     ]
 
 
@@ -187,19 +190,20 @@ def test_advisor_gets_the_facts_of_the_turn(monkeypatch: pytest.MonkeyPatch) -> 
     with db.open_db() as connection:
         action = fetch_action(connection, action_id)
         prompt = build_advice_prompt(connection, action)
-    assert "## Gällande fakta\n" + "\n".join(db.SEED_FACTS) in prompt
+    assert "## Gällande fakta\n" + "\n".join(START_FACTS) in prompt
     assert "## Fakta som aktören hänvisar till\nBron är öppen\n" in prompt
     assert "Hamnen har ström" not in prompt
 
 
 def test_older_database_is_migrated(monkeypatch: pytest.MonkeyPatch) -> None:
     add_actions()
-    own = create_scenario(ScenarioCreate(title=db.SEED_SCENARIO["title"]))
+    own = create_scenario(ScenarioCreate(title=db.read_example()["title"]))
     with db.open_db() as connection:
+        connection.execute("ALTER TABLE scenarios DROP COLUMN map_template")
         connection.execute("DROP TABLE facts")
         connection.execute("ALTER TABLE actions DROP COLUMN supporting_fact_ids")
     db.init_db()
     db.init_db()  # ska inte ge dubbla startfakta
-    assert [fact.text for fact in facts()] == db.SEED_FACTS
+    assert [fact.text for fact in facts()] == START_FACTS
     assert get_scenario(1, GM).actions[0].supporting_fact_ids == []
     assert get_scenario(own.id, GM).facts == []

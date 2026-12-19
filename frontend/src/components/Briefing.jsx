@@ -1,11 +1,11 @@
 import BriefingRadar from './BriefingRadar.jsx'
-import { PlayIcon, PlusIcon } from './icons.jsx'
+import { PlayIcon, PlusIcon, UploadIcon } from './icons.jsx'
 
 const EXAMPLE_TITLE = 'Stormen över Västerö'
 const BUTTON = 'inline-flex min-h-13 items-center gap-3 px-5 py-2 font-mono font-bold'
 
 // Startsidans inledning. scenarios är null tills listan är hämtad.
-function Briefing({ scenarios, formOpen, onNewScenario }) {
+function Briefing({ scenarios, formOpen, importOpen, onNewScenario, onImport }) {
   const example = scenarios?.find((scenario) => scenario.title === EXAMPLE_TITLE)
 
   return (
@@ -41,7 +41,21 @@ function Briefing({ scenarios, formOpen, onNewScenario }) {
             <PlusIcon />
             Nytt scenario
           </button>
+          <button
+            type="button"
+            aria-expanded={importOpen}
+            onClick={onImport}
+            className={`${BUTTON} border border-accent text-accent hover:bg-accent/10`}
+          >
+            <UploadIcon />
+            Importera scenario
+          </button>
         </div>
+        <p className="max-w-2xl text-sm text-muted">
+          <strong className="text-ink">Nytt scenario</strong> är ett tomt spel utan karta och
+          händelsekort. <strong className="text-ink">Importera</strong> bygger ett komplett
+          scenario av er text, och visar en checklista över vad som behövs.
+        </p>
         <p className="text-sm text-muted">
           Människor bedömer. Appen räknar, slår tärningar och loggar.
         </p>

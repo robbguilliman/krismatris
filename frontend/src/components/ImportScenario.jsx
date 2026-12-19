@@ -1,0 +1,160 @@
+import { useEffect, useRef, useState } from 'react'
+import { importScenario } from '../api.js'
+import AiInstruction from './AiInstruction.jsx'
+import Button from './Button.jsx'
+import ImportChecklist from './ImportChecklist.jsx'
+import SectionTitle from './SectionTitle.jsx'
+
+const MAX_BYTES = 200_000 // samma gräns som i backend
+const DOWNLOAD =
+  'inline-block border border-line px-3 py-1 font-mono text-sm text-accent hover:border-accent'
+const STEP = 'font-mono text-lg font-bold'
+
+// Steg för steg: vad som behövs, hur det skrivs och hur det blir ett scenario.
+// focusCount ökar varje gång någon trycker på "Importera scenario".
+function ImportScenario({ focusCount, onClose }) {
+  const [text, setText] = useState('')
+  const [error, setError] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const panelRef = useRef(null)
+  const fileRef = useRef(null)
+
+  useEffect(() => {
+    panelRef.current.scrollIntoView({ block: 'start' })
+    panelRef.current.focus({ preventScroll: true })
+  }, [focusCount])
+
+  // content är en fil, eller den inklistrade texten som en Blob.
+  async function runImport(content) {
+    if (content.size > MAX_BYTES) {
+      setError('Underlaget är för stort, högst 200 kB')
+      return
+    }
+    setError(null)
+    setBusy(true)
+    try {
+      const scenario = await importScenario(content)
+      window.location.hash = `#/scenarios/${scenario.id}`
+    } catch (err) {
+      setError(err.message)
+      setBusy(false)
+    }
+  }
+
+  function handleFile(event) {
+    const [file] = event.target.files
+    event.target.value = '' // så att samma fil går att välja igen när den är rättad
+    if (file) runImport(file)
+  }
+
+  return (
+    <section
+      ref={panelRef}
+      tabIndex={-1}
+      aria-label="Importera scenario"
+      className="panel space-y-8 p-6 outline-none"
+    >
+      <div>
+        <SectionTitle>Importera scenario</SectionTitle>
+        <p className="max-w-3xl">
+          Beskriv ert scenario med vanlig text, så bygger appen karta, kort och aktörer. Ni behöver
+          ingen teknisk kunskap. Den som beställer spelet kan fylla i underlaget själv, och
+          spelledaren importerar det.
+        </p>
+      </div>
+
+      <div className="space-y-3">
+        <h3 className={STEP}>1. Det här behöver ni ha med</h3>
+        <ImportChecklist />
+      </div>
+
+      <div className="space-y-3">
+        <h3 className={STEP}>2. Fyll i underlaget</h3>
+        <div className="grid items-start gap-6 lg:grid-cols-2">
+          <div className="space-y-3">
+            <p>
+              Ladda ner underlaget och öppna det i Anteckningar, Word eller liknande. Alla rubriker
+              finns redan. Skriv efter kolon, så här:
+            </p>
+            <pre className="border border-line bg-night p-3 text-sm whitespace-pre-wrap">
+              {'AKTÖR 1\nNamn: Vattenbolaget\nFärg: turkos\nMål: Laga ledningen'}
+            </pre>
+            <ul className="list-disc space-y-1 pl-5 text-sm">
+              <li>Behöver ni en till, kopiera rubriken med sina fält.</li>
+              <li>Lämna det ni inte behöver tomt.</li>
+              <li>Rader som börjar med &gt; är hjälp och kan stå kvar.</li>
+            </ul>
+            <div className="flex flex-wrap gap-3">
+              <a href="/mallar/underlag.txt" download="underlag.txt" className={DOWNLOAD}>
+                Ladda ner underlaget
+              </a>
+              <a href="/mallar/exempel.txt" download="exempel.txt" className={DOWNLOAD}>
+                Ladda ner ett ifyllt exempel
+              </a>
+            </div>
+          </div>
+          <AiInstruction draft={text} />
+        </div>
+      </div>
+
+      <form
+        className="space-y-3"
+        onSubmit={(event) => {
+          event.preventDefault()
+          runImport(new Blob([text]))
+        }}
+      >
+        <h3 className={STEP}>3. Importera</h3>
+        <label className="block">
+          <span className="text-sm text-muted">
+            Klistra in hela det ifyllda underlaget, eller välj en fil. Formatet är vanlig text
+            (.txt). Filer från Exportera scenario (.json) fungerar också.
+          </span>
+          <textarea
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            rows={10}
+            aria-label="Ifyllt underlag"
+            className="mt-1 block w-full border border-line bg-night px-3 py-2"
+          />
+        </label>
+        {error && (
+          <div role="alert" className="border border-red-400 p-3 text-sm">
+            <p className="font-bold text-red-400">Scenariot importerades inte. Rätta det här:</p>
+            {/* Servern skriver ett fel per rad */}
+            <p className="wrap-anywhere whitespace-pre-line">{error}</p>
+          </div>
+        )}
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" disabled={busy || !text.trim()}>
+            Importera texten
+          </Button>
+          <Button
+            secondary
+            type="button"
+            disabled={busy}
+            onClick={() => fileRef.current.click()}
+          >
+            Välj fil
+          </Button>
+          <Button secondary type="button" onClick={onClose}>
+            Stäng
+          </Button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".txt,.md,.json,text/plain,application/json"
+            aria-label="Scenariofil"
+            onChange={handleFile}
+            className="hidden"
+          />
+        </div>
+        <p className="text-sm text-muted">
+          Underlaget kan innehålla dolda mål – dela det inte med spelarna.
+        </p>
+      </form>
+    </section>
+  )
+}
+
+export default ImportScenario

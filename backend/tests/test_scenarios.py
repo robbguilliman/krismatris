@@ -6,6 +6,7 @@ import pytest
 
 import db
 from models import ActorCreate, ScenarioCreate
+from packages import seed_db
 from routers.actors import create_actor
 from routers.scenarios import create_scenario, list_scenarios
 
@@ -15,7 +16,7 @@ def seeded_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Exempelscenariot i en egen databas, så att det riktiga spelet inte rörs."""
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
     db.init_db()
-    db.seed_db()
+    seed_db()
 
 
 def actors_per_title() -> dict[str, list[tuple[str, str]]]:

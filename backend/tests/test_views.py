@@ -16,6 +16,7 @@ from models import (
     ActorUpdate,
     AdjudicateRequest,
     CapabilityCreate,
+    CardCreate,
     FactCreate,
     IndicatorChangeCreate,
     IndicatorCreate,
@@ -27,6 +28,7 @@ from models import (
     ScenarioUpdate,
     TokenUpdate,
 )
+from packages import seed_db
 from queries import fetch_action
 from roles import GM, PUBLIC, Role
 from routers import ROUTERS
@@ -40,7 +42,13 @@ from routers.actions import (
 )
 from routers.actors import create_actor, update_actor
 from routers.ai import advise_action, build_advice_prompt, draft_action_narrative
-from routers.cards import create_capability, draw_card, restore_capability_use, return_card
+from routers.cards import (
+    create_capability,
+    create_card,
+    draw_card,
+    restore_capability_use,
+    return_card,
+)
 from routers.gm import reveal_actions, reveal_goals
 from routers.map import confirm_token, hide_token, update_token
 from routers.scenarios import (
@@ -48,6 +56,7 @@ from routers.scenarios import (
     get_report,
     get_revision,
     get_scenario,
+    import_scenario,
     list_scenarios,
     next_turn,
     reset,
@@ -65,7 +74,7 @@ from routers.situation import (
     revoke_fact,
 )
 
-SECRETS = [actor["secret_goal"] for actor in db.SEED_ACTORS]
+SECRETS = [actor["secret_goal"] for actor in db.read_example()["actors"]]
 
 
 @pytest.fixture(autouse=True)
@@ -73,7 +82,7 @@ def seeded_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Exempelscenariot i en egen databas, så att det riktiga spelet inte rörs."""
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
     db.init_db()
-    db.seed_db()
+    seed_db()
 
 
 def projector() -> ScenarioDetail:
@@ -223,6 +232,7 @@ def test_every_change_raises_the_revision() -> None:
         (create_indicator, own, lambda: create_indicator(own, indicator)),
         (update_scenario, 1, lambda: update_scenario(1, notes)),
         (draw_card, 1, lambda: draw_card(1)),
+        (create_card, 1, lambda: create_card(1, CardCreate(title="Nytt", text="Text"))),
         (return_card, 1, lambda: return_card(get_scenario(1, GM).cards[0].id)),
         (update_token, 1, lambda: update_token(1, TokenUpdate(x=1, y=1))),
         (confirm_token, 1, lambda: confirm_token(5)),
@@ -266,7 +276,7 @@ def test_every_change_raises_the_revision() -> None:
         call()
         assert get_revision(scenario_id).revision > before, endpoint.__name__
 
-    unchanged = {create_scenario, advise_action, draft_action_narrative}
+    unchanged = {create_scenario, import_scenario, advise_action, draft_action_narrative}
     changing = {
         route.endpoint
         for router in ROUTERS
@@ -296,10 +306,11 @@ def test_own_scenario_can_have_secret_goals() -> None:
 
 
 def test_older_database_is_migrated() -> None:
-    own = create_scenario(ScenarioCreate(title=db.SEED_SCENARIO["title"])).id
+    own = create_scenario(ScenarioCreate(title=db.read_example()["title"])).id
     create_actor(own, ActorCreate(name="Kraftbolaget", color="#ffffff"))
     with db.open_db() as connection:
         for table, column in [
+            ("scenarios", "map_template"),
             ("scenarios", "gm_notes"),
             ("scenarios", "goals_revealed"),
             ("scenarios", "revision"),

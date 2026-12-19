@@ -1,6 +1,6 @@
 import { zoneHint } from './zoneAt.js'
 
-// Västerö som stiliserad karta. Rutan är 1000 x 800, så 10 enheter i x är 1 % av bredden.
+// Kartmallen "island": en stiliserad ö. Rutan är 1000 x 800, så 10 enheter i x är 1 % av bredden.
 const ISLAND =
   'M330 150 C420 70 560 60 650 110 C740 160 730 240 790 300 C840 350 830 440 780 490 ' +
   'C730 540 720 610 650 680 C580 745 450 750 390 690 C340 640 310 590 230 560 ' +
@@ -10,13 +10,18 @@ const MAINLAND = 'M1000 230 C950 290 930 350 952 400 C970 450 930 530 1000 590 Z
 const ZONE_BORDERS =
   'M200 290 C400 260 600 300 850 270 M360 270 C380 380 350 480 380 600 M330 575 C480 545 650 570 780 545'
 
-const ZONES = [
-  { name: 'Norra byarna', x: 500, y: 140 },
-  { name: 'Kraftstationen', x: 245, y: 385 },
-  { name: 'Centralorten', x: 590, y: 345 },
-  { name: 'Hamnen', x: 530, y: 605 },
-  { name: 'Bron', x: 882, y: 365 },
-]
+// Där zonens namn skrivs, per plats på kartmallen. Platserna är desamma som MAP_TEMPLATES i
+// backend/zones.py. width är utrymmet, och ett långt namn skrivs mindre för att få plats.
+const LABELS = {
+  north: { x: 500, y: 140, width: 420 },
+  west: { x: 245, y: 385, width: 290 },
+  center: { x: 590, y: 345, width: 380 },
+  south: { x: 530, y: 605, width: 420 },
+  bridge: { x: 882, y: 365, width: 226 },
+}
+const FONT_SIZE = 27
+const labelSize = (zone) =>
+  Math.min(FONT_SIZE, LABELS[zone.slot].width / (zone.name.length * 0.65)) // ett tecken är 0,6 brett
 
 const BUILDINGS = [
   [640, 385], [668, 392], [652, 415], [690, 425], [625, 440], [712, 395], // Centralorten
@@ -30,14 +35,14 @@ const zoneArea = (zone) => ({
   y: zone.top * 8,
   width: (zone.right - zone.left) * 10,
   height: (zone.bottom - zone.top) * 8,
-  clipPath: zone.name === 'Bron' ? undefined : 'url(#island)',
+  clipPath: zone.slot === 'bridge' ? undefined : 'url(#island)',
 })
 
-// zones ger en förklaring när man hovrar över en zon. Tom lista = inga förklaringar.
+// zones är scenariots zoner. Med zoneHelp visas en förklaring när man hovrar över dem.
 // activeZone är zonen som en markör just nu dras över. Den lyses upp.
-function IslandSvg({ zones, activeZone }) {
+function IslandSvg({ zones, zoneHelp, activeZone }) {
   return (
-    <svg viewBox="0 0 1000 800" className="block w-full" role="img" aria-label="Karta över Västerö">
+    <svg viewBox="0 0 1000 800" className="block w-full" role="img" aria-label="Karta">
       <defs>
         <clipPath id="island">
           <path d={ISLAND} />
@@ -101,21 +106,27 @@ function IslandSvg({ zones, activeZone }) {
         strokeWidth="6"
         paintOrder="stroke"
         textAnchor="middle"
-        className="font-mono text-[27px] font-bold"
+        className="font-mono font-bold"
       >
-        {ZONES.map((zone) => (
-          <text key={zone.name} x={zone.x} y={zone.y}>
+        {zones.map((zone) => (
+          <text
+            key={zone.slot}
+            x={LABELS[zone.slot].x}
+            y={LABELS[zone.slot].y}
+            fontSize={labelSize(zone)}
+          >
             {zone.name}
           </text>
         ))}
       </g>
 
       {/* Osynliga ytor överst, så att hela zonen reagerar på hovring */}
-      {zones.map((zone) => (
-        <rect key={zone.name} {...zoneArea(zone)} fill="transparent">
-          <title>{`${zone.name}: ${zoneHint(zone)}`}</title>
-        </rect>
-      ))}
+      {zoneHelp &&
+        zones.map((zone) => (
+          <rect key={zone.slot} {...zoneArea(zone)} fill="transparent">
+            <title>{`${zone.name}: ${zoneHint(zone)}`}</title>
+          </rect>
+        ))}
     </svg>
   )
 }

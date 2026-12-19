@@ -1,0 +1,391 @@
+{
+  "scenario": [
+    {
+      "title": "Stormen över Västerö",
+      "background": "Västerö är en fiktiv skärgårdskommun med 12 000 invånare. Fastlandet och ön förbinds av en enda bro. En kraftig vinterstorm drar in och slår ut delar av elnätet. Samtidigt börjar falska uppgifter spridas i sociala medier: att bron är på väg att rasa och att kommunen döljer att reservkraften på vårdcentralen har slutat fungera.",
+      "question": "Hur påverkas kommunens förmåga att upprätthålla elförsörjning och allmänhetens förtroende när en naturkris sammanfaller med en desinformationskampanj?",
+      "current_turn": 1,
+      "status": "active"
+    }
+  ],
+  "actors": [
+    {
+      "name": "Västerö kommun",
+      "goal": "Återställa samhällsviktiga funktioner och behålla invånarnas förtroende",
+      "secret_goal": "Förhindra att det blir känt att vårdcentralens reservaggregat inte har servats enligt plan.",
+      "color": "#3b82f6",
+      "goal_result": null
+    },
+    {
+      "name": "Kraftbolaget",
+      "goal": "Få tillbaka strömmen så snabbt som möjligt, prioritera kritiska anläggningar",
+      "secret_goal": "Prioritera Hamnen, där ett avtal med vite gäller, före Norra byarna.",
+      "color": "#eab308",
+      "goal_result": null
+    },
+    {
+      "name": "Lokalredaktionen",
+      "goal": "Ge invånarna korrekt och snabb information, granska kommunens hantering",
+      "secret_goal": "Bli först med en granskning av kommunens krisberedskap.",
+      "color": "#22c55e",
+      "goal_result": null
+    },
+    {
+      "name": "Okänd påverkansaktör",
+      "goal": "Underminera förtroendet för kommunen och skapa oro och splittring",
+      "secret_goal": "Få kommunen att stänga bron i minst ett drag.",
+      "color": "#ef4444",
+      "goal_result": null
+    }
+  ],
+  "capabilities": [
+    {
+      "actor": "Västerö kommun",
+      "name": "Krisledningsstab",
+      "text": "En samordnande handling som berör flera aktörer",
+      "kind": "bonus",
+      "value": 2,
+      "uses": 1,
+      "deck": "core",
+      "in_hand": 1
+    },
+    {
+      "actor": "Västerö kommun",
+      "name": "Kommunens kanaler",
+      "text": "Officiell information till invånarna",
+      "kind": "privileged",
+      "value": 1,
+      "uses": null,
+      "deck": "core",
+      "in_hand": 1
+    },
+    {
+      "actor": "Västerö kommun",
+      "name": "Frivilligorganisation",
+      "text": "Handlingar som kräver många händer",
+      "kind": "bonus",
+      "value": 1,
+      "uses": 1,
+      "deck": "core",
+      "in_hand": 1
+    },
+    {
+      "actor": "Kraftbolaget",
+      "name": "Nätägare",
+      "text": "Handlingar som rör elnätet",
+      "kind": "privileged",
+      "value": 1,
+      "uses": null,
+      "deck": "core",
+      "in_hand": 1
+    },
+    {
+      "actor": "Kraftbolaget",
+      "name": "Reservaggregat",
+      "text": "Återställa ström till en enskild anläggning",
+      "kind": "bonus",
+      "value": 2,
+      "uses": 1,
+      "deck": "core",
+      "in_hand": 1
+    },
+    {
+      "actor": "Kraftbolaget",
+      "name": "Beredskapsavtal",
+      "text": "Ta in extra personal eller material",
+      "kind": "bonus",
+      "value": 1,
+      "uses": 1,
+      "deck": "core",
+      "in_hand": 1
+    },
+    {
+      "actor": "Lokalredaktionen",
+      "name": "Reporter på plats",
+      "text": "Granska något i samma zon som reportern",
+      "kind": "privileged",
+      "value": 1,
+      "uses": null,
+      "deck": "core",
+      "in_hand": 1
+    },
+    {
+      "actor": "Lokalredaktionen",
+      "name": "Källnätverk",
+      "text": "Få fram information som andra döljer",
+      "kind": "bonus",
+      "value": 1,
+      "uses": 1,
+      "deck": "core",
+      "in_hand": 1
+    },
+    {
+      "actor": "Lokalredaktionen",
+      "name": "Förstasida",
+      "text": "Nå hela ön med ett budskap",
+      "kind": "bonus",
+      "value": 2,
+      "uses": 1,
+      "deck": "core",
+      "in_hand": 1
+    },
+    {
+      "actor": "Okänd påverkansaktör",
+      "name": "Falska konton",
+      "text": "Sprida rykten i sociala medier",
+      "kind": "privileged",
+      "value": 1,
+      "uses": null,
+      "deck": "core",
+      "in_hand": 1
+    },
+    {
+      "actor": "Okänd påverkansaktör",
+      "name": "Djupförfalskning",
+      "text": "Ett trovärdigt falskt bild- eller ljudklipp",
+      "kind": "bonus",
+      "value": 2,
+      "uses": 1,
+      "deck": "core",
+      "in_hand": 1
+    },
+    {
+      "actor": "Okänd påverkansaktör",
+      "name": "Lokal medlöpare",
+      "text": "Handlingar som kräver någon på plats på ön",
+      "kind": "bonus",
+      "value": 1,
+      "uses": 1,
+      "deck": "core",
+      "in_hand": 1
+    }
+  ],
+  "cards": [
+    {
+      "title": "Träd över vägen",
+      "text": "Vägen till Norra byarna blockeras. Reparationer där kräver en extra handling.",
+      "modifier": 0,
+      "actor": null,
+      "drawn_turn": null
+    },
+    {
+      "title": "Viralt filmklipp",
+      "text": "Ett gammalt klipp på en svajande bro sprids som om det vore nytt.",
+      "modifier": 0,
+      "actor": null,
+      "drawn_turn": null
+    },
+    {
+      "title": "Reservkraften hackar",
+      "text": "Vårdcentralens reservaggregat behöver bränsle från Hamnen inom ett drag.",
+      "modifier": 0,
+      "actor": null,
+      "drawn_turn": null
+    },
+    {
+      "title": "Mobilnätet går ner",
+      "text": "I Norra byarna går det inte att nå invånare digitalt.",
+      "modifier": 0,
+      "actor": null,
+      "drawn_turn": null
+    },
+    {
+      "title": "Frivilliga anmäler sig",
+      "text": "30 frivilliga vill hjälpa till. Vem tar hand om dem?",
+      "modifier": 0,
+      "actor": null,
+      "drawn_turn": null
+    },
+    {
+      "title": "Stormen bedarrar",
+      "text": "Reparationer får +1 nästa drag.",
+      "modifier": 0,
+      "actor": null,
+      "drawn_turn": null
+    },
+    {
+      "title": "Orkanbyar",
+      "text": "Vinden ökar till orkanstyrka. Allt arbete försvåras.",
+      "modifier": -1,
+      "actor": null,
+      "drawn_turn": null
+    },
+    {
+      "title": "Stormens öga",
+      "text": "Vinden mojnar tillfälligt.",
+      "modifier": 1,
+      "actor": null,
+      "drawn_turn": null
+    },
+    {
+      "title": "Förstärkning från fastlandet",
+      "text": "Ett extra reparationslag hinner över bron.",
+      "modifier": 1,
+      "actor": "Kraftbolaget",
+      "drawn_turn": null
+    },
+    {
+      "title": "Växeln överbelastad",
+      "text": "Kommunens telefonväxel klarar inte trycket.",
+      "modifier": -1,
+      "actor": "Västerö kommun",
+      "drawn_turn": null
+    },
+    {
+      "title": "Källa träder fram",
+      "text": "En insider lämnar bevis till redaktionen.",
+      "modifier": 1,
+      "actor": "Lokalredaktionen",
+      "drawn_turn": null
+    },
+    {
+      "title": "Läckt mejl",
+      "text": "Ett internt mejl om reservkraften sprids.",
+      "modifier": 1,
+      "actor": "Okänd påverkansaktör",
+      "drawn_turn": null
+    }
+  ],
+  "indicators": [
+    {
+      "name": "Förtroende för kommunen",
+      "description": "Hur mycket invånarna litar på kommunens besked.",
+      "min_value": 0,
+      "max_value": 10,
+      "start_value": 6,
+      "value": 6,
+      "higher_is_better": 1
+    },
+    {
+      "name": "Elförsörjning",
+      "description": "Hur stor del av ön som har el.",
+      "min_value": 0,
+      "max_value": 10,
+      "start_value": 4,
+      "value": 4,
+      "higher_is_better": 1
+    },
+    {
+      "name": "Oro bland invånarna",
+      "description": "Hur rädda och osäkra invånarna är.",
+      "min_value": 0,
+      "max_value": 10,
+      "start_value": 5,
+      "value": 5,
+      "higher_is_better": 0
+    }
+  ],
+  "facts": [
+    {
+      "text": "Elen är ute i Norra byarna och Hamnen",
+      "source_action_id": null,
+      "created_turn": 0,
+      "revoked_turn": null
+    },
+    {
+      "text": "Bron är öppen",
+      "source_action_id": null,
+      "created_turn": 0,
+      "revoked_turn": null
+    },
+    {
+      "text": "Rykten om att bron är skadad sprids i sociala medier",
+      "source_action_id": null,
+      "created_turn": 0,
+      "revoked_turn": null
+    }
+  ],
+  "tokens": [
+    {
+      "label": "Krisledning",
+      "actor": "Västerö kommun",
+      "x": 47.0,
+      "y": 49.0,
+      "confirmed": 1
+    },
+    {
+      "label": "Reparationslag 1",
+      "actor": "Kraftbolaget",
+      "x": 15.0,
+      "y": 54.0,
+      "confirmed": 1
+    },
+    {
+      "label": "Reparationslag 2",
+      "actor": "Kraftbolaget",
+      "x": 43.0,
+      "y": 80.0,
+      "confirmed": 1
+    },
+    {
+      "label": "Reporter",
+      "actor": "Lokalredaktionen",
+      "x": 47.0,
+      "y": 58.0,
+      "confirmed": 1
+    },
+    {
+      "label": "Falska konton",
+      "actor": "Okänd påverkansaktör",
+      "x": 5.0,
+      "y": 93.0,
+      "confirmed": 0
+    },
+    {
+      "label": "Strömavbrott",
+      "actor": null,
+      "x": 43.0,
+      "y": 25.0,
+      "confirmed": 1
+    },
+    {
+      "label": "Strömavbrott",
+      "actor": null,
+      "x": 43.0,
+      "y": 87.0,
+      "confirmed": 1
+    }
+  ],
+  "zones": [
+    {
+      "name": "Norra byarna",
+      "supports": "att nå avskurna invånare",
+      "left": 20.0,
+      "right": 85.0,
+      "top": 5.0,
+      "bottom": 35.0
+    },
+    {
+      "name": "Kraftstationen",
+      "supports": "elnät och reparationer",
+      "left": 8.0,
+      "right": 37.0,
+      "top": 35.0,
+      "bottom": 72.0
+    },
+    {
+      "name": "Centralorten",
+      "supports": "ledning, vård och information",
+      "left": 37.0,
+      "right": 80.0,
+      "top": 35.0,
+      "bottom": 70.0
+    },
+    {
+      "name": "Hamnen",
+      "supports": "bränsle och transporter",
+      "left": 30.0,
+      "right": 80.0,
+      "top": 70.0,
+      "bottom": 96.0
+    },
+    {
+      "name": "Bron",
+      "supports": "hjälp och trafik från fastlandet",
+      "left": 80.0,
+      "right": 98.0,
+      "top": 38.0,
+      "bottom": 62.0
+    }
+  ]
+}

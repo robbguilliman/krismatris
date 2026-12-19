@@ -224,6 +224,33 @@ source .venv/Scripts/activate
 pytest
 ```
 
+## Egna scenarier
+
+Ett eget scenario skrivs som vanlig text. Klicka **Importera scenario** på startsidan, så visas en
+checklista över allt som kan finnas med. Där finns också:
+
+- **Underlaget:** en textfil med alla rubriker, att fylla i. Den som beställer spelet kan göra det
+  utan teknisk kunskap. Se [underlaget](frontend/public/mallar/underlag.txt) och
+  [ett ifyllt exempel](frontend/public/mallar/exempel.txt).
+- **AI-instruktionen (valfritt):** en text att klistra in i en AI-tjänst, som fyller i underlaget
+  åt er. Appen skickar inget själv. Läs igenom svaret innan ni importerar det.
+
+Klistra in det ifyllda underlaget eller välj filen. Är något fel visas vad som ska rättas, och
+inget sparas.
+
+**Exportera scenario** i spelledarvyn sparar ett scenarios startläge som en fil (JSON), som går att
+importera igen. Det som har spelats följer inte med. Både underlaget och filen kan innehålla dolda
+mål, så dela dem inte med spelarna.
+
+| Del | Antal |
+|---|---|
+| Aktörer | 2–4, med högst 4 förmågekort var |
+| Zoner | 3–5, eller inga alls om scenariot saknar karta |
+| Händelsekort | högst 15 |
+| Indikatorer | högst 3 |
+| Startfakta | högst 6 |
+| Markörer | högst 20 |
+
 ## Teknik
 
 | Del | Teknik |
@@ -241,11 +268,14 @@ backend/
   queries.py      läser ur databasen och filtrerar efter roll
   rules.py        regler som kan säga nej, och spelledarens ingrepp
   game_logic.py   spelreglerna, utan databas
-  zones.py        kartans zoner
+  zones.py        kartmallarna och zonerna
+  packages.py     importerar och exporterar scenarier
+  package_text.py läser ett underlag skrivet som vanlig text
+  scenarios/      färdiga scenarier som JSON, till exempel vastero.json
   ai_advisor.py   AI-rådgivaren
   roles.py        spelledare, spelare och publik
   settings.py     läser backend/.env
-  db.py           databasen och exempelscenariot
+  db.py           databasen, migrering och nollställning
   tests/          pytest
 frontend/src/
   pages/          scenariolista, spelvy, projektorvy, spelarvy och efterhandsanalys
@@ -262,8 +292,9 @@ API:ets dokumentation finns på <http://localhost:8000/docs> när backend är ig
 - En spelledare styr spelet från en dator. Spelarna kan bara lämna in handlingar och motargument,
   och projektorvyn går bara att titta på.
 - En spelare lägger en handling per drag. Spelledaren kan lägga till fler.
-- Kartan och händelsekorten följer med exempelscenariot. Egna scenarier spelas utan dem, men
-  kan ha egna förmågekort, indikatorer och dolda mål.
+- Ett scenario som ni skapar i appen har ingen karta och inga händelsekort. Det får ett
+  importerat scenario, se **Egna scenarier**.
+- Det finns en kartmall: ön, med plats för fem zoner.
 - Ett avgörande kan bara återöppnas i samma drag. Utfall i avslutade drag är låsta, men det går
   att nollställa hela scenariot.
 - Spelet sparas i `backend/wargame.db`. En äldre databas uppdateras oftast av sig själv när

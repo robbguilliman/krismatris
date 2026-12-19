@@ -39,7 +39,7 @@ function Report({ scenarioId }) {
     return <p className={error ? 'text-red-400' : 'text-muted'}>{error ?? 'Hämtar analys'}</p>
   }
 
-  const { scenario, actors, turns, tokens, facts, indicators } = report
+  const { scenario, actors, turns, tokens, zones, facts, indicators } = report
   // Ett drag kan ha insikter utan att något annat har hänt.
   const playedTurns = turns.filter(({ actions, cards }) => actions.length + cards.length > 0)
 
@@ -127,7 +127,7 @@ function Report({ scenarioId }) {
       {tokens.length > 0 && (
         <section className="max-w-4xl">
           <SectionTitle>Kartans läge</SectionTitle>
-          <Map tokens={tokens} actors={actors} />
+          <Map tokens={tokens} actors={actors} zones={zones} />
         </section>
       )}
 

@@ -8,6 +8,7 @@ import pytest
 import db
 import roles
 from api_client import player_codes, request
+from packages import seed_db
 from queries import fetch_action
 from routers.ai import build_advice_prompt
 
@@ -27,7 +28,7 @@ def seeded_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(roles, "read_setting", lambda name: GM)
     monkeypatch.setattr("routers.actions.roll_2d6", lambda: 6)
     db.init_db()
-    db.seed_db()
+    seed_db()
 
 
 def gm(method: str, path: str, body: dict | None = None) -> dict:
