@@ -350,7 +350,7 @@ backend/
   ai_cost.py      modellerna, priserna och månadstaket
   scenario_ai.py  AI-hjälpen i Nytt scenario
   lessons_ai.py   AI:ns lärdomar efter spelet
-  ai_log.py       sparar kostnader och AI:ns bedömningar
+  ai_log.py       sparar kostnader och AI:ns bedömningar, och räknar hur ofta ni håller med
   roles.py        spelledare, spelare och publik
   settings.py     läser backend/.env
   db.py           databasen, migrering och nollställning

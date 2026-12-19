@@ -2,8 +2,9 @@
 
 from fastapi import APIRouter, HTTPException
 
+from ai_log import count_agreement, fetch_judgments
 from db import open_db
-from models import Scenario, Template, TemplateStart
+from models import AdvisorJudgment, AdvisorStats, Scenario, Template, TemplateStart
 from packages import PackageError, ScenarioPackage
 from queries import build_template, fetch_scenario, fetch_template
 from roles import GM_ONLY
@@ -47,6 +48,22 @@ def get_template_package(key: str) -> ScenarioPackage:
             raise HTTPException(
                 status_code=400, detail=f"Mallen går inte att exportera.\n{error}"
             ) from error
+
+
+@router.get("/api/templates/{key}/advisor-stats", dependencies=GM_ONLY)
+def get_advisor_stats(key: str) -> AdvisorStats:
+    """Hur ofta spelledaren höll med AI-rådgivaren i mallens omgångar."""
+    with open_db() as connection:
+        fetch_template(connection, key)
+        return count_agreement(fetch_judgments(connection, key))
+
+
+@router.get("/api/templates/{key}/advisor-export", dependencies=GM_ONLY)
+def export_judgments(key: str) -> list[AdvisorJudgment]:
+    """Bedömningarna bakom statistiken, med AI:ns motiveringar och spelledarens ändringar."""
+    with open_db() as connection:
+        fetch_template(connection, key)
+        return fetch_judgments(connection, key)
 
 
 @router.delete("/api/templates/{key}", dependencies=GM_ONLY)

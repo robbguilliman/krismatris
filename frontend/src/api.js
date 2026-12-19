@@ -162,6 +162,9 @@ export const startTemplate = (key, { withMap = true, mode = null } = {}) =>
   request(`/templates/${key}/start`, 'POST', { with_map: withMap, mode })
 export const deleteTemplate = (key) => request(`/templates/${key}`, 'DELETE')
 export const getTemplatePackage = (key) => request(`/templates/${key}/package`)
+// Hur ofta spelledaren höll med AI-rådgivaren, och bedömningarna bakom siffrorna.
+export const getAdvisorStats = (key) => request(`/templates/${key}/advisor-stats`)
+export const getJudgments = (key) => request(`/templates/${key}/advisor-export`)
 
 // Kartorna som ett underlag kan välja mellan, med platserna på varje karta.
 export const getMapTemplates = () => request('/map-templates')

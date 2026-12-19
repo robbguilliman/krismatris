@@ -64,7 +64,9 @@ En sida om hur Krigsspelsledaren hänger ihop. Läs den innan du ändrar något.
    Systemtexten (`build_system`) får inte innehålla något som ändras mellan dragen, annars fungerar
    inte cachen. Modeller och priser finns bara i `ai_cost.py`.
 12. **`ai_usage` och `advisor_judgments` är mätdata.** Nollställningen behåller dem. Tas omgången bort
-   försvinner bedömningarna men inte kostnaden, så att månadstaket stämmer.
+   försvinner bedömningarna men inte kostnaden, så att månadstaket stämmer. `AdvisorStats` på mallens kort
+   visar hur ofta spelledaren höll med (`count_agreement`), och hämtas först vid klick eftersom det kräver
+   spelledarkoden.
 13. **AI-hjälpen i Nytt scenario skriver aldrig över spelledarens text.** `merge_sketch` och
    `build_details` tar bara AI:ns text till det som är tomt, och `fillDraft` gör samma sak i
    webbläsaren. Svaret har ett eget format utan valfria fält, för API:et tillåter högst 24. För långa

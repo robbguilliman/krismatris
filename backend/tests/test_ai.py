@@ -405,3 +405,58 @@ def test_older_database_gets_the_model(tmp_path: Path) -> None:
     db.init_db()
     status = gm("GET", GAME + "/ai")
     assert (status["model"], status["month_cost"]) == ("sonnet", 0)
+
+
+# --- Statistik över bedömningarna ---
+
+STATS = "/api/templates/vastero/advisor-stats"
+EXPORT = "/api/templates/vastero/advisor-export"
+
+
+def judge(action_id: int, **decision: object) -> None:
+    gm("POST", f"/api/actions/{action_id}/advice")
+    gm("POST", f"/api/actions/{action_id}/adjudicate", decision)
+
+
+def test_agreement_is_counted_per_mode(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_claude(monkeypatch, assess(strong_pro=2, strong_counter=1))
+    ids = lay_turn()
+    judge(ids[0], strong_pro=2, strong_counter=1)
+    judge(ids[1], strong_pro=2, strong_counter=0)  # bara ena sidan stämmer
+    same_but_forced = {"strong_pro": 2, "strong_counter": 1, "forced_outcome": "success"}
+    judge(ids[2], **same_but_forced, decision_reason="X")
+    gm("POST", f"/api/actions/{ids[3]}/advice")  # inte avgjord än
+    with db.open_db() as connection:
+        connection.execute("UPDATE scenarios SET mode = 'grund'")
+    gm("POST", f"/api/actions/{ids[3]}/advice")
+    expected = {
+        "modes": {"grund": {"judged": 0, "agreed": 0}, "full": {"judged": 2, "agreed": 1}},
+        "forced": 1,
+    }
+    assert gm("GET", STATS) == expected
+    gm("POST", f"/api/actions/{ids[3]}/adjudicate", {"strong_pro": 2, "strong_counter": 1})
+    assert gm("GET", STATS)["modes"]["grund"] == {"judged": 1, "agreed": 1}
+    gm("POST", GAME + "/reset")
+    assert gm("GET", STATS)["modes"]["full"] == {"judged": 2, "agreed": 1}
+
+
+def test_judgments_can_be_exported(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_claude(monkeypatch, assess(strong_pro=1))
+    ids = lay_turn()
+    judge(ids[0], strong_pro=0, advice_reason="Upprepning")
+    gm("POST", f"/api/actions/{ids[1]}/advice")  # inte avgjord, kommer inte med
+    (saved,) = gm("GET", EXPORT)
+    assert (saved["action"], saved["strong_pro"], saved["final_pro"]) == ("Plan 1", 1, 0)
+    assert (saved["reason"], saved["forced"]) == ("Upprepning", False)
+    assert saved["arguments"][0]["reason"] == "r"
+    with db.open_db() as connection:
+        goals = [row["secret_goal"] for row in connection.execute("SELECT * FROM actors")]
+    assert not any(text in str(saved) for text in (*player_codes(), *goals))
+
+
+def test_statistics_are_only_for_the_gm_and_known_templates() -> None:
+    for path in (STATS, EXPORT):
+        assert request("GET", path)[0] == 403
+        assert request("GET", path, player_codes()[0])[0] == 403
+        assert request("GET", path.replace("vastero", "finns-inte"), GM)[0] == 404
+    assert gm("GET", EXPORT) == []

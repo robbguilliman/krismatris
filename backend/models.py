@@ -177,6 +177,37 @@ class Template(BaseModel):
     zones: list[Zone]  # till bilden av kartan
 
 
+class AdvisorAgreement(BaseModel):
+    """Hur ofta spelledaren höll med AI-rådgivaren i ett läge."""
+
+    judged: int  # handlingar där AI:n tillfrågades och tärningen avgjorde
+    agreed: int  # båda antalen starka argument var desamma
+
+
+class AdvisorStats(BaseModel):
+    modes: dict[Mode, AdvisorAgreement]
+    forced: int  # avgjorda utan tärning, räknas inte i modes
+
+
+class AdvisorJudgment(BaseModel):
+    """En bedömning att ladda ner. Inga koder och inga dolda mål, men spelarnas egna texter."""
+
+    template_key: str
+    mode: Mode
+    turn: int
+    model: str
+    action: str
+    arguments: list[dict]  # AI:ns bedömning av varje argument
+    question: str
+    strong_pro: int  # AI:ns antal
+    strong_counter: int
+    final_pro: int  # spelledarens antal
+    final_counter: int
+    forced: bool
+    reason: str  # varför spelledaren ändrade
+    created_at: str
+
+
 class TemplateStart(BaseModel):
     """Valen när en omgång startas."""
 

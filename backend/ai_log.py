@@ -1,10 +1,12 @@
 """Sparar vad AI:n kostade och vad den föreslog. Båda är mätdata och överlever en nollställning."""
 
+import json
 import sqlite3
 
 from ai_advisor import Advice
 from ai_cost import AiKind, Usage, to_sek
-from models import AdjudicateRequest
+from features import MODE_NAMES
+from models import AdjudicateRequest, AdvisorAgreement, AdvisorJudgment, AdvisorStats
 
 MEASURED_CALLS = 20  # så många av de senaste anropen räknas med i det vanliga priset
 MIN_MEASURED_CALLS = 3  # färre än så säger för lite
@@ -109,3 +111,27 @@ def reopen_judgment(connection: sqlite3.Connection, action_id: int) -> None:
            WHERE action_id = ?""",
         (action_id,),
     )
+
+
+def fetch_judgments(connection: sqlite3.Connection, template_key: str) -> list[AdvisorJudgment]:
+    """Alla avgjorda bedömningar i mallens omgångar, den äldsta först."""
+    rows = connection.execute(
+        """SELECT * FROM advisor_judgments
+           WHERE template_key = ? AND final_pro IS NOT NULL ORDER BY id""",
+        (template_key,),
+    )
+    return [AdvisorJudgment(**dict(row) | json.loads(row["assessment"])) for row in rows]
+
+
+def count_agreement(judgments: list[AdvisorJudgment]) -> AdvisorStats:
+    """Att avgöra utan tärning säger inget om argumenten, så de bedömningarna räknas för sig."""
+    modes = {}
+    for mode in MODE_NAMES:
+        rolled = [item for item in judgments if item.mode == mode and not item.forced]
+        agreed = [
+            item
+            for item in rolled
+            if (item.strong_pro, item.strong_counter) == (item.final_pro, item.final_counter)
+        ]
+        modes[mode] = AdvisorAgreement(judged=len(rolled), agreed=len(agreed))
+    return AdvisorStats(modes=modes, forced=sum(item.forced for item in judgments))

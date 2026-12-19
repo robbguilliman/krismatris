@@ -333,6 +333,11 @@ Varje scenario har sin egen karta och sina egna zoner. I Västerö är de:
   skickas till Anthropic, så skriv inte in känsliga uppgifter.
 - **Ändrar ni antalen** frågar appen varför. Svaret är valfritt. Det sparas bredvid AI:ns förslag,
   så att ni senare kan se hur ofta ni håller med. Det visas inte i efterhandsanalysen.
+- **Hur ofta håller ni med?** Klicka på **Hur ofta höll ni med AI:n?** vid mallen på startsidan. Att hålla
+  med betyder att ni valde samma antal starka argument på båda sidor. Handlingar som avgjordes utan
+  tärning räknas inte. Siffran visar om ni är överens, inte vem som har rätt. Är ni sällan överens
+  hjälper det ofta att skriva tydligare AI-kriterier. **Ladda ner bedömningarna** ger en fil med spelarnas
+  texter, så dela den med omdöme. Tar ni bort en omgång försvinner dess bedömningar.
 
 ### AI och kostnad (för spelledaren)
 - **Gör:** i rutan **AI och kostnad** väljer ni modell och ser vad AI:n har kostat. Valet gäller
