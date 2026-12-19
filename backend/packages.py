@@ -29,7 +29,7 @@ from models import (
     RequiredText,
     ZoneCreate,
 )
-from package_text import TextError, parse_text
+from package_text import TextError, find_map_choice, parse_text
 from queries import (
     fetch_actors,
     fetch_capabilities,
@@ -184,6 +184,24 @@ class ScenarioPackage(PackagePart):
         return place_zones(self.map_template, [zone.model_dump() for zone in self.zones])
 
 
+class Place(BaseModel):
+    """Var en markör står, i procent av kartan."""
+
+    x: float
+    y: float
+
+
+class PackagePreview(BaseModel):
+    """Hur ett underlag har tolkats, innan det sparas. Bara för spelledaren."""
+
+    package: ScenarioPackage
+    zones: list[Zone]
+    places: list[Place]  # en per markör, i samma ordning
+    map_chosen: bool  # False = underlaget säger inte vilken karta, så spelledaren måste välja
+    suggested_map: str | None  # kartan som platserna i underlaget passar på
+    moved_zones: list[str]  # zoner som fick en annan plats när kartan byttes
+
+
 # --- Begripliga fel på svenska ---
 
 # Listorna i paketet: (en av dem, alla).
@@ -319,13 +337,25 @@ def parse_package(content: bytes) -> ScenarioPackage:
     if not text.strip():
         raise PackageError("Underlaget är tomt")
     try:
-        if text.lstrip().startswith(("{", "[")):
+        if is_json(text):
             return ScenarioPackage.model_validate_json(text)
         return ScenarioPackage.model_validate(parse_text(text))
     except TextError as error:
         raise PackageError(limit_lines(str(error).split("\n"))) from error
     except ValidationError as error:
         raise PackageError(describe_errors(error)) from error
+
+
+def is_json(text: str) -> bool:
+    return text.lstrip().startswith(("{", "["))
+
+
+def read_map_choice(content: bytes, package: ScenarioPackage) -> tuple[bool, str | None]:
+    """Om underlaget säger vilken karta det ska vara, och annars ett förslag."""
+    text = decode(content)
+    if is_json(text):
+        return "map_template" in package.model_fields_set, None
+    return find_map_choice(text)
 
 
 # --- Skapa och exportera ---
@@ -384,29 +414,32 @@ def create_scenario_from_package(
     for indicator in package.indicators:
         fields = indicator.model_dump(exclude={"min_value", "max_value"})
         insert_indicator(connection, scenario_id, **fields)
-    insert_tokens(connection, scenario_id, package.tokens, zones, actor_ids)
+    for token, place in zip(package.tokens, token_places(package)):
+        insert_token(
+            connection,
+            scenario_id,
+            actor_ids[token.actor],
+            token.label,
+            place.x,
+            place.y,
+            token.confirmed,
+        )
     mark_changed(connection, scenario_id)
     return scenario_id
 
 
-def insert_tokens(
-    connection: sqlite3.Connection,
-    scenario_id: int,
-    tokens: list[PackageToken],
-    zones: list[Zone],
-    actor_ids: dict[str | None, int | None],
-) -> None:
-    """Ställer ut markörerna."""
-    zone_by_name = {zone.name: zone for zone in zones}
+def token_places(package: ScenarioPackage) -> list[Place]:
+    """Var markörerna ska stå, i samma ordning som i paketet."""
+    zone_by_name = {zone.name: zone for zone in package.placed_zones()}
     placed = dict.fromkeys(zone_by_name, 0)  # hur många som redan står i zonens mitt
-    for token in tokens:
+    places = []
+    for token in package.tokens:
         x, y = token.x, token.y
         if x is None:
             x, y = place_in_zone(zone_by_name[token.zone], placed[token.zone])
             placed[token.zone] += 1
-        insert_token(
-            connection, scenario_id, actor_ids[token.actor], token.label, x, y, token.confirmed
-        )
+        places.append(Place(x=x, y=y))
+    return places
 
 
 def template_title(scenario: sqlite3.Row) -> str:

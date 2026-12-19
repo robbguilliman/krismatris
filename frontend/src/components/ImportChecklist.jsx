@@ -48,7 +48,7 @@ const PARTS = [
   },
   {
     name: 'Karta',
-    need: 'Valfritt, annars en ö',
+    need: 'Valfritt, annars väljer ni i granskningen',
     write: 'Vilken karta zonerna ritas på, och platserna som finns där:',
     ai: 'Kartan som passar bäst',
     showMaps: true,

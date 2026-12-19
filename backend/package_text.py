@@ -289,15 +289,26 @@ class Builder:
         }
 
     def map_template(self) -> str | None:
-        """Kartmallens id, eller None om kartan inte finns. Utan rubriken blir det ön."""
+        """Kartmallens id, eller None om kartan inte finns. Utan rubriken blir det
+        kartan som zonernas platser passar på, annars ön."""
         value = " ".join(line for line in self.texts.get("karta", []) if line)
         ids = {template.name: template.id for template in MAP_TEMPLATES.values()}
         if not value:
-            return DEFAULT_MAP
+            return self.suggest_map() or DEFAULT_MAP
         found = ids.get(value.lower().rstrip("."))
         if found is None:
             self.problems.append(f'Karta: förstår inte "{value[:40]}". Skriv {" eller ".join(ids)}')
         return found
+
+    def suggest_map(self) -> str | None:
+        """Kartan som har flest av platserna i underlaget, eller None om ingen plats känns igen."""
+        stated = {block.get("plats").lower().rstrip(".") for block in self.blocks_of("zon")}
+        best, most = None, 0
+        for template in MAP_TEMPLATES.values():
+            found = len(stated & {place.label for place in template.slots})
+            if found > most and not template.fixed:
+                best, most = template.id, found
+        return best
 
     def zones(self, map_template: str) -> list[dict]:
         """Zonerna. Platserna, och orden för dem, beror på vilken karta som är vald."""
@@ -388,3 +399,12 @@ def parse_text(text: str) -> dict:
     if reader.problems:
         raise TextError("\n".join(reader.problems))
     return package
+
+
+def find_map_choice(text: str) -> tuple[bool, str | None]:
+    """Om underlaget säger vilken karta det ska vara, och annars den som platserna passar på."""
+    reader = Reader()
+    reader.read(text)
+    if any(reader.texts.get("karta", [])):
+        return True, None
+    return False, Builder(reader).suggest_map()

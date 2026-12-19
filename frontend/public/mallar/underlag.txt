@@ -99,7 +99,8 @@ STARTFAKTA
 
 
 KARTA
-> Valfritt. Vilken karta zonerna ritas på. Skriv ett av orden till vänster. Tomt = ö.
+> Valfritt. Vilken karta zonerna ritas på. Skriv ett av orden till vänster. Tomt = ni
+> väljer karta när underlaget granskas i appen.
 >   ö       platser: mitten, norr, söder, väster, bron
 >   kust    platser: hamnen, inlandet, norra kusten, södra kusten, havet
 >   stad    platser: centrum, norr, söder, väster, öster, bron

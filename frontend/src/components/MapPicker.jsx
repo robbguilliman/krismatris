@@ -2,7 +2,7 @@ import MapPreview from './MapPreview.jsx'
 import { capitalize } from './setupDraft.js'
 
 // Välj en av de färdiga kartorna, eller ingen. maps är kartmallarna från backend.
-// value är den valda mallens id, eller null för ingen karta.
+// value är den valda mallens id, null för ingen karta, eller undefined om inget är valt än.
 function MapPicker({ maps, value, onChange }) {
   const options = [...maps, { id: null, name: 'ingen karta i appen' }]
 

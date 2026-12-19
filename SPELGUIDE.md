@@ -123,7 +123,8 @@ fel vy, inte för att stoppa någon som försöker fuska.
 
 ### Importera och exportera scenarier
 - **Gör:** **Importera scenario** på startsidan bygger en mall av ett underlag i vanlig text.
-  Där finns en checklista, ett underlag att ladda ner och en valfri AI-instruktion. **Exportera
+  Där finns en checklista, ett underlag att ladda ner och en valfri AI-instruktion. Före sparandet
+  granskar ni tolkningen, och kan byta karta. **Exportera
   scenario** i spelledarvyn sparar startläget som en fil.
 - **Varför:** ett scenario går att återanvända, ändra och dela med en annan spelledare.
 - **Bra att veta:** underlaget och filen innehåller de dolda målen, så dela dem inte med spelarna. Spelade drag

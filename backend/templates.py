@@ -83,15 +83,20 @@ def find_free_key(connection: sqlite3.Connection, key: str) -> str:
     return candidate
 
 
-def save_template(connection: sqlite3.Connection, package: ScenarioPackage) -> str:
-    """Sparar en egen mall och returnerar nyckeln. En mall skrivs aldrig över av en import."""
-    key = make_key(package.title)
+def require_own_title(connection: sqlite3.Connection, title: str) -> None:
+    """En egen mall får inte heta som en inbyggd."""
+    key = make_key(title)
     for row in connection.execute("SELECT key, title FROM scenario_templates WHERE built_in = 1"):
         if key in (row["key"], make_key(row["title"])):
             raise BuiltInTemplateExists(
                 f"{row['title']} finns redan som inbyggd mall. Byt titel och importera igen."
             )
-    key = find_free_key(connection, key)
+
+
+def save_template(connection: sqlite3.Connection, package: ScenarioPackage) -> str:
+    """Sparar en egen mall och returnerar nyckeln. En mall skrivs aldrig över av en import."""
+    require_own_title(connection, package.title)
+    key = find_free_key(connection, make_key(package.title))
     connection.execute(
         "INSERT INTO scenario_templates (key, title, package) VALUES (?, ?, ?)",
         (key, package.title, package.model_dump_json()),

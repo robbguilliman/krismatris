@@ -2,20 +2,22 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from db import mark_changed, open_db
 from models import MAX_CARDS, Card, CardCreate, Template
+from package_map import preview_package
 from packages import (
     MAX_PACKAGE_BYTES,
     PackageError,
+    PackagePreview,
     ScenarioPackage,
     export_package,
     parse_package,
 )
 from queries import build_template, fetch_actor, fetch_card, fetch_scenario, fetch_template
 from roles import GM_ONLY
-from templates import BuiltInTemplateExists, save_template
+from templates import BuiltInTemplateExists, require_own_title, save_template
 
 router = APIRouter()
 
@@ -43,6 +45,24 @@ def import_scenario(content: Annotated[bytes, Depends(read_package_body)]) -> Te
         except BuiltInTemplateExists as error:
             raise HTTPException(status_code=409, detail=str(error)) from error
         return build_template(fetch_template(connection, key))
+
+
+@router.post("/api/scenarios/import/preview", dependencies=GM_ONLY)
+def preview_import(
+    content: Annotated[bytes, Depends(read_package_body)],
+    map_choice: Annotated[str | None, Query(alias="map")] = None,
+) -> PackagePreview:
+    """Visar hur ett underlag tolkas, utan att spara något. map byter karta, "ingen" tar bort den."""
+    try:
+        preview = preview_package(content, map_choice)
+    except PackageError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    with open_db() as connection:
+        try:
+            require_own_title(connection, preview.package.title)
+        except BuiltInTemplateExists as error:
+            raise HTTPException(status_code=409, detail=str(error)) from error
+    return preview
 
 
 @router.get("/api/scenarios/{scenario_id}/package", dependencies=GM_ONLY)
