@@ -226,6 +226,7 @@ class ScenarioUpdate(BaseModel):
 
     conclusions: str = ""
     gm_notes: str = ""
+    method_note: Annotated[str, StringConstraints(max_length=3_000)] = ""  # tom = standardtexten
     status: ScenarioStatus = "active"
 
 
@@ -702,3 +703,65 @@ class Report(BaseModel):
     facts: list[Fact]  # alla, även startläget
     indicators: list[IndicatorResult]
     interventions: list[Intervention]
+
+
+# --- Bildleken, se deck.py ---
+
+SlideSource = Literal["data"]  # varifrån innehållet kommer
+
+
+class TextBlock(BaseModel):
+    type: Literal["text"] = "text"
+    text: str
+
+
+class ListBlock(BaseModel):
+    type: Literal["list"] = "list"
+    items: list[str]
+
+
+class TableBlock(BaseModel):
+    type: Literal["table"] = "table"
+    columns: list[str]
+    widths: list[int]  # procent av bredden
+    rows: list[list[str]]
+    colors: list[str]  # aktörens färg per rad, tom = ingen aktör
+    color_column: int  # kolumnen där färgen visas
+
+
+class ChartSeries(BaseModel):
+    name: str
+    values: list[int]
+
+
+class ChartBlock(BaseModel):
+    """Ett linjediagram. Varje serie har ett värde per kategori."""
+
+    type: Literal["chart"] = "chart"
+    categories: list[str]
+    series: list[ChartSeries]
+    min: int
+    max: int
+
+
+Block = Annotated[
+    TextBlock | ListBlock | TableBlock | ChartBlock, Field(discriminator="type")
+]
+
+
+class Slide(BaseModel):
+    kind: str  # vad bilden visar, till exempel turn eller goals
+    title: str
+    blocks: list[Block]
+    notes: str  # det som inte får plats på bilden
+    source: SlideSource
+    label: str  # källan i ord, syns på varje bild
+    footer: str
+
+
+class Deck(BaseModel):
+    """Efterhandsanalysen som bilder. Alla format ritas från den här."""
+
+    title: str
+    method_note: str  # texten på metodbilden, standardtexten om spelledaren inte har ändrat
+    slides: list[Slide]

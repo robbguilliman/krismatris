@@ -1,0 +1,81 @@
+import { useCallback, useEffect, useState } from 'react'
+import { getDeck } from '../api.js'
+import DeckSlide from '../components/DeckSlide.jsx'
+
+const NEXT_KEYS = ['ArrowRight', 'ArrowDown', 'PageDown', ' ']
+const BACK_KEYS = ['ArrowLeft', 'ArrowUp', 'PageUp']
+const CORNER = 'bg-night/80 px-3 py-1 font-mono text-sm text-muted hover:text-ink'
+
+const readScale = () => Math.min(window.innerWidth / 1280, window.innerHeight / 720)
+
+// Efterhandsanalysen som bilder i helskärm. Piltangenterna bläddrar, Esc går tillbaka.
+function Presentation({ scenarioId }) {
+  const [deck, setDeck] = useState(null) // null = inte hämtad än
+  const [error, setError] = useState(null)
+  const [index, setIndex] = useState(0)
+  const [scale, setScale] = useState(readScale)
+  const last = deck ? deck.slides.length - 1 : 0
+
+  useEffect(() => {
+    getDeck(scenarioId)
+      .then(setDeck)
+      .catch((err) => setError(err.message))
+  }, [scenarioId])
+
+  const close = useCallback(() => {
+    if (document.fullscreenElement) document.exitFullscreen()
+    window.location.hash = `#/scenarios/${scenarioId}/report`
+  }, [scenarioId])
+
+  useEffect(() => {
+    const move = (step) => setIndex((old) => Math.min(Math.max(old + step, 0), last))
+    function onKey(event) {
+      if (event.key === ' ' && event.target.closest('button')) return // knappen sköter sig själv
+      if (NEXT_KEYS.includes(event.key)) move(1)
+      else if (BACK_KEYS.includes(event.key)) move(-1)
+      else if (event.key === 'Home') setIndex(0)
+      else if (event.key === 'End') setIndex(last)
+      else if (event.key === 'Escape') close()
+      else return
+      event.preventDefault()
+    }
+    const onResize = () => setScale(readScale())
+    // I helskärm tar webbläsaren hand om Esc. Då märks det bara på att helskärmen stängs.
+    const onFullscreen = () => !document.fullscreenElement && close()
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('resize', onResize)
+    document.addEventListener('fullscreenchange', onFullscreen)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('resize', onResize)
+      document.removeEventListener('fullscreenchange', onFullscreen)
+    }
+  }, [last, close])
+
+  return (
+    <main className="group fixed inset-0 z-40 flex items-center justify-center overflow-hidden bg-night text-ink">
+      {!deck && <p className={error ? 'text-red-400' : 'text-muted'}>{error ?? 'Hämtar bilderna'}</p>}
+      {deck && (
+        <div aria-live="polite" style={{ width: 1280 * scale, height: 720 * scale }}>
+          <div className="origin-top-left" style={{ transform: `scale(${scale})` }}>
+            <DeckSlide slide={deck.slides[index]} number={index + 1} count={deck.slides.length} />
+          </div>
+        </div>
+      )}
+      {/* Knapparna syns när musen rörs över bilden eller när de har fokus. */}
+      <div className="absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
+        <button type="button" className={CORNER} onClick={() => setIndex(Math.max(index - 1, 0))}>
+          Föregående
+        </button>
+        <button type="button" className={CORNER} onClick={() => setIndex(Math.min(index + 1, last))}>
+          Nästa
+        </button>
+        <button type="button" className={CORNER} onClick={close}>
+          Avsluta
+        </button>
+      </div>
+    </main>
+  )
+}
+
+export default Presentation

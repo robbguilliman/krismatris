@@ -3,6 +3,7 @@ import { getAiStatus, getReport, revealGoals, updateGoalResult, updateScenario }
 import { AiContext } from '../aiContext.js'
 import ConclusionsForm from '../components/ConclusionsForm.jsx'
 import ConfirmButton from '../components/ConfirmButton.jsx'
+import DeckPanel from '../components/DeckPanel.jsx'
 import Feature from '../components/Feature.jsx'
 import GoalResult from '../components/GoalResult.jsx'
 import FinishRun from '../components/FinishRun.jsx'
@@ -173,6 +174,11 @@ function Report({ scenarioId }) {
               </AiContext>
             )}
           </ConclusionsForm>
+        </section>
+
+        <section>
+          <SectionTitle>Presentation</SectionTitle>
+          <DeckPanel report={report} />
         </section>
 
         <FinishRun

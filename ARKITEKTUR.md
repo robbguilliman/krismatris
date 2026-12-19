@@ -74,6 +74,10 @@ En sida om hur Krigsspelsledaren hänger ihop. Läs den innan du ändrar något.
 14. **Lärdomarna bygger på rapporten.** `create_lessons` läser `get_report`, som redan döljer det som inte
    är avslöjat. Svaret sparas som JSON i `scenarios.ai_summary` och skickas bara med AI-statusen, som
    är för spelledaren. Det ändrar aldrig slutsatserna.
+15. **Alla bilder kommer från samma lek.** `build_deck` i `deck.py` gör rapporten till en `Deck`, och
+   presentationen, PDF:en, PowerPoint och Markdown ritar bara den. Nytt innehåll läggs i `deck.py`, aldrig i
+   ett av formaten. Handlingar som inte är avslöjade kommer aldrig med. Varje bild har en källa (`source`)
+   med etikett och sidfot. Utseendet per källa finns i `deckSources.jsx` och `STYLES` i `deck_export.py`.
 
 ## Lägen
 
@@ -112,6 +116,8 @@ Beroendena går åt ett håll: `routers` → `rules` och `templates` →
 | `db.py` | tabeller, migrering, nollställning och `mark_changed` |
 | `lessons_ai.py` | AI:ns lärdomar efter spelet: gör om rapporten till text och frågar |
 | `ai_advisor.py` | anropen till Claude |
+| `deck.py` | efterhandsanalysen som bilder, utan databas |
+| `deck_export.py` | ritar bilderna som PowerPoint och Markdown |
 
 En ny router läggs till i `ROUTERS` i `routers/__init__.py`. Testerna läser samma lista.
 
@@ -155,6 +161,7 @@ Komponenterna ligger i `frontend/src/components/`, sidorna i `frontend/src/pages
 | Improvisera | `cards.py`, `packages.py`, `map.py`, `actors.py`, `situation.py` (händelser) | `Improvise` och `Improvise*`, `PlacePicker`, `GmEvents` |
 | AI | `ai.py` (med `ai_advisor.py`, `ai_cost.py`, `ai_log.py`) | `AiAdvice`, `Narrative`, `AiPanel`, `AiMaterial`, `AiPrice` |
 | Lärdomar | `ai.py` (med `lessons_ai.py`) | `LessonsPanel` |
+| Presentation | `deck.py` | `DeckPanel`, `Presentation`, `DeckSlide`, `DeckChart`, `PrintDeck`, `MethodNote` |
 
 Alla anrop till backend går genom `frontend/src/api.js`. Projektorn och spelarvyn frågar efter
 ändringar var tredje sekund med `usePolledScenario.js`.

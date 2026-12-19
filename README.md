@@ -102,7 +102,7 @@ avgör som vanligt. Spelarvyn är valfri: spelledaren kan också skriva in handl
 När spelet är slut visar efterhandsanalysen (AAR) insikter, alla drag, utfall, använda kort och
 förflyttningar, samt spelledarens ingrepp. Ett diagram visar hur indikatorerna ändrades, med en motivering till varje ändring.
 Där avslöjar och bedömer ni också de dolda målen och skriver era slutsatser. Är omgången avslutad kan en valfri AI föreslå lärdomar, och ni
-väljer vad som ska med.
+väljer vad som ska med. Analysen går att visa som bilder i helskärm, och att spara som PDF, PowerPoint eller Markdown.
 
 ![Efterhandsanalysen: utfall per aktör och händelseförlopp med använda förmågekort](screenshots/aar.png)
 
@@ -350,6 +350,8 @@ backend/
   ai_cost.py      modellerna, priserna och månadstaket
   scenario_ai.py  AI-hjälpen i Nytt scenario
   lessons_ai.py   AI:ns lärdomar efter spelet
+  deck.py         efterhandsanalysen som bilder
+  deck_export.py  bilderna som PowerPoint och Markdown
   ai_log.py       sparar kostnader och AI:ns bedömningar, och räknar hur ofta ni håller med
   roles.py        spelledare, spelare och publik
   settings.py     läser backend/.env

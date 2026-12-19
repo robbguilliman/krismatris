@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS scenarios (
     ai_criteria  TEXT NOT NULL DEFAULT '',  -- vad som gör ett argument starkt i scenariot
     ai_model     TEXT NOT NULL DEFAULT 'sonnet',  -- se MODELS i ai_cost.py. 'none' = ingen AI
     ai_summary   TEXT NOT NULL DEFAULT '',  -- AI:ns lärdomar som JSON (Lessons). Tom = inga än
+    method_note  TEXT NOT NULL DEFAULT '',  -- texten på metodbilden. Tom = standardtexten i deck.py
     template_key TEXT,  -- mallen som omgången startades från. NULL = skapad utan mall
     run_number   INTEGER  -- omgångens nummer för mallen
 );

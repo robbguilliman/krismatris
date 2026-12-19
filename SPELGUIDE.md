@@ -417,6 +417,20 @@ Frågor att diskutera:
 - Vilken händelse ställde till mest problem, och varför?
 - Vad hade kunnat förberedas före krisen?
 
+#### Visa och spara analysen som bilder (för spelledaren)
+- **Gör:** **Presentera** visar analysen i helskärm. Bläddra med piltangenterna, Esc går tillbaka.
+  **Spara som PDF** öppnar webbläsarens utskrift, där ni väljer att spara som PDF. Ni kan också ladda ner
+  PowerPoint, som går att öppna i Google Slides och Keynote, eller Markdown.
+- **Varför:** gruppen kan gå igenom spelet tillsammans, och den som inte var med kan läsa det efteråt.
+- **Innehåll:** allt kommer från spelets logg, så bilderna är märkta **Speldata**. Alla format har samma
+  bilder. Hela argumenten står i anteckningarna i PowerPoint och Markdown.
+- **Vändpunkter** är högst fem handlingar: först de som avgjordes utan tärning, sedan de med störst
+  modifierare. Det är appens urval, så prata om ni håller med.
+- **Spara slutsatserna först.** Slutsatser och insikter kommer med, och alla som ser bilderna ser dem. Dolda
+  mål kommer med först när ni har avslöjat dem.
+- **Metod och begränsningar** är sista bilden. Den säger vad spelet inte visar. Ni kan ändra texten.
+- **Personnamn:** appen sparar inga, men skriver någon ett namn i en handling syns det på bilden.
+
 ### Lärdomar från AI (valfritt, för spelledaren)
 - **Gör:** klicka på **Avsluta omgång** i efterhandsanalysen och sedan på **Föreslå lärdomar**. AI:n
   läser hela omgången och föreslår ett svar på analysfrågan, vändpunkter, lärdomar och vad spelet inte

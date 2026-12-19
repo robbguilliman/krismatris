@@ -123,6 +123,19 @@ def fetch_judgments(connection: sqlite3.Connection, template_key: str) -> list[A
     return [AdvisorJudgment(**dict(row) | json.loads(row["assessment"])) for row in rows]
 
 
+def count_run_agreement(connection: sqlite3.Connection, scenario_id: int) -> AdvisorAgreement:
+    """Samma sak för en enda omgång. Bedömningar från före en nollställning räknas inte."""
+    row = connection.execute(
+        """SELECT COUNT(*) AS judged,
+                  TOTAL(strong_pro = final_pro AND strong_counter = final_counter) AS agreed
+           FROM advisor_judgments
+           WHERE scenario_id = ? AND action_id IS NOT NULL AND final_pro IS NOT NULL
+                 AND forced = 0""",
+        (scenario_id,),
+    ).fetchone()
+    return AdvisorAgreement(judged=row["judged"], agreed=int(row["agreed"]))
+
+
 def count_agreement(judgments: list[AdvisorJudgment]) -> AdvisorStats:
     """Att avgöra utan tärning säger inget om argumenten, så de bedömningarna räknas för sig."""
     modes = {}

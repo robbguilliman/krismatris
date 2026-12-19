@@ -153,3 +153,49 @@ body {
     transform: translateX(0) rotateX(-14deg) rotateY(16deg) var(--show);
   }
 }
+
+/* Bildleken som PDF: en bild per liggande A4-sida. Finns bara i sidan medan den skrivs ut. */
+.print-deck {
+  display: none;
+}
+
+@page deck {
+  size: A4 landscape;
+  margin: 0;
+}
+
+@media print {
+  body:has(> .print-deck) {
+    min-height: 0;
+    background: none;
+
+    > :not(.print-deck) {
+      display: none;
+    }
+  }
+
+  .print-deck {
+    display: block;
+  }
+
+  .print-page {
+    page: deck;
+    break-after: page;
+    display: flex;
+    align-items: center;
+    width: 297mm;
+    height: 209.5mm; /* lite mindre än sidan, annars kan en tom sida komma efter */
+    overflow: hidden;
+    background: var(--color-night);
+    print-color-adjust: exact; /* annars tar webbläsaren bort den mörka bakgrunden */
+
+    &:last-child {
+      break-after: auto;
+    }
+
+    > article {
+      zoom: 0.876; /* 1280 punkter blir 297 mm */
+      flex-shrink: 0;
+    }
+  }
+}

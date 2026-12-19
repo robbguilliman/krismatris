@@ -1,0 +1,439 @@
+"""Bildleken: efterhandsanalysen som bilder. Presentationen, PDF:en, PowerPoint och Markdown ritas alla
+från samma lek, så innehållet skiljer sig aldrig mellan formaten.
+
+Leken bygger på rapporten, som redan döljer det som inte är avslöjat. Det som är avslaget i läget saknas
+i rapporten och ger därför inga bilder. Det som inte får plats på en bild står i bildens anteckningar.
+Ingen databas.
+"""
+
+import textwrap
+from typing import NamedTuple
+
+from features import MODE_NAMES
+from models import (
+    Action,
+    ActorResult,
+    AdvisorAgreement,
+    Block,
+    ChartBlock,
+    ChartSeries,
+    Deck,
+    ListBlock,
+    Report,
+    ReportTurn,
+    Slide,
+    TableBlock,
+    TextBlock,
+)
+
+DEFAULT_METHOD = """\
+Ett matrisspel visar hur argument och beslut samspelar. Det visar inte vad som kommer att hända.
+
+Det här är en enda omgång, med just de här spelarna. En annan grupp kan komma fram till något annat.
+
+Utfallen bygger på spelledarens bedömning av argumenten och på tärning. Slumpen avgjorde därför delar \
+av förloppet."""
+
+# Etiketten och sidfoten som visar varifrån en bild kommer. Etiketten är också avsnittet i PowerPoint.
+DATA_LABEL = "Speldata"
+DATA_FOOTER = "Källa: spelets logg"
+
+INTERVENTION_NAMES = {
+    "justering": "Justering",
+    "utan tärning": "Avgjort utan tärning",
+    "regel": "Gick förbi en regel",
+    "återöppnat": "Återöppnat avgörande",
+    "kort tillbaka": "Kort tillbaka",
+    "improviserat": "Improviserat",
+    "händelse": "Spelledarhändelse",
+    "läge": "Byte av läge",
+}
+GOAL_RESULTS = {"uppnått": "Uppnått", "delvis": "Delvis uppnått", "inte": "Inte uppnått"}
+
+MAX_TURNING_POINTS = 5
+CELL_LIMIT = 220  # tecken i en ruta. Hela texten står i anteckningarna
+
+# Bilden är 1280 x 720 punkter i alla format. Måtten här är ungefärliga och delar upp innehållet.
+SLIDE_WIDTH = 1160  # innanför marginalerna
+TABLE_HEIGHT = 480  # utan rubrikraden
+EXTRA_HEIGHT = 80  # texten under en tabell
+TABLE_LINE = 29
+TABLE_CHAR = 10.5
+ROW_PADDING = 16
+TEXT_LINES = 12
+TEXT_CHARS = 80
+
+
+class Row(NamedTuple):
+    """En tabellrad. note är det som ska stå i anteckningarna för bilden där raden hamnar."""
+
+    cells: list[str]
+    color: str = ""  # aktörens färg
+    note: str = ""
+
+
+def build_deck(report: Report, method_note: str, agreement: AdvisorAgreement) -> Deck:
+    """Alla bilder med speldata, i den ordning de visas."""
+    method = method_note.strip() or DEFAULT_METHOD
+    slides = [
+        title_slide(report),
+        *text_slides("scenario", "Scenario", report.scenario.background),
+        *actor_slides(report),
+        *turn_slides(report),
+        *turning_point_slides(report),
+        *goal_slides(report),
+        *indicator_slides(report),
+        *intervention_slides(report),
+        *number_slides(report, agreement),
+        *text_slides("conclusions", "Slutsatser", report.scenario.conclusions),
+        *insight_slides(report),
+        *text_slides("method", "Metod och begränsningar", method),
+    ]
+    return Deck(title=report.scenario.title, method_note=method, slides=slides)
+
+
+def make_slide(kind: str, title: str, blocks: list[Block], notes: str = "") -> Slide:
+    return Slide(
+        kind=kind,
+        title=title,
+        blocks=blocks,
+        notes=notes,
+        source="data",
+        label=DATA_LABEL,
+        footer=DATA_FOOTER,
+    )
+
+
+# --- Bilderna ---
+
+
+def title_slide(report: Report) -> Slide:
+    scenario = report.scenario
+    count = len(shown_turns(report))
+    played = f"{count} drag" if count else "Inga drag spelade"
+    blocks = [TextBlock(text=f"Efterhandsanalys. {played}, {MODE_NAMES[scenario.mode]}.")]
+    if scenario.question:
+        blocks.insert(0, TextBlock(text=scenario.question))
+    return make_slide("title", scenario.title, blocks)
+
+
+def actor_slides(report: Report) -> list[Slide]:
+    rows = []
+    for actor in report.actors:
+        played_by = "Spelledaren" if actor.gm_controlled else "Spelare"
+        rows.append(Row([actor.name, actor.goal or "Inget angivet", played_by], actor.color))
+    return table_slides("actors", "Aktörer", ["Aktör", "Mål", "Styrdes av"], [27, 55, 18], rows)
+
+
+def turn_slides(report: Report) -> list[Slide]:
+    """Tidslinjen, minst en bild per drag."""
+    slides = []
+    for turn in shown_turns(report):
+        rows = [Row(["Händelse", event.text, "", ""]) for event in turn.events]
+        rows += [Row(["Händelsekort", f"{c.title}. {c.text}", "", ""]) for c in turn.cards]
+        rows += [action_row(action, report) for action in shown_actions(turn, report)]
+        rows += [Row(["Nytt faktum", fact.text, "", ""]) for fact in turn.new_facts]
+        rows += [Row(["Gäller inte längre", fact.text, "", ""]) for fact in turn.revoked_facts]
+        columns = ["Vem", "Handling", "Utfall", "Vad som hände"]
+        slides += table_slides("turn", f"Drag {turn.turn}", columns, [19, 33, 17, 31], rows)
+    return slides
+
+
+def action_row(action: Action, report: Report) -> Row:
+    actor = actor_of(action, report)
+    cells = [actor.name, action.description, describe_outcome(action), action.narrative]
+    return Row(cells, actor.color, action_note(action, actor, report))
+
+
+def action_note(action: Action, actor: ActorResult, report: Report) -> str:
+    """Hela handlingen med argumenten, som inte får plats på bilden."""
+    counters = [action.counter_arguments] if action.counter_arguments else []
+    counters += [f"{item.actor_name}: {item.text}" for item in action.player_counters]
+    labels = {token.id: token.label for token in report.tokens}
+    moves = [
+        f"{labels[move.token_id]}, {move.from_zone} till {move.to_zone}"
+        for turn in report.turns
+        for move in turn.moves
+        if move.action_id == action.id and move.token_id in labels
+    ]
+    parts = [
+        ("Handling", action.description),
+        ("Önskat resultat", action.desired_result),
+        ("Argument för", action.pro_arguments),
+        ("Motargument", "; ".join(counters)),
+        ("Förmågekort", ", ".join(card.name for card in action.capabilities)),
+        ("Utfall", describe_outcome(action)),
+        ("Vad som hände", action.narrative),
+        ("Förflyttning", "; ".join(moves)),
+    ]
+    return "\n".join([actor.name, *(f"{name}: {text}" for name, text in parts if text)])
+
+
+def turning_point_slides(report: Report) -> list[Slide]:
+    """Det som avgjordes utan tärning och det med störst modifierare, i den ordning det hände."""
+    decided = [action for action in all_actions(report) if action.success is not None]
+    moments = [item for item in decided if item.forced_outcome or item.modifier]
+    moments.sort(key=lambda item: (item.forced_outcome is None, -abs(item.modifier or 0)))
+    rows = []
+    for action in sorted(moments[:MAX_TURNING_POINTS], key=lambda item: (item.turn, item.id)):
+        actor = actor_of(action, report)
+        reason = f"Modifierare {signed(action.modifier or 0)}"
+        if action.forced_outcome:
+            reason = "Avgjord utan tärning"
+        cells = [str(action.turn), actor.name, action.description, reason, outcome_word(action)]
+        rows.append(Row(cells, actor.color))
+    columns = ["Drag", "Aktör", "Handling", "Varför den sticker ut", "Utfall"]
+    # Kortare texter, så att de får plats på en bild. Hela handlingen står på bilden för sitt drag.
+    return table_slides(
+        "turning_points", "Vändpunkter", columns, [8, 22, 34, 22, 14], rows, color_column=1, limit=90
+    )
+
+
+def goal_slides(report: Report) -> list[Slide]:
+    revealed = report.scenario.goals_revealed and report.has_secret_goals
+    columns, widths = ["Aktör", "Öppet mål", "Lyckade handlingar"], [25, 52, 23]
+    if revealed:
+        columns = ["Aktör", "Öppet mål", "Lyckade", "Dolt mål", "Bedömning"]
+        widths = [19, 26, 15, 26, 14]
+    rows = []
+    for actor in report.actors:
+        won = share_of(actor.successes, actor.successes + actor.failures)
+        cells = [actor.name, actor.goal or "Inget angivet", won]
+        if revealed and actor.secret_goal:
+            cells += [actor.secret_goal, GOAL_RESULTS.get(actor.goal_result or "", "Inte bedömt")]
+        elif revealed:
+            cells += ["Inget", ""]
+        rows.append(Row(cells, actor.color))
+    hidden = ["Aktörerna har dolda mål som inte är avslöjade."] if report.has_secret_goals else []
+    return table_slides(
+        "goals", "Måluppfyllelse", columns, widths, rows, extra=[] if revealed else hidden
+    )
+
+
+def indicator_slides(report: Report) -> list[Slide]:
+    if not report.indicators:
+        return []
+    first = report.indicators[0]
+    chart = ChartBlock(
+        categories=["Start" if p.turn == 0 else f"Drag {p.turn}" for p in first.values],
+        series=[
+            ChartSeries(name=item.name, values=[point.value for point in item.values])
+            for item in report.indicators
+        ],
+        min=first.min_value,
+        max=first.max_value,
+    )
+    summary = ListBlock(
+        items=[
+            f"{item.name}: {item.start_value} till {item.value}. "
+            f"Högt värde är {'bra' if item.higher_is_better else 'dåligt'}."
+            for item in report.indicators
+        ]
+    )
+    changes = [(change, item.name) for item in report.indicators for change in item.changes]
+    changes.sort(key=lambda pair: (pair[0].turn, pair[0].id))
+    rows = [
+        Row([str(change.turn), name, signed(change.delta), change.reason])
+        for change, name in changes
+    ]
+    columns = ["Drag", "Indikator", "Ändring", "Motivering"]
+    title = "Varför indikatorerna ändrades"
+    return [
+        make_slide("indicators", "Indikatorer över tid", [chart, summary]),
+        *table_slides("indicator_changes", title, columns, [8, 27, 13, 52], rows),
+    ]
+
+
+def intervention_slides(report: Report) -> list[Slide]:
+    title = "Spelledarens ingrepp"
+    if not report.interventions:
+        none = TextBlock(text="Spelledaren gjorde inga ingrepp.")
+        return [make_slide("interventions", title, [none])]
+    rows = [
+        Row([str(item.turn), INTERVENTION_NAMES[item.kind], item.description, item.reason])
+        for item in report.interventions
+    ]
+    columns = ["Drag", "Ingrepp", "Vad som gjordes", "Motivering"]
+    return table_slides("interventions", title, columns, [8, 22, 35, 35], rows)
+
+
+def number_slides(report: Report, agreement: AdvisorAgreement) -> list[Slide]:
+    actions = all_actions(report)
+    rows = [
+        number_row(actor.name, [a for a in actions if a.actor_id == actor.id], actor.color)
+        for actor in report.actors
+    ]
+    rows.append(number_row("Alla", actions))
+    extra = ["Snittet räknas bara på handlingar som avgjordes med tärning."]
+    if agreement.judged:
+        extra.append(
+            "Spelledaren bedömde argumenten likadant som AI-rådgivaren "
+            f"{share_of(agreement.agreed, agreement.judged)}."
+        )
+    columns = ["Aktör", "Lyckade handlingar", "Modifierare i snitt", "Motargument mot aktören"]
+    return table_slides("numbers", "Nyckeltal", columns, [28, 23, 22, 27], rows, extra=extra)
+
+
+def number_row(name: str, actions: list[Action], color: str = "") -> Row:
+    decided = [action for action in actions if action.success is not None]
+    rolled = [action.modifier or 0 for action in decided if action.roll is not None]
+    average = f"{sum(rolled) / len(rolled):+.1f}".replace(".", ",") if rolled else "–"
+    # Spelledarens fält räknas som ett motargument, även om det innehåller flera.
+    counters = sum(a.counter_count + bool(a.counter_arguments.strip()) for a in actions)
+    won = sum(action.success is True for action in decided)
+    return Row([name, share_of(won, len(decided)), average, str(counters)], color)
+
+
+def insight_slides(report: Report) -> list[Slide]:
+    rows = [
+        Row([str(turn.turn), item.kind.capitalize(), item.text])
+        for turn in report.turns
+        for item in turn.insights
+    ]
+    columns = ["Drag", "Typ", "Insikt"]
+    return table_slides("insights", "Lärdomar under spelet", columns, [8, 14, 78], rows)
+
+
+# --- Urval och ord ---
+
+
+def shown_actions(turn: ReportTurn, report: Report) -> list[Action]:
+    """Handlingar som inte är avslöjade visas aldrig, för leken är till för hela rummet."""
+    return [item for item in turn.actions if item.turn <= report.scenario.revealed_turn]
+
+
+def shown_turns(report: Report) -> list[ReportTurn]:
+    return [
+        turn
+        for turn in report.turns
+        if shown_actions(turn, report)
+        or turn.events
+        or turn.cards
+        or turn.new_facts
+        or turn.revoked_facts
+    ]
+
+
+def all_actions(report: Report) -> list[Action]:
+    return [action for turn in report.turns for action in shown_actions(turn, report)]
+
+
+def actor_of(action: Action, report: Report) -> ActorResult:
+    return next(actor for actor in report.actors if actor.id == action.actor_id)
+
+
+def share_of(part: int, whole: int) -> str:
+    return f"{part} av {whole} ({round(100 * part / whole)} %)" if whole else "–"
+
+
+def signed(number: int) -> str:
+    return f"{number:+d}" if number else "0"
+
+
+def outcome_word(action: Action) -> str:
+    if action.lapsed:
+        return "Utgick"
+    if action.success is None:
+        return "Inte avgjord"
+    return "Lyckad" if action.success else "Misslyckad"
+
+
+def describe_outcome(action: Action) -> str:
+    word = outcome_word(action)
+    if action.forced_outcome:
+        return f"{word}. Avgjordes av spelledaren"
+    if action.roll is None:
+        return word
+    modifier = action.modifier or 0
+    sign = "-" if modifier < 0 else "+"
+    return f"{word}. {action.roll} {sign} {abs(modifier)} = {action.roll + modifier}"
+
+
+# --- Dela upp det som inte får plats ---
+
+
+def shorten(text: str, limit: int) -> str:
+    """Kapar vid ett ord och lägger till tre punkter. Radbrytningar blir mellanslag."""
+    text = " ".join(text.split())
+    if len(text) <= limit:
+        return text
+    cut = text[: limit - 1]
+    return f"{cut.rsplit(' ', 1)[0] if ' ' in cut else cut}…"
+
+
+def row_height(cells: list[str], widths: list[int]) -> int:
+    lines = []
+    for text, width in zip(cells, widths, strict=True):
+        characters = max(1, int((SLIDE_WIDTH * width / 100 - 24) / TABLE_CHAR))
+        lines.append(len(textwrap.wrap(text, characters)) or 1)
+    return max(lines) * TABLE_LINE + ROW_PADDING
+
+
+def table_slides(
+    kind: str,
+    title: str,
+    columns: list[str],
+    widths: list[int],
+    rows: list[Row],
+    color_column: int = 0,
+    extra: list[str] | None = None,
+    limit: int = CELL_LIMIT,
+) -> list[Slide]:
+    """En tabell på så många bilder som behövs. Inga rader ger ingen bild. color_column är kolumnen
+    med aktörens namn, extra är rader under tabellen på den sista bilden och
+    limit är högsta antalet tecken i en ruta."""
+    room = TABLE_HEIGHT - (EXTRA_HEIGHT if extra else 0)
+    pages: list[list[Row]] = []
+    used = 0
+    for row in rows:
+        short = [shorten(cell, limit) for cell in row.cells]
+        note = row.note
+        if not note and any(cut.endswith("…") for cut in short):
+            full = zip(columns, row.cells, strict=True)
+            note = "\n".join(f"{name}: {text}" for name, text in full if text)
+        height = row_height(short, widths)
+        if not pages or used + height > room:
+            pages.append([])
+            used = 0
+        pages[-1].append(Row(short, row.color, note))
+        used += height
+    slides = []
+    for number, page in enumerate(pages, 1):
+        table = TableBlock(
+            columns=columns,
+            widths=widths,
+            rows=[row.cells for row in page],
+            colors=[row.color for row in page],
+            color_column=color_column,
+        )
+        notes = "\n\n".join(row.note for row in page if row.note)
+        slides.append(make_slide(kind, numbered(title, number, len(pages)), [table], notes))
+    if slides and extra:
+        slides[-1].blocks.append(ListBlock(items=extra))
+    return slides
+
+
+def text_slides(kind: str, title: str, text: str) -> list[Slide]:
+    """Löpande text på så många bilder som behövs. Tom text ger ingen bild."""
+    pages: list[list[str]] = []
+    room = 0.0  # rader kvar på bilden
+    for paragraph in text.splitlines():
+        lines = textwrap.wrap(paragraph, TEXT_CHARS)
+        while lines:
+            if room < min(len(lines), 2):  # en ensam rad av ett längre stycke ser konstig ut
+                pages.append([])
+                room = TEXT_LINES
+            count = min(len(lines), int(room))
+            pages[-1].append(" ".join(lines[:count]))
+            lines = lines[count:]
+            room -= count + 0.5  # ett halvt för luften mellan stycken
+    return [
+        make_slide(
+            kind, numbered(title, number, len(pages)), [TextBlock(text=part) for part in page]
+        )
+        for number, page in enumerate(pages, 1)
+    ]
+
+
+def numbered(title: str, number: int, count: int) -> str:
+    return f"{title} ({number} av {count})" if count > 1 else title
