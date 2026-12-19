@@ -9,7 +9,8 @@ import { deltaColor, formatDelta, indicatorLevel, levelRanges } from './indicato
 
 const MAX_INDICATORS = 3 // samma gräns som i backend
 
-// Mätarna i lägesfältet. canAdd är true tills spelets första handling är sparad.
+// Mätarna i lägesfältet. canAdd är true i spelledarvyn. Efter spelets första handling säger en
+// regel nej, se OverrideDialog.
 // suggestions är förslag på fakta efter en ändring utan handling.
 // Utan onChange går mätarna bara att läsa, som i projektorvyn.
 // "Justera" är till för ändringar som ingen handling låg bakom, till exempel ett händelsekort.

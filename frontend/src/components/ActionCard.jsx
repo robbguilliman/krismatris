@@ -12,9 +12,12 @@ import MoveToken from './MoveToken.jsx'
 import Narrative from './Narrative.jsx'
 import Outcome from './Outcome.jsx'
 import PlayerCounters from './PlayerCounters.jsx'
+import ReasonButton from './ReasonButton.jsx'
 import SupportingFacts from './SupportingFacts.jsx'
 
-// canAdjudicate är true när dragets handlingar är avslöjade.
+// canAdjudicate är true när dragets handlingar är avslöjade. Innan dess kan spelledaren avgöra
+// ändå, med en motivering.
+// onReopen(id, motivering) tar bort avgörandet. Den finns bara i det aktuella draget.
 // capabilities är aktörens förmågekort, både använda och oanvända.
 // cardEffect är händelsekortens sammanlagda effekt för aktören i draget.
 // moves är förflyttningarna som följde av handlingen.
@@ -40,18 +43,30 @@ function ActionCard({
   suggestionsFor,
   onUpdate,
   onAdjudicate,
+  onReopen,
   onAddInsight,
   onDeleteCounter,
 }) {
   const [editing, setEditing] = useState(false)
-  const adjudicated = action.roll !== null
-  const [wasAdjudicated] = useState(adjudicated) // läget när kortet först visades
+  const [early, setEarly] = useState(false) // avgör innan handlingarna är avslöjade
+  const adjudicated = action.success !== null
+  const canEdit = Boolean(onUpdate) && !action.lapsed
+  const [wasAdjudicated, setWasAdjudicated] = useState(adjudicated) // läget när kortet först visades
   const [settled, setSettled] = useState(adjudicated) // false medan tärningarna rullar
 
   async function handleSave(fields) {
     const saved = await onUpdate(action.id, fields)
     if (saved) setEditing(false)
     return saved
+  }
+
+  async function handleReopen(reason) {
+    const reopened = await onReopen(action.id, reason)
+    if (reopened) {
+      setWasAdjudicated(false) // nästa slag ska rulla igen
+      setSettled(false)
+    }
+    return reopened
   }
 
   if (editing) {
@@ -90,12 +105,12 @@ function ActionCard({
       )}
       <SupportingFacts
         facts={facts.filter((fact) => action.supporting_fact_ids.includes(fact.id))}
-        showHint={!adjudicated && Boolean(onUpdate)}
+        showHint={!adjudicated && canEdit}
       />
       <CounterArguments
         text={action.counter_arguments}
         onSave={
-          onUpdate && canAdjudicate && !adjudicated
+          canEdit && canAdjudicate && !adjudicated
             ? (text) => onUpdate(action.id, { counter_arguments: text })
             : undefined
         }
@@ -104,16 +119,33 @@ function ActionCard({
         counters={action.player_counters}
         onDelete={adjudicated ? undefined : onDeleteCounter}
       />
-      {!adjudicated && !onUpdate && <p className="text-sm text-muted">Inte avgjord än.</p>}
-      {!adjudicated && onUpdate && (
+      {action.lapsed && (
+        <p>
+          <span className="inline-block border-4 border-muted px-3 py-1 font-mono text-xl font-bold tracking-wider text-muted">
+            UTGICK
+          </span>
+          <span className="mt-1 block text-sm text-muted">
+            Draget avslutades innan handlingen avgjordes.
+          </span>
+        </p>
+      )}
+      {!adjudicated && !action.lapsed && !onUpdate && (
+        <p className="text-sm text-muted">Inte avgjord än.</p>
+      )}
+      {!adjudicated && canEdit && (
         <Button secondary onClick={() => setEditing(true)}>
           Redigera
         </Button>
       )}
-      {!adjudicated && canAdjudicate && (
+      {!adjudicated && onAdjudicate && !canAdjudicate && !early && (
+        <Button secondary type="button" onClick={() => setEarly(true)}>
+          Avgör ändå
+        </Button>
+      )}
+      {!adjudicated && onAdjudicate && (canAdjudicate || early) && (
         <AdjudicateForm
           actionId={action.id}
-          hand={capabilities.filter((card) => card.in_hand && card.uses_left !== 0)}
+          hand={capabilities.filter((card) => card.in_hand)}
           wishedIds={action.chosen_capability_ids}
           cardEffect={cardEffect}
           onAdjudicate={(strong) => onAdjudicate(action.id, strong)}
@@ -138,7 +170,7 @@ function ActionCard({
             onSave={onUpdate && ((narrative) => onUpdate(action.id, { narrative }))}
           />
           {/* Visas först när tärningarna har stannat, annars avslöjar fältet utfallet. */}
-          {action.success && settled && (
+          {settled && (
             <FactResult
               actionId={action.id}
               facts={facts}
@@ -166,6 +198,13 @@ function ActionCard({
               }
               onPick={(tokenId) => moving.onSelect({ tokenId, actionId: action.id })}
               onCancel={() => moving.onSelect(null)}
+            />
+          )}
+          {settled && onReopen && (
+            <ReasonButton
+              label="Återöppna avgörande"
+              note="Slaget, utfallet och berättelsen tas bort, och korten ges tillbaka. Flyttade markörer står kvar."
+              onConfirm={handleReopen}
             />
           )}
         </>

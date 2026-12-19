@@ -4,7 +4,8 @@ import EventCard from './EventCard.jsx'
 import { playCard } from './sounds.js'
 
 // Kortleken i lägesfältet. cards är korten som har dragits i det aktuella draget.
-// turnOpen är false när draget har börjat avgöras. Då är leken låst till nästa drag.
+// turnOpen är false när draget har börjat avgöras. Då är leken låst till nästa drag,
+// om inte spelledaren går förbi regeln.
 function EventDeck({ cards, actors, cardsLeft, turnOpen, onDraw, onReturn }) {
   const [initialIds] = useState(cards.map((card) => card.id)) // dragna innan sidan öppnades
   const [drawing, setDrawing] = useState(false)
@@ -18,7 +19,11 @@ function EventDeck({ cards, actors, cardsLeft, turnOpen, onDraw, onReturn }) {
   return (
     <div className="flex flex-wrap items-center gap-6">
       <div className="space-y-2">
-        <Button disabled={drawing || cardsLeft === 0 || !turnOpen} onClick={handleDraw}>
+        <Button
+          disabled={drawing || cardsLeft === 0}
+          blocked={!turnOpen && cardsLeft > 0}
+          onClick={handleDraw}
+        >
           Dra kort
         </Button>
         <p className="font-mono text-sm text-muted">
@@ -33,11 +38,9 @@ function EventDeck({ cards, actors, cardsLeft, turnOpen, onDraw, onReturn }) {
       {cards.map((card) => (
         <div key={card.id} className="max-w-sm space-y-2">
           <EventCard card={card} actors={actors} animate={!initialIds.includes(card.id)} />
-          {turnOpen && (
-            <Button secondary onClick={() => onReturn(card.id)}>
-              Lägg tillbaka kortet
-            </Button>
-          )}
+          <Button secondary onClick={() => onReturn(card.id)}>
+            Lägg tillbaka kortet
+          </Button>
         </div>
       ))}
     </div>

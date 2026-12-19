@@ -11,6 +11,13 @@ export function setCodeQuestion(ask) {
   askForCode = ask
 }
 
+// Samma sak för frågan om motivering. Den får serverns förklaring och ger en text, eller null.
+let askForReason = null
+
+export function setReasonQuestion(ask) {
+  askForReason = ask
+}
+
 async function askOnce() {
   openQuestion ??= askForCode().finally(() => {
     openQuestion = null
@@ -38,7 +45,7 @@ async function send(path, method, body, code) {
 
 // Nekas anropet frågar vi efter spelledarkoden och försöker igen. Sidan laddas inte om,
 // så text som redan är skriven finns kvar.
-async function request(path, method = 'GET', body) {
+async function requestWithCode(path, method, body) {
   const code = readCode()
   try {
     return await send(path, method, body, code)
@@ -47,6 +54,19 @@ async function request(path, method = 'GET', body) {
     // Koden kan ha bytts av ett annat anrop medan vi väntade på svaret.
     if (readCode() === code && !(await askOnce())) throw error
     return send(path, method, body, readCode())
+  }
+}
+
+// Svaret 409 betyder att en regel säger nej, men att spelledaren får gå förbi den. Då frågar vi
+// efter en motivering och skickar anropet igen. Andra fel går inte att gå förbi.
+async function request(path, method = 'GET', body) {
+  try {
+    return await requestWithCode(path, method, body)
+  } catch (error) {
+    if (error.status !== 409 || !askForReason) throw error
+    const reason = await askForReason(error.message)
+    if (!reason) throw error
+    return requestWithCode(path, method, { ...body, force: true, reason })
   }
 }
 
@@ -142,10 +162,18 @@ export const deleteCounter = (id) => request(`/counters/${id}`, 'DELETE')
 
 export const updateAction = (actionId, changes) => request(`/actions/${actionId}`, 'PUT', changes)
 
-// strong = { strong_pro, strong_counter, capability_ids }. Servern räknar ut modifieraren och
-// slår tärningen.
+// strong = { strong_pro, strong_counter, capability_ids }, och vid ett ingrepp även
+// gm_adjustment eller forced_outcome med decision_reason. Servern räknar och slår tärningen.
 export const adjudicateAction = (actionId, strong) =>
   request(`/actions/${actionId}/adjudicate`, 'POST', strong)
+
+// Tar bort avgörandet och ger tillbaka korten. Bara i det aktuella draget.
+export const reopenAction = (actionId, reason) =>
+  request(`/actions/${actionId}/reopen`, 'POST', { reason })
+
+// Ger tillbaka den senaste användningen av ett förmågekort.
+export const restoreCapability = (capabilityId, reason) =>
+  request(`/capabilities/${capabilityId}/restore-use`, 'POST', { reason })
 
 // AI-rådgivarens förslag. Det sparas inte och påverkar inget slag.
 export const getAdvice = (actionId) => request(`/actions/${actionId}/advice`, 'POST')
@@ -170,6 +198,9 @@ export const createFact = (scenarioId, fact) =>
 // actionId är handlingen som gjorde att faktumet inte gäller längre, eller null.
 export const revokeFact = (factId, actionId) =>
   request(`/facts/${factId}/revoke`, 'POST', { action_id: actionId })
+
+// Faktumet gäller igen. Bara om det upphävdes i det aktuella draget.
+export const restoreFact = (factId) => request(`/facts/${factId}/restore`, 'POST')
 
 // Bara för fakta som lades till i det aktuella draget.
 export const deleteFact = (factId) => request(`/facts/${factId}`, 'DELETE')

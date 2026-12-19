@@ -19,7 +19,7 @@ function OtherActor({
       <h3 className="font-mono text-lg font-bold">{actor.name}</h3>
       {actions.length === 0 && <p className="text-muted">Har inte lagt sin handling än.</p>}
       {actions.map((action) => {
-        const open = revealed && action.roll === null
+        const open = revealed && action.success === null
         return (
           <div key={action.id} className="space-y-3">
             <ProjectorAction

@@ -47,12 +47,14 @@ def decide(
     return main.adjudicate_action(action_id, request)
 
 
-def assert_refused(action_id: int, request: main.AdjudicateRequest, text: str) -> None:
-    """Avgörandet nekas med 400, och varken handlingen eller korten ändras."""
+def assert_refused(
+    action_id: int, request: main.AdjudicateRequest, text: str, status_code: int = 400
+) -> None:
+    """Avgörandet nekas, och varken handlingen eller korten ändras."""
     before = main.get_scenario(1, GM)
     with pytest.raises(HTTPException) as error:
         main.adjudicate_action(action_id, request)
-    assert error.value.status_code == 400
+    assert error.value.status_code == status_code
     assert text in error.value.detail
     assert main.get_scenario(1, GM) == before
 
@@ -95,7 +97,7 @@ def test_bonus_card_is_spent_after_one_use() -> None:
     decide(add_actions()["Kraftbolaget"], "Reservaggregat")
     assert card("Reservaggregat").uses_left == 0
     request = main.AdjudicateRequest(capability_ids=[card("Reservaggregat").id])
-    assert_refused(next_turn_for_kraftbolaget(), request, "Reservaggregat är förbrukat")
+    assert_refused(next_turn_for_kraftbolaget(), request, "Reservaggregat är förbrukat", 409)
 
 
 def test_privileged_card_can_be_used_again() -> None:

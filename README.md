@@ -33,6 +33,12 @@ med sköld går att använda flera gånger. Spelledaren bedömer om kortet passa
 
 <img src="screenshots/avgorande.png" width="332" alt="Formuläret för avgörande: antal starka argument, valbara förmågekort och uträkningen före slaget">
 
+### Spelledarens frihet
+
+Appen stoppar aldrig spelledaren. Säger en regel nej visas **Gör ändå**, som frågar efter en
+motivering. Spelledaren kan också justera summan, avgöra utan tärning, återöppna ett avgörande och
+ge tillbaka ett förmågekort. Varje ingrepp visas med sin motivering i efterhandsanalysen.
+
 ### Läget: fakta, indikatorer och insikter
 
 - **Fakta:** en lyckad handling kan bli ett faktum, till exempel "Hamnen har ström". Alla kan sedan

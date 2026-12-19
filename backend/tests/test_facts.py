@@ -78,7 +78,7 @@ def test_fact_from_a_successful_action(monkeypatch: pytest.MonkeyPatch) -> None:
     decide(monkeypatch, lost, 2)
     fact = add_fact("  Hamnen har ström ", won)
     assert (fact.text, fact.source_action_id, fact.created_turn) == ("Hamnen har ström", won, 1)
-    assert_refused(lambda: add_fact("Nej", lost), "lyckad handling")
+    assert_refused(lambda: add_fact("Nej", lost), "lyckad handling", 409)
     assert_refused(lambda: add_fact("Nej", pending), "inte avgjord")
     assert_refused(lambda: add_fact("Nej", 999), "finns inte", 404)
     other = main.create_scenario(main.ScenarioCreate(title="Eget"))
@@ -100,7 +100,7 @@ def test_revoke_and_reset(monkeypatch: pytest.MonkeyPatch) -> None:
     start = facts()[0]
     add_fact("Elen är tillbaka", won)
     assert_refused(
-        lambda: main.revoke_fact(start.id, main.FactRevoke(action_id=lost)), "lyckad handling"
+        lambda: main.revoke_fact(start.id, main.FactRevoke(action_id=lost)), "lyckad handling", 409
     )
     revoked = main.revoke_fact(start.id, main.FactRevoke(action_id=won))
     assert (revoked.revoked_turn, revoked.revoked_by_action_id) == (1, won)

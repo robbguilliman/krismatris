@@ -1,12 +1,6 @@
 import SectionTitle from './SectionTitle.jsx'
 import { INSIGHT_KINDS } from './insightKinds.js'
-
-// Adressens #-del väljer sida i appen, så länken rullar till handlingen i stället för att byta adress.
-function showAction(actionId) {
-  const element = document.getElementById(`action-${actionId}`)
-  element.scrollIntoView({ block: 'center' })
-  element.focus({ preventScroll: true }) // ramen visar vilken handling det är
-}
+import { showAction } from './showAction.js'
 
 // Spelets insikter, per typ och sedan per drag. turns kommer från rapporten.
 function InsightReport({ turns, actors }) {

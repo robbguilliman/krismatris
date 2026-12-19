@@ -5,6 +5,7 @@ import ConfirmButton from '../components/ConfirmButton.jsx'
 import GoalResult from '../components/GoalResult.jsx'
 import IndicatorReport from '../components/IndicatorReport.jsx'
 import InsightReport from '../components/InsightReport.jsx'
+import InterventionReport from '../components/InterventionReport.jsx'
 import Map from '../components/Map.jsx'
 import SituationBar from '../components/SituationBar.jsx'
 import SituationReport from '../components/SituationReport.jsx'
@@ -112,6 +113,12 @@ function Report({ scenarioId }) {
           ))}
         </ol>
       </section>
+
+      <InterventionReport
+        interventions={report.interventions}
+        turns={turns}
+        actors={actors}
+      />
 
       <IndicatorReport turns={turns} indicators={indicators} actors={actors} />
 

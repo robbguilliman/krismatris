@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { saveGmCode } from './accessCode.js'
-import { setCodeQuestion } from './api.js'
+import { setCodeQuestion, setReasonQuestion } from './api.js'
 import Crosshair from './components/Crosshair.jsx'
 import GmCodeDialog from './components/GmCodeDialog.jsx'
+import OverrideDialog from './components/OverrideDialog.jsx'
 import SoundToggle from './components/SoundToggle.jsx'
 import Player from './pages/Player.jsx'
 import Projector from './pages/Projector.jsx'
@@ -19,6 +20,7 @@ import ScenarioView from './pages/ScenarioView.jsx'
 function App() {
   const [hash, setHash] = useState(window.location.hash)
   const [question, setQuestion] = useState(null) // { answer } när dialogen visas
+  const [override, setOverride] = useState(null) // { message, answer } när en regel säger nej
 
   useEffect(() => {
     const onHashChange = () => setHash(window.location.hash)
@@ -29,13 +31,24 @@ function App() {
   // api.js väntar på svaret när servern har nekat ett anrop.
   useEffect(() => {
     setCodeQuestion(() => new Promise((resolve) => setQuestion({ answer: resolve })))
-    return () => setCodeQuestion(null)
+    setReasonQuestion(
+      (message) => new Promise((resolve) => setOverride({ message, answer: resolve })),
+    )
+    return () => {
+      setCodeQuestion(null)
+      setReasonQuestion(null)
+    }
   }, [])
 
   function handleCode(code) {
     if (code) saveGmCode(code)
     question.answer(code)
     setQuestion(null)
+  }
+
+  function handleReason(reason) {
+    override.answer(reason)
+    setOverride(null)
   }
 
   const [, scenarioId, subpage] = hash.match(/^#\/scenarios\/(\d+)(\/report|\/projektor)?$/) ?? []
@@ -68,6 +81,7 @@ function App() {
       </header>
       {page}
       {question && <GmCodeDialog onDone={handleCode} />}
+      {override && <OverrideDialog message={override.message} onDone={handleReason} />}
     </div>
   )
 }

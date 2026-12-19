@@ -2,7 +2,8 @@ import { useState } from 'react'
 import Button from './Button.jsx'
 
 // Spelledaren bestämmer när alla får se dragets handlingar. Det går inte att ångra, så
-// knappen kräver ett andra klick. count är antalet aktörer som har lämnat in.
+// knappen kräver ett andra klick. count är antalet aktörer som har lämnat in. Saknas någon
+// frågar OverrideDialog i stället om spelledaren vill avslöja ändå.
 function RevealActions({ count, total, onReveal }) {
   const [asking, setAsking] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -27,7 +28,11 @@ function RevealActions({ count, total, onReveal }) {
           </Button>
         </>
       ) : (
-        <Button type="button" disabled={!ready} onClick={() => setAsking(true)}>
+        <Button
+          type="button"
+          blocked={!ready}
+          onClick={ready ? () => setAsking(true) : onReveal}
+        >
           Avslöja handlingar
         </Button>
       )}

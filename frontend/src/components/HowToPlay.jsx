@@ -36,6 +36,10 @@ const TOPICS = [
     text: 'En obekräftad markör har streckad ram. Den syns bara för dig och aktören som äger den, inte på projektorn. Klicka på markören och välj Bekräfta position när de andra har upptäckt den.',
   },
   {
+    name: 'Gå förbi regler',
+    text: 'Appen stoppar aldrig dig som spelledare. Säger en regel nej kan du välja Gör ändå och skriva varför. Vid avgörandet kan du justera summan eller bestämma utfallet utan tärning. Alla ingrepp och motiveringar syns i efterhandsanalysen.',
+  },
+  {
     name: 'Insikter',
     text: 'Markera insikt sparar en lärdom, risk eller fråga medan ni spelar. De samlas överst i efterhandsanalysen.',
   },

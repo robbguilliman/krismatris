@@ -8,16 +8,18 @@ import ProjectorAction from './ProjectorAction.jsx'
 // Spelarens egen handling och hur långt den har kommit:
 // Inlämnad -> Avslöjad -> LYCKAD eller MISSLYCKAD.
 // revealed är true när spelledaren har avslöjat handlingarna. Då går den inte att ändra.
+// Spelledaren kan också avgöra den före avslöjandet.
 function OwnAction({ action, revealed, animate, places, facts, cards, onSave }) {
   const [editing, setEditing] = useState(false)
   const [settled, setSettled] = useState(false) // true när tärningarna har stannat
-  const decided = action.roll !== null
+  const decided = action.success !== null
+  const canEdit = !revealed && !decided
   const showOutcome = decided && (!animate || settled)
   const outcome = action.success ? 'LYCKAD' : 'MISSLYCKAD'
 
   const steps = [
     { name: 'Inlämnad', reached: true },
-    { name: 'Avslöjad', reached: revealed },
+    { name: 'Avslöjad', reached: revealed || decided },
     { name: showOutcome ? outcome : 'Avgjord', reached: showOutcome },
   ]
   const wished = cards.filter((card) => action.chosen_capability_ids.includes(card.id))
@@ -45,7 +47,7 @@ function OwnAction({ action, revealed, animate, places, facts, cards, onSave }) 
         ))}
       </ol>
 
-      {editing && !revealed ? (
+      {editing && canEdit ? (
         <ActionForm
           action={action}
           places={places}
@@ -74,7 +76,7 @@ function OwnAction({ action, revealed, animate, places, facts, cards, onSave }) 
             </div>
           )}
           <PlayerCounters counters={action.player_counters} />
-          {!revealed && (
+          {canEdit && (
             <>
               <Button secondary type="button" onClick={() => setEditing(true)}>
                 Ändra handlingen

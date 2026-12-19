@@ -37,7 +37,8 @@ CREATE TABLE IF NOT EXISTS actors (
     goal_result TEXT  -- 'uppnått', 'delvis' eller 'inte'. NULL = inte bedömt
 );
 
--- Modifierarna, roll och success är NULL tills handlingen är avgjord.
+-- Modifierarna, roll och success är NULL tills handlingen är avgjord. Avgörs den utan tärning
+-- är roll fortfarande NULL, så det är success som visar om en handling är avgjord.
 -- modifier är summan som lades till slaget, begränsad till -3..+3. argument_modifier,
 -- card_modifier och förmågekorten i action_capabilities är delarna före begränsningen.
 -- ability_modifier finns bara för handlingar som avgjordes innan förmågekorten.
@@ -58,6 +59,9 @@ CREATE TABLE IF NOT EXISTS actions (
     ability_modifier  INTEGER,
     roll              INTEGER,
     success           INTEGER,
+    gm_modifier       INTEGER NOT NULL DEFAULT 0,  -- spelledarens justering, en del av summan
+    forced_outcome    TEXT,  -- 'success' eller 'failure' om spelledaren avgjorde utan tärning
+    lapsed            INTEGER NOT NULL DEFAULT 0,  -- 1 = utgick, draget slutade utan avgörande
     narrative         TEXT NOT NULL DEFAULT ''
 );
 
@@ -113,10 +117,13 @@ CREATE TABLE IF NOT EXISTS capabilities (
 
 -- Korten som användes när en handling avgjordes. En rad = kortet är använt en gång.
 -- value är 0 för gamla förmågor, där +1 redan finns i handlingens ability_modifier.
+-- free är 1 när användningen inte räknas: spelledaren gav tillbaka kortet eller lät aktören
+-- använda ett förbrukat kort.
 CREATE TABLE IF NOT EXISTS action_capabilities (
     action_id     INTEGER NOT NULL REFERENCES actions(id),
     capability_id INTEGER NOT NULL REFERENCES capabilities(id),
     value         INTEGER NOT NULL,
+    free          INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (action_id, capability_id)
 );
 
@@ -128,6 +135,19 @@ CREATE TABLE IF NOT EXISTS player_counters (
     actor_id   INTEGER NOT NULL REFERENCES actors(id),
     text       TEXT NOT NULL CHECK (length(text) BETWEEN 1 AND 200),
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP  -- UTC
+);
+
+-- Spelledarens ingrepp. reason syns för alla i rapporten. payload är JSON med bland annat
+-- description, en kort text om vad som gjordes. action_id NULL = hör inte till en handling.
+CREATE TABLE IF NOT EXISTS gm_interventions (
+    id          INTEGER PRIMARY KEY,
+    scenario_id INTEGER NOT NULL REFERENCES scenarios(id),
+    turn        INTEGER NOT NULL,
+    kind        TEXT NOT NULL,
+    action_id   INTEGER REFERENCES actions(id),
+    payload     TEXT NOT NULL DEFAULT '{}',
+    reason      TEXT NOT NULL CHECK (length(reason) BETWEEN 1 AND 200),
+    created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP  -- UTC
 );
 
 -- Lärdomar som fångas medan spelet pågår. action_id NULL = gäller hela draget.
@@ -177,7 +197,7 @@ CREATE TABLE IF NOT EXISTS indicator_changes (
 """
 
 # Tabeller som har fått nya kolumner efter hand. init_db kompletterar äldre databaser.
-MIGRATED_TABLES = ("scenarios", "actors", "actions", "tokens")
+MIGRATED_TABLES = ("scenarios", "actors", "actions", "tokens", "action_capabilities")
 
 MAX_CAPABILITY_NAME = 30  # tecken
 
@@ -738,7 +758,7 @@ def seed_db() -> None:
 
 
 def reset_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
-    """Börjar om från drag 1: tömmer handlingar, motargument, förflyttningar, insikter och
+    """Börjar om från drag 1: tömmer handlingar, motargument, ingrepp, förflyttningar, insikter och
     slutsatser, lägger tillbaka alla kort och markörer. Förmågekorten blir oanvända igen, och bara
     startfakta finns kvar. Indikatorerna får tillbaka sina startvärden. De dolda målen döljs
     igen. Spelledarens anteckningar finns kvar, och revision börjar aldrig om."""
@@ -753,6 +773,7 @@ def reset_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
            WHERE action_id IN (SELECT id FROM actions WHERE scenario_id = ?)""",
         (scenario_id,),
     )
+    connection.execute("DELETE FROM gm_interventions WHERE scenario_id = ?", (scenario_id,))
     connection.execute("DELETE FROM moves WHERE scenario_id = ?", (scenario_id,))
     connection.execute("DELETE FROM insights WHERE scenario_id = ?", (scenario_id,))
     connection.execute(

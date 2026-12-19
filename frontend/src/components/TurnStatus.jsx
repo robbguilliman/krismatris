@@ -1,18 +1,19 @@
 import Button from './Button.jsx'
-import { countReady } from './turnPhase.js'
+import { missingActors } from './turnPhase.js'
 
 const ALL_DECIDED = 6 // från steg 6 är alla handlingar avgjorda
 
 // Knappen till nästa drag, och vad som återstår. phase kommer från turnPhase, så att texten
 // alltid är densamma som i stegraden.
-function TurnStatus({ phase, actors, turnActions, onNextTurn }) {
-  const missing = actors.length - countReady(actors, turnActions)
-  const decided = turnActions.filter((action) => action.roll !== null).length
+// skippedIds är aktörer utan handling som spelledaren har gått vidare utan.
+function TurnStatus({ phase, actors, turnActions, skippedIds, onNextTurn }) {
+  const missing = missingActors(actors, turnActions, skippedIds).length
+  const decided = turnActions.filter((action) => action.success !== null).length
   const total = turnActions.length + missing // den som saknar handling räknas också
 
   return (
     <div className="panel flex flex-wrap items-center gap-x-6 gap-y-3 p-5">
-      <Button disabled={phase.step < ALL_DECIDED} onClick={onNextTurn}>
+      <Button blocked={phase.step < ALL_DECIDED} onClick={onNextTurn}>
         Nästa drag
       </Button>
       <div className="min-w-0 flex-1 space-y-2">

@@ -3,7 +3,7 @@
 import json
 import random
 import sqlite3
-from collections.abc import AsyncIterator, Set
+from collections.abc import AsyncIterator, Callable, Set
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal, Self
 
@@ -60,6 +60,8 @@ MAX_CAPABILITIES = 4  # per aktör
 
 # Text som måste fyllas i. Mellanslag i början och slutet tas bort.
 RequiredText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+# Varför spelledaren gjorde ett ingrepp. Syns för alla i rapporten.
+Reason = Annotated[RequiredText, StringConstraints(max_length=200)]
 # Färg som #rrggbb, samma format som webbläsarens färgväljare ger.
 HexColor = Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$")]
 
@@ -85,6 +87,43 @@ app.add_middleware(
 
 
 # --- Modeller: vad API:et tar emot och skickar tillbaka ---
+
+
+class Override(BaseModel):
+    """Spelledaren får gå förbi en regel (svar 409) med force, om det finns en motivering."""
+
+    force: bool = False
+    reason: Reason | None = None
+
+    @model_validator(mode="after")
+    def check_reason(self) -> Self:
+        if self.force and self.reason is None:
+            raise ValueError("Det krävs en motivering för att gå förbi en regel")
+        return self
+
+
+class Motivation(BaseModel):
+    """Till ingrepp som alltid kräver en motivering."""
+
+    reason: Reason
+
+
+InterventionKind = Literal["justering", "utan tärning", "regel", "återöppnat", "kort tillbaka"]
+
+
+class InterventionMark(BaseModel):
+    """Att spelledaren har ingripit. Motiveringen visas först i rapporten."""
+
+    id: int
+    turn: int
+    kind: InterventionKind
+    action_id: int | None  # None = hör inte till en handling
+
+
+class Intervention(InterventionMark):
+    description: str  # vad som gjordes
+    reason: str
+    created_at: str
 
 
 class ActorName(BaseModel):
@@ -235,7 +274,7 @@ class Actor(BaseModel):
     goal_result: GoalResult | None = None
 
 
-class ActionCreate(BaseModel):
+class ActionCreate(Override):
     actor_id: int
     description: RequiredText
     desired_result: str = ""
@@ -257,12 +296,26 @@ class ActionUpdate(BaseModel):
     narrative: str = ""
 
 
-class AdjudicateRequest(BaseModel):
-    """Antal starka argument enligt spelledarens bedömning, och valda förmågekort."""
+class AdjudicateRequest(Override):
+    """Antal starka argument enligt spelledarens bedömning, och valda förmågekort.
+
+    Spelledaren kan också justera summan eller avgöra utan tärning. Då krävs decision_reason.
+    reason hör till force, se Override."""
 
     strong_pro: int = Field(default=0, ge=0)
     strong_counter: int = Field(default=0, ge=0)
     capability_ids: list[int] = []
+    gm_adjustment: Literal[-3, -2, -1, 1, 2, 3] | None = None
+    forced_outcome: Literal["success", "failure"] | None = None
+    decision_reason: Reason | None = None
+
+    @model_validator(mode="after")
+    def check_decision(self) -> Self:
+        if self.gm_adjustment and self.forced_outcome:
+            raise ValueError("En justering har ingen effekt utan tärning")
+        if (self.gm_adjustment or self.forced_outcome) and self.decision_reason is None:
+            raise ValueError("Ingreppet kräver en motivering")
+        return self
 
 
 class PlayerCounterCreate(BaseModel):
@@ -292,7 +345,7 @@ class Action(BaseModel):
     supporting_fact_ids: list[int]
     chosen_capability_ids: list[int]  # tom om den som frågar inte får se den
     # None tills handlingen är avgjord. modifier är summan, begränsad till -3..+3.
-    # De tre andra är delarna före begränsningen.
+    # De tre andra och gm_modifier är delarna före begränsningen.
     modifier: int | None
     argument_modifier: int | None
     card_modifier: int | None
@@ -300,8 +353,11 @@ class Action(BaseModel):
     capabilities: list[UsedCapability]
     player_counters: list[PlayerCounter]  # bara de som den som frågar får se
     counter_count: int  # antalet syns för alla
-    roll: int | None
-    success: bool | None
+    gm_modifier: int  # spelledarens justering, 0 = ingen
+    roll: int | None  # None även om handlingen avgjordes utan tärning
+    success: bool | None  # None = inte avgjord
+    forced_outcome: Literal["success", "failure"] | None  # None = avgjordes inte av spelledaren
+    lapsed: bool  # True = utgick, draget slutade utan avgörande
     narrative: str
 
 
@@ -317,7 +373,7 @@ class Token(BaseModel):
     confirmed: bool  # False = syns bara för spelledaren och ägaren
 
 
-class TokenUpdate(BaseModel):
+class TokenUpdate(Override):
     x: float = Field(ge=0, le=100)
     y: float = Field(ge=0, le=100)
     action_id: int | None = None  # handlingen som flytten följer av
@@ -364,18 +420,22 @@ class Insight(InsightCreate):
     created_at: str
 
 
-class FactCreate(BaseModel):
+class FactFields(BaseModel):
     """Något som har blivit sant i spelet. Draget sätts av servern."""
 
     text: Annotated[RequiredText, StringConstraints(max_length=120)]
     source_action_id: int | None = None  # None = lagt av spelledaren
 
 
-class FactRevoke(BaseModel):
+class FactCreate(FactFields, Override):
+    pass
+
+
+class FactRevoke(Override):
     action_id: int | None = None  # handlingen som gjorde att faktumet inte gäller längre
 
 
-class Fact(FactCreate):
+class Fact(FactFields):
     """Ett lägesfaktum. created_turn 0 = startläget, revoked_turn None = gäller."""
 
     id: int
@@ -385,13 +445,17 @@ class Fact(FactCreate):
     revoked_by_action_id: int | None
 
 
-class IndicatorCreate(BaseModel):
+class IndicatorFields(BaseModel):
     """En mätare från 0 till 10 som visar hur läget utvecklas."""
 
     name: Annotated[RequiredText, StringConstraints(max_length=30)]
     description: str = ""
     start_value: int = Field(default=5, ge=0, le=10)
     higher_is_better: bool = True
+
+
+class IndicatorCreate(IndicatorFields, Override):
+    pass
 
 
 class IndicatorChangeCreate(BaseModel):
@@ -408,7 +472,7 @@ class IndicatorChange(IndicatorChangeCreate):
     turn: int
 
 
-class Indicator(IndicatorCreate):
+class Indicator(IndicatorFields):
     """En indikator med värdet just nu och alla ändringar, den äldsta först."""
 
     id: int
@@ -444,6 +508,8 @@ class ScenarioDetail(Scenario):
     cards: list[Card]  # bara dragna kort, så att leken förblir hemlig
     cards_left: int
     zones: list[Zone]  # tom om scenariot saknar karta
+    interventions: list[InterventionMark]
+    skipped_actor_ids: list[int]  # saknade handling när spelledaren avslöjade draget ändå
 
 
 class ActorResult(Actor):
@@ -471,6 +537,117 @@ class Report(BaseModel):
     tokens: list[Token]
     facts: list[Fact]  # alla, även startläget
     indicators: list[IndicatorResult]
+    interventions: list[Intervention]
+
+
+# --- Regler som spelledaren får gå förbi ---
+
+
+class BrokenRule(HTTPException):
+    """En regel säger nej. RuleCheck låter spelledaren gå förbi den."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(status_code=400, detail=detail)
+
+
+class RuleCheck:
+    """Samlar de regler som säger nej till ett anrop.
+
+    Svaret 409 betyder att spelledaren får skicka anropet igen med force och en motivering.
+    Andra fel (400) går inte att gå förbi."""
+
+    def __init__(self, override: Override, role: Role = GM) -> None:
+        self.override = override
+        self.role = role
+        self.broken: list[str] = []
+        if override.force and role.name != "gm":
+            raise HTTPException(status_code=403, detail="Bara spelledaren får gå förbi en regel")
+
+    def check(self, rule: Callable[..., None], *args: object) -> None:
+        """Prövar en regel, till exempel check(require_revealed, scenario)."""
+        try:
+            rule(*args)
+        except BrokenRule as error:
+            self.broken.append(error.detail)
+
+    def enforce(self) -> None:
+        """Stoppar anropet om någon regel bröts och spelledaren inte går förbi den."""
+        if self.broken and not self.override.force:
+            status = 409 if self.role.name == "gm" else 400
+            raise HTTPException(status_code=status, detail=". ".join(self.broken))
+
+    def log(
+        self,
+        connection: sqlite3.Connection,
+        scenario: sqlite3.Row,
+        action_id: int | None = None,
+        **payload: object,
+    ) -> None:
+        """Sparar ingreppet, men bara om en regel verkligen bröts."""
+        if self.broken:
+            log_intervention(
+                connection,
+                scenario,
+                "regel",
+                self.override.reason,
+                ". ".join(self.broken),
+                action_id,
+                **payload,
+            )
+
+
+def log_intervention(
+    connection: sqlite3.Connection,
+    scenario: sqlite3.Row,
+    kind: InterventionKind,
+    reason: str,
+    description: str,
+    action_id: int | None = None,
+    **payload: object,
+) -> None:
+    """Sparar ett ingrepp i det aktuella draget."""
+    connection.execute(
+        """INSERT INTO gm_interventions (scenario_id, turn, kind, action_id, payload, reason)
+           VALUES (?, ?, ?, ?, ?, ?)""",
+        (
+            scenario["id"],
+            scenario["current_turn"],
+            kind,
+            action_id,
+            json.dumps({"description": description, **payload}, ensure_ascii=False),
+            reason,
+        ),
+    )
+
+
+def visible_interventions(
+    connection: sqlite3.Connection, scenario_id: int, tokens: list[Token]
+) -> list[Intervention]:
+    """Ingreppen, utom de som gäller en markör som inte finns i tokens."""
+    shown_ids = {None} | {token.id for token in tokens}
+    interventions = []
+    for row in connection.execute(
+        "SELECT * FROM gm_interventions WHERE scenario_id = ? ORDER BY id", (scenario_id,)
+    ):
+        payload = json.loads(row["payload"])
+        if payload.get("token_id") in shown_ids:
+            interventions.append(Intervention(**row, description=payload["description"]))
+    return interventions
+
+
+def fetch_skipped_actor_ids(
+    connection: sqlite3.Connection, scenario_id: int, turn: int
+) -> list[int]:
+    """Aktörerna som saknade handling när spelledaren avslöjade draget ändå."""
+    rows = connection.execute(
+        "SELECT payload FROM gm_interventions WHERE scenario_id = ? AND turn = ?",
+        (scenario_id, turn),
+    )
+    return [
+        actor_id
+        for row in rows
+        for actor_id in json.loads(row["payload"]).get("skipped_actor_ids", [])
+    ]
 
 
 # --- Hjälpfunktioner ---
@@ -678,7 +855,7 @@ def build_advice_prompt(connection: sqlite3.Connection, action: sqlite3.Row) -> 
     actors = {row["id"]: row for row in fetch_actors(connection, scenario["id"])}
     earlier = [
         f"Drag {row['turn']}, {actors[row['actor_id']]['name']}: {row['description']} "
-        f"({'lyckad' if row['success'] else 'misslyckad'}). {row['narrative']}"
+        f"({outcome_name(row)}). {row['narrative']}"
         for row in fetch_actions(connection, scenario["id"])
         if row["turn"] < action["turn"]
     ]
@@ -722,15 +899,28 @@ def build_advice_prompt(connection: sqlite3.Connection, action: sqlite3.Row) -> 
 
 
 def is_adjudicated(action: sqlite3.Row) -> bool:
-    return action["roll"] is not None
+    """roll duger inte, för den saknas när spelledaren avgör utan tärning."""
+    return action["success"] is not None
+
+
+def outcome_name(action: sqlite3.Row) -> str:
+    if not is_adjudicated(action):
+        return "utgick"
+    return "lyckad" if action["success"] else "misslyckad"
+
+
+def require_not_lapsed(action: sqlite3.Row) -> None:
+    if action["lapsed"]:
+        raise HTTPException(status_code=400, detail="Handlingen utgick när draget avslutades")
 
 
 def fetch_capabilities(connection: sqlite3.Connection, scenario_id: int) -> list[Capability]:
-    """Alla förmågekort i scenariot. Antal använda är antalet rader i action_capabilities."""
+    """Alla förmågekort i scenariot. En rad i action_capabilities är en användning. Rader med
+    free = 1 räknas inte."""
     rows = connection.execute(
         """SELECT capabilities.*,
                   uses - (SELECT COUNT(*) FROM action_capabilities
-                          WHERE capability_id = capabilities.id) AS uses_left
+                          WHERE capability_id = capabilities.id AND free = 0) AS uses_left
            FROM capabilities WHERE scenario_id = ? ORDER BY id""",
         (scenario_id,),
     )
@@ -763,9 +953,13 @@ def build_actors(
     return actors
 
 
+def is_spent(card: Capability) -> bool:
+    return card.uses_left is not None and card.uses_left <= 0
+
+
 def is_usable(card: Capability) -> bool:
     """Kortet är på handen och inte förbrukat."""
-    return card.in_hand and (card.uses_left is None or card.uses_left > 0)
+    return card.in_hand and not is_spent(card)
 
 
 def build_action(connection: sqlite3.Connection, row: sqlite3.Row) -> Action:
@@ -819,7 +1013,8 @@ def filter_actions(
 ) -> list[Action]:
     """Handlingarna som rollen får se dem.
 
-    Dragen är simultana: andras handlingar har tomma texter tills spelledaren avslöjar draget.
+    Dragen är simultana: andras handlingar har tomma texter tills spelledaren avslöjar draget,
+    eller avgör just den handlingen i förväg.
     Vilka kort en aktör önskar använda syns bara för aktören själv och spelledaren.
     Spelarnas motargument syns för alla när handlingen är avgjord, innan dess bara för den som
     skrev och spelledaren."""
@@ -837,9 +1032,9 @@ def filter_actions(
         changes = {}
         if not owns_actor(role, action.actor_id):
             changes["chosen_capability_ids"] = []
-            if action.turn == turn and revealed_turn < turn:
+            if action.turn == turn and revealed_turn < turn and action.success is None:
                 changes |= hidden
-        if action.roll is None:
+        if action.success is None and not action.lapsed:
             changes["player_counters"] = [
                 counter for counter in action.player_counters if counter.actor_id == role.actor_id
             ]
@@ -878,9 +1073,15 @@ def visible_insights(
 
 
 def choose_capabilities(
-    connection: sqlite3.Connection, scenario_id: int, actor_id: int, capability_ids: list[int]
+    connection: sqlite3.Connection,
+    scenario_id: int,
+    actor_id: int,
+    capability_ids: list[int],
+    rules: RuleCheck | None = None,
 ) -> list[Capability]:
-    """Hämtar de valda korten, eller svarar 400 om något av dem inte får användas."""
+    """Hämtar de valda korten, eller svarar 400 om något av dem inte får användas.
+
+    Med rules får spelledaren gå förbi att ett kort är förbrukat."""
     cards = {card.id: card for card in fetch_capabilities(connection, scenario_id)}
     chosen = []
     for capability_id in capability_ids:
@@ -891,11 +1092,13 @@ def choose_capabilities(
             problem = f"Kortet {card.name} tillhör en annan aktör"
         elif not card.in_hand:
             problem = f"Aktören har inte kortet {card.name} på handen"
-        elif card.uses_left is not None and card.uses_left <= 0:
-            problem = f"Kortet {card.name} är förbrukat"
         elif card in chosen:
             problem = f"Kortet {card.name} är valt två gånger"
+        elif is_spent(card) and rules is None:
+            problem = f"Kortet {card.name} är förbrukat"
         else:
+            if is_spent(card):
+                rules.broken.append(f"Kortet {card.name} är förbrukat")
             chosen.append(card)
             continue
         raise HTTPException(status_code=400, detail=problem)
@@ -946,13 +1149,10 @@ def require_decided_action(
     return action
 
 
-def require_successful_action(
-    connection: sqlite3.Connection, scenario_id: int, action_id: int
-) -> None:
+def require_success(action: sqlite3.Row) -> None:
     """Bara en lyckad handling kan skapa eller upphäva fakta."""
-    action = require_decided_action(connection, scenario_id, action_id)
     if not action["success"]:
-        raise HTTPException(status_code=400, detail="Bara en lyckad handling kan ändra läget")
+        raise BrokenRule("Bara en lyckad handling kan ändra läget")
 
 
 def is_revealed(scenario: sqlite3.Row) -> bool:
@@ -973,24 +1173,25 @@ def require_turn_open(connection: sqlite3.Connection, scenario: sqlite3.Row) -> 
     """Simultana drag: inget får läggas till när draget har börjat avgöras."""
     actions = fetch_turn_actions(connection, scenario["id"], scenario["current_turn"])
     if any(is_adjudicated(action) for action in actions):
-        raise HTTPException(
-            status_code=400, detail="Draget har börjat avgöras. Vänta till nästa drag"
-        )
+        raise BrokenRule("Draget har börjat avgöras. Vänta till nästa drag")
 
 
-def require_move_allowed(
-    connection: sqlite3.Connection, scenario: sqlite3.Row, action_id: int | None
-) -> None:
-    """En förflyttning är en följd av något som har avgjorts i draget, inte ett eget drag."""
-    decided_ids = {
+def fetch_decided_ids(connection: sqlite3.Connection, scenario: sqlite3.Row) -> set[int]:
+    """De avgjorda handlingarna i det aktuella draget."""
+    return {
         action["id"]
         for action in fetch_turn_actions(connection, scenario["id"], scenario["current_turn"])
         if is_adjudicated(action)
     }
+
+
+def require_move_allowed(decided_ids: set[int]) -> None:
+    """En förflyttning är en följd av något som har avgjorts i draget, inte ett eget drag."""
     if not decided_ids:
-        raise HTTPException(
-            status_code=400, detail="Flytta markörer efter att en handling har avgjorts"
-        )
+        raise BrokenRule("Flytta markörer efter att en handling har avgjorts")
+
+
+def require_move_action(decided_ids: set[int], action_id: int | None) -> None:
     if action_id is not None and action_id not in decided_ids:
         raise HTTPException(
             status_code=400,
@@ -1001,27 +1202,43 @@ def require_move_allowed(
 def require_revealed(scenario: sqlite3.Row) -> None:
     """Alla ska ha fått se handlingen, och kunnat invända, innan den avgörs."""
     if not is_revealed(scenario):
-        raise HTTPException(
-            status_code=400, detail="Avslöja handlingarna innan ni avgör dem"
-        )
+        raise BrokenRule("Avslöja handlingarna innan ni avgör dem")
+
+
+def fetch_missing_actors(
+    connection: sqlite3.Connection, scenario_id: int, turn: int
+) -> list[sqlite3.Row]:
+    """Aktörerna som inte har lagt en handling, utom dem som spelledaren har gått vidare utan."""
+    actions = fetch_turn_actions(connection, scenario_id, turn)
+    done_ids = {action["actor_id"] for action in actions}
+    done_ids.update(fetch_skipped_actor_ids(connection, scenario_id, turn))
+    return [
+        actor for actor in fetch_actors(connection, scenario_id) if actor["id"] not in done_ids
+    ]
 
 
 def require_all_actors_ready(
     connection: sqlite3.Connection, scenario_id: int, turn: int
 ) -> None:
     """Simultana drag: alla aktörer måste ha lagt en handling innan något avgörs."""
-    actors = fetch_actors(connection, scenario_id)
-    if len(actors) < MIN_ACTORS:
-        raise HTTPException(
-            status_code=400, detail=f"Det behövs minst {MIN_ACTORS} aktörer"
-        )
-    actions = fetch_turn_actions(connection, scenario_id, turn)
-    ready_ids = {action["actor_id"] for action in actions}
-    missing = [actor["name"] for actor in actors if actor["id"] not in ready_ids]
+    if len(fetch_actors(connection, scenario_id)) < MIN_ACTORS:
+        raise BrokenRule(f"Det behövs minst {MIN_ACTORS} aktörer")
+    missing = [actor["name"] for actor in fetch_missing_actors(connection, scenario_id, turn)]
     if missing:
-        raise HTTPException(
-            status_code=400, detail=f"Handling saknas från: {', '.join(missing)}"
-        )
+        raise BrokenRule(f"Handling saknas från: {', '.join(missing)}")
+
+
+def require_all_decided(actions: list[sqlite3.Row]) -> None:
+    """Draget är klart när det har handlingar och alla är avgjorda."""
+    if not actions:
+        raise BrokenRule("Draget har inga handlingar")
+    if not all(is_adjudicated(action) for action in actions):
+        raise BrokenRule("Alla handlingar är inte avgjorda")
+
+
+def require_no_actions(connection: sqlite3.Connection, scenario_id: int) -> None:
+    if fetch_actions(connection, scenario_id):
+        raise BrokenRule("Indikatorer läggs till före den första handlingen")
 
 
 # --- Endpoints ---
@@ -1121,6 +1338,10 @@ def get_scenario(scenario_id: int, role: CurrentRole) -> ScenarioDetail:
             cards=[Card(**row) for row in fetch_drawn_cards(connection, scenario_id)],
             cards_left=len(fetch_deck(connection, scenario_id)),
             zones=ZONES if tokens else [],
+            interventions=visible_interventions(connection, scenario_id, tokens),
+            skipped_actor_ids=fetch_skipped_actor_ids(
+                connection, scenario_id, scenario["current_turn"]
+            ),
         )
 
 
@@ -1132,11 +1353,16 @@ def get_revision(scenario_id: int) -> Revision:
 
 
 @app.post("/api/scenarios/{scenario_id}/reveal-actions", dependencies=GM_ONLY)
-def reveal_actions(scenario_id: int) -> Scenario:
+def reveal_actions(scenario_id: int, override: Override = Override()) -> Scenario:
     """Avslöjar dragets handlingar för alla samtidigt, när alla aktörer har lagt sina."""
     with open_db() as connection:
         scenario = fetch_scenario(connection, scenario_id)
-        require_all_actors_ready(connection, scenario_id, scenario["current_turn"])
+        turn = scenario["current_turn"]
+        rules = RuleCheck(override)
+        rules.check(require_all_actors_ready, connection, scenario_id, turn)
+        rules.enforce()
+        missing = fetch_missing_actors(connection, scenario_id, turn)
+        rules.log(connection, scenario, skipped_actor_ids=[actor["id"] for actor in missing])
         connection.execute(
             "UPDATE scenarios SET revealed_turn = current_turn WHERE id = ?", (scenario_id,)
         )
@@ -1216,7 +1442,9 @@ def create_capability(scenario_id: int, actor_id: int, capability: CapabilityCre
         actor = fetch_actor(connection, scenario_id, actor_id)
         require_turn_open(connection, scenario)
         existing = [
-            card for card in fetch_capabilities(connection, scenario_id) if card.actor_id == actor_id
+            card
+            for card in fetch_capabilities(connection, scenario_id)
+            if card.actor_id == actor_id
         ]
         if len(existing) >= MAX_CAPABILITIES:
             raise HTTPException(
@@ -1249,6 +1477,7 @@ def create_action(scenario_id: int, action: ActionCreate, role: CurrentRole) -> 
     """Lägger en handling i scenariots aktuella drag. En spelare bara för sin egen aktör."""
     require_own_scenario(role, scenario_id)
     require_own_actor(role, action.actor_id)
+    rules = RuleCheck(action, role)
     if action.counter_arguments:
         require_gm_fields(role, {"counter_arguments"})
     with open_db() as connection:
@@ -1256,8 +1485,13 @@ def create_action(scenario_id: int, action: ActionCreate, role: CurrentRole) -> 
         actor_ids = {actor["id"] for actor in fetch_actors(connection, scenario_id)}
         if action.actor_id not in actor_ids:
             raise HTTPException(status_code=400, detail="Aktören finns inte i scenariot")
-        require_turn_open(connection, scenario)
         require_not_revealed(scenario, role)
+        # Avgörs en handling före avslöjandet får de som inte har lagt sin ändå göra det.
+        earlier = fetch_turn_actions(connection, scenario_id, scenario["current_turn"])
+        is_first = all(row["actor_id"] != action.actor_id for row in earlier)
+        if is_revealed(scenario) or not is_first:
+            rules.check(require_turn_open, connection, scenario)
+        rules.enforce()
         require_facts_valid(connection, scenario_id, action.supporting_fact_ids)
         choose_capabilities(
             connection, scenario_id, action.actor_id, action.chosen_capability_ids
@@ -1279,6 +1513,7 @@ def create_action(scenario_id: int, action: ActionCreate, role: CurrentRole) -> 
                 json.dumps(action.chosen_capability_ids),
             ),
         )
+        rules.log(connection, scenario, cursor.lastrowid)
         mark_changed(connection, scenario_id)
         return build_action(connection, fetch_action(connection, cursor.lastrowid))
 
@@ -1291,6 +1526,7 @@ def update_action(action_id: int, update: ActionUpdate, role: CurrentRole) -> Ac
         action = fetch_action(connection, action_id)
         require_own_actor(role, action["actor_id"])
         require_gm_fields(role, changes.keys())
+        require_not_lapsed(action)
         if is_adjudicated(action) and changes.keys() - {"narrative"}:
             raise HTTPException(
                 status_code=400, detail="Handlingen är avgjord. Bara berättelsen kan ändras"
@@ -1389,60 +1625,210 @@ def draft_action_narrative(action_id: int) -> NarrativeDraft:
 
 @app.post("/api/actions/{action_id}/adjudicate", dependencies=GM_ONLY)
 def adjudicate_action(action_id: int, request: AdjudicateRequest) -> Action:
-    """Slår 2T6 + modifierare från argument, händelsekort och förmågekort. Handlingen låses."""
+    """Slår 2T6 + modifierare från argument, händelsekort och förmågekort. Handlingen låses.
+
+    Spelledaren kan justera summan, eller bestämma utfallet utan att något slag görs."""
     with open_db() as connection:
         action = fetch_action(connection, action_id)
         if is_adjudicated(action):
             raise HTTPException(status_code=400, detail="Handlingen är redan avgjord")
-        require_all_actors_ready(connection, action["scenario_id"], action["turn"])
-        require_revealed(fetch_scenario(connection, action["scenario_id"]))
+        require_not_lapsed(action)
+        scenario = fetch_scenario(connection, action["scenario_id"])
+        rules = RuleCheck(request)
+        rules.check(require_all_actors_ready, connection, scenario["id"], action["turn"])
+        rules.check(require_revealed, scenario)
+        adjustment = request.gm_adjustment or 0
+        forced = request.forced_outcome
         strong = (request.strong_pro, request.strong_counter)
         card_effect = fetch_card_effect(connection, action)
         chosen = choose_capabilities(
-            connection, action["scenario_id"], action["actor_id"], request.capability_ids
+            connection, scenario["id"], action["actor_id"], request.capability_ids, rules
         )
         capability_sum = sum(card.value for card in chosen)
         for card in chosen:
-            if not capability_has_effect(*strong, card_effect, capability_sum, card.value):
+            has_effect = capability_has_effect(
+                *strong, card_effect, capability_sum, card.value, adjustment
+            )
+            if not has_effect and not forced:  # utan slag finns ingen summa att påverka
                 raise HTTPException(
                     status_code=400,
                     detail=f"Kortet {card.name} ger ingen effekt: summan blir densamma utan det",
                 )
 
-        modifier = total_modifier(*strong, card_effect, capability_sum)
-        roll = roll_2d6()
-        success = adjudicate(roll, modifier.total)
+        rules.enforce()
+
+        modifier = total_modifier(*strong, card_effect, capability_sum, adjustment)
+        roll = None if forced else roll_2d6()
+        success = forced == "success" if forced else adjudicate(roll, modifier.total)
         connection.execute(
             """UPDATE actions SET modifier = ?, argument_modifier = ?, card_modifier = ?,
-                                  roll = ?, success = ?
+                                  gm_modifier = ?, roll = ?, success = ?, forced_outcome = ?
                WHERE id = ?""",
             (
                 modifier.total,
                 modifier.argument,
                 modifier.card,
+                modifier.gm,
                 roll,
                 success,
+                forced,
                 action_id,
             ),
         )
         connection.executemany(
-            "INSERT INTO action_capabilities (action_id, capability_id, value) VALUES (?, ?, ?)",
-            [(action_id, card.id, card.value) for card in chosen],
+            """INSERT INTO action_capabilities (action_id, capability_id, value, free)
+               VALUES (?, ?, ?, ?)""",
+            [(action_id, card.id, card.value, is_spent(card)) for card in chosen],
         )
-        mark_changed(connection, action["scenario_id"])
+        rules.log(connection, scenario, action_id)
+        if adjustment:
+            log_intervention(
+                connection,
+                scenario,
+                "justering",
+                request.decision_reason,
+                f"Justerade summan med {adjustment:+d}",
+                action_id,
+                adjustment=adjustment,
+            )
+        if forced:
+            log_intervention(
+                connection,
+                scenario,
+                "utan tärning",
+                request.decision_reason,
+                f"Avgjorde handlingen som {'lyckad' if success else 'misslyckad'} utan tärning",
+                action_id,
+                forced_outcome=forced,
+            )
+        mark_changed(connection, scenario["id"])
         return build_action(connection, fetch_action(connection, action_id))
 
 
+def describe_links(connection: sqlite3.Connection, action_id: int) -> list[str]:
+    """Fakta och indikatorändringar som följde av handlingen."""
+    facts = connection.execute(
+        "SELECT text FROM facts WHERE source_action_id = ?", (action_id,)
+    ).fetchall()
+    revoked = connection.execute(
+        "SELECT text FROM facts WHERE revoked_by_action_id = ?", (action_id,)
+    ).fetchall()
+    changes = connection.execute(
+        """SELECT name FROM indicator_changes JOIN indicators ON indicators.id = indicator_id
+           WHERE action_id = ?""",
+        (action_id,),
+    ).fetchall()
+    return (
+        [f"faktumet {row['text']}" for row in facts]
+        + [f"upphävandet av {row['text']}" for row in revoked]
+        + [f"ändringen av {row['name']}" for row in changes]
+    )
+
+
+@app.post("/api/actions/{action_id}/reopen", dependencies=GM_ONLY)
+def reopen_action(action_id: int, motivation: Motivation) -> Action:
+    """Tar bort ett avgörande i det aktuella draget och ger tillbaka korten som användes."""
+    with open_db() as connection:
+        action = fetch_action(connection, action_id)
+        scenario = fetch_scenario(connection, action["scenario_id"])
+        if not is_adjudicated(action):
+            raise HTTPException(status_code=400, detail="Handlingen är inte avgjord än")
+        if action["turn"] != scenario["current_turn"]:
+            raise HTTPException(
+                status_code=400, detail="Bara avgöranden i det aktuella draget går att återöppna"
+            )
+        links = describe_links(connection, action_id)
+        if links:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Ångra först det som följde av handlingen: {', '.join(links)}",
+            )
+        before = build_action(connection, action)
+        roll = "utan tärning" if before.roll is None else f"slag {before.roll} {before.modifier:+d}"
+        log_intervention(
+            connection,
+            scenario,
+            "återöppnat",
+            motivation.reason,
+            f"Tog tillbaka avgörandet ({outcome_name(action)}, {roll})",
+            action_id,
+            roll=before.roll,
+            modifier=before.modifier,
+            success=before.success,
+            narrative=before.narrative,
+            capability_ids=[card.id for card in before.capabilities],
+        )
+        connection.execute("DELETE FROM action_capabilities WHERE action_id = ?", (action_id,))
+        connection.execute(
+            """UPDATE actions SET modifier = NULL, argument_modifier = NULL, card_modifier = NULL,
+                                  gm_modifier = 0, roll = NULL, success = NULL,
+                                  forced_outcome = NULL, narrative = ''
+               WHERE id = ?""",
+            (action_id,),
+        )
+        mark_changed(connection, scenario["id"])
+        return build_action(connection, fetch_action(connection, action_id))
+
+
+@app.post("/api/capabilities/{capability_id}/restore-use", dependencies=GM_ONLY)
+def restore_capability_use(capability_id: int, motivation: Motivation) -> Capability:
+    """Ger tillbaka den senaste användningen av ett förmågekort. Utfallet ändras inte."""
+    with open_db() as connection:
+        row = connection.execute(
+            "SELECT scenario_id FROM capabilities WHERE id = ?", (capability_id,)
+        ).fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail="Förmågekortet finns inte")
+        scenario = fetch_scenario(connection, row["scenario_id"])
+        cards = {card.id: card for card in fetch_capabilities(connection, scenario["id"])}
+        card = cards[capability_id]
+        if card.uses is None or card.uses_left == card.uses:
+            raise HTTPException(
+                status_code=400, detail=f"Kortet {card.name} har ingen användning att ge tillbaka"
+            )
+        used_id = connection.execute(
+            """SELECT MAX(action_id) FROM action_capabilities
+               WHERE capability_id = ? AND free = 0""",
+            (capability_id,),
+        ).fetchone()[0]
+        connection.execute(
+            "UPDATE action_capabilities SET free = 1 WHERE capability_id = ? AND action_id = ?",
+            (capability_id, used_id),
+        )
+        owner = fetch_actor(connection, scenario["id"], card.actor_id)
+        log_intervention(
+            connection,
+            scenario,
+            "kort tillbaka",
+            motivation.reason,
+            f"Gav tillbaka kortet {card.name} till {owner['name']}",
+            capability_id=capability_id,
+            used_in_action_id=used_id,
+        )
+        mark_changed(connection, scenario["id"])
+        cards = fetch_capabilities(connection, scenario["id"])
+        return next(card for card in cards if card.id == capability_id)
+
+
 @app.post("/api/scenarios/{scenario_id}/next-turn", dependencies=GM_ONLY)
-def next_turn(scenario_id: int) -> Scenario:
-    """Går till nästa drag när alla handlingar i draget är avgjorda."""
+def next_turn(scenario_id: int, override: Override = Override()) -> Scenario:
+    """Går till nästa drag när alla handlingar är avgjorda. Går spelledaren vidare ändå
+    markeras de oavgjorda som utgångna."""
     with open_db() as connection:
         scenario = fetch_scenario(connection, scenario_id)
         actions = fetch_turn_actions(connection, scenario_id, scenario["current_turn"])
-        if not actions:
-            raise HTTPException(status_code=400, detail="Draget har inga handlingar")
-        if not all(is_adjudicated(action) for action in actions):
-            raise HTTPException(status_code=400, detail="Alla handlingar är inte avgjorda")
+        rules = RuleCheck(override)
+        rules.check(require_all_decided, actions)
+        if actions:
+            rules.check(
+                require_all_actors_ready, connection, scenario_id, scenario["current_turn"]
+            )
+        rules.enforce()
+        lapsed_ids = [action["id"] for action in actions if not is_adjudicated(action)]
+        connection.executemany(
+            "UPDATE actions SET lapsed = 1 WHERE id = ?", [(action_id,) for action_id in lapsed_ids]
+        )
+        rules.log(connection, scenario, lapsed_action_ids=lapsed_ids)
         connection.execute(
             "UPDATE scenarios SET current_turn = current_turn + 1 WHERE id = ?",
             (scenario_id,),
@@ -1486,8 +1872,12 @@ def create_fact(scenario_id: int, fact: FactCreate) -> Fact:
     """Lägger till ett faktum i det aktuella draget."""
     with open_db() as connection:
         scenario = fetch_scenario(connection, scenario_id)
+        rules = RuleCheck(fact)
         if fact.source_action_id is not None:
-            require_successful_action(connection, scenario_id, fact.source_action_id)
+            action = require_decided_action(connection, scenario_id, fact.source_action_id)
+            rules.check(require_success, action)
+        rules.enforce()
+        rules.log(connection, scenario, fact.source_action_id)
         new_id = connection.execute(
             """INSERT INTO facts (scenario_id, text, source_action_id, created_turn)
                VALUES (?, ?, ?, ?)""",
@@ -1504,12 +1894,34 @@ def revoke_fact(fact_id: int, revoke: FactRevoke = FactRevoke()) -> Fact:
         fact = fetch_fact(connection, fact_id)
         if fact["revoked_turn"] is not None:
             raise HTTPException(status_code=400, detail="Faktumet är redan upphävt")
-        if revoke.action_id is not None:
-            require_successful_action(connection, fact["scenario_id"], revoke.action_id)
         scenario = fetch_scenario(connection, fact["scenario_id"])
+        rules = RuleCheck(revoke)
+        if revoke.action_id is not None:
+            action = require_decided_action(connection, scenario["id"], revoke.action_id)
+            rules.check(require_success, action)
+        rules.enforce()
+        rules.log(connection, scenario, revoke.action_id)
         connection.execute(
             "UPDATE facts SET revoked_turn = ?, revoked_by_action_id = ? WHERE id = ?",
             (scenario["current_turn"], revoke.action_id, fact_id),
+        )
+        mark_changed(connection, scenario["id"])
+        return Fact(**fetch_fact(connection, fact_id))
+
+
+@app.post("/api/facts/{fact_id}/restore", dependencies=GM_ONLY)
+def restore_fact(fact_id: int) -> Fact:
+    """Ångrar ett upphävande från det aktuella draget, så att faktumet gäller igen."""
+    with open_db() as connection:
+        fact = fetch_fact(connection, fact_id)
+        scenario = fetch_scenario(connection, fact["scenario_id"])
+        if fact["revoked_turn"] != scenario["current_turn"]:
+            raise HTTPException(
+                status_code=400, detail="Bara det som upphävts i det aktuella draget går att ångra"
+            )
+        connection.execute(
+            "UPDATE facts SET revoked_turn = NULL, revoked_by_action_id = NULL WHERE id = ?",
+            (fact_id,),
         )
         mark_changed(connection, scenario["id"])
         return Fact(**fetch_fact(connection, fact_id))
@@ -1543,17 +1955,19 @@ def delete_fact(fact_id: int) -> Fact:
 def create_indicator(scenario_id: int, indicator: IndicatorCreate) -> Indicator:
     """Lägger till en indikator, innan spelets första handling är sparad."""
     with open_db() as connection:
-        fetch_scenario(connection, scenario_id)
+        scenario = fetch_scenario(connection, scenario_id)
         if len(build_indicators(connection, scenario_id)) >= MAX_INDICATORS:
             raise HTTPException(
                 status_code=400,
                 detail=f"Ett scenario kan ha högst {MAX_INDICATORS} indikatorer",
             )
-        if fetch_actions(connection, scenario_id):
-            raise HTTPException(
-                status_code=400, detail="Indikatorer läggs till före den första handlingen"
-            )
-        insert_indicator(connection, scenario_id, **indicator.model_dump())
+        rules = RuleCheck(indicator)
+        rules.check(require_no_actions, connection, scenario_id)
+        rules.enforce()
+        rules.log(connection, scenario)
+        insert_indicator(
+            connection, scenario_id, **indicator.model_dump(exclude={"force", "reason"})
+        )
         mark_changed(connection, scenario_id)
         return build_indicators(connection, scenario_id)[-1]  # den senast tillagda
 
@@ -1641,6 +2055,7 @@ def get_report(scenario_id: int, role: CurrentRole) -> Report:
         insights = visible_insights(connection, scenario_id, role)
         facts = [Fact(**row) for row in fetch_facts(connection, scenario_id)]
         indicators = build_indicators(connection, scenario_id)
+        interventions = visible_interventions(connection, scenario_id, tokens)
 
     actor_results = []
     for actor in actors:
@@ -1687,6 +2102,7 @@ def get_report(scenario_id: int, role: CurrentRole) -> Report:
             )
             for indicator in indicators
         ],
+        interventions=interventions,
     )
 
 
@@ -1698,8 +2114,13 @@ def update_token(token_id: int, update: TokenUpdate) -> Token:
         scenario = fetch_scenario(connection, token["scenario_id"])
         # Uppställning: innan spelets första handling är sparad får allt flyttas fritt.
         setup = not fetch_actions(connection, scenario["id"])
+        rules = RuleCheck(update)
         if not setup or update.action_id is not None:
-            require_move_allowed(connection, scenario, update.action_id)
+            decided_ids = fetch_decided_ids(connection, scenario)
+            require_move_action(decided_ids, update.action_id)
+            rules.check(require_move_allowed, decided_ids)
+        rules.enforce()
+        rules.log(connection, scenario, update.action_id, token_id=token_id)
 
         connection.execute(
             "UPDATE tokens SET x = ?, y = ? WHERE id = ?", (update.x, update.y, token_id)
@@ -1744,14 +2165,17 @@ def set_confirmed(token_id: int, confirmed: bool) -> Token:
 
 
 @app.post("/api/scenarios/{scenario_id}/draw-card", dependencies=GM_ONLY)
-def draw_card(scenario_id: int) -> Card:
+def draw_card(scenario_id: int, override: Override = Override()) -> Card:
     """Drar ett slumpat händelsekort ur leken och loggar det i aktuellt drag."""
     with open_db() as connection:
         scenario = fetch_scenario(connection, scenario_id)
-        require_turn_open(connection, scenario)  # kortet ska gälla lika för alla i draget
+        rules = RuleCheck(override)
+        rules.check(require_turn_open, connection, scenario)  # kortet ska gälla lika för alla
         deck = fetch_deck(connection, scenario_id)
         if not deck:
             raise HTTPException(status_code=400, detail="Kortleken är tom")
+        rules.enforce()
+        rules.log(connection, scenario)
         card_id = random.choice(deck)["id"]
         connection.execute(
             "UPDATE cards SET drawn_turn = ? WHERE id = ?", (scenario["current_turn"], card_id)
@@ -1761,14 +2185,17 @@ def draw_card(scenario_id: int) -> Card:
 
 
 @app.post("/api/cards/{card_id}/return", dependencies=GM_ONLY)
-def return_card(card_id: int) -> Card:
+def return_card(card_id: int, override: Override = Override()) -> Card:
     """Lägger tillbaka ett kort i leken, så länge inget i draget är avgjort."""
     with open_db() as connection:
         card = fetch_card(connection, card_id)
         scenario = fetch_scenario(connection, card["scenario_id"])
         if card["drawn_turn"] != scenario["current_turn"]:
             raise HTTPException(status_code=400, detail="Kortet är inte draget i det här draget")
-        require_turn_open(connection, scenario)
+        rules = RuleCheck(override)
+        rules.check(require_turn_open, connection, scenario)
+        rules.enforce()
+        rules.log(connection, scenario)
         connection.execute("UPDATE cards SET drawn_turn = NULL WHERE id = ?", (card_id,))
         mark_changed(connection, scenario["id"])
         return Card(**fetch_card(connection, card_id))

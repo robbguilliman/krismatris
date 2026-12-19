@@ -161,6 +161,7 @@ def test_every_change_raises_the_revision() -> None:
     insight = main.InsightCreate(kind="risk", text="X")
     objection = main.PlayerCounterCreate(text="Nej")
     player = Role("player", actor_id=1, scenario_id=1)
+    why = main.Motivation(reason="Felklick")
     step = main.IndicatorChangeCreate(delta=1, reason="Därför")
     # (adressens funktion, scenariot, anropet), i en ordning som följer ett spel
     steps: list[tuple[Callable, int, Callable]] = [
@@ -181,6 +182,13 @@ def test_every_change_raises_the_revision() -> None:
         (
             main.adjudicate_action,
             1,
+            lambda: main.adjudicate_action(1, main.AdjudicateRequest(capability_ids=[1])),
+        ),
+        (main.restore_capability_use, 1, lambda: main.restore_capability_use(1, why)),
+        (main.reopen_action, 1, lambda: main.reopen_action(1, why)),
+        (
+            main.adjudicate_action,
+            1,
             lambda: main.adjudicate_action(1, main.AdjudicateRequest()),
         ),
         (main.create_insight, 1, lambda: main.create_insight(1, insight)),
@@ -188,6 +196,7 @@ def test_every_change_raises_the_revision() -> None:
         (main.create_fact, 1, lambda: main.create_fact(1, main.FactCreate(text="Nytt"))),
         (main.delete_fact, 1, lambda: main.delete_fact(4)),
         (main.revoke_fact, 1, lambda: main.revoke_fact(2)),
+        (main.restore_fact, 1, lambda: main.restore_fact(2)),
         (main.create_indicator_change, 1, lambda: main.create_indicator_change(1, step)),
         (main.delete_indicator_change, 1, lambda: main.delete_indicator_change(1)),
         (main.next_turn, 1, finish_turn),

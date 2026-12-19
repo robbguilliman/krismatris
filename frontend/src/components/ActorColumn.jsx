@@ -9,7 +9,7 @@ import { cardEffectFor, formatModifier } from './cardEffect.js'
 import { zoneAt } from './zoneAt.js'
 
 // actions är aktörens handlingar i det aktuella draget.
-// turnOpen är false när draget har börjat avgöras. Då får inget läggas till.
+// Har draget börjat avgöras säger en regel nej till en extra handling, se OverrideDialog.
 // cards är händelsekorten som har dragits i draget.
 // tokens är alla markörer på kartan. moves är dragets förflyttningar.
 // facts är alla fakta i scenariot, även upphävda.
@@ -25,11 +25,12 @@ function ActorColumn({
   facts,
   selection,
   onSelect,
-  turnOpen,
   canAdjudicate,
   onCreateAction,
   onUpdateAction,
   onAdjudicate,
+  onReopen,
+  onRestoreCapability,
   onAddInsight,
   onAddFact,
   onRevokeFact,
@@ -41,7 +42,7 @@ function ActorColumn({
 }) {
   const [addingExtra, setAddingExtra] = useState(false)
   const cardEffect = cardEffectFor(actor.id, cards)
-  const showForm = turnOpen && (actions.length === 0 || addingExtra)
+  const showForm = actions.length === 0 || addingExtra
 
   const withZone = (token) => ({ ...token, zone: zoneAt(zones, token) })
   const places = tokens.filter((token) => token.actor_id === actor.id).map(withZone)
@@ -71,7 +72,9 @@ function ActorColumn({
       <h3 className="mt-2 font-mono text-lg font-bold">{actor.name}</h3>
       <p className="mt-1 text-sm text-muted">{actor.goal || 'Inget mål angivet'}</p>
       {actor.secret_goal && <SecretGoal goal={actor.secret_goal} />}
-      {actor.capabilities.length > 0 && <CapabilityHand cards={actor.capabilities} />}
+      {actor.capabilities.length > 0 && (
+        <CapabilityHand cards={actor.capabilities} onRestore={onRestoreCapability} />
+      )}
       {places.length > 0 && (
         <ul className="mt-3 space-y-1 text-sm">
           {places.map(({ label, zone, confirmed }) => (
@@ -111,6 +114,7 @@ function ActorColumn({
             suggestionsFor={suggestionsFor}
             onUpdate={onUpdateAction}
             onAdjudicate={onAdjudicate}
+            onReopen={onReopen}
             onAddInsight={onAddInsight}
             onDeleteCounter={onDeleteCounter}
           />
@@ -123,7 +127,7 @@ function ActorColumn({
             onCancel={addingExtra ? () => setAddingExtra(false) : undefined}
           />
         )}
-        {turnOpen && !showForm && (
+        {!showForm && (
           <Button secondary onClick={() => setAddingExtra(true)}>
             Lägg till en handling till
           </Button>

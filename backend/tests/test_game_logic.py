@@ -88,6 +88,22 @@ def test_capability_has_effect(
     assert result is expected
 
 
+@pytest.mark.parametrize(
+    ("strong_pro", "strong_counter", "gm", "uncapped", "total"),
+    [(0, 0, 1, 1, 1), (0, 1, -3, -4, -3), (3, 0, 2, 5, 3), (5, 0, -3, 2, 2)],
+)
+def test_gm_adjustment_is_part_of_the_capped_sum(
+    strong_pro: int, strong_counter: int, gm: int, uncapped: int, total: int
+) -> None:
+    result = total_modifier(strong_pro, strong_counter, 0, 0, gm)
+    assert (result.gm, result.uncapped, result.total) == (gm, uncapped, total)
+
+
+def test_gm_adjustment_can_make_a_card_pointless() -> None:
+    assert capability_has_effect(0, 0, 0, 1, 1, gm=2) is True
+    assert capability_has_effect(0, 0, 0, 1, 1, gm=3) is False
+
+
 def test_card_can_change_the_outcome() -> None:
     assert adjudicate(6, total_modifier(0, 0, 0, 0).total) is False
     assert adjudicate(6, total_modifier(0, 0, 1, 0).total) is True

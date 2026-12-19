@@ -8,19 +8,24 @@ const ROLL_TIME = 1000 // millisekunder
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-// Visar slag, modifierare och stämpel för en avgjord handling.
+// Visar slag, modifierare och stämpel för en avgjord handling. Avgjorde spelledaren utan
+// tärning finns inget slag, och stämpeln SPELLEDARBESLUT visas.
 // animate är true när handlingen avgjordes alldeles nyss: tärningarna rullar först,
 // sedan visas summan och stämpeln slår ned.
 // silent stänger av ljudet, för projektorvyn. Spelledarvyn spelar det redan.
 // onSettled(true) anropas när utfallet syns. Den måste vara samma funktion varje gång.
 function Outcome({ action, animate = false, silent = false, onSettled }) {
-  const [rolling, setRolling] = useState(animate && !reducedMotion())
+  const noDice = action.forced_outcome !== null
+  const [rolling, setRolling] = useState(animate && !noDice && !reducedMotion())
 
   useEffect(() => {
     if (!animate) return
-    const rollTime = reducedMotion() ? 0 : ROLL_TIME
+    const rollTime = noDice || reducedMotion() ? 0 : ROLL_TIME
     const timers = [
-      setTimeout(() => !silent && playDice(), 0),
+      setTimeout(() => {
+        onSettled(false) // ett återöppnat avgörande kan redan ha visat ett utfall
+        if (!silent && !noDice) playDice()
+      }, 0),
       setTimeout(() => {
         setRolling(false)
         onSettled(true)
@@ -28,19 +33,25 @@ function Outcome({ action, animate = false, silent = false, onSettled }) {
       }, rollTime),
     ]
     return () => timers.forEach(clearTimeout) // om kortet försvinner innan tärningarna stannat
-  }, [animate, silent, action.success, onSettled])
+  }, [animate, silent, noDice, action.success, onSettled])
 
   const total = action.roll + action.modifier
   // Äldre handlingar kan ha en förmåga i stället för förmågekort.
-  const { argument_modifier: argument, card_modifier: card, ability_modifier: bonus } = action
+  const {
+    argument_modifier: argument,
+    card_modifier: card,
+    ability_modifier: bonus,
+    gm_modifier: gm,
+  } = action
   const usedCards = action.capabilities.filter((used) => used.value > 0)
   const legacy = bonus > 0 && usedCards.length === 0
   const capabilities = legacy ? [{ name: 'Förmåga', value: bonus }] : usedCards
   // När summan har begränsats visas delarna på en egen rad, annars direkt i uträkningen.
-  const capped = totalModifier(argument, card, bonus).uncapped !== action.modifier
+  const capped = totalModifier(argument, card, bonus, gm).uncapped !== action.modifier
   const extras = [
     [card, 'kort'],
     [bonus, legacy ? 'förmåga' : 'förmågekort'],
+    [gm, 'spelledaren'],
   ].filter(([value]) => !capped && value !== 0)
   // '+1' blir '+ 1', så att raden läses som en uträkning.
   const term = (value) => formatModifier(value).replace(/^./, '$& ')
@@ -50,17 +61,23 @@ function Outcome({ action, animate = false, silent = false, onSettled }) {
 
   return (
     <div className="flex flex-col items-start gap-3 border-t border-line pt-4 pb-2">
-      {animate && <Dice roll={action.roll} seed={action.id} />}
+      {animate && !noDice && <Dice roll={action.roll} seed={action.id} />}
       {/* invisible håller platsen, så att inget hoppar när utfallet visas. */}
-      <p className={`font-mono ${rolling ? 'invisible' : ''}`}>
-        Slag {action.roll} {term(capped ? action.modifier : argument)}
-        {extras.length > 0 && ' (argument)'}
-        {extras.map(([value, source]) => ` ${term(value)} (${source})`)} ={' '}
-        <strong className="text-2xl">{total}</strong>
-      </p>
-      {capped && (
+      {noDice ? (
+        <p className="border-2 border-accent px-2 font-mono font-bold tracking-wider text-accent">
+          SPELLEDARBESLUT
+        </p>
+      ) : (
+        <p className={`font-mono ${rolling ? 'invisible' : ''}`}>
+          Slag {action.roll} {term(capped ? action.modifier : argument)}
+          {extras.length > 0 && ' (argument)'}
+          {extras.map(([value, source]) => ` ${term(value)} (${source})`)} ={' '}
+          <strong className="text-2xl">{total}</strong>
+        </p>
+      )}
+      {capped && !noDice && (
         <p className={`font-mono text-sm text-muted ${rolling ? 'invisible' : ''}`}>
-          {describeModifier(argument, card, capabilities)}
+          {describeModifier(argument, card, capabilities, gm)}
         </p>
       )}
       <span

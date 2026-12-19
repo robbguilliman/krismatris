@@ -105,7 +105,13 @@ function PlayerGame({ actorId, scenarioId }) {
                   onSave={(id, fields) => save('action', () => updateOwnAction(id, fields))}
                 />
               ))}
-              {ownActions.length === 0 && (
+              {ownActions.length === 0 && revealed && (
+                <p>
+                  Spelledaren har avslöjat handlingarna utan din. Be spelledaren om du vill lägga
+                  till en.
+                </p>
+              )}
+              {ownActions.length === 0 && !revealed && (
                 <ActionForm
                   key={turn} // nytt drag ger ett tomt formulär
                   places={places}
