@@ -4,12 +4,11 @@ from fastapi import APIRouter, HTTPException
 from pydantic import ValidationError
 
 from db import delete_scenario, insert_zones, mark_changed, open_db, reset_scenario
+from features import is_on
 from models import (
     MAX_TOKEN_LABEL,
     ActorLabel,
     ActorResult,
-    Card,
-    Fact,
     HealthResponse,
     IndicatorResult,
     Override,
@@ -26,12 +25,10 @@ from packages import ScenarioPackage, create_scenario_from_package, describe_err
 from queries import (
     build_action,
     build_actors,
-    build_indicators,
+    count_deck,
     fetch_actions,
     fetch_actors,
-    fetch_deck,
-    fetch_drawn_cards,
-    fetch_facts,
+    fetch_events,
     fetch_scenario,
     fetch_skipped_actor_ids,
     fetch_turn_actions,
@@ -40,6 +37,9 @@ from queries import (
     has_map,
     is_adjudicated,
     values_per_turn,
+    visible_cards,
+    visible_facts,
+    visible_indicators,
     visible_insights,
     visible_interventions,
     visible_moves,
@@ -86,13 +86,16 @@ def create_scenario(scenario: ScenarioCreate) -> Scenario:
             return Scenario(**fetch_scenario(connection, scenario_id))
     with open_db() as connection:
         scenario_id = connection.execute(
-            """INSERT INTO scenarios (title, background, question, map_template)
-               VALUES (?, ?, ?, ?)""",
+            """INSERT INTO scenarios
+                   (title, background, question, map_template, mode, start_mode)
+               VALUES (?, ?, ?, ?, ?, ?)""",
             (
                 scenario.title,
                 scenario.background,
                 scenario.question,
                 scenario.map_template or DEFAULT_MAP,
+                scenario.mode,
+                scenario.mode,
             ),
         ).lastrowid
         insert_zones(connection, scenario_id, zones)
@@ -116,6 +119,7 @@ def build_package(scenario: ScenarioCreate, zones: list[Zone]) -> ScenarioPackag
         "title": scenario.title,
         "background": scenario.background,
         "question": scenario.question,
+        "default_mode": scenario.mode,
         "map_template": scenario.map_template or DEFAULT_MAP,
         "zones": [zone.model_dump() for zone in scenario.zones],
         "actors": [actor.model_dump(exclude={"x", "y"}) for actor in scenario.actors],
@@ -154,9 +158,12 @@ def get_scenario(scenario_id: int, role: CurrentRole) -> ScenarioDetail:
         scenario = dict(fetch_scenario(connection, scenario_id))
         if role.name != "gm":
             scenario["gm_notes"] = None
-        actors = build_actors(connection, scenario_id, role, bool(scenario["goals_revealed"]))
+        mode = scenario["mode"]
+        actors = build_actors(
+            connection, scenario_id, role, bool(scenario["goals_revealed"]), mode
+        )
         actions = [build_action(connection, row) for row in fetch_actions(connection, scenario_id)]
-        tokens = visible_tokens(connection, scenario_id, role)
+        tokens = visible_tokens(connection, scenario_id, role, mode)
         return ScenarioDetail(
             **scenario,
             actors=actors,
@@ -165,14 +172,15 @@ def get_scenario(scenario_id: int, role: CurrentRole) -> ScenarioDetail:
             ),
             tokens=tokens,
             moves=visible_moves(connection, scenario_id, tokens),
-            insights=visible_insights(connection, scenario_id, role),
-            facts=[Fact(**row) for row in fetch_facts(connection, scenario_id)],
-            indicators=build_indicators(connection, scenario_id),
-            cards=[Card(**row) for row in fetch_drawn_cards(connection, scenario_id)],
-            cards_left=len(fetch_deck(connection, scenario_id)),
+            insights=visible_insights(connection, scenario_id, role, mode),
+            facts=visible_facts(connection, scenario_id, mode),
+            indicators=visible_indicators(connection, scenario_id, mode),
+            cards=visible_cards(connection, scenario_id, mode),
+            cards_left=count_deck(connection, scenario_id, mode),
             zones=fetch_zones(connection, scenario_id),
             has_map=has_map(connection, scenario_id),
             interventions=visible_interventions(connection, scenario_id, tokens),
+            events=fetch_events(connection, scenario_id),
             skipped_actor_ids=fetch_skipped_actor_ids(
                 connection, scenario_id, scenario["current_turn"]
             ),
@@ -252,7 +260,8 @@ def get_report(scenario_id: int, role: CurrentRole) -> Report:
     require_own_scenario(role, scenario_id)
     with open_db() as connection:
         scenario = Scenario(**fetch_scenario(connection, scenario_id))
-        actors = build_actors(connection, scenario_id, role, scenario.goals_revealed)
+        mode = scenario.mode
+        actors = build_actors(connection, scenario_id, role, scenario.goals_revealed, mode)
         if role.name == "gm" and not scenario.goals_revealed:
             # Spelledaren visar ofta analysen på projektorn, så målen hålls dolda även här.
             actors = [actor.model_copy(update={"secret_goal": None}) for actor in actors]
@@ -260,15 +269,19 @@ def get_report(scenario_id: int, role: CurrentRole) -> Report:
         actions = [build_action(connection, row) for row in fetch_actions(connection, scenario_id)]
         actions = filter_actions(actions, scenario.current_turn, scenario.revealed_turn, role)
         # Spelledaren visar ofta analysen på projektorn. Därför ser spelledaren bara det som alla
-        # ser, tills de dolda målen avslöjas. Sedan visas även obekräftade markörer för alla.
+        # ser, tills de dolda målen avslöjas. Sedan visas även obekräftade markörer för alla, om
+        # dolda markörer är på i läget.
         viewer = PUBLIC if role.name == "gm" else role
-        tokens = visible_tokens(connection, scenario_id, GM if scenario.goals_revealed else viewer)
+        if scenario.goals_revealed and is_on(mode, "hidden_tokens"):
+            viewer = GM
+        tokens = visible_tokens(connection, scenario_id, viewer, mode)
         moves = visible_moves(connection, scenario_id, tokens)
-        cards = [Card(**row) for row in fetch_drawn_cards(connection, scenario_id)]
-        insights = visible_insights(connection, scenario_id, role)
-        facts = [Fact(**row) for row in fetch_facts(connection, scenario_id)]
-        indicators = build_indicators(connection, scenario_id)
+        cards = visible_cards(connection, scenario_id, mode)
+        insights = visible_insights(connection, scenario_id, role, mode)
+        facts = visible_facts(connection, scenario_id, mode)
+        indicators = visible_indicators(connection, scenario_id, mode)
         interventions = visible_interventions(connection, scenario_id, tokens)
+        events = fetch_events(connection, scenario_id)
         zones = fetch_zones(connection, scenario_id)
 
     actor_results = []
@@ -285,6 +298,7 @@ def get_report(scenario_id: int, role: CurrentRole) -> Report:
     turn_numbers = (
         {action.turn for action in actions}
         | {card.drawn_turn for card in cards}
+        | {event.turn for event in events}
         | {insight.turn for insight in insights}
         | {fact.created_turn for fact in facts if fact.created_turn > 0}
         | {fact.revoked_turn for fact in facts if fact.revoked_turn is not None}
@@ -293,6 +307,7 @@ def get_report(scenario_id: int, role: CurrentRole) -> Report:
     turns = [
         ReportTurn(
             turn=number,
+            events=[event for event in events if event.turn == number],
             cards=[card for card in cards if card.drawn_turn == number],
             actions=[action for action in actions if action.turn == number],
             moves=[move for move in moves if move.turn == number],

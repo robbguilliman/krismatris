@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import Button from './Button.jsx'
+import Feature from './Feature.jsx'
 import FactPicker from './FactPicker.jsx'
 import TextField from './TextField.jsx'
 import WishPicker from './WishPicker.jsx'
+import { useFeature } from '../features.js'
 import { describeZone } from './zoneAt.js'
 
 const EMPTY_ACTION = {
@@ -38,6 +40,7 @@ function ActionForm({
   const validIds = factIds.filter((id) => facts.some((fact) => fact.id === id))
   const [wishedIds, setWishedIds] = useState(action.chosen_capability_ids)
   const [saving, setSaving] = useState(false)
+  const asksResult = useFeature('desired_result')
 
   const setField = (name) => (value) => setFields((current) => ({ ...current, [name]: value }))
 
@@ -63,7 +66,7 @@ function ActionForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
       <p className="text-sm text-muted">
-        Vad gör ni? Vad vill ni uppnå? Varför borde det lyckas?
+        Vad gör ni? {asksResult && 'Vad vill ni uppnå? '}Varför borde det lyckas?
       </p>
       <TextField
         label="Handling"
@@ -72,12 +75,14 @@ function ActionForm({
         multiline
         required
       />
-      <TextField
-        label="Önskat resultat"
-        value={fields.desired_result}
-        onChange={setField('desired_result')}
-        multiline
-      />
+      <Feature name="desired_result">
+        <TextField
+          label="Önskat resultat"
+          value={fields.desired_result}
+          onChange={setField('desired_result')}
+          multiline
+        />
+      </Feature>
       <TextField
         label="Argument för"
         value={fields.pro_arguments}

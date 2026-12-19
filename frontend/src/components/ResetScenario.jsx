@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import Button from './Button.jsx'
+import Feature from './Feature.jsx'
 
 // Nollställning går inte att ångra, så den kräver ett andra klick.
-function ResetScenario({ onReset }) {
+// backToBasic är true när omgången startades i grundläge och har bytt till fullt läge.
+function ResetScenario({ backToBasic, onReset }) {
   const [asking, setAsking] = useState(false)
 
   if (!asking) {
@@ -21,9 +23,12 @@ function ResetScenario({ onReset }) {
   return (
     <div className="flex flex-wrap items-center gap-3">
       <p className="text-sm">
-        Alla handlingar, nya fakta, insikter och slutsatser tas bort. Indikatorerna får tillbaka
-        sina startvärden, och dolda mål döljs igen. Spelledarens anteckningar finns kvar. Det går
-        inte att ångra.
+        Alla handlingar, ingrepp och slutsatser tas bort, och dolda mål döljs igen.{' '}
+        <Feature name="facts">Nya fakta tas bort. </Feature>
+        <Feature name="insights">Insikterna tas bort. </Feature>
+        <Feature name="indicators">Indikatorerna får tillbaka sina startvärden. </Feature>
+        {backToBasic && 'Omgången går tillbaka till grundläge. '}
+        Spelledarens anteckningar finns kvar. Det går inte att ångra.
       </p>
       <Button secondary onClick={handleReset}>
         Ja, nollställ

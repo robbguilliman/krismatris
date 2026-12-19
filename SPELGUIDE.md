@@ -25,6 +25,35 @@ pröva dem.
 | **Spelledare** | Sköter appen i sin egen vy. Alla andra ser projektorvyn. Drar kort, bedömer argument, avgör och berättar. |
 | **Aktörer** (2–4) | Spelar varsin part med eget mål. Argumenterar för sina handlingar och mot de andras, muntligt eller i sin egen spelarvy. |
 
+## Två lägen
+
+Reglerna är desamma i båda: alla lägger sina handlingar dolt, spelledaren visar dem samtidigt, de
+andra säger emot och tärningen avgör. Grundläget visar bara mindre. Ni väljer när ni startar.
+
+### Grundläge
+
+Passar första gången. Så här förklarar ni det på en minut:
+
+1. Alla skriver vad de gör och varför det borde lyckas. Ingen ser de andras än.
+2. När alla är klara visar spelledaren alla handlingar samtidigt.
+3. De andra säger vad som talar emot varje handling.
+4. Starka argument ger +1, starka motargument −1. Två tärningar slås. 7 eller mer lyckas.
+5. Spelledaren berättar vad som hände. Sedan börjar nästa drag.
+
+Varje aktör har ett dolt mål, och kartan visar var alla är. En enda rad överst visar var i draget
+ni är. Tidslinjen syns på projektorn och hos spelarna.
+
+### Fullt läge
+
+Grundläget och dessutom händelsekort, förmågekort, fakta, indikatorer, insikter, stegraden och
+radarn på kartan. Spelarna ser också sina egna dolda markörer. Resten av guiden beskriver fullt läge.
+
+### Byta mitt i spelet
+
+Klicka **Byt till fullt läge** i spelledarvyn. Allt som är spelat finns kvar, och scenariots kort,
+fakta och indikatorer kommer fram. Bytet syns i efterhandsanalysen. Det går bara att komma tillbaka
+till grundläge genom att nollställa.
+
 ## Ett drag, steg för steg
 
 | Steg | Vem | Vad händer |
@@ -115,7 +144,8 @@ fel vy, inte för att stoppa någon som försöker fuska.
 - **Egna scenarier:** skriv ett dolt mål när du lägger till aktören.
 
 ### Mallar och omgångar
-- **Gör:** en mall är ett orört scenario. **Starta ny omgång** gör en egen kopia att spela.
+- **Gör:** en mall är ett orört scenario. **Spela grundläge** eller **Spela fullt läge** gör
+  en egen kopia att spela. Mallens förval är markerat.
 - **Varför:** flera grupper kan spela samma scenario och jämföra hur det gick.
 - **Bra att veta:** det ni ändrar i en omgång påverkar inte mallen eller andra omgångar. Avsluta
   omgången i efterhandsanalysen när ni är klara. Den går att öppna igen. **Ta bort** på startsidan
@@ -377,12 +407,31 @@ Frågor att diskutera:
 - **Före återöppning:** ta först bort fakta och indikatorändringar som följde av handlingen. Ett
   upphävt faktum får ni tillbaka med **Ångra upphävandet** i Läget. Flyttade markörer står kvar.
 - **Går inte att gå förbi:** en tom kortlek, en annan aktörs kort, värden utanför mätarens skala
-  och ett förmågekort som inte ändrar summan. En ny aktör läggs till innan draget börjar avgöras.
+  och ett förmågekort som inte ändrar summan. Ett scenario har högst tre indikatorer, och bara
+  avgöranden i det aktuella draget går att återöppna. Rätta äldre drag med en spelledarhändelse.
+
+### Spelledarens frihet: Ingrip
+- **Gör:** lägger till något mitt i spelet, när det händer något som scenariot inte räknade med.
+  Öppna rutan **Ingrip**, välj vad ni vill lägga till och skriv varför.
+
+| Val | Vad som händer |
+|---|---|
+| Ny händelse | Ett eget händelsekort dras direkt, med −2 till +2 för en aktör eller för alla. Har draget börjat avgöras påverkar kortet bara handlingarna som är kvar. **Ta bort kortet** ångrar det. |
+| Ny markör | Klicka på kartan där markören ska stå. Den kan tillhöra en aktör eller vara neutral, och synas för alla eller vara dold. Valet saknas om ni spelar på en egen karta. |
+| Ny aktör | Spelledaren styr aktören och lägger dess handlingar. Den får ingen spelarlänk. Är draget redan avslöjat är den med från nästa drag. |
+| Spelledarhändelse | Berätta vad som händer, utan att det hör till en handling. Den kan också skapa ett faktum och ändra en indikator. |
+
+- **Syns var:** texten i en spelledarhändelse syns direkt för alla. Motiveringen visas i
+  efterhandsanalysen. En dold markör visas där först när de dolda målen är avslöjade.
+- **Bara den här omgången:** en nollställning tar bort allt som ni har lagt till. Mallen och det
+  exporterade scenariot ändras aldrig.
+- **Bra att veta:** en ny markör, aktör eller spelledarhändelse går inte att ta bort för sig, bara med
+  en nollställning. En markör går att dölja.
 
 ### Nollställ scenariot
 - **Gör:** börjar om från drag 1. Handlingar, nya fakta, insikter och slutsatser tas
   bort. Korten läggs tillbaka, och markörer, startfakta och
-  indikatorer återställs. Dolda mål döljs igen, men spelledarens anteckningar finns kvar.
+  indikatorer återställs. Det som ni har lagt till med **Ingrip** försvinner. Dolda mål döljs igen, men spelledarens anteckningar finns kvar.
 - **Varför:** samma scenario kan spelas av flera grupper och jämföras.
 - **Bra att veta:** det går inte att ångra.
 

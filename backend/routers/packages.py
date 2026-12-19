@@ -1,5 +1,6 @@
 """Paket: importera ett underlag som mall, exportera en omgång och lägga till händelsekort."""
 
+import sqlite3
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -17,6 +18,7 @@ from packages import (
 )
 from queries import build_template, fetch_actor, fetch_card, fetch_scenario, fetch_template
 from roles import GM_ONLY
+from rules import RuleCheck, log_intervention, require_feature, require_turn_open
 from templates import BuiltInTemplateExists, require_own_title, save_template
 
 router = APIRouter()
@@ -79,22 +81,50 @@ def get_package(scenario_id: int) -> ScenarioPackage:
 
 @router.post("/api/scenarios/{scenario_id}/cards", status_code=201, dependencies=GM_ONLY)
 def create_card(scenario_id: int, card: CardCreate) -> Card:
-    """Lägger ett händelsekort i leken."""
+    """Lägger ett händelsekort i leken. Med draw improviseras kortet: det dras direkt i det
+    aktuella draget, hör bara till omgången och räknas inte mot gränsen."""
     with open_db() as connection:
-        fetch_scenario(connection, scenario_id)
+        scenario = fetch_scenario(connection, scenario_id)
+        require_feature(scenario, "event_deck")
         if card.actor_id is not None:
-            fetch_actor(connection, scenario_id, card.actor_id)
-        (count,) = connection.execute(
-            "SELECT COUNT(*) FROM cards WHERE scenario_id = ?", (scenario_id,)
-        ).fetchone()
-        if count >= MAX_CARDS:
-            raise HTTPException(
-                status_code=400, detail=f"Ett scenario kan ha högst {MAX_CARDS} händelsekort"
-            )
+            actor = fetch_actor(connection, scenario_id, card.actor_id)
+            if actor["improvised_turn"] is not None and not card.draw:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Ett kort i leken kan inte gälla en aktör som bara finns i omgången",
+                )
+        rules = RuleCheck(card)
+        if card.draw:
+            rules.check(require_turn_open, connection, scenario)
+        else:
+            require_room_in_deck(connection, scenario_id)
+        rules.enforce()
+        turn = scenario["current_turn"] if card.draw else None
         card_id = connection.execute(
-            """INSERT INTO cards (scenario_id, title, text, modifier, actor_id)
-               VALUES (?, ?, ?, ?, ?)""",
-            (scenario_id, card.title, card.text, card.modifier, card.actor_id),
+            """INSERT INTO cards
+                   (scenario_id, title, text, modifier, actor_id, drawn_turn, improvised_turn)
+               VALUES (?, ?, ?, ?, ?, ?, ?)""",
+            (scenario_id, card.title, card.text, card.modifier, card.actor_id, turn, turn),
         ).lastrowid
+        if card.draw:
+            log_intervention(
+                connection,
+                scenario,
+                "improviserat",
+                card.reason,
+                rules.describe(f"Nytt händelsekort: {card.title}"),
+                card_id=card_id,
+            )
         mark_changed(connection, scenario_id)
         return Card(**fetch_card(connection, card_id))
+
+
+def require_room_in_deck(connection: sqlite3.Connection, scenario_id: int) -> None:
+    (count,) = connection.execute(
+        "SELECT COUNT(*) FROM cards WHERE scenario_id = ? AND improvised_turn IS NULL",
+        (scenario_id,),
+    ).fetchone()
+    if count >= MAX_CARDS:
+        raise HTTPException(
+            status_code=400, detail=f"Ett scenario kan ha högst {MAX_CARDS} händelsekort"
+        )

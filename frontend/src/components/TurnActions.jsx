@@ -1,14 +1,16 @@
 import ActionCard from './ActionCard.jsx'
 import EventCard from './EventCard.jsx'
+import GmEvents from './GmEvents.jsx'
 import MoveList from './MoveList.jsx'
 
-// Händelsekort, handlingar och förflyttningar i ett drag. Utan onUpdateAction och
+// Händelsekort, spelledarhändelser, handlingar och förflyttningar i ett drag. Utan onUpdateAction och
 // onAddInsight går de bara att läsa.
 function TurnActions({
   turn,
   actors,
   actions,
   cards,
+  events,
   moves,
   facts,
   indicators,
@@ -25,6 +27,11 @@ function TurnActions({
           {cards.map((card) => (
             <EventCard key={card.id} card={card} actors={actors} />
           ))}
+        </div>
+      )}
+      {events.length > 0 && (
+        <div className="mb-4 max-w-4xl">
+          <GmEvents events={events} />
         </div>
       )}
       <div className="grid items-start gap-4 @xl:grid-cols-2 @5xl:grid-cols-4">

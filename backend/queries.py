@@ -5,10 +5,14 @@ import sqlite3
 
 from fastapi import HTTPException
 
+from features import Mode, is_on
 from models import (
     Action,
     Actor,
     Capability,
+    Card,
+    Fact,
+    GmEvent,
     Indicator,
     IndicatorChange,
     Insight,
@@ -39,10 +43,23 @@ def visible_interventions(
     return interventions
 
 
+def fetch_events(connection: sqlite3.Connection, scenario_id: int) -> list[GmEvent]:
+    """Spelledarhändelserna, som alla får läsa."""
+    rows = connection.execute(
+        "SELECT * FROM gm_interventions WHERE scenario_id = ? AND kind = 'händelse' ORDER BY id",
+        (scenario_id,),
+    )
+    return [
+        GmEvent(id=row["id"], turn=row["turn"], text=json.loads(row["payload"])["description"])
+        for row in rows
+    ]
+
+
 def fetch_skipped_actor_ids(
     connection: sqlite3.Connection, scenario_id: int, turn: int
 ) -> list[int]:
-    """Aktörerna som saknade handling när spelledaren avslöjade draget ändå."""
+    """Aktörerna som saknade handling när spelledaren avslöjade draget ändå, eller som lades till
+    efter avslöjandet."""
     rows = connection.execute(
         "SELECT payload FROM gm_interventions WHERE scenario_id = ? AND turn = ?",
         (scenario_id, turn),
@@ -111,6 +128,7 @@ def build_template(row: sqlite3.Row) -> Template:
     return Template(
         **row,
         description=package["question"] or package["background"],
+        default_mode=package.get("default_mode", "full"),  # saknas i äldre mallar
         actors=package["actors"],  # ActorLabel tar bara med namn och färg
         map_template=map_template,
         map_name=MAP_TEMPLATES[map_template].name if package["tokens"] else None,
@@ -304,10 +322,15 @@ def fetch_capabilities(connection: sqlite3.Connection, scenario_id: int) -> list
 
 
 def build_actors(
-    connection: sqlite3.Connection, scenario_id: int, role: Role, goals_revealed: bool = False
+    connection: sqlite3.Connection,
+    scenario_id: int,
+    role: Role,
+    goals_revealed: bool = False,
+    mode: Mode = "full",
 ) -> list[Actor]:
     """Aktörerna som rollen får se dem: av andra syns bara antalet kort, inte målet."""
-    cards = fetch_capabilities(connection, scenario_id)
+    show_cards = is_on(mode, "capabilities")
+    cards = fetch_capabilities(connection, scenario_id) if show_cards else []
     actors = []
     for row in fetch_actors(connection, scenario_id):
         own_cards = [card for card in cards if card.actor_id == row["id"]]
@@ -324,6 +347,7 @@ def build_actors(
                 capability_count=sum(is_usable(card) for card in own_cards),
                 secret_goal=row["secret_goal"] if show_goal else None,
                 goal_result=row["goal_result"] if show_goal else None,
+                gm_controlled=bool(row["gm_controlled"]),
             )
         )
     return actors
@@ -418,12 +442,16 @@ def filter_actions(
     return visible
 
 
-def visible_tokens(connection: sqlite3.Connection, scenario_id: int, role: Role) -> list[Token]:
-    """Obekräftade markörer syns bara för spelledaren och aktören som äger dem."""
+def visible_tokens(
+    connection: sqlite3.Connection, scenario_id: int, role: Role, mode: Mode = "full"
+) -> list[Token]:
+    """Obekräftade markörer syns bara för spelledaren och aktören som äger dem. Är dolda markörer
+    avslagna syns de bara för spelledaren."""
+    owner_sees = role.name == "gm" or is_on(mode, "hidden_tokens")
     return [
         Token(**row)
         for row in fetch_tokens(connection, scenario_id)
-        if row["confirmed"] or owns_actor(role, row["actor_id"])
+        if row["confirmed"] or (owner_sees and owns_actor(role, row["actor_id"]))
     ]
 
 
@@ -440,12 +468,39 @@ def visible_moves(
 
 
 def visible_insights(
-    connection: sqlite3.Connection, scenario_id: int, role: Role
+    connection: sqlite3.Connection, scenario_id: int, role: Role, mode: Mode
 ) -> list[Insight]:
     """Insikterna är spelledarens egna."""
-    if role.name != "gm":
+    if role.name != "gm" or not is_on(mode, "insights"):
         return []
     return [Insight(**row) for row in fetch_insights(connection, scenario_id)]
+
+
+# Det som är avslaget i omgångens läge skickas inte till någon, men det finns kvar i databasen.
+
+
+def visible_facts(connection: sqlite3.Connection, scenario_id: int, mode: Mode) -> list[Fact]:
+    if not is_on(mode, "facts"):
+        return []
+    return [Fact(**row) for row in fetch_facts(connection, scenario_id)]
+
+
+def visible_indicators(
+    connection: sqlite3.Connection, scenario_id: int, mode: Mode
+) -> list[Indicator]:
+    return build_indicators(connection, scenario_id) if is_on(mode, "indicators") else []
+
+
+def visible_cards(connection: sqlite3.Connection, scenario_id: int, mode: Mode) -> list[Card]:
+    """De dragna korten."""
+    if not is_on(mode, "event_deck"):
+        return []
+    return [Card(**row) for row in fetch_drawn_cards(connection, scenario_id)]
+
+
+def count_deck(connection: sqlite3.Connection, scenario_id: int, mode: Mode) -> int:
+    """Hur många kort som är kvar i leken."""
+    return len(fetch_deck(connection, scenario_id)) if is_on(mode, "event_deck") else 0
 
 
 def is_revealed(scenario: sqlite3.Row) -> bool:

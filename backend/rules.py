@@ -6,7 +6,8 @@ from collections.abc import Callable, Set
 
 from fastapi import HTTPException
 
-from models import MIN_ACTORS, Capability, InterventionKind, Override
+from features import LABELS, is_on
+from models import MAX_CAPABILITIES, MIN_ACTORS, Capability, InterventionKind, Override
 from queries import (
     fetch_action,
     fetch_actions,
@@ -22,6 +23,9 @@ from queries import (
 from roles import GM, Role
 
 
+CAN_FORCE = "X-Can-Force"
+
+
 class BrokenRule(HTTPException):
     """En regel säger nej. RuleCheck låter spelledaren gå förbi den."""
 
@@ -32,7 +36,8 @@ class BrokenRule(HTTPException):
 class RuleCheck:
     """Samlar de regler som säger nej till ett anrop.
 
-    Svaret 409 betyder att spelledaren får skicka anropet igen med force och en motivering.
+    Svaret 409 med headern X-Can-Force betyder att spelledaren får skicka anropet igen med force
+    och en motivering.
     Andra fel (400) går inte att gå förbi."""
 
     def __init__(self, override: Override, role: Role = GM) -> None:
@@ -53,7 +58,13 @@ class RuleCheck:
         """Stoppar anropet om någon regel bröts och spelledaren inte går förbi den."""
         if self.broken and not self.override.force:
             status = 409 if self.role.name == "gm" else 400
-            raise HTTPException(status_code=status, detail=". ".join(self.broken))
+            # Headern säger till api.js att det går att välja Gör ändå.
+            headers = {CAN_FORCE: "1"} if status == 409 else None
+            raise HTTPException(status, detail=". ".join(self.broken), headers=headers)
+
+    def describe(self, text: str) -> str:
+        """Texten om ett ingrepp, med reglerna som det gick förbi."""
+        return ". Gick förbi: ".join([text, *([". ".join(self.broken)] if self.broken else [])])
 
     def log(
         self,
@@ -83,9 +94,9 @@ def log_intervention(
     description: str,
     action_id: int | None = None,
     **payload: object,
-) -> None:
-    """Sparar ett ingrepp i det aktuella draget."""
-    connection.execute(
+) -> int:
+    """Sparar ett ingrepp i det aktuella draget och returnerar dess id."""
+    return connection.execute(
         """INSERT INTO gm_interventions (scenario_id, turn, kind, action_id, payload, reason)
            VALUES (?, ?, ?, ?, ?, ?)""",
         (
@@ -96,7 +107,16 @@ def log_intervention(
             json.dumps({"description": description, **payload}, ensure_ascii=False),
             reason,
         ),
-    )
+    ).lastrowid
+
+
+def require_feature(scenario: sqlite3.Row, feature: str) -> None:
+    """Nekar en funktion som är avslagen i omgångens läge. Det går inte att gå förbi med force, för
+    spelledaren kan byta till fullt läge i stället."""
+    if not is_on(scenario["mode"], feature):
+        raise HTTPException(
+            status_code=409, detail=f"{LABELS[feature]} finns bara i fullt läge"
+        )
 
 
 def require_not_lapsed(action: sqlite3.Row) -> None:
@@ -240,6 +260,17 @@ def require_all_decided(actions: list[sqlite3.Row]) -> None:
         raise BrokenRule("Draget har inga handlingar")
     if not all(is_adjudicated(action) for action in actions):
         raise BrokenRule("Alla handlingar är inte avgjorda")
+
+
+def require_actors_open(count: int) -> None:
+    """Nya scenarier skapas med alla aktörer. Bara äldre kan ha för få."""
+    if count >= MIN_ACTORS:
+        raise BrokenRule("Aktörerna är låsta när spelet har startat")
+
+
+def require_room_for_capability(count: int) -> None:
+    if count >= MAX_CAPABILITIES:
+        raise BrokenRule(f"En aktör kan ha högst {MAX_CAPABILITIES} förmågekort")
 
 
 def require_no_actions(connection: sqlite3.Connection, scenario_id: int) -> None:

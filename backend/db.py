@@ -27,6 +27,8 @@ CREATE TABLE IF NOT EXISTS scenarios (
     revealed_turn INTEGER NOT NULL DEFAULT 0,  -- senaste draget med avslöjade handlingar
     revision     INTEGER NOT NULL DEFAULT 0,  -- ökar vid varje ändring (se mark_changed)
     map_template TEXT NOT NULL DEFAULT 'island',  -- se MAP_TEMPLATES i zones.py
+    mode         TEXT NOT NULL DEFAULT 'full',  -- 'grund' eller 'full', se features.py
+    start_mode   TEXT NOT NULL DEFAULT 'full',  -- läget som omgången startades i
     ai_background TEXT NOT NULL DEFAULT '',  -- underlag till AI:n, skickas bara i paketet
     ai_criteria  TEXT NOT NULL DEFAULT '',
     template_key TEXT,  -- mallen som omgången startades från. NULL = skapad utan mall
@@ -44,6 +46,9 @@ CREATE TABLE IF NOT EXISTS scenario_templates (
     created_at   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP  -- UTC
 );
 
+-- improvised_turn är draget då något lades till mitt i spelet, NULL = startläget. Kolumnen finns i
+-- actors, tokens, cards och capabilities. Det som har ett värde där hör bara till omgången:
+-- nollställningen tar bort det, och exporten hoppar över det.
 CREATE TABLE IF NOT EXISTS actors (
     id          INTEGER PRIMARY KEY,
     scenario_id INTEGER NOT NULL REFERENCES scenarios(id),
@@ -52,6 +57,8 @@ CREATE TABLE IF NOT EXISTS actors (
     color       TEXT NOT NULL,
     ability     TEXT NOT NULL DEFAULT '',  -- används inte längre (se capabilities)
     access_code TEXT,  -- hemlig kod i spelarens länk (se fill_access_codes)
+    gm_controlled INTEGER NOT NULL DEFAULT 0,  -- 1 = spelas av spelledaren, utan åtkomstkod
+    improvised_turn INTEGER,
     secret_goal TEXT NOT NULL DEFAULT '',  -- dolt för de andra tills goals_revealed är 1
     goal_result TEXT  -- 'uppnått', 'delvis' eller 'inte'. NULL = inte bedömt
 );
@@ -95,7 +102,8 @@ CREATE TABLE IF NOT EXISTS tokens (
     confirmed   INTEGER NOT NULL DEFAULT 1,  -- 0 = syns bara för spelledaren och ägaren
     start_x     REAL,  -- startläget, dit nollställningen flyttar tillbaka markören
     start_y     REAL,
-    start_confirmed INTEGER
+    start_confirmed INTEGER,
+    improvised_turn INTEGER
 );
 
 -- Scenariots zoner på kartan, i procent. Inga rader = scenariot saknar karta.
@@ -121,7 +129,8 @@ CREATE TABLE IF NOT EXISTS cards (
     text        TEXT NOT NULL,
     modifier    INTEGER NOT NULL DEFAULT 0,
     actor_id    INTEGER REFERENCES actors(id),
-    drawn_turn  INTEGER
+    drawn_turn  INTEGER,
+    improvised_turn INTEGER
 );
 
 -- En rad per förflyttning till en annan zon. action_id är handlingen som flytten följde av,
@@ -148,7 +157,8 @@ CREATE TABLE IF NOT EXISTS capabilities (
     value       INTEGER NOT NULL CHECK (value BETWEEN 1 AND 3),
     uses        INTEGER,
     deck        TEXT NOT NULL DEFAULT 'core' CHECK (deck IN ('core', 'pool')),
-    in_hand     INTEGER NOT NULL DEFAULT 1  -- 1 = aktören har kortet
+    in_hand     INTEGER NOT NULL DEFAULT 1,  -- 1 = aktören har kortet
+    improvised_turn INTEGER
 );
 
 -- Korten som användes när en handling avgjordes. En rad = kortet är använt en gång.
@@ -175,6 +185,7 @@ CREATE TABLE IF NOT EXISTS player_counters (
 
 -- Spelledarens ingrepp. reason syns för alla i rapporten. payload är JSON med bland annat
 -- description, en kort text om vad som gjordes. action_id NULL = hör inte till en handling.
+-- kind 'händelse' är en spelledarhändelse, och då är description texten som alla får läsa.
 CREATE TABLE IF NOT EXISTS gm_interventions (
     id          INTEGER PRIMARY KEY,
     scenario_id INTEGER NOT NULL REFERENCES scenarios(id),
@@ -233,7 +244,15 @@ CREATE TABLE IF NOT EXISTS indicator_changes (
 """
 
 # Tabeller som har fått nya kolumner efter hand. init_db kompletterar äldre databaser.
-MIGRATED_TABLES = ("scenarios", "actors", "actions", "tokens", "action_capabilities")
+MIGRATED_TABLES = (
+    "scenarios",
+    "actors",
+    "actions",
+    "tokens",
+    "cards",
+    "capabilities",
+    "action_capabilities",
+)
 
 MAX_CAPABILITY_NAME = 30  # tecken
 
@@ -346,12 +365,15 @@ def insert_token(
     x: float,
     y: float,
     confirmed: bool = True,
-) -> None:
-    """Ställer ut en markör. Startläget sparas, så att nollställningen hittar tillbaka."""
-    connection.execute(
+    improvised_turn: int | None = None,
+) -> int:
+    """Ställer ut en markör och returnerar dess id. Startläget sparas, så att nollställningen
+    hittar tillbaka."""
+    return connection.execute(
         """INSERT INTO tokens (scenario_id, actor_id, label, x, y, confirmed,
-                               start_x, start_y, start_confirmed)
-           VALUES (:scenario_id, :actor_id, :label, :x, :y, :confirmed, :x, :y, :confirmed)""",
+                               start_x, start_y, start_confirmed, improvised_turn)
+           VALUES (:scenario_id, :actor_id, :label, :x, :y, :confirmed, :x, :y, :confirmed,
+                   :improvised_turn)""",
         {
             "scenario_id": scenario_id,
             "actor_id": actor_id,
@@ -359,8 +381,9 @@ def insert_token(
             "x": x,
             "y": y,
             "confirmed": confirmed,
+            "improvised_turn": improvised_turn,
         },
-    )
+    ).lastrowid
 
 
 def add_missing_zones(connection: sqlite3.Connection) -> None:
@@ -438,12 +461,14 @@ def insert_capability(
     kind: str,
     value: int,
     uses: int | None,
+    improvised_turn: int | None = None,
 ) -> int:
     """Ger aktören ett förmågekort och returnerar kortets id."""
     return connection.execute(
-        """INSERT INTO capabilities (scenario_id, actor_id, name, text, kind, value, uses)
-           VALUES (?, ?, ?, ?, ?, ?, ?)""",
-        (actor["scenario_id"], actor["id"], name, text, kind, value, uses),
+        """INSERT INTO capabilities
+               (scenario_id, actor_id, name, text, kind, value, uses, improvised_turn)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+        (actor["scenario_id"], actor["id"], name, text, kind, value, uses, improvised_turn),
     ).lastrowid
 
 
@@ -462,7 +487,16 @@ def split_ability(ability: str) -> tuple[str, str]:
 def insert_ability_card(connection: sqlite3.Connection, actor: sqlite3.Row, ability: str) -> int:
     """En förmåga i fritext blir ett bonuskort: +1, en gång per spel."""
     name, text = split_ability(ability)
-    return insert_capability(connection, actor, name, text, "bonus", value=1, uses=1)
+    return insert_capability(
+        connection,
+        actor,
+        name,
+        text,
+        "bonus",
+        value=1,
+        uses=1,
+        improvised_turn=actor["improvised_turn"],
+    )
 
 
 def migrate_abilities(connection: sqlite3.Connection) -> None:
@@ -567,8 +601,11 @@ def new_access_code() -> str:
 
 
 def fill_access_codes(connection: sqlite3.Connection) -> None:
-    """Ger äldre aktörer en kod och ser till att två aktörer aldrig kan få samma."""
-    for actor in connection.execute("SELECT id FROM actors WHERE access_code IS NULL").fetchall():
+    """Ger äldre aktörer en kod och ser till att två aktörer aldrig kan få samma. En aktör som
+    spelledaren styr ska aldrig ha någon kod."""
+    for actor in connection.execute(
+        "SELECT id FROM actors WHERE access_code IS NULL AND gm_controlled = 0"
+    ).fetchall():
         connection.execute(
             "UPDATE actors SET access_code = ? WHERE id = ?", (new_access_code(), actor["id"])
         )
@@ -589,7 +626,8 @@ def reset_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
     """Börjar om från drag 1: tömmer handlingar, motargument, ingrepp, förflyttningar, insikter och
     slutsatser, lägger tillbaka alla kort och markörer. Förmågekorten blir oanvända igen, och bara
     startfakta finns kvar. Indikatorerna får tillbaka sina startvärden. De dolda målen döljs
-    igen. Spelledarens anteckningar finns kvar, och revision börjar aldrig om."""
+    igen. Det som improviserades tas bort, och omgången går tillbaka till läget den startades i. Spelledarens anteckningar finns kvar, och revision
+    börjar aldrig om."""
     # Allt som pekar på handlingarna måste tas bort före dem.
     connection.execute(
         """DELETE FROM action_capabilities
@@ -621,10 +659,11 @@ def reset_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
         (scenario_id,),
     )
     connection.execute("DELETE FROM actions WHERE scenario_id = ?", (scenario_id,))
+    delete_improvised(connection, scenario_id)
     connection.execute("UPDATE cards SET drawn_turn = NULL WHERE scenario_id = ?", (scenario_id,))
     connection.execute(
         """UPDATE scenarios SET current_turn = 1, conclusions = '', goals_revealed = 0,
-                                revealed_turn = 0, status = 'active'
+                                revealed_turn = 0, status = 'active', mode = start_mode
            WHERE id = ?""",
         (scenario_id,),
     )
@@ -634,6 +673,16 @@ def reset_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
            WHERE scenario_id = ?""",
         (scenario_id,),
     )
+
+
+def delete_improvised(connection: sqlite3.Connection, scenario_id: int) -> None:
+    """Tar bort det som lades till mitt i spelet. Handlingarna måste redan vara borttagna."""
+    # Det som pekar på en aktör måste tas bort före aktörerna.
+    for table in ("cards", "tokens", "capabilities", "actors"):
+        connection.execute(
+            f"DELETE FROM {table} WHERE scenario_id = ? AND improvised_turn IS NOT NULL",
+            (scenario_id,),
+        )
 
 
 def delete_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:

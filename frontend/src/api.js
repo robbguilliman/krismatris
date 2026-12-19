@@ -39,6 +39,7 @@ async function send(path, method, body, code) {
   if (!response.ok) {
     const error = new Error(await readError(response))
     error.status = response.status
+    error.canForce = response.headers.has('X-Can-Force')
     throw error
   }
   return response.json()
@@ -58,13 +59,14 @@ async function requestWithCode(path, method, body) {
   }
 }
 
-// Svaret 409 betyder att en regel säger nej, men att spelledaren får gå förbi den. Då frågar vi
-// efter en motivering och skickar anropet igen. Andra fel går inte att gå förbi.
+// canForce betyder att en regel säger nej, men att spelledaren får gå förbi den. Då frågar vi efter
+// en motivering och skickar anropet igen. Andra fel går inte att gå förbi, till exempel en funktion
+// som är avslagen i grundläget.
 async function request(path, method = 'GET', body) {
   try {
     return await requestWithCode(path, method, body)
   } catch (error) {
-    if (error.status !== 409 || !askForReason) throw error
+    if (!error.canForce || !askForReason) throw error
     const reason = await askForReason(error.message)
     if (!reason) throw error
     return requestWithCode(path, method, { ...body, force: true, reason })
@@ -140,6 +142,10 @@ export const revealActions = (scenarioId) =>
 export const confirmToken = (tokenId) => request(`/tokens/${tokenId}/confirm`, 'POST')
 export const hideToken = (tokenId) => request(`/tokens/${tokenId}/hide`, 'POST')
 
+// Bara från grundläge till fullt läge.
+export const switchToFullMode = (scenarioId, reason) =>
+  request(`/scenarios/${scenarioId}/full-mode`, 'POST', { reason })
+
 export const revealGoals = (scenarioId) =>
   request(`/scenarios/${scenarioId}/reveal-goals`, 'POST')
 
@@ -151,9 +157,9 @@ export const createScenario = (scenario) => request('/scenarios', 'POST', scenar
 
 // Mallarna på startsidan. En mall är orörd, och varje start ger en ny omgång.
 export const getTemplates = () => request('/templates')
-// withMap false: gruppen har en egen karta i rummet.
-export const startTemplate = (key, withMap = true) =>
-  request(`/templates/${key}/start`, 'POST', { with_map: withMap })
+// withMap false: gruppen har en egen karta i rummet. mode null: mallens förval.
+export const startTemplate = (key, { withMap = true, mode = null } = {}) =>
+  request(`/templates/${key}/start`, 'POST', { with_map: withMap, mode })
 export const deleteTemplate = (key) => request(`/templates/${key}`, 'DELETE')
 export const getTemplatePackage = (key) => request(`/templates/${key}/package`)
 
@@ -185,6 +191,18 @@ export const getPackage = (scenarioId) => request(`/scenarios/${scenarioId}/pack
 
 export const createActor = (scenarioId, actor) =>
   request(`/scenarios/${scenarioId}/actors`, 'POST', actor)
+
+// En improviserad markör. token = { label, actor_id, x, y, confirmed, reason }.
+export const createToken = (scenarioId, token) =>
+  request(`/scenarios/${scenarioId}/tokens`, 'POST', token)
+
+// Med draw dras kortet direkt. Då krävs en motivering i reason.
+export const createCard = (scenarioId, card) =>
+  request(`/scenarios/${scenarioId}/cards`, 'POST', card)
+
+// Spelledarhändelse. event = { text, fact, indicator_id, delta, reason }, där null betyder inget.
+export const createEvent = (scenarioId, event) =>
+  request(`/scenarios/${scenarioId}/events`, 'POST', event)
 
 export const createCapability = (scenarioId, actorId, capability) =>
   request(`/scenarios/${scenarioId}/actors/${actorId}/capabilities`, 'POST', capability)

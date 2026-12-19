@@ -16,6 +16,7 @@ from db import (
     mark_changed,
     new_access_code,
 )
+from features import Mode
 from models import (
     MAX_ACTORS,
     MAX_CAPABILITIES,
@@ -23,7 +24,7 @@ from models import (
     MAX_INDICATORS,
     MAX_TOKEN_LABEL,
     MIN_ACTORS,
-    CapabilityCreate,
+    CapabilityFields,
     CardFields,
     HexColor,
     RequiredText,
@@ -71,7 +72,7 @@ class PackageZone(PackagePart, ZoneCreate):
     pass
 
 
-class PackageCapability(PackagePart, CapabilityCreate):
+class PackageCapability(PackagePart, CapabilityFields):
     pass
 
 
@@ -124,6 +125,7 @@ class ScenarioPackage(PackagePart):
     question: text(500) = ""
     ai_background: text(20_000) = ""
     ai_criteria: text(2_000) = ""
+    default_mode: Mode = "full"  # läget som är förvalt när en omgång startas
     map_template: str = DEFAULT_MAP
     zones: list[PackageZone] = []
     actors: list[PackageActor] = Field(min_length=MIN_ACTORS, max_length=MAX_ACTORS)
@@ -368,8 +370,10 @@ def create_scenario_from_package(
     går något fel sparas ingenting."""
     scenario_id = connection.execute(
         """INSERT INTO scenarios
-               (title, background, question, ai_background, ai_criteria, map_template)
-           VALUES (:title, :background, :question, :ai_background, :ai_criteria, :map_template)""",
+               (title, background, question, ai_background, ai_criteria, map_template,
+                mode, start_mode)
+           VALUES (:title, :background, :question, :ai_background, :ai_criteria, :map_template,
+                   :default_mode, :default_mode)""",
         package.model_dump(
             include={
                 "title",
@@ -378,6 +382,7 @@ def create_scenario_from_package(
                 "ai_background",
                 "ai_criteria",
                 "map_template",
+                "default_mode",
             }
         ),
     ).lastrowid
@@ -447,16 +452,31 @@ def template_title(scenario: sqlite3.Row) -> str:
     return scenario["title"].removesuffix(f", omgång {scenario['run_number']}")
 
 
+def without_improvised(rows: list[sqlite3.Row]) -> list[sqlite3.Row]:
+    """Det som hör till startläget."""
+    return [row for row in rows if row["improvised_turn"] is None]
+
+
 def export_package(connection: sqlite3.Connection, scenario_id: int) -> ScenarioPackage:
-    """Scenariots startläge. Inget från spelomgången och inga åtkomstkoder är med."""
+    """Scenariots startläge. Inget från spelomgången, inget improviserat och inga åtkomstkoder är
+    med."""
     scenario = fetch_scenario(connection, scenario_id)
     zones = fetch_zones(connection, scenario_id)
     fixed = MAP_TEMPLATES[scenario["map_template"]].fixed  # då kommer rutorna från kartmallen
-    actors = fetch_actors(connection, scenario_id)
+    actors = without_improvised(fetch_actors(connection, scenario_id))
     names = {None: None} | {actor["id"]: actor["name"] for actor in actors}
-    capabilities = fetch_capabilities(connection, scenario_id)
+    start_card_ids = {
+        row["id"]
+        for row in connection.execute(
+            "SELECT id FROM capabilities WHERE scenario_id = ? AND improvised_turn IS NULL",
+            (scenario_id,),
+        )
+    }
+    capabilities = [
+        card for card in fetch_capabilities(connection, scenario_id) if card.id in start_card_ids
+    ]
     tokens = []
-    for token in fetch_tokens(connection, scenario_id):
+    for token in without_improvised(fetch_tokens(connection, scenario_id)):
         zone = zone_at(zones, token["start_x"], token["start_y"])
         tokens.append(
             {
@@ -474,6 +494,7 @@ def export_package(connection: sqlite3.Connection, scenario_id: int) -> Scenario
         "question": scenario["question"],
         "ai_background": scenario["ai_background"],
         "ai_criteria": scenario["ai_criteria"],
+        "default_mode": scenario["start_mode"],
         "map_template": scenario["map_template"],
         "zones": [
             zone.model_dump(include={"slot", "name", "supports"})
@@ -502,7 +523,9 @@ def export_package(connection: sqlite3.Connection, scenario_id: int) -> Scenario
                 "actor": names[card["actor_id"]],
             }
             for card in connection.execute(
-                "SELECT * FROM cards WHERE scenario_id = ? ORDER BY id", (scenario_id,)
+                """SELECT * FROM cards WHERE scenario_id = ? AND improvised_turn IS NULL
+                   ORDER BY id""",
+                (scenario_id,),
             )
         ],
         "indicators": [

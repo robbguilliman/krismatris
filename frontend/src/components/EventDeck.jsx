@@ -42,7 +42,7 @@ function EventDeck({ cards, actors, cardsLeft, turnOpen, onDraw, onReturn }) {
           <div key={card.id} className="max-w-sm space-y-2">
             <EventCard card={card} actors={actors} animate={!initialIds.includes(card.id)} />
             <Button secondary onClick={() => onReturn(card.id)}>
-              Lägg tillbaka kortet
+              {card.improvised_turn === null ? 'Lägg tillbaka kortet' : 'Ta bort kortet'}
             </Button>
           </div>
         ))}

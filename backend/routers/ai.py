@@ -14,6 +14,7 @@ from ai_advisor import (
     draft_narrative,
 )
 from db import open_db
+from features import is_on
 from queries import (
     fetch_action,
     fetch_actions,
@@ -46,7 +47,7 @@ def build_advice_prompt(connection: sqlite3.Connection, action: sqlite3.Row) -> 
     cards = [
         f"{card['title']}: {card['text']}"
         for card in fetch_drawn_cards(connection, scenario["id"])
-        if card["drawn_turn"] == action["turn"]
+        if card["drawn_turn"] == action["turn"] and is_on(scenario["mode"], "event_deck")
     ]
     zones = fetch_zones(connection, scenario["id"])
     tokens = []
@@ -55,7 +56,9 @@ def build_advice_prompt(connection: sqlite3.Connection, action: sqlite3.Row) -> 
             continue  # berättelsen visas på projektorn, så AI:n ska inte känna till markören
         owner = actors[token["actor_id"]]["name"] if token["actor_id"] else "neutral"
         tokens.append(f"{token['label']} ({owner}): {zone_name(zones, token['x'], token['y'])}")
-    all_facts = fetch_facts(connection, scenario["id"])
+    all_facts = (
+        fetch_facts(connection, scenario["id"]) if is_on(scenario["mode"], "facts") else []
+    )
     # Läget i handlingens drag, även om berättelsen skrivs senare.
     facts = [
         fact["text"]

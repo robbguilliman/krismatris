@@ -5,6 +5,7 @@ from typing import Annotated, Literal, Self
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from db import MAX_CAPABILITY_NAME
+from features import Mode
 from zones import Zone
 
 MIN_ACTORS = 2
@@ -41,7 +42,16 @@ class Motivation(BaseModel):
     reason: Reason
 
 
-InterventionKind = Literal["justering", "utan tärning", "regel", "återöppnat", "kort tillbaka"]
+InterventionKind = Literal[
+    "justering",
+    "utan tärning",
+    "regel",
+    "återöppnat",
+    "kort tillbaka",
+    "improviserat",  # nytt kort, ny markör eller ny aktör
+    "händelse",  # spelledarhändelse
+    "läge",  # bytet till fullt läge
+]
 
 
 class InterventionMark(BaseModel):
@@ -121,6 +131,7 @@ class ScenarioCreate(BaseModel):
     question: str = ""
     map_template: str | None = None  # None = ingen karta i appen
     zones: list[ZoneCreate] = []
+    mode: Mode = "full"
     actors: list[ActorSetup] = []  # tom = läggs till efteråt
 
 
@@ -136,6 +147,8 @@ class Scenario(BaseModel):
     revealed_turn: int  # handlingarna är avslöjade till och med det här draget
     revision: int  # ökar vid varje ändring i scenariot
     map_template: str  # vilken karta som ritas, se MAP_TEMPLATES i zones.py
+    mode: Mode  # vilka funktioner som är på, se features.py
+    start_mode: Mode  # dit nollställningen går tillbaka
     template_key: str | None  # None = skapad utan mall
     run_number: int | None
 
@@ -155,6 +168,7 @@ class Template(BaseModel):
     description: str
     built_in: bool
     intro: bool  # passar första gången
+    default_mode: Mode  # förvalet när en omgång startas
     created_at: str
     actors: list[ActorLabel]
     map_template: str
@@ -166,6 +180,7 @@ class TemplateStart(BaseModel):
     """Valen när en omgång startas."""
 
     with_map: bool = True  # False = gruppen har en egen karta i rummet
+    mode: Mode | None = None  # None = mallens förval
 
 
 class ScenarioSummary(Scenario):
@@ -186,7 +201,9 @@ class Revision(BaseModel):
     revision: int
 
 
-class ActorCreate(BaseModel):
+class ActorCreate(Override):
+    """Med force läggs aktören till mitt i spelet, och då styrs den av spelledaren."""
+
     name: RequiredText
     goal: str = ""
     color: HexColor
@@ -203,7 +220,7 @@ class ActorUpdate(BaseModel):
     goal_result: GoalResult | None
 
 
-class CapabilityCreate(BaseModel):
+class CapabilityFields(BaseModel):
     """Ett nytt förmågekort. Bonuskort förbrukas, privilegierade kort är obegränsade."""
 
     name: Annotated[RequiredText, StringConstraints(max_length=MAX_CAPABILITY_NAME)]
@@ -219,6 +236,10 @@ class CapabilityCreate(BaseModel):
         if self.kind == "bonus" and self.uses is None:
             self.uses = 1
         return self
+
+
+class CapabilityCreate(CapabilityFields, Override):
+    pass
 
 
 class Capability(BaseModel):
@@ -255,6 +276,7 @@ class Actor(BaseModel):
     capability_count: int = 0  # kort som går att använda, syns för alla
     secret_goal: str | None = None  # None = dolt för den som frågar
     goal_result: GoalResult | None = None
+    gm_controlled: bool = False  # spelledaren lägger aktörens handlingar
 
 
 class ActionCreate(Override):
@@ -362,6 +384,16 @@ class TokenUpdate(Override):
     action_id: int | None = None  # handlingen som flytten följer av
 
 
+class TokenCreate(Motivation):
+    """En ny markör mitt i spelet. Zonen följer av platsen på kartan."""
+
+    label: Annotated[RequiredText, StringConstraints(max_length=MAX_TOKEN_LABEL)]
+    actor_id: int | None = None  # None = neutral
+    x: float = Field(ge=0, le=100)
+    y: float = Field(ge=0, le=100)
+    confirmed: bool = True  # False = syns bara för spelledaren och ägaren
+
+
 class Move(BaseModel):
     """En markör som har bytt zon."""
 
@@ -382,8 +414,17 @@ class CardFields(BaseModel):
     modifier: int = Field(default=0, ge=-2, le=2)
 
 
-class CardCreate(CardFields):
+class CardCreate(CardFields, Override):
+    """Ett nytt kort i leken, eller med draw ett improviserat kort som dras direkt."""
+
     actor_id: int | None = None  # None = gäller alla aktörer
+    draw: bool = False
+
+    @model_validator(mode="after")
+    def check_draw(self) -> Self:
+        if self.draw and self.reason is None:
+            raise ValueError("Det krävs en motivering för att improvisera")
+        return self
 
 
 class Card(BaseModel):
@@ -396,6 +437,7 @@ class Card(BaseModel):
     modifier: int  # 0 = kortet påverkar inga slag
     actor_id: int | None  # None = gäller alla aktörer
     drawn_turn: int | None  # None = ligger i leken
+    improvised_turn: int | None = None  # None = kortet hör till startläget
 
 
 class InsightCreate(BaseModel):
@@ -478,6 +520,29 @@ class Indicator(IndicatorFields):
     changes: list[IndicatorChange]
 
 
+class GmEventCreate(Motivation):
+    """En berättad händelse, som också kan skapa ett faktum och ändra en indikator."""
+
+    text: Annotated[RequiredText, StringConstraints(max_length=300)]
+    fact: Annotated[RequiredText, StringConstraints(max_length=120)] | None = None
+    indicator_id: int | None = None
+    delta: Literal[-2, -1, 1, 2] | None = None
+
+    @model_validator(mode="after")
+    def check_indicator(self) -> Self:
+        if (self.indicator_id is None) != (self.delta is None):
+            raise ValueError("Välj både indikator och steg")
+        return self
+
+
+class GmEvent(BaseModel):
+    """En spelledarhändelse. Motiveringen visas först i rapporten."""
+
+    id: int
+    turn: int
+    text: str
+
+
 class TurnValue(BaseModel):
     turn: int  # 0 = start
     value: int
@@ -505,6 +570,7 @@ class ScenarioDetail(Scenario):
     zones: list[Zone]  # tom om scenariot saknar karta
     has_map: bool  # False med zoner = gruppen spelar på en egen karta
     interventions: list[InterventionMark]
+    events: list[GmEvent]
     skipped_actor_ids: list[int]  # saknade handling när spelledaren avslöjade draget ändå
 
 
@@ -515,6 +581,7 @@ class ActorResult(Actor):
 
 class ReportTurn(BaseModel):
     turn: int
+    events: list[GmEvent]
     cards: list[Card]
     actions: list[Action]
     moves: list[Move]

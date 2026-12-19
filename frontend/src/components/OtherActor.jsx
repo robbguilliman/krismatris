@@ -17,6 +17,7 @@ function OtherActor({
   return (
     <section className="actor-surface space-y-3 p-4" style={{ '--actor': actor.color }}>
       <h3 className="font-mono text-lg font-bold">{actor.name}</h3>
+      {actor.gm_controlled && <p className="text-sm text-accent">Styrs av spelledaren</p>}
       {actions.length === 0 && <p className="text-muted">Har inte lagt sin handling än.</p>}
       {actions.map((action) => {
         const open = revealed && action.success === null

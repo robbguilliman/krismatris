@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createScenario, getMapTemplates } from '../api.js'
 import Button from '../components/Button.jsx'
+import ModePicker from '../components/ModePicker.jsx'
 import ConfirmButton from '../components/ConfirmButton.jsx'
 import MapPicker from '../components/MapPicker.jsx'
 import SectionTitle from '../components/SectionTitle.jsx'
@@ -143,7 +144,12 @@ function NewScenario({ wantedStep }) {
           </>
         )}
         {step === 3 && <SetupActors draft={draft} onChange={change} />}
-        {step === LAST_STEP && <SetupReview draft={draft} />}
+        {step === LAST_STEP && (
+          <>
+            <SetupReview draft={draft} />
+            <ModePicker value={draft.mode} onChange={(mode) => change({ mode })} />
+          </>
+        )}
 
         {error && (
           <p role="alert" className="whitespace-pre-line text-red-400">

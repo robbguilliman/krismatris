@@ -45,7 +45,7 @@ med sköld går att använda flera gånger. Spelledaren bedömer om kortet passa
 
 Appen stoppar aldrig spelledaren. Säger en regel nej visas **Gör ändå**, som frågar efter en
 motivering. Spelledaren kan också justera summan, avgöra utan tärning, återöppna ett avgörande och
-ge tillbaka ett förmågekort. Varje ingrepp visas med sin motivering i efterhandsanalysen.
+ge tillbaka ett förmågekort. Med **Ingrip** lägger spelledaren till en händelse, en markör eller en aktör mitt i spelet. Varje ingrepp visas med sin motivering i efterhandsanalysen.
 
 ![Spelledarens ingrepp i efterhandsanalysen: en justering med motivering](screenshots/ingrepp.png)
 
@@ -227,10 +227,18 @@ pytest
 
 ## Mallar och omgångar
 
-Startsidan visar **mallar** och **omgångar**. En mall är ett orört scenario. **Starta ny omgång**
-gör en egen kopia med nya spelarlänkar, så samma mall går att spela hur många gånger som helst.
+Startsidan visar **mallar** och **omgångar**. En mall är ett orört scenario. När ni startar den
+gör appen en egen kopia med nya spelarlänkar, så samma mall går att spela hur många gånger som helst.
 "Stormen över Västerö" är en inbyggd mall och finns alltid. Där finns också fyra korta exempel, ett
 för varje annan karta: kust, stad, gräns och rutnät.
+
+Varje mall har två knappar. Förvalet är markerat:
+
+- **Spela grundläge:** handlingar, motargument, tärning, dolda mål och karta. Går att förklara på en
+  minut. Förvalt för Stormen över Västerö.
+- **Spela fullt läge:** dessutom händelsekort, förmågekort, fakta, indikatorer och insikter.
+
+Reglerna är desamma. Ni kan byta från grundläge till fullt läge mitt i spelet, men inte tillbaka.
 
 När spelet är klart klickar ni **Avsluta omgång** i efterhandsanalysen. Omgången flyttas då till
 **Avslutade omgångar** och går att öppna igen. **Ta bort** på startsidan raderar en omgång för gott.
@@ -257,7 +265,7 @@ Det finns två sätt:
 2. **Karta:** välj en av sju kartor, eller ingen om ni har en egen i rummet. På de kartor som har zoner
    namnger ni dem själva.
 3. **Aktörer:** två till fyra, med mål, dolt mål, färg och förmågekort.
-4. **Granska och starta:** kontrollera allt. Inget sparas förrän ni startar, och sedan är aktörerna
+4. **Granska och starta:** kontrollera allt och välj grundläge eller fullt läge. Inget sparas förrän ni startar, och sedan är aktörerna
    låsta.
 
 ![Nytt scenario, steg 2: sju kartor att välja mellan, eller ingen karta](screenshots/nytt-scenario.png)
@@ -317,6 +325,7 @@ backend/
   queries.py      läser ur databasen och filtrerar efter roll
   rules.py        regler som kan säga nej, och spelledarens ingrepp
   game_logic.py   spelreglerna, utan databas
+  features.py     vilka funktioner som visas i grundläge och fullt läge
   zones.py        kartmallarna och zonerna
   package_map.py  granskning före import, och byte av karta
   packages.py     importerar och exporterar scenarier

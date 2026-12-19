@@ -23,6 +23,11 @@ const PARTS = [
     write: 'Frågan som spelet ska ge svar på. Formulera den helst själva.',
   },
   {
+    name: 'Läge',
+    need: 'Valfritt, annars full',
+    write: 'Grund eller full. Det är bara förvalet, ni kan välja varje gång ni startar.',
+  },
+  {
     name: 'Förmågekort',
     need: 'Valfritt, högst 4 per aktör',
     write: 'Namn, vem kortet tillhör, när det används, plus 1–3 och hur många gånger.',

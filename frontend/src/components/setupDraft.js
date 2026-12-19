@@ -30,6 +30,7 @@ export const newDraft = () => ({
   zones: [], // { slot, place, name, supports }, se ZoneFields
   actorCount: null,
   actors: ACTOR_COLORS.map(newActor),
+  mode: 'full', // läget som spelet startar i, se features.js
 })
 
 export const capitalize = (text) => text[0].toUpperCase() + text.slice(1)
@@ -131,6 +132,7 @@ export function toScenario(draft) {
     title: draft.title,
     background: draft.background,
     question: draft.question,
+    mode: draft.mode,
     map_template: draft.map?.id ?? null,
     zones: draft.map?.fixed
       ? []
