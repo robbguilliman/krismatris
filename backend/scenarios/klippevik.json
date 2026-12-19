@@ -43,6 +43,13 @@
           "kind": "bonus",
           "value": 1,
           "uses": 1
+        },
+        {
+          "name": "Kommunens kanaler",
+          "text": "Officiell information till invånarna",
+          "kind": "privileged",
+          "value": 1,
+          "uses": null
         }
       ]
     },
@@ -57,6 +64,57 @@
           "text": "Handlingar till sjöss",
           "kind": "bonus",
           "value": 2,
+          "uses": 1
+        },
+        {
+          "name": "Försäkringen",
+          "text": "Handlingar som kräver pengar",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
+        }
+      ]
+    },
+    {
+      "name": "Fiskarna",
+      "goal": "Kunna fiska igen så snart som möjligt",
+      "secret_goal": "Få ersättning även för fångster som ändå hade uteblivit.",
+      "color": "#22c55e",
+      "capabilities": [
+        {
+          "name": "Lokalkännedom",
+          "text": "Handlingar till sjöss nära kusten",
+          "kind": "privileged",
+          "value": 1,
+          "uses": null
+        },
+        {
+          "name": "Egna båtar",
+          "text": "Handlingar som kräver många båtar",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 1
+        }
+      ]
+    },
+    {
+      "name": "Miljögruppen",
+      "goal": "Skydda fåglarna på skären",
+      "secret_goal": "Använda olyckan för att stoppa all oljetrafik till hamnen.",
+      "color": "#a855f7",
+      "capabilities": [
+        {
+          "name": "Starka bilder",
+          "text": "Handlingar som ska påverka opinionen",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 1
+        },
+        {
+          "name": "Biologer",
+          "text": "Handlingar som bygger på fakta om miljön",
+          "kind": "bonus",
+          "value": 1,
           "uses": 1
         }
       ]
@@ -80,6 +138,24 @@
       "text": "Bilder på oljan sprids. Alla vill ha svar.",
       "modifier": 0,
       "actor": null
+    },
+    {
+      "title": "Fisken luktar olja",
+      "text": "Butiker slutar köpa fisk från trakten.",
+      "modifier": -1,
+      "actor": "Fiskarna"
+    },
+    {
+      "title": "Sällsynt fågel hittad",
+      "text": "En skadad fågel får stor uppmärksamhet.",
+      "modifier": 1,
+      "actor": "Miljögruppen"
+    },
+    {
+      "title": "Sjöräddningen övar",
+      "text": "Extra båtar finns i närheten i dag.",
+      "modifier": 0,
+      "actor": null
     }
   ],
   "indicators": [
@@ -88,10 +164,17 @@
       "description": "Hur stor del av kusten som är fri från olja.",
       "start_value": 6,
       "higher_is_better": true
+    },
+    {
+      "name": "Stöd för hamnen",
+      "description": "Hur många invånare som vill behålla oljetrafiken.",
+      "start_value": 6,
+      "higher_is_better": true
     }
   ],
   "start_facts": [
-    "Fartyget läcker olja"
+    "Fartyget läcker olja",
+    "Fisket är tillfälligt stoppat"
   ],
   "tokens": [
     {
@@ -125,6 +208,30 @@
       "confirmed": true,
       "x": 45,
       "y": 24
+    },
+    {
+      "label": "Fiskebåtar",
+      "actor": "Fiskarna",
+      "zone": "Fartyget",
+      "confirmed": true,
+      "x": 14,
+      "y": 74
+    },
+    {
+      "label": "Provtagare",
+      "actor": "Miljögruppen",
+      "zone": "Fågelskären",
+      "confirmed": true,
+      "x": 38,
+      "y": 31
+    },
+    {
+      "label": "Drönare",
+      "actor": "Miljögruppen",
+      "zone": "Badstranden",
+      "confirmed": false,
+      "x": 42,
+      "y": 80
     }
   ]
 }

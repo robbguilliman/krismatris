@@ -16,6 +16,7 @@ export const STEP_NAMES = [
 // revealed är true när spelledaren har avslöjat dragets handlingar.
 // skippedIds är aktörer utan handling som spelledaren har gått vidare utan.
 // hasDeck, canDraw och hasMap: egna scenarier saknar kort och karta, och leken kan ta slut.
+// ownMap är true när gruppen spelar på en egen karta i rummet.
 export function turnPhase(
   actors,
   turnActions,
@@ -26,12 +27,13 @@ export function turnPhase(
     hasDeck = true,
     canDraw = hasDeck,
     hasMap = true,
+    ownMap = false,
     needsIndicators = false,
   } = {},
 ) {
   const names = [...STEP_NAMES]
   if (!hasDeck) names[0] = 'Läget'
-  if (!hasMap) names[5] = 'Berättelse'
+  if (!hasMap && !ownMap) names[5] = 'Berättelse'
   const phase = (step, instruction) => ({ step, names, instruction })
 
   const namesWhere = (test) =>
@@ -79,8 +81,10 @@ export function turnPhase(
   const untold = actorsWith((action) => !action.narrative)
   if (untold) {
     const adjust = needsIndicators ? ' Justera indikatorerna.' : ''
-    const move = hasMap ? '. Flytta markörerna som påverkades.' : ''
-    return phase(6, `Alla handlingar är avgjorda. Berättelse saknas för: ${untold}${move || '.'}${adjust}`)
+    let move = ''
+    if (hasMap) move = ' Flytta markörerna som påverkades.'
+    else if (ownMap) move = ' Flytta pjäserna på er egen karta.'
+    return phase(6, `Alla handlingar är avgjorda. Berättelse saknas för: ${untold}.${move}${adjust}`)
   }
   // Ibland påverkas inget, så det här är en påminnelse. Nästa drag går att klicka på ändå.
   if (needsIndicators) {
@@ -121,6 +125,7 @@ export function phaseOf(scenario) {
       hasDeck: scenario.cards.length > 0 || scenario.cards_left > 0,
       canDraw: scenario.cards_left > 0,
       hasMap: scenario.tokens.length > 0,
+      ownMap: scenario.tokens.length === 0 && scenario.zones.length > 0,
       needsIndicators:
         scenario.indicators.length > 0 &&
         !scenario.indicators.some(({ changes }) =>

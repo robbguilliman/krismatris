@@ -105,7 +105,11 @@ def test_every_example_can_be_started(key: str) -> None:
         token.zone or OUTSIDE_ZONES for token in package.tokens
     ]
     if key != "vastero":
-        assert len(package.actors) == 2
+        assert 3 <= len(package.actors) <= 4
+        owners = {token.actor for token in package.tokens}
+        for actor in package.actors:
+            assert actor.goal and actor.secret_goal and actor.capabilities
+            assert actor.name in owners  # alla har något på kartan
         assert request("GET", path + "/package", GM)[1] == exported(package, scenario)
 
 

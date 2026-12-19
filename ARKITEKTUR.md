@@ -69,6 +69,9 @@ till tabellen `zones` när en omgång skapas och följer med scenariot till fron
 ytor. `Map` väljer ritning i `mapDrawings.js`. `MapSheet` ritar det gemensamma: zonnamn, vald zon
 och hovring.
 
+Kartan visas när scenariot har markörer. Med `with_map: false` startar en omgång utan markörer, för
+grupper med en egen karta i rummet. Zonerna finns kvar, och `OwnMap` visar platserna i stället.
+
 En ny karta: 1) lägg till den i `MAP_TEMPLATES`, 2) rita en SVG och lägg den i `mapDrawings.js`,
 3) beskriv platserna i `underlag.txt` och `ai-instruktion.txt`, 4) lägg ett exempelscenario i
 `backend/scenarios/`. `test_maps.py` kontrollerar platserna och exemplen.

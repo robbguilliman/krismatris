@@ -48,6 +48,13 @@
           "kind": "bonus",
           "value": 2,
           "uses": 1
+        },
+        {
+          "name": "Öppen logg",
+          "text": "Handlingar som visar fakta om felet",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
         }
       ]
     },
@@ -62,6 +69,35 @@
           "text": "Handlingar som sätter press på bolaget",
           "kind": "bonus",
           "value": 1,
+          "uses": 1
+        },
+        {
+          "name": "Många butiker",
+          "text": "Handlingar som kräver räckvidd",
+          "kind": "privileged",
+          "value": 1,
+          "uses": null
+        }
+      ]
+    },
+    {
+      "name": "Tillsynen",
+      "goal": "Ta reda på vad som har hänt och skydda kunderna",
+      "secret_goal": "Undvika frågor om varför bolaget godkändes i våras.",
+      "color": "#eab308",
+      "capabilities": [
+        {
+          "name": "Rätt att kräva svar",
+          "text": "Handlingar som begär uppgifter",
+          "kind": "privileged",
+          "value": 1,
+          "uses": null
+        },
+        {
+          "name": "Experthjälp",
+          "text": "Handlingar som kräver teknisk kunskap",
+          "kind": "bonus",
+          "value": 2,
           "uses": 1
         }
       ]
@@ -85,6 +121,18 @@
       "text": "Butiker stänger tidigare.",
       "modifier": 0,
       "actor": null
+    },
+    {
+      "title": "Ny lag i kraft",
+      "text": "Läckor måste anmälas snabbare än förut.",
+      "modifier": 1,
+      "actor": "Tillsynen"
+    },
+    {
+      "title": "Fel version",
+      "text": "En uppdatering gör felet värre.",
+      "modifier": -1,
+      "actor": null
     }
   ],
   "indicators": [
@@ -93,10 +141,17 @@
       "description": "Hur mycket kunderna litar på betalningarna.",
       "start_value": 5,
       "higher_is_better": true
+    },
+    {
+      "name": "Kunskap om felet",
+      "description": "Hur säkert man vet vad som orsakade felet.",
+      "start_value": 2,
+      "higher_is_better": true
     }
   ],
   "start_facts": [
-    "Kortbetalningar fungerar inte"
+    "Kortbetalningar fungerar inte",
+    "Orsaken till felet är okänd"
   ],
   "tokens": [
     {
@@ -130,6 +185,22 @@
       "confirmed": true,
       "x": 50,
       "y": 72
+    },
+    {
+      "label": "Inspektör",
+      "actor": "Tillsynen",
+      "zone": "Myndigheterna",
+      "confirmed": true,
+      "x": 86,
+      "y": 64
+    },
+    {
+      "label": "Kundtjänst",
+      "actor": "Betalbolaget",
+      "zone": "Kunderna",
+      "confirmed": true,
+      "x": 14,
+      "y": 70
     }
   ]
 }

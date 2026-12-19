@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ActorNames from './ActorNames.jsx'
 import ConfirmButton from './ConfirmButton.jsx'
 
 const MIN_ACTORS = 2
@@ -41,16 +42,7 @@ function ScenarioCard({ scenario, onDelete }) {
       </div>
       <h3 className="font-mono text-2xl font-bold wrap-anywhere">{title}</h3>
       {question && <p className="wrap-anywhere text-muted">{question}</p>}
-      {actors.length > 0 && (
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          {actors.map(({ name, color }, index) => (
-            <li key={index} className="flex min-w-0 items-center gap-2 wrap-anywhere">
-              <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: color }} />
-              {name}
-            </li>
-          ))}
-        </ul>
-      )}
+      {actors.length > 0 && <ActorNames actors={actors} />}
       <div className="flex flex-wrap gap-x-6 gap-y-2 border-t border-line pt-3 font-semibold">
         <a href={`#/scenarios/${id}`} className="text-accent hover:text-white">
           {link} <span aria-hidden="true">→</span>

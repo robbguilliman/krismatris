@@ -39,8 +39,8 @@ function ScenarioList() {
     setFocusCount(focusCount + 1)
   }
 
-  async function handleStart(key) {
-    const run = await startTemplate(key)
+  async function handleStart(key, withMap) {
+    const run = await startTemplate(key, withMap)
     window.location.hash = `#/scenarios/${run.id}`
   }
 

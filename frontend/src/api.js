@@ -151,7 +151,9 @@ export const createScenario = (scenario) => request('/scenarios', 'POST', scenar
 
 // Mallarna på startsidan. En mall är orörd, och varje start ger en ny omgång.
 export const getTemplates = () => request('/templates')
-export const startTemplate = (key) => request(`/templates/${key}/start`, 'POST')
+// withMap false: gruppen har en egen karta i rummet.
+export const startTemplate = (key, withMap = true) =>
+  request(`/templates/${key}/start`, 'POST', { with_map: withMap })
 export const deleteTemplate = (key) => request(`/templates/${key}`, 'DELETE')
 export const getTemplatePackage = (key) => request(`/templates/${key}/package`)
 

@@ -234,6 +234,9 @@ för varje annan karta: kust, stad, gräns och rutnät.
 När spelet är klart klickar ni **Avsluta omgång** i efterhandsanalysen. Omgången flyttas då till
 **Avslutade omgångar** och går att öppna igen. **Ta bort** på startsidan raderar en omgång för gott.
 
+Har ni en egen karta i rummet kryssar ni i **Vi har en egen karta** på mallen innan ni startar. Då
+visas ingen karta i appen, men allt annat fungerar som vanligt.
+
 En omgång är ett helt spel med flera drag. "Omgång 2" är det andra spelet på samma mall.
 
 ## Egna scenarier

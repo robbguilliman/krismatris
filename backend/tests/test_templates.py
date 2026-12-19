@@ -269,3 +269,44 @@ def test_older_games_become_runs() -> None:
 def test_keys_are_plain() -> None:
     assert make_key("Kris i Malmö: 2 dygn!") == "kris-i-malmo-2-dygn"
     assert make_key("???") == "mall"
+
+
+def test_templates_show_actors_and_map_but_no_secrets() -> None:
+    gm("POST", IMPORT, OWN_TEXT)
+    templates = {item["title"]: item for item in request("GET", "/api/templates")[1]}
+    vastero, own = templates[TITLE], templates["Strejk på Åsö"]
+    assert [actor["name"] for actor in vastero["actors"]] == [
+        actor["name"] for actor in db.read_example()["actors"]
+    ]
+    assert all(actor.keys() == {"name", "color"} for actor in vastero["actors"])
+    assert (vastero["map_name"], len(vastero["zones"])) == ("ö", 5)
+    assert (own["map_name"], own["zones"], len(own["actors"])) == (None, [], 2)
+    assert "Falska konton" not in json.dumps(vastero)  # en dold markör
+
+
+def test_a_run_can_be_played_on_an_own_map() -> None:
+    status, run = request("POST", START, GM, {"with_map": False})
+    path = f"/api/scenarios/{run['id']}"
+    scenario = gm("GET", path)
+    assert (status, scenario["tokens"], len(scenario["zones"])) == (201, [], 5)
+    with_map = gm("GET", f"/api/scenarios/{gm('POST', START)['id']}")
+    for part in ("facts", "indicators"):  # allt annat är detsamma
+        assert len(scenario[part]) == len(with_map[part]) > 0
+    assert [actor["name"] for actor in scenario["actors"]] == [
+        actor["name"] for actor in with_map["actors"]
+    ]
+    assert scenario["cards_left"] == with_map["cards_left"]
+    assert len(with_map["tokens"]) == 7
+
+    gm("POST", path + "/draw-card")
+    actions = [
+        gm("POST", path + "/actions", {"actor_id": actor["id"], "description": "X"})["id"]
+        for actor in scenario["actors"]
+    ]
+    gm("POST", path + "/reveal-actions")
+    for action_id in actions:
+        gm("POST", f"/api/actions/{action_id}/adjudicate", {})
+    assert gm("POST", path + "/next-turn")["current_turn"] == 2
+    assert gm("POST", path + "/reset")["current_turn"] == 1
+    assert (gm("GET", path)["tokens"], gm("GET", path + "/report")["tokens"]) == ([], [])
+    assert gm("GET", path + "/package")["tokens"] == []

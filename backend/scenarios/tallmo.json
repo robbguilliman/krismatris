@@ -48,6 +48,13 @@
           "kind": "bonus",
           "value": 1,
           "uses": 1
+        },
+        {
+          "name": "Reservrutiner",
+          "text": "Handlingar som ersätter datorsystemet",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
         }
       ]
     },
@@ -63,6 +70,35 @@
           "kind": "bonus",
           "value": 2,
           "uses": 1
+        },
+        {
+          "name": "Egen tekniker",
+          "text": "Handlingar som gäller datorsystemet",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
+        }
+      ]
+    },
+    {
+      "name": "Åkeriet",
+      "goal": "Få fram lasten innan den förstörs",
+      "secret_goal": "Få igenom en last som saknar rätt papper.",
+      "color": "#f97316",
+      "capabilities": [
+        {
+          "name": "Förarnas nätverk",
+          "text": "Handlingar som samlar många förare",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 1
+        },
+        {
+          "name": "Kontakter på båda sidor",
+          "text": "Förhandlingar över gränsen",
+          "kind": "privileged",
+          "value": 1,
+          "uses": null
         }
       ]
     }
@@ -85,6 +121,18 @@
       "text": "Förarna kräver besked före kvällen.",
       "modifier": 0,
       "actor": null
+    },
+    {
+      "title": "Kontroll av last",
+      "text": "En bil har fel papper. Alla kontroller skärps.",
+      "modifier": -1,
+      "actor": "Åkeriet"
+    },
+    {
+      "title": "Besök från huvudstaden",
+      "text": "En minister vill se läget på plats.",
+      "modifier": 0,
+      "actor": null
     }
   ],
   "indicators": [
@@ -93,10 +141,17 @@
       "description": "Hur mycket trafik som kommer igenom.",
       "start_value": 2,
       "higher_is_better": true
+    },
+    {
+      "name": "Förarnas tålamod",
+      "description": "Hur länge förarna orkar vänta lugnt.",
+      "start_value": 5,
+      "higher_is_better": true
     }
   ],
   "start_facts": [
-    "Övergången är stängd för lastbilar"
+    "Övergången är stängd för lastbilar",
+    "Köerna är fem kilometer på varje sida"
   ],
   "tokens": [
     {
@@ -130,6 +185,22 @@
       "confirmed": true,
       "x": 82,
       "y": 80
+    },
+    {
+      "label": "Förare",
+      "actor": "Åkeriet",
+      "zone": "Västra lägret",
+      "confirmed": true,
+      "x": 16,
+      "y": 24
+    },
+    {
+      "label": "Ombud",
+      "actor": "Åkeriet",
+      "zone": "Österbyn",
+      "confirmed": false,
+      "x": 80,
+      "y": 20
     }
   ]
 }

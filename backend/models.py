@@ -117,6 +117,13 @@ class Scenario(BaseModel):
     run_number: int | None
 
 
+class ActorLabel(BaseModel):
+    """Det som startsidan visar om en aktör."""
+
+    name: str
+    color: str
+
+
 class Template(BaseModel):
     """En mall i listan på startsidan. Paketet skickas aldrig, för det innehåller dolda mål."""
 
@@ -126,13 +133,16 @@ class Template(BaseModel):
     built_in: bool
     intro: bool  # passar första gången
     created_at: str
+    actors: list[ActorLabel]
+    map_template: str
+    map_name: str | None  # None = mallen saknar karta, eftersom den inte har några markörer
+    zones: list[Zone]  # till bilden av kartan
 
 
-class ActorLabel(BaseModel):
-    """Det som startsidan visar om en aktör."""
+class TemplateStart(BaseModel):
+    """Valen när en omgång startas."""
 
-    name: str
-    color: str
+    with_map: bool = True  # False = gruppen har en egen karta i rummet
 
 
 class ScenarioSummary(Scenario):

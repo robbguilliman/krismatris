@@ -21,7 +21,7 @@ from models import (
     UsedCapability,
 )
 from roles import Role, owns_actor
-from zones import Zone
+from zones import MAP_TEMPLATES, Zone, place_zones
 
 
 def visible_interventions(
@@ -107,7 +107,15 @@ def fetch_template(connection: sqlite3.Connection, key: str) -> sqlite3.Row:
 def build_template(row: sqlite3.Row) -> Template:
     """Det som alla får veta om mallen. Beskrivningen är analysfrågan, annars bakgrunden."""
     package = json.loads(row["package"])
-    return Template(**row, description=package["question"] or package["background"])
+    map_template = package["map_template"]
+    return Template(
+        **row,
+        description=package["question"] or package["background"],
+        actors=package["actors"],  # ActorLabel tar bara med namn och färg
+        map_template=map_template,
+        map_name=MAP_TEMPLATES[map_template].name if package["tokens"] else None,
+        zones=place_zones(map_template, package["zones"]),
+    )
 
 
 def fetch_zones(connection: sqlite3.Connection, scenario_id: int) -> list[Zone]:

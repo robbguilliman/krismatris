@@ -48,6 +48,13 @@
           "kind": "bonus",
           "value": 1,
           "uses": 1
+        },
+        {
+          "name": "Stadens kanaler",
+          "text": "Officiell information till invånarna",
+          "kind": "privileged",
+          "value": 1,
+          "uses": null
         }
       ]
     },
@@ -60,6 +67,57 @@
         {
           "name": "Mobila elverk",
           "text": "Handlingar som ger tillfällig ström",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 1
+        },
+        {
+          "name": "Nätkartan",
+          "text": "Handlingar som bygger på kunskap om elnätet",
+          "kind": "privileged",
+          "value": 1,
+          "uses": null
+        }
+      ]
+    },
+    {
+      "name": "Sjukhuset",
+      "goal": "Hålla vården igång utan avbrott",
+      "secret_goal": "Dölja att reservkraften bara räcker halva natten.",
+      "color": "#22c55e",
+      "capabilities": [
+        {
+          "name": "Prioriterad kund",
+          "text": "Handlingar som kräver el eller bränsle",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 1
+        },
+        {
+          "name": "Läkarnas ord",
+          "text": "Handlingar som ska övertyga andra",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
+        }
+      ]
+    },
+    {
+      "name": "Lokalradion",
+      "goal": "Ge invånarna snabb och rätt information",
+      "secret_goal": "Vara först med att avslöja vem som bär ansvaret.",
+      "color": "#ec4899",
+      "capabilities": [
+        {
+          "name": "Direktsändning",
+          "text": "Handlingar som sprider information",
+          "kind": "privileged",
+          "value": 1,
+          "uses": null
+        },
+        {
+          "name": "Källa i bolaget",
+          "text": "Handlingar som granskar någon",
           "kind": "bonus",
           "value": 2,
           "uses": 1
@@ -85,6 +143,24 @@
       "text": "Många samlas där det fortfarande är ljust.",
       "modifier": 0,
       "actor": null
+    },
+    {
+      "title": "Hissar har stannat",
+      "text": "Flera personer sitter fast.",
+      "modifier": -1,
+      "actor": "Staden"
+    },
+    {
+      "title": "Bränslebil på väg",
+      "text": "Diesel till reservkraften är på väg.",
+      "modifier": 1,
+      "actor": "Sjukhuset"
+    },
+    {
+      "title": "Lyssnarna ringer",
+      "text": "Många hör av sig med egna uppgifter.",
+      "modifier": 1,
+      "actor": "Lokalradion"
     }
   ],
   "indicators": [
@@ -93,10 +169,17 @@
       "description": "Hur mycket invånarna litar på besluten.",
       "start_value": 6,
       "higher_is_better": true
+    },
+    {
+      "name": "Vårdens läge",
+      "description": "Hur väl sjukhuset klarar att ge vård.",
+      "start_value": 7,
+      "higher_is_better": true
     }
   ],
   "start_facts": [
-    "Norrhöjden och Stadskärnan saknar ström"
+    "Norrhöjden och Stadskärnan saknar ström",
+    "Sjukhuset går på reservkraft"
   ],
   "tokens": [
     {
@@ -130,6 +213,22 @@
       "confirmed": true,
       "x": 67.5,
       "y": 50
+    },
+    {
+      "label": "Ambulanser",
+      "actor": "Sjukhuset",
+      "zone": "Sjukhussidan",
+      "confirmed": true,
+      "x": 93,
+      "y": 30
+    },
+    {
+      "label": "Reporter",
+      "actor": "Lokalradion",
+      "zone": "Norrhöjden",
+      "confirmed": true,
+      "x": 30,
+      "y": 22
     }
   ]
 }
