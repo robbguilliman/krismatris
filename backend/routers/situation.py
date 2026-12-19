@@ -35,6 +35,7 @@ from rules import (
     RuleCheck,
     log_intervention,
     require_decided_action,
+    require_feature,
     require_no_actions,
     require_success,
 )
@@ -97,8 +98,10 @@ def create_event(scenario_id: int, event: GmEventCreate) -> GmEvent:
     with open_db() as connection:
         scenario = fetch_scenario(connection, scenario_id)
         if event.fact is not None:
+            require_feature(scenario, "facts")
             insert_fact(connection, scenario, event.fact)
         if event.indicator_id is not None:
+            require_feature(scenario, "indicators")
             indicator = fetch_indicator(connection, event.indicator_id)
             if indicator["scenario_id"] != scenario_id:
                 raise HTTPException(
@@ -118,6 +121,7 @@ def create_insight(scenario_id: int, insight: InsightCreate) -> Insight:
     """Sparar en lärdom i det aktuella draget."""
     with open_db() as connection:
         scenario = fetch_scenario(connection, scenario_id)
+        require_feature(scenario, "insights")
         if insight.action_id is not None:
             action = fetch_action(connection, insight.action_id)
             if action["scenario_id"] != scenario_id:
@@ -138,6 +142,7 @@ def delete_insight(insight_id: int) -> Insight:
     """Tar bort en insikt och returnerar den."""
     with open_db() as connection:
         insight = Insight(**fetch_insight(connection, insight_id))
+        require_feature(fetch_scenario(connection, insight.scenario_id), "insights")
         connection.execute("DELETE FROM insights WHERE id = ?", (insight_id,))
         mark_changed(connection, insight.scenario_id)
         return insight
@@ -148,6 +153,7 @@ def create_fact(scenario_id: int, fact: FactCreate) -> Fact:
     """Lägger till ett faktum i det aktuella draget."""
     with open_db() as connection:
         scenario = fetch_scenario(connection, scenario_id)
+        require_feature(scenario, "facts")
         rules = RuleCheck(fact)
         if fact.source_action_id is not None:
             action = require_decided_action(connection, scenario_id, fact.source_action_id)
@@ -164,9 +170,10 @@ def revoke_fact(fact_id: int, revoke: FactRevoke = FactRevoke()) -> Fact:
     """Upphäver ett faktum som inte stämmer längre. Det finns kvar i historiken."""
     with open_db() as connection:
         fact = fetch_fact(connection, fact_id)
+        scenario = fetch_scenario(connection, fact["scenario_id"])
+        require_feature(scenario, "facts")
         if fact["revoked_turn"] is not None:
             raise HTTPException(status_code=400, detail="Faktumet är redan upphävt")
-        scenario = fetch_scenario(connection, fact["scenario_id"])
         rules = RuleCheck(revoke)
         if revoke.action_id is not None:
             action = require_decided_action(connection, scenario["id"], revoke.action_id)
@@ -187,6 +194,7 @@ def restore_fact(fact_id: int) -> Fact:
     with open_db() as connection:
         fact = fetch_fact(connection, fact_id)
         scenario = fetch_scenario(connection, fact["scenario_id"])
+        require_feature(scenario, "facts")
         if fact["revoked_turn"] != scenario["current_turn"]:
             raise HTTPException(
                 status_code=400, detail="Bara det som upphävts i det aktuella draget går att ångra"
@@ -205,6 +213,7 @@ def delete_fact(fact_id: int) -> Fact:
     with open_db() as connection:
         fact = Fact(**fetch_fact(connection, fact_id))
         scenario = fetch_scenario(connection, fact.scenario_id)
+        require_feature(scenario, "facts")
         if fact.created_turn != scenario["current_turn"]:
             raise HTTPException(
                 status_code=400,
@@ -228,6 +237,7 @@ def create_indicator(scenario_id: int, indicator: IndicatorCreate) -> Indicator:
     """Lägger till en indikator, innan spelets första handling är sparad."""
     with open_db() as connection:
         scenario = fetch_scenario(connection, scenario_id)
+        require_feature(scenario, "indicators")
         if len(build_indicators(connection, scenario_id)) >= MAX_INDICATORS:
             raise HTTPException(
                 status_code=400,
@@ -250,6 +260,7 @@ def create_indicator_change(indicator_id: int, change: IndicatorChangeCreate) ->
     with open_db() as connection:
         indicator = fetch_indicator(connection, indicator_id)
         scenario = fetch_scenario(connection, indicator["scenario_id"])
+        require_feature(scenario, "indicators")
         if change.action_id is not None:
             action = require_decided_action(connection, scenario["id"], change.action_id)
             if action["turn"] != scenario["current_turn"]:
@@ -270,6 +281,7 @@ def delete_indicator_change(change_id: int) -> IndicatorChange:
         change = IndicatorChange(**fetch_indicator_change(connection, change_id))
         indicator = fetch_indicator(connection, change.indicator_id)
         scenario = fetch_scenario(connection, indicator["scenario_id"])
+        require_feature(scenario, "indicators")
         if change.turn != scenario["current_turn"]:
             raise HTTPException(
                 status_code=400,

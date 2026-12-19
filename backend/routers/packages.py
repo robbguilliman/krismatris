@@ -18,7 +18,7 @@ from packages import (
 )
 from queries import build_template, fetch_actor, fetch_card, fetch_scenario, fetch_template
 from roles import GM_ONLY
-from rules import RuleCheck, log_intervention, require_turn_open
+from rules import RuleCheck, log_intervention, require_feature, require_turn_open
 from templates import BuiltInTemplateExists, require_own_title, save_template
 
 router = APIRouter()
@@ -85,6 +85,7 @@ def create_card(scenario_id: int, card: CardCreate) -> Card:
     aktuella draget, hör bara till omgången och räknas inte mot gränsen."""
     with open_db() as connection:
         scenario = fetch_scenario(connection, scenario_id)
+        require_feature(scenario, "event_deck")
         if card.actor_id is not None:
             actor = fetch_actor(connection, scenario_id, card.actor_id)
             if actor["improvised_turn"] is not None and not card.draw:

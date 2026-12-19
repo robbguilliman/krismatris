@@ -1,3 +1,4 @@
+import Feature from './Feature.jsx'
 import SelectField from './SelectField.jsx'
 import TextField from './TextField.jsx'
 import { formatModifier } from './cardEffect.js'
@@ -30,13 +31,15 @@ function ImproviseEvent({ fields, indicators, onChange }) {
         multiline
         required
       />
-      <TextField
-        label="Nytt faktum (valfritt)"
-        value={fields.fact}
-        onChange={set('fact')}
-        maxLength={120}
-        placeholder="Till exempel: Hamnen har ström"
-      />
+      <Feature name="facts">
+        <TextField
+          label="Nytt faktum (valfritt)"
+          value={fields.fact}
+          onChange={set('fact')}
+          maxLength={120}
+          placeholder="Till exempel: Hamnen har ström"
+        />
+      </Feature>
       {indicators.length > 0 && (
         <div className="grid gap-3 sm:grid-cols-2">
           <SelectField

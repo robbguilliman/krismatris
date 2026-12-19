@@ -1,6 +1,16 @@
 import { useState } from 'react'
 import Button from './Button.jsx'
+import { FEATURES, modeName } from '../features.js'
 import { STEP_NAMES } from './turnPhase.js'
+
+// Hela grundläget. Ska gå att läsa upp på en minut.
+const BASIC_STEPS = [
+  ['Handling', 'Alla skriver vad de gör och varför det borde lyckas. Ingen ser de andras än.'],
+  ['Visa', 'När alla är klara visar spelledaren alla handlingar samtidigt.'],
+  ['Motargument', 'De andra säger vad som talar emot varje handling.'],
+  ['Tärning', 'Starka argument ger +1, starka motargument −1. Två tärningar slås. 7 eller mer lyckas.'],
+  ['Berättelse', 'Spelledaren berättar vad som hände. Sedan börjar nästa drag.'],
+]
 
 // En text per steg, i samma ordning som STEP_NAMES.
 const STEP_TEXTS = [
@@ -25,17 +35,21 @@ const PLAYER_STEP_TEXTS = [
 ]
 
 // Förklaringar som visas när man klickar på namnet. Texten kan skilja sig för spelaren.
+// feature är funktionen som förklaras. Är den avslagen i läget visas inte förklaringen.
 const TOPICS = [
   {
     name: 'Förmågekort',
+    feature: 'capabilities',
     text: 'Det som aktören är särskilt bra på. Klicka på ett kort för att läsa det. När handlingen avgörs väljer ni kort som passar, och de ger plus på slaget. Blixt förbrukas, sköld kan användas flera gånger.',
   },
   {
     name: 'Fakta',
+    feature: 'facts',
     text: 'Lyckade handlingar blir fakta. Använd dem i era argument och välj dem under Stöds av fakta. Bedömer spelledaren före slaget att argumentet är starkt ger det +1. Faktumet ger inget plus av sig självt.',
   },
   {
     name: 'Indikatorer',
+    feature: 'indicators',
     text: 'Visar hur läget utvecklas, från 0 till 10. Spelledaren justerar dem efter ett avgörande. De ändrar inte slaget direkt, men när en indikator når Bra eller Dåligt föreslår appen ett faktum. Det kan alla bygga argument på, för eller emot. Efterhandsanalysen visar utvecklingen i ett diagram.',
   },
   {
@@ -44,6 +58,7 @@ const TOPICS = [
   },
   {
     name: 'Dolda markörer',
+    feature: 'hidden_tokens',
     text: 'En obekräftad markör har streckad ram. Den syns bara för dig och aktören som äger den, inte på projektorn. Klicka på markören och välj Bekräfta position när de andra har upptäckt den.',
   },
   {
@@ -56,6 +71,7 @@ const TOPICS = [
   },
   {
     name: 'Insikter',
+    feature: 'insights',
     text: 'Markera insikt sparar en lärdom, risk eller fråga medan ni spelar. De samlas överst i efterhandsanalysen.',
   },
 ]
@@ -63,14 +79,17 @@ const TOPICS = [
 const PLAYER_TOPICS = [
   {
     name: 'Förmågekort',
+    feature: 'capabilities',
     text: 'Det som din aktör är särskilt bra på. Klicka på ett kort för att läsa det. Önska kort som passar när du skriver din handling. Spelledaren avgör vilka som gäller, och de ger plus på slaget. Blixt förbrukas, sköld kan användas flera gånger.',
   },
   {
     name: 'Fakta',
+    feature: 'facts',
     text: 'Det som är sant just nu, under Läget. Använd det i Argument för och välj det under Stöds av fakta. Bedömer spelledaren att argumentet är starkt ger det +1. Faktumet ger inget plus av sig självt.',
   },
   {
     name: 'Indikatorer',
+    feature: 'indicators',
     text: 'Visar hur läget utvecklas, från 0 till 10. Spelledaren justerar dem. De ändrar inte slaget direkt, men du kan använda dem i dina argument.',
   },
   {
@@ -79,17 +98,25 @@ const PLAYER_TOPICS = [
   },
   {
     name: 'Dolda markörer',
+    feature: 'hidden_tokens',
     text: 'Dina markörer på kartan har vit ram. Är ramen streckad ser bara du och spelledaren markören, tills spelledaren bekräftar positionen.',
   },
 ]
 
 // Kort genomgång, så att gruppen kan börja utan regelgenomgång. Öppen när spelet är nytt.
-// forPlayer ger texterna för spelarvyn.
-function HowToPlay({ startOpen, forPlayer = false }) {
+// forPlayer ger texterna för spelarvyn. mode är omgångens läge, se features.js.
+function HowToPlay({ startOpen, mode, forPlayer = false }) {
   const [open, setOpen] = useState(startOpen)
   const [topic, setTopic] = useState(null) // namnet på den öppna förklaringen
   const stepTexts = forPlayer ? PLAYER_STEP_TEXTS : STEP_TEXTS
-  const topics = forPlayer ? PLAYER_TOPICS : TOPICS
+  const steps = {
+    grund: BASIC_STEPS,
+    full: STEP_NAMES.map((name, index) => [name, stepTexts[index]]),
+  }[mode]
+  const topics = (forPlayer ? PLAYER_TOPICS : TOPICS).filter(
+    ({ feature }) => !feature || FEATURES[feature].includes(mode),
+  )
+  const shownTopic = topics.find(({ name }) => name === topic)
 
   return (
     <details
@@ -98,15 +125,17 @@ function HowToPlay({ startOpen, forPlayer = false }) {
       className="panel px-6 py-4"
     >
       <summary className="cursor-pointer font-mono text-lg font-bold text-accent">
-        Så spelar ni
+        Så spelar ni: {modeName(mode).toLowerCase()}
       </summary>
-      <ol className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {STEP_NAMES.map((name, index) => (
+      <ol
+        className={`mt-4 grid gap-4 sm:grid-cols-2 ${steps.length === 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}
+      >
+        {steps.map(([name, text], index) => (
           <li key={name}>
             <h3 className="font-mono font-bold">
               {index + 1}. {name}
             </h3>
-            <p className="mt-1 text-sm text-muted">{stepTexts[index]}</p>
+            <p className="mt-1 text-sm text-muted">{text}</p>
           </li>
         ))}
       </ol>
@@ -123,9 +152,9 @@ function HowToPlay({ startOpen, forPlayer = false }) {
           </Button>
         ))}
       </div>
-      {topic && (
+      {shownTopic && (
         <p className="mt-2 max-w-4xl border-l-2 border-accent pl-3 text-sm">
-          {topics.find(({ name }) => name === topic).text}
+          {shownTopic.text}
         </p>
       )}
       <p className="mt-4 text-sm text-muted">

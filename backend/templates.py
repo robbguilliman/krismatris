@@ -11,6 +11,7 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from db import EXAMPLE_PATH
+from features import Mode
 from packages import (
     PackageError,
     ScenarioPackage,
@@ -116,13 +117,19 @@ def run_title(title: str, run_number: int) -> str:
 
 
 def start_run(
-    connection: sqlite3.Connection, template: sqlite3.Row, with_map: bool = True
+    connection: sqlite3.Connection,
+    template: sqlite3.Row,
+    with_map: bool = True,
+    mode: Mode | None = None,
 ) -> int:
-    """Skapar en ny omgång från mallen och returnerar scenariots id. Utan karta skapas inga
+    """Skapar en ny omgång från mallen och returnerar scenariots id. Utan mode gäller mallens
+    förval. Utan karta skapas inga
     markörer, och då visas ingen karta. Zonerna finns kvar, så att platserna har namn."""
     package = read_template_package(template)
     if not with_map:
         package = package.model_copy(update={"tokens": []})
+    if mode is not None:
+        package = package.model_copy(update={"default_mode": mode})
     scenario_id = create_scenario_from_package(connection, package)
     (last_number,) = connection.execute(
         "SELECT COALESCE(MAX(run_number), 0) FROM scenarios WHERE template_key = ?",

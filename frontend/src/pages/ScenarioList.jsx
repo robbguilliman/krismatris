@@ -12,6 +12,7 @@ import ScenarioCard from '../components/ScenarioCard.jsx'
 import SectionTitle from '../components/SectionTitle.jsx'
 import TemplateCard from '../components/TemplateCard.jsx'
 import TurnSteps from '../components/TurnSteps.jsx'
+import { MODES } from '../features.js'
 
 const GUIDE_URL = 'https://github.com/robbguilliman/krismatris/blob/main/SPELGUIDE.md'
 
@@ -31,8 +32,8 @@ function ScenarioList() {
       .catch((err) => setError(err.message))
   }, [])
 
-  async function handleStart(key, withMap) {
-    const run = await startTemplate(key, withMap)
+  async function handleStart(key, choices) {
+    const run = await startTemplate(key, choices)
     window.location.hash = `#/scenarios/${run.id}`
   }
 
@@ -76,6 +77,17 @@ function ScenarioList() {
         <p className="mb-4 text-muted">
           En mall är ett färdigt scenario som aldrig ändras när ni spelar. Varje start skapar ett nytt
           spel från drag 1, en omgång.
+        </p>
+        <dl className="mb-4 grid gap-x-8 gap-y-2 text-sm md:grid-cols-2">
+          {MODES.map(({ id, name, text }) => (
+            <div key={id}>
+              <dt className="font-mono font-bold text-accent">{name}</dt>
+              <dd>{text}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mb-4 text-sm text-muted">
+          Reglerna är desamma. Ni kan byta från grundläge till fullt läge mitt i spelet.
         </p>
         {templates === null && !error && <p className="text-muted">Hämtar mallar</p>}
         <ul className="grid items-start gap-4 lg:grid-cols-2">

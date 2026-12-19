@@ -24,6 +24,7 @@ from roles import GM_ONLY
 from rules import (
     RuleCheck,
     log_intervention,
+    require_feature,
     require_room_for_capability,
     require_turn_open,
 )
@@ -40,6 +41,7 @@ def create_capability(scenario_id: int, actor_id: int, capability: CapabilityCre
     """Ger en aktör ett förmågekort. Har spelet börjat hör kortet bara till omgången."""
     with open_db() as connection:
         scenario = fetch_scenario(connection, scenario_id)
+        require_feature(scenario, "capabilities")
         actor = fetch_actor(connection, scenario_id, actor_id)
         existing = [
             card
@@ -78,6 +80,7 @@ def restore_capability_use(capability_id: int, motivation: Motivation) -> Capabi
         if row is None:
             raise HTTPException(status_code=404, detail="Förmågekortet finns inte")
         scenario = fetch_scenario(connection, row["scenario_id"])
+        require_feature(scenario, "capabilities")
         cards = {card.id: card for card in fetch_capabilities(connection, scenario["id"])}
         card = cards[capability_id]
         if card.uses is None or card.uses_left == card.uses:
@@ -113,6 +116,7 @@ def draw_card(scenario_id: int, override: Override = Override()) -> Card:
     """Drar ett slumpat händelsekort ur leken och loggar det i aktuellt drag."""
     with open_db() as connection:
         scenario = fetch_scenario(connection, scenario_id)
+        require_feature(scenario, "event_deck")
         rules = RuleCheck(override)
         rules.check(require_turn_open, connection, scenario)  # kortet ska gälla lika för alla
         deck = fetch_deck(connection, scenario_id)
@@ -135,6 +139,7 @@ def return_card(card_id: int, override: Override = Override()) -> Card:
     with open_db() as connection:
         card = fetch_card(connection, card_id)
         scenario = fetch_scenario(connection, card["scenario_id"])
+        require_feature(scenario, "event_deck")
         if card["drawn_turn"] != scenario["current_turn"]:
             raise HTTPException(status_code=400, detail="Kortet är inte draget i det här draget")
         rules = RuleCheck(override)

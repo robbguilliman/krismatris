@@ -13,6 +13,7 @@ TEXT_HEADINGS = {
     "titel": "title",
     "bakgrund": "background",
     "analysfråga": "question",
+    "läge": "default_mode",
     "startfakta": "start_facts",
     "karta": "map_template",
 }
@@ -37,6 +38,7 @@ COLORS = {
     "rosa": "#ec4899",
     "turkos": "#14b8a6",
 }
+MODES = {"grund": "grund", "full": "full", "grundläge": "grund", "fullt läge": "full"}
 OUTSIDE = {"", "utanför", "ingen"}
 NUMBER_WORDS = {"en": 1, "ett": 1, "två": 2, "tre": 3}
 
@@ -116,7 +118,7 @@ class Reader:
             self.start_heading(number, heading, rest)
             return
         # Ett felstavat ord får inte hamna i texten ovanför. Då kan ett dolt mål bli synligt.
-        if len(line) > 5 and line.isupper() and self.heading != "karta":
+        if len(line) > 5 and line.isupper() and self.heading not in ("karta", "läge"):
             self.problems.append(f'Rad {number}: känner inte igen rubriken "{line[:40]}"')
         elif fields and match:
             self.problems.append(
@@ -219,11 +221,12 @@ class Builder:
         texts = {
             TEXT_HEADINGS[heading]: "\n".join(lines).strip()
             for heading, lines in self.texts.items()
-            if heading not in ("startfakta", "karta")
+            if heading not in ("startfakta", "karta", "läge")
         }
         map_template = self.map_template()
         zones = self.zones(map_template) if map_template else []
         return texts | {
+            "default_mode": self.mode(),
             "map_template": map_template or DEFAULT_MAP,
             "start_facts": [line for line in self.texts.get("startfakta", []) if line],
             "actors": self.actors(),
@@ -232,6 +235,13 @@ class Builder:
             "zones": zones,
             "tokens": self.tokens(map_template, zones),
         }
+
+    def mode(self) -> str:
+        """Läget som är förvalt när en omgång startas. Utan rubriken blir det fullt läge."""
+        value = " ".join(line for line in self.texts.get("läge", []) if line)
+        if value and value.lower().rstrip(".") not in MODES:
+            self.problems.append(f'Läge: förstår inte "{value[:40]}". Skriv grund eller full')
+        return MODES.get(value.lower().rstrip("."), "full")
 
     def actors(self) -> list[dict]:
         blocks = self.blocks_of("aktör")

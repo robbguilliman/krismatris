@@ -4,6 +4,7 @@ import AdjudicateForm from './AdjudicateForm.jsx'
 import Button from './Button.jsx'
 import CapabilityChip from './CapabilityChip.jsx'
 import CounterArguments from './CounterArguments.jsx'
+import Feature from './Feature.jsx'
 import FactResult from './FactResult.jsx'
 import IndicatorImpact from './IndicatorImpact.jsx'
 import InsightButton from './InsightButton.jsx'
@@ -171,20 +172,24 @@ function ActionCard({
           />
           {/* Visas först när tärningarna har stannat, annars avslöjar fältet utfallet. */}
           {settled && (
-            <FactResult
-              actionId={action.id}
-              facts={facts}
-              onAdd={onAddFact}
-              onRevoke={onRevokeFact}
-            />
+            <Feature name="facts">
+              <FactResult
+                actionId={action.id}
+                facts={facts}
+                onAdd={onAddFact}
+                onRevoke={onRevokeFact}
+              />
+            </Feature>
           )}
           {settled && (
-            <IndicatorImpact
-              actionId={action.id}
-              indicators={indicators}
-              onChange={onChangeIndicator}
-              onDelete={onDeleteIndicatorChange}
-            />
+            <Feature name="indicators">
+              <IndicatorImpact
+                actionId={action.id}
+                indicators={indicators}
+                onChange={onChangeIndicator}
+                onDelete={onDeleteIndicatorChange}
+              />
+            </Feature>
           )}
           {settled && suggestionsFor?.(action.id)}
           <MoveList title="Förflyttning" moves={moves} />
@@ -210,9 +215,11 @@ function ActionCard({
         </>
       )}
       {onAddInsight && (
-        <div className="relative">
-          <InsightButton actionId={action.id} onAdd={onAddInsight} />
-        </div>
+        <Feature name="insights">
+          <div className="relative">
+            <InsightButton actionId={action.id} onAdd={onAddInsight} />
+          </div>
+        </Feature>
       )}
     </article>
   )

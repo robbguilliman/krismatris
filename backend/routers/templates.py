@@ -29,7 +29,7 @@ def start_template(key: str, choice: TemplateStart = TemplateStart()) -> Scenari
     with open_db() as connection:
         template = fetch_template(connection, key)
         try:
-            scenario_id = start_run(connection, template, choice.with_map)
+            scenario_id = start_run(connection, template, choice.with_map, choice.mode)
         except PackageError as error:
             raise HTTPException(
                 status_code=400, detail=f"Mallen går inte att starta.\n{error}"

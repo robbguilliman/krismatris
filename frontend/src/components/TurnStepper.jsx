@@ -1,12 +1,18 @@
+import TurnLine from './TurnLine.jsx'
+import { useFeature } from '../features.js'
+
 const STEP_STYLE = {
   done: 'border-line text-muted',
   current: 'border-accent bg-accent/10 font-bold text-accent',
   coming: 'border-line',
 }
 
-// Stegraden: var i draget gruppen är och vad som ska göras nu. phase kommer från turnPhase.
-// Följer med när sidan rullas, om skärmen är tillräckligt stor.
+// Stegraden: var i draget gruppen är och vad som ska göras nu. phase kommer från phaseOf.
+// Följer med när sidan rullas, om skärmen är tillräckligt stor. I grundläget visas en enda rad i stället.
 function TurnStepper({ phase }) {
+  const showsSteps = useFeature('turn_steps')
+  if (!showsSteps) return <TurnLine text={phase.line} />
+
   return (
     <div className="@container z-20 md:[@media(min-height:700px)]:sticky md:[@media(min-height:700px)]:top-0">
       <section className="panel px-4 py-3" aria-label="Steg i draget">

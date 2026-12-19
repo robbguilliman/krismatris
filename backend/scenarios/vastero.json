@@ -4,6 +4,7 @@
   "question": "Hur påverkas kommunens förmåga att upprätthålla elförsörjning och allmänhetens förtroende när en naturkris sammanfaller med en desinformationskampanj?",
   "ai_background": "",
   "ai_criteria": "",
+  "default_mode": "grund",
   "map_template": "island",
   "zones": [
     {

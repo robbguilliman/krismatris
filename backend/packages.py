@@ -16,6 +16,7 @@ from db import (
     mark_changed,
     new_access_code,
 )
+from features import Mode
 from models import (
     MAX_ACTORS,
     MAX_CAPABILITIES,
@@ -124,6 +125,7 @@ class ScenarioPackage(PackagePart):
     question: text(500) = ""
     ai_background: text(20_000) = ""
     ai_criteria: text(2_000) = ""
+    default_mode: Mode = "full"  # läget som är förvalt när en omgång startas
     map_template: str = DEFAULT_MAP
     zones: list[PackageZone] = []
     actors: list[PackageActor] = Field(min_length=MIN_ACTORS, max_length=MAX_ACTORS)
@@ -368,8 +370,10 @@ def create_scenario_from_package(
     går något fel sparas ingenting."""
     scenario_id = connection.execute(
         """INSERT INTO scenarios
-               (title, background, question, ai_background, ai_criteria, map_template)
-           VALUES (:title, :background, :question, :ai_background, :ai_criteria, :map_template)""",
+               (title, background, question, ai_background, ai_criteria, map_template,
+                mode, start_mode)
+           VALUES (:title, :background, :question, :ai_background, :ai_criteria, :map_template,
+                   :default_mode, :default_mode)""",
         package.model_dump(
             include={
                 "title",
@@ -378,6 +382,7 @@ def create_scenario_from_package(
                 "ai_background",
                 "ai_criteria",
                 "map_template",
+                "default_mode",
             }
         ),
     ).lastrowid
@@ -489,6 +494,7 @@ def export_package(connection: sqlite3.Connection, scenario_id: int) -> Scenario
         "question": scenario["question"],
         "ai_background": scenario["ai_background"],
         "ai_criteria": scenario["ai_criteria"],
+        "default_mode": scenario["start_mode"],
         "map_template": scenario["map_template"],
         "zones": [
             zone.model_dump(include={"slot", "name", "supports"})

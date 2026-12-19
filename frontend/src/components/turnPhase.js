@@ -112,10 +112,34 @@ export const missingActors = (actors, turnActions, skippedIds = []) =>
       !turnActions.some((action) => action.actor_id === actor.id),
   )
 
-// Samma sak för ett helt scenario från API:et. Används av alla tre vyerna.
+// En enda rad om draget. phase kommer från turnPhase.
+function turnLine(scenario, phase) {
+  const actions = scenario.actions.filter((action) => action.turn === scenario.current_turn)
+  const pending = scenario.actors.filter((actor) =>
+    actions.some((action) => action.actor_id === actor.id && action.success === null),
+  )
+  const lines = {
+    3: 'alla är klara. Spelledaren visar handlingarna',
+    4: 'säg emot varandras handlingar',
+    5:
+      pending.length === 1
+        ? `${genitive(pending[0].name)} handling avgörs`
+        : `handlingarna avgörs en i taget. Kvar: ${pending.map(({ name }) => name).join(', ')}`,
+    6: 'spelledaren berättar vad som hände',
+    7: 'draget är klart',
+  }
+  const ready = `lägg era handlingar (${countReady(scenario.actors, actions)} av ${scenario.actors.length} klara)`
+  return `Drag ${scenario.current_turn} – ${lines[phase.step] ?? ready}`
+}
+
+// Kraftbolaget blir Kraftbolagets. Slutar namnet på s, x eller z ändras det inte.
+const genitive = (name) => (/[sxz]$/i.test(name) ? name : `${name}s`)
+
+// Samma sak för ett helt scenario från API:et. Används av alla tre vyerna. line är raden som visas
+// när stegraden är avslagen.
 export function phaseOf(scenario) {
   const isCurrent = (turn) => turn === scenario.current_turn
-  return turnPhase(
+  const phase = turnPhase(
     scenario.actors,
     scenario.actions.filter((action) => isCurrent(action.turn)),
     scenario.cards.filter((card) => isCurrent(card.drawn_turn)),
@@ -133,4 +157,5 @@ export function phaseOf(scenario) {
         ),
     },
   )
+  return { ...phase, line: turnLine(scenario, phase) }
 }

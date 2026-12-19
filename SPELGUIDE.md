@@ -25,6 +25,35 @@ pröva dem.
 | **Spelledare** | Sköter appen i sin egen vy. Alla andra ser projektorvyn. Drar kort, bedömer argument, avgör och berättar. |
 | **Aktörer** (2–4) | Spelar varsin part med eget mål. Argumenterar för sina handlingar och mot de andras, muntligt eller i sin egen spelarvy. |
 
+## Två lägen
+
+Reglerna är desamma i båda: alla lägger sina handlingar dolt, spelledaren visar dem samtidigt, de
+andra säger emot och tärningen avgör. Grundläget visar bara mindre. Ni väljer när ni startar.
+
+### Grundläge
+
+Passar första gången. Så här förklarar ni det på en minut:
+
+1. Alla skriver vad de gör och varför det borde lyckas. Ingen ser de andras än.
+2. När alla är klara visar spelledaren alla handlingar samtidigt.
+3. De andra säger vad som talar emot varje handling.
+4. Starka argument ger +1, starka motargument −1. Två tärningar slås. 7 eller mer lyckas.
+5. Spelledaren berättar vad som hände. Sedan börjar nästa drag.
+
+Varje aktör har ett dolt mål, och kartan visar var alla är. En enda rad överst visar var i draget
+ni är. Tidslinjen syns på projektorn och hos spelarna.
+
+### Fullt läge
+
+Grundläget och dessutom händelsekort, förmågekort, fakta, indikatorer, insikter, stegraden och
+radarn på kartan. Spelarna ser också sina egna dolda markörer. Resten av guiden beskriver fullt läge.
+
+### Byta mitt i spelet
+
+Klicka **Byt till fullt läge** i spelledarvyn. Allt som är spelat finns kvar, och scenariots kort,
+fakta och indikatorer kommer fram. Bytet syns i efterhandsanalysen. Det går bara att komma tillbaka
+till grundläge genom att nollställa.
+
 ## Ett drag, steg för steg
 
 | Steg | Vem | Vad händer |
@@ -115,7 +144,8 @@ fel vy, inte för att stoppa någon som försöker fuska.
 - **Egna scenarier:** skriv ett dolt mål när du lägger till aktören.
 
 ### Mallar och omgångar
-- **Gör:** en mall är ett orört scenario. **Starta ny omgång** gör en egen kopia att spela.
+- **Gör:** en mall är ett orört scenario. **Spela grundläge** eller **Spela fullt läge** gör
+  en egen kopia att spela. Mallens förval är markerat.
 - **Varför:** flera grupper kan spela samma scenario och jämföra hur det gick.
 - **Bra att veta:** det ni ändrar i en omgång påverkar inte mallen eller andra omgångar. Avsluta
   omgången i efterhandsanalysen när ni är klara. Den går att öppna igen. **Ta bort** på startsidan

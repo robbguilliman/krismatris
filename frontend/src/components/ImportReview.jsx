@@ -4,6 +4,7 @@ import Button from './Button.jsx'
 import MapPicker from './MapPicker.jsx'
 import ScenarioReview from './ScenarioReview.jsx'
 import SectionTitle from './SectionTitle.jsx'
+import { MODES } from '../features.js'
 import { formatModifier } from './cardEffect.js'
 
 // Hur appen har tolkat underlaget, innan något sparas. preview kommer från backend.
@@ -22,6 +23,7 @@ function ImportReview({ preview, busy, error, onPickMap, onSave, onEdit }) {
 
   const { package: content, zones, places, map_chosen: mapChosen } = preview
   const hasMap = content.tokens.length > 0
+  const mode = MODES.find(({ id }) => id === content.default_mode)
   const map = maps.find((template) => template.id === content.map_template)
   const suggested = maps.find((template) => template.id === preview.suggested_map)
   const colorOf = (name) => content.actors.find((actor) => actor.name === name)?.color
@@ -93,6 +95,14 @@ function ImportReview({ preview, busy, error, onPickMap, onSave, onEdit }) {
           </div>
         }
       />
+
+      <section className="space-y-2">
+        <SectionTitle as="h3">Läge</SectionTitle>
+        <p>
+          Förval: <strong>{mode.name}</strong>. {mode.text}
+        </p>
+        <p className="text-sm text-muted">Ni kan välja det andra läget varje gång ni startar.</p>
+      </section>
 
       <section className="space-y-3">
         <SectionTitle as="h3">Kort, indikatorer och fakta</SectionTitle>

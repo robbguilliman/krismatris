@@ -31,6 +31,13 @@ ANALYSFRÅGA
 > Formulera den helst själv. Den styr allt annat.
 
 
+LÄGE
+> Valfritt. Skriv grund eller full. Tomt = full. Det är läget som är förvalt när ni startar.
+>   grund   handlingar, motargument, tärning, dolda mål och karta. Passar första gången.
+>   full    dessutom händelsekort, förmågekort, fakta, indikatorer och insikter.
+> Ta ändå med kort och indikatorer, så finns de om ni byter till fullt läge mitt i spelet.
+
+
 > ---------------------------------------------------------------------------
 > AKTÖRER: MÅSTE, 2 till 4. Parterna i spelet.
 > Namn måste finnas. Mål ser alla. Dolt mål ser bara aktören och spelledaren.

@@ -1,12 +1,12 @@
 """Roller, inbjudningar och avslöjanden."""
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 
 from db import mark_changed, open_db
-from models import ActorName, Invite, Me, Network, Override, Scenario, ScenarioName
+from models import ActorName, Invite, Me, Motivation, Network, Override, Scenario, ScenarioName
 from queries import fetch_actor, fetch_actors, fetch_missing_actors, fetch_scenario
 from roles import GM_ONLY, CurrentRole, local_addresses
-from rules import RuleCheck, require_all_actors_ready
+from rules import RuleCheck, log_intervention, require_all_actors_ready
 
 router = APIRouter()
 
@@ -62,6 +62,19 @@ def reveal_actions(scenario_id: int, override: Override = Override()) -> Scenari
         connection.execute(
             "UPDATE scenarios SET revealed_turn = current_turn WHERE id = ?", (scenario_id,)
         )
+        mark_changed(connection, scenario_id)
+        return Scenario(**fetch_scenario(connection, scenario_id))
+
+
+@router.post("/api/scenarios/{scenario_id}/full-mode", dependencies=GM_ONLY)
+def switch_to_full_mode(scenario_id: int, motivation: Motivation) -> Scenario:
+    """Byter från grundläge till fullt läge. Bara en nollställning går tillbaka."""
+    with open_db() as connection:
+        scenario = fetch_scenario(connection, scenario_id)
+        if scenario["mode"] == "full":
+            raise HTTPException(status_code=400, detail="Omgången spelas redan i fullt läge")
+        connection.execute("UPDATE scenarios SET mode = 'full' WHERE id = ?", (scenario_id,))
+        log_intervention(connection, scenario, "läge", motivation.reason, "Bytte till fullt läge")
         mark_changed(connection, scenario_id)
         return Scenario(**fetch_scenario(connection, scenario_id))
 
