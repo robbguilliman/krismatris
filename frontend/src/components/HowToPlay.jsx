@@ -13,7 +13,18 @@ const STEP_TEXTS = [
   'Gå vidare när alla är klara. Utfallet blir det nya läget.',
 ]
 
-// Förklaringar som visas när man klickar på namnet.
+// Samma steg, skrivna till spelaren.
+const PLAYER_STEP_TEXTS = [
+  'Läs läget. Spelledaren kan dra ett händelsekort som ändrar förutsättningarna i draget.',
+  'Skriv vad ni gör, vad ni vill uppnå och varför det borde lyckas. Klicka sedan på Lämna in handlingen.',
+  'När alla har lämnat in visar spelledaren handlingarna för alla samtidigt.',
+  'Läs de andras handlingar. Skriv vad som talar emot dem.',
+  'Spelledaren räknar starka argument, +1 för och −1 mot. Två tärningar slås. 7 eller mer lyckas.',
+  'Spelledaren berättar vad som hände, flyttar markörer och justerar indikatorer.',
+  'Spelledaren går vidare när alla är klara. Utfallet blir det nya läget.',
+]
+
+// Förklaringar som visas när man klickar på namnet. Texten kan skilja sig för spelaren.
 const TOPICS = [
   {
     name: 'Förmågekort',
@@ -45,10 +56,36 @@ const TOPICS = [
   },
 ]
 
+const PLAYER_TOPICS = [
+  {
+    name: 'Förmågekort',
+    text: 'Det som din aktör är särskilt bra på. Klicka på ett kort för att läsa det. Önska kort som passar när du skriver din handling. Spelledaren avgör vilka som gäller, och de ger plus på slaget. Blixt förbrukas, sköld kan användas flera gånger.',
+  },
+  {
+    name: 'Fakta',
+    text: 'Det som är sant just nu, under Läget. Använd det i Argument för och välj det under Stöds av fakta. Bedömer spelledaren att argumentet är starkt ger det +1. Faktumet ger inget plus av sig självt.',
+  },
+  {
+    name: 'Indikatorer',
+    text: 'Visar hur läget utvecklas, från 0 till 10. Spelledaren justerar dem. De ändrar inte slaget direkt, men du kan använda dem i dina argument.',
+  },
+  {
+    name: 'Dolt mål',
+    text: 'Bara du och spelledaren ser ditt dolda mål. Det avslöjas i efterhandsanalysen, där ni bedömer om det uppnåddes.',
+  },
+  {
+    name: 'Dolda markörer',
+    text: 'Dina markörer på kartan har vit ram. Är ramen streckad ser bara du och spelledaren markören, tills spelledaren bekräftar positionen.',
+  },
+]
+
 // Kort genomgång, så att gruppen kan börja utan regelgenomgång. Öppen när spelet är nytt.
-function HowToPlay({ startOpen }) {
+// forPlayer ger texterna för spelarvyn.
+function HowToPlay({ startOpen, forPlayer = false }) {
   const [open, setOpen] = useState(startOpen)
   const [topic, setTopic] = useState(null) // namnet på den öppna förklaringen
+  const stepTexts = forPlayer ? PLAYER_STEP_TEXTS : STEP_TEXTS
+  const topics = forPlayer ? PLAYER_TOPICS : TOPICS
 
   return (
     <details
@@ -65,12 +102,12 @@ function HowToPlay({ startOpen }) {
             <h3 className="font-mono font-bold">
               {index + 1}. {name}
             </h3>
-            <p className="mt-1 text-sm text-muted">{STEP_TEXTS[index]}</p>
+            <p className="mt-1 text-sm text-muted">{stepTexts[index]}</p>
           </li>
         ))}
       </ol>
       <div className="mt-4 flex flex-wrap gap-2">
-        {TOPICS.map(({ name }) => (
+        {topics.map(({ name }) => (
           <Button
             key={name}
             secondary
@@ -84,7 +121,7 @@ function HowToPlay({ startOpen }) {
       </div>
       {topic && (
         <p className="mt-2 max-w-4xl border-l-2 border-accent pl-3 text-sm">
-          {TOPICS.find(({ name }) => name === topic).text}
+          {topics.find(({ name }) => name === topic).text}
         </p>
       )}
       <p className="mt-4 text-sm text-muted">

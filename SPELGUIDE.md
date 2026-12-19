@@ -37,8 +37,8 @@ pröva dem.
 | 6. Berättelse och karta | Spelledaren | Skriver vad som hände. Flyttar markörerna och justerar indikatorerna som påverkades. |
 | 7. Nästa drag | Spelledaren | Går vidare när alla är klara. |
 
-**Stegraden** överst visar var i draget ni är och vad som ska göras nu. Den följer med när ni
-rullar på sidan. Steg 6 är klart när alla berättelser är sparade och någon
+**Stegraden**, under rubriken Steg i draget, visar var i draget ni är och vad som ska göras nu.
+Den följer med när ni rullar på sidan. Steg 6 är klart när alla berättelser är sparade och någon
 indikator har justerats. Påverkades inget går det bra att gå vidare ändå. Appen vet inte vilka
 markörer som borde flyttas, så det kontrollerar ni själva.
 
@@ -62,7 +62,8 @@ anpassa sig efter vad de andra gör. När en handling är avgjord är den låst,
 ## Funktionerna
 
 ### Scenario och analysfråga
-- **Gör:** beskriver krisen och frågan som gruppen ska besvara. Visas alltid överst.
+- **Gör:** beskriver krisen och frågan som gruppen ska besvara. Visas i en egen ruta överst.
+  Klicka på **Bakgrund** för att läsa hela beskrivningen.
 - **Varför:** påminner gruppen om vad spelet ska ge svar på.
 
 ### Två vyer: spelledaren och projektorn
@@ -135,6 +136,8 @@ Spelarens egen skärm. Den är valfri: saknar någon dator skriver spelledaren i
    direkt. De andra ser det när handlingen är avgjord. Det går att ta bort fram till dess.
 4. **Avgjord:** tärningarna, utfallet och berättelsen visas på den egna handlingen.
 
+- **Så spelar ni** överst förklarar de sju stegen för spelaren. Klicka på rubriken för att fälla ihop
+  eller öppna den.
 - **Syns bara för spelaren:** det egna dolda målet (bakom en knapp) och de egna förmågekorten.
 - **Förmågekort:** spelaren önskar, spelledaren bestämmer. Önskade kort är märkta **Önskas** när
   spelledaren avgör. Ett önskat kort förbrukas inte förrän spelledaren använder det.
@@ -265,7 +268,7 @@ Formuläret visar uträkningen och vad tärningarna måste visa innan ni klickar
 ### Läget och fakta
 Lyckade handlingar blir fakta. Hänvisa till fakta i era argument.
 
-- **Gör:** **Läget** överst visar det som är sant just nu. Nya fakta i draget märks "NY".
+- **Gör:** rutan **Läget** visar det som är sant just nu. Nya fakta i draget märks "NY".
 - **Hur blir något fakta?** När en handling lyckas öppnar spelledaren **Vad blev sant?** på kortet
   och skriver det, till exempel "Hamnen har ström". Stämmer ett äldre faktum inte längre upphävs det på samma plats.
 - **Så blir ett faktum +1 på slaget:**
@@ -288,13 +291,13 @@ Lyckade handlingar blir fakta. Hänvisa till fakta i era argument.
 Mätare från 0 till 10 som visar hur läget utvecklas, kopplade till analysfrågan. I Västerö är de
 **Förtroende för kommunen**, **Elförsörjning** och **Oro bland invånarna**.
 
-- **Gör:** lägesfältet visar värdet, om läget är bra, osäkert eller dåligt, och den senaste
+- **Gör:** rutan **Indikatorer** visar värdet, om läget är bra, osäkert eller dåligt, och den senaste
   ändringen (▲1 eller ▼2). För oro är ett högt värde dåligt.
 - **Nivåerna:** 0–3 är dåligt, 4–6 osäkert och 7–10 bra. För oro är det tvärtom: 0–3 är bra och
   7–10 dåligt. Gränserna står under varje mätare.
 - **Hur ändras de?** Efter ett avgörande öppnar spelledaren **Påverkan på läget**, väljer −2 till +2
   och skriver varför. Även en misslyckad handling kan påverka. Vill ni ändra efter ett
-  händelsekort, använd **Justera** i lägesfältet.
+  händelsekort, använd **Justera** i rutan Indikatorer.
 - **Vad gör de i spelet?** De ändrar inte slaget direkt. När en indikator når **Bra** eller
   **Dåligt** föreslår appen ett faktum, till exempel "Förtroende för kommunen: dåligt läge".
   Spelledaren sparar det, skriver om det eller hoppar över. Faktumet kan sedan stödja argument
@@ -310,10 +313,10 @@ Mätare från 0 till 10 som visar hur läget utvecklas, kopplade till analysfrå
 
 ### Insikter
 - **Gör:** **Markera insikt** (glödlampan) sparar en insikt, risk eller fråga medan spelet
-  pågår. Knappen i lägesfältet gäller hela draget, knappen på en handling gäller handlingen.
+  pågår. Knappen överst gäller hela draget, knappen på en handling gäller handlingen.
 - **Varför:** lärdomar glöms lätt bort under spelet. Här samlas de direkt till
   efterhandsanalysen, per typ och drag.
-- **Bra att veta:** räknaren i lägesfältet visar dragets insikter. Där går det också att ta
+- **Bra att veta:** räknaren överst visar dragets insikter. Där går det också att ta
   bort en.
 
 ### Tidslinje
