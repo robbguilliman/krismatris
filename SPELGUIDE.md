@@ -234,6 +234,9 @@ Formuläret visar uträkningen och vad tärningarna måste visa innan ni klickar
 - **Varför:** platsen ger underlag för argument. "Reparationslaget står redan vid
   Kraftstationen" är starkare än "vi lagar det snabbt".
 
+- **Välj karta:** i **Nytt scenario** väljer ni bland bilder av kartorna och namnger zonerna. **Tomt
+  rutnät** har rutorna A1 till H6 och passar när ni vill bestämma platserna själva. Varje aktör ni
+  lägger till får en egen markör.
 - **Egen karta:** kryssa i **Vi har en egen karta** på mallen innan ni startar. Appen visar då bara
   platserna, och ni flyttar pjäserna i rummet. Radar, dolda markörer och loggade förflyttningar
   finns inte då, så skriv flyttarna i berättelsen.

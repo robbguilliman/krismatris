@@ -1,3 +1,4 @@
+import BlankSvg from './BlankSvg.jsx'
 import BorderSvg from './BorderSvg.jsx'
 import CitySvg from './CitySvg.jsx'
 import CoastSvg from './CoastSvg.jsx'
@@ -12,4 +13,5 @@ export const MAP_DRAWINGS = {
   city: CitySvg,
   border: BorderSvg,
   grid: GridSvg,
+  blank: BlankSvg,
 }

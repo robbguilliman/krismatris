@@ -338,6 +338,31 @@ def insert_zones(connection: sqlite3.Connection, scenario_id: int, zones: list[Z
     )
 
 
+def insert_token(
+    connection: sqlite3.Connection,
+    scenario_id: int,
+    actor_id: int | None,
+    label: str,
+    x: float,
+    y: float,
+    confirmed: bool = True,
+) -> None:
+    """Ställer ut en markör. Startläget sparas, så att nollställningen hittar tillbaka."""
+    connection.execute(
+        """INSERT INTO tokens (scenario_id, actor_id, label, x, y, confirmed,
+                               start_x, start_y, start_confirmed)
+           VALUES (:scenario_id, :actor_id, :label, :x, :y, :confirmed, :x, :y, :confirmed)""",
+        {
+            "scenario_id": scenario_id,
+            "actor_id": actor_id,
+            "label": label,
+            "x": x,
+            "y": y,
+            "confirmed": confirmed,
+        },
+    )
+
+
 def add_missing_zones(connection: sqlite3.Connection) -> None:
     """Ger äldre scenarier med markörer Västerös zoner, som tidigare gällde alla kartor."""
     example = read_example()

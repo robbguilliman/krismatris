@@ -124,8 +124,8 @@ export function phaseOf(scenario) {
       skippedIds: scenario.skipped_actor_ids,
       hasDeck: scenario.cards.length > 0 || scenario.cards_left > 0,
       canDraw: scenario.cards_left > 0,
-      hasMap: scenario.tokens.length > 0,
-      ownMap: scenario.tokens.length === 0 && scenario.zones.length > 0,
+      hasMap: scenario.has_map,
+      ownMap: !scenario.has_map && scenario.zones.length > 0,
       needsIndicators:
         scenario.indicators.length > 0 &&
         !scenario.indicators.some(({ changes }) =>

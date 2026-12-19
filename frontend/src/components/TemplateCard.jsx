@@ -11,6 +11,7 @@ import MapPreview from './MapPreview.jsx'
 function TemplateCard({ template, runCount, onStart, onDelete }) {
   const { key, title, description, built_in: builtIn, intro, actors, zones } = template
   const hasMap = template.map_name !== null
+  const zoneWord = template.map_template === 'blank' ? 'rutor' : 'zoner'
   const [ownMap, setOwnMap] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -39,7 +40,7 @@ function TemplateCard({ template, runCount, onStart, onDelete }) {
           {intro && <p className="text-sm">Börja här om ni inte har spelat förut.</p>}
           <p className="font-mono text-sm text-accent">
             {actors.length} aktörer ·{' '}
-            {hasMap ? `Karta: ${template.map_name}, ${zones.length} zoner` : 'Ingen karta'}
+            {hasMap ? `Karta: ${template.map_name}, ${zones.length} ${zoneWord}` : 'Ingen karta'}
           </p>
           <ActorNames actors={actors} />
         </div>

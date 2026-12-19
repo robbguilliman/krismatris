@@ -6,7 +6,7 @@ Mallen som användaren fyller i finns i frontend/public/mallar/underlag.txt.
 
 import re
 
-from zones import DEFAULT_MAP, MAP_TEMPLATES
+from zones import DEFAULT_MAP, MAP_TEMPLATES, MapTemplate, pick_start
 
 # Rubriker med fri text under, och fältet i paketet som texten hamnar i.
 TEXT_HEADINGS = {
@@ -222,14 +222,15 @@ class Builder:
             if heading not in ("startfakta", "karta")
         }
         map_template = self.map_template()
+        zones = self.zones(map_template) if map_template else []
         return texts | {
             "map_template": map_template or DEFAULT_MAP,
             "start_facts": [line for line in self.texts.get("startfakta", []) if line],
             "actors": self.actors(),
             "event_cards": [self.event_card(block) for block in self.blocks_of("händelsekort")],
             "indicators": [self.indicator(block) for block in self.blocks_of("indikator")],
-            "zones": self.zones(map_template) if map_template else [],
-            "tokens": self.tokens(),
+            "zones": zones,
+            "tokens": self.tokens(map_template, zones),
         }
 
     def actors(self) -> list[dict]:
@@ -300,19 +301,56 @@ class Builder:
 
     def zones(self, map_template: str) -> list[dict]:
         """Zonerna. Platserna, och orden för dem, beror på vilken karta som är vald."""
-        slots = {place.label: place.slot for place in MAP_TEMPLATES[map_template].slots}
+        template = MAP_TEMPLATES[map_template]
         blocks = self.blocks_of("zon")
+        if template.fixed:
+            if blocks:
+                self.problems.append(
+                    f"Zoner: {template.name} har färdiga rutor, {cell_range(template)}. "
+                    "Ta bort delarna ZON"
+                )
+            return []
+        slots = {place.label: place.slot for place in template.slots}
         chosen = [self.choice(block, "plats", slots, "") for block in blocks]
         return [
             named(block, "name") | {"slot": slot, "supports": block.get("stöder argument om")}
             for block, slot in zip(blocks, fill_empty(chosen, list(slots.values())))
         ]
 
-    def tokens(self) -> list[dict]:
+    def cell(self, block: Block, template: MapTemplate) -> str | None:
+        """Rutan som markören står i, på en karta med färdiga rutor."""
+        value = block.get("zon").lower()
+        for place in template.slots:
+            if place.label.lower() == value:
+                return place.label
+        if value not in OUTSIDE:
+            self.fail(block, "zon", f"Skriv en ruta, {cell_range(template)}")
+        return None
+
+    def own_tokens(self, names: list[str]) -> list[dict]:
+        """En markör var till aktörerna. names är zonerna att sprida ut dem i."""
+        actors = [block.get("namn") for block in self.blocks_of("aktör") if block.get("namn")]
+        return [
+            {"label": actor[:40], "actor": actor, "zone": pick_start(names, index)}
+            for index, actor in enumerate(actors)
+        ]
+
+    def tokens(self, map_template: str | None, zones: list[dict]) -> list[dict]:
+        """Markörerna. Är en karta vald men inga markörer ifyllda får varje aktör en egen."""
+        template = MAP_TEMPLATES[map_template or DEFAULT_MAP]
+        blocks = self.blocks_of("markör")
+        if not blocks and any(self.texts.get("karta", [])):
+            names = [place.label for place in template.slots] if template.fixed else [
+                zone["name"] for zone in zones if "name" in zone
+            ]
+            return self.own_tokens(names) if names else []
         tokens = []
         outside = 0
-        for block in self.blocks_of("markör"):
-            zone = self.reference(block, "zon", "zon", OUTSIDE)
+        for block in blocks:
+            if template.fixed:
+                zone = self.cell(block, template)
+            else:
+                zone = self.reference(block, "zon", "zon", OUTSIDE)
             token = named(block, "label") | {
                 "actor": self.reference(block, "tillhör", "aktör", {"", "ingen", "neutral"}),
                 "zone": zone,
@@ -324,6 +362,10 @@ class Builder:
                 outside += 1
             tokens.append(token)
         return tokens
+
+
+def cell_range(template: MapTemplate) -> str:
+    return f"{template.slots[0].label} till {template.slots[-1].label}"
 
 
 def named(block: Block, key: str, field: str = "namn") -> dict[str, str]:

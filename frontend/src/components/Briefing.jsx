@@ -56,8 +56,8 @@ function Briefing({
           </button>
         </div>
         <p className="max-w-2xl text-sm text-muted">
-          <strong className="text-ink">Nytt scenario</strong> är ett tomt spel utan karta och
-          händelsekort. <strong className="text-ink">Importera</strong> bygger en komplett
+          <strong className="text-ink">Nytt scenario</strong> bygger ni själva: välj karta och
+          lägg till aktörer. <strong className="text-ink">Importera</strong> bygger en komplett
           mall av er text, och visar en checklista över vad som behövs.
         </p>
         <p className="text-sm text-muted">

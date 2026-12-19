@@ -6,7 +6,7 @@ import CapabilityHand from './CapabilityHand.jsx'
 import SecretGoal from './SecretGoal.jsx'
 import StatusLamp from './StatusLamp.jsx'
 import { cardEffectFor, formatModifier } from './cardEffect.js'
-import { zoneAt } from './zoneAt.js'
+import { describeZone, zoneAt } from './zoneAt.js'
 
 // actions är aktörens handlingar i det aktuella draget.
 // Har draget börjat avgöras säger en regel nej till en extra handling, se OverrideDialog.
@@ -81,7 +81,7 @@ function ActorColumn({
             <li key={label}>
               <span className="font-mono font-bold">{label}:</span>{' '}
               <span className="text-muted">
-                {zone ? `${zone.name}, stöder argument om ${zone.supports}` : 'utanför zonerna'}
+                {zone ? describeZone(zone) : 'utanför zonerna'}
                 {!confirmed && ' (dold för de andra)'}
               </span>
             </li>

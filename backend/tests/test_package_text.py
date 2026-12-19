@@ -89,7 +89,10 @@ def write_zones(map_name: str, *places: str) -> str:
     return SHORT + f"KARTA\n{map_name}\n" + "".join(zones)
 
 
-@pytest.mark.parametrize("template", MAP_TEMPLATES.values(), ids=MAP_TEMPLATES)
+NAMED_MAPS = [template for template in MAP_TEMPLATES.values() if not template.fixed]
+
+
+@pytest.mark.parametrize("template", NAMED_MAPS, ids=lambda template: template.id)
 def test_every_map_and_place_has_a_word(template: MapTemplate) -> None:
     places = [place.label for place in template.slots]
     package = parse(write_zones(template.name.upper(), *(place.upper() for place in places)))
@@ -101,6 +104,26 @@ def test_every_map_and_place_has_a_word(template: MapTemplate) -> None:
     (line,) = re.findall(rf"^> +{template.name} +platser: (.*)$", BLANK, re.M)
     expected = "ruta 1 till ruta 6" if template.id == "grid" else ", ".join(places)
     assert line.startswith(expected)
+
+
+def test_the_empty_grid_has_coordinates() -> None:
+    text = SHORT + "Karta: Tomt rutnät\n"
+    package = parse(text + "MARKÖR\nNamn: Bil\nZon: c4\nMARKÖR\nNamn: Båt\nZon: utanför\n")
+    assert (package.map_template, package.zones) == ("blank", [])
+    assert [token.zone for token in package.tokens] == ["C4", None]
+    assert "tomt rutnät" in BLANK and "A1 till H6" in BLANK
+    # Utan markörer får varje aktör en egen.
+    assert [(token.label, token.zone) for token in parse(text).tokens] == [
+        (actor.name, cell) for actor, cell in zip(parse(text).actors, ["A1", "E2"])
+    ]
+
+
+def test_actors_get_tokens_when_a_map_is_chosen() -> None:
+    text = write_zones("stad", "norr", "söder", "bron")
+    assert [(token.actor, token.zone) for token in parse(text).tokens] == [
+        (actor.name, zone) for actor, zone in zip(parse(text).actors, ["Z0", "Z1"])
+    ]
+    assert parse(write_zones("", "", "", "")).tokens == []  # ingen karta vald
 
 
 def test_the_heading_karta_chooses_the_map() -> None:
@@ -117,6 +140,8 @@ def test_the_heading_karta_chooses_the_map() -> None:
         (write_zones("måne", "norr"), 'Karta: förstår inte "måne". Skriv ö eller kust eller stad'),
         (write_zones("stad", "hamnen"), 'plats: förstår inte "hamnen". Skriv centrum eller norr'),
         (write_zones("ö", *[""] * 6), "Zoner: ange 3 till 5"),
+        (write_zones("tomt rutnät", ""), "tomt rutnät har färdiga rutor, A1 till H6"),
+        (SHORT + "KARTA\ntomt rutnät\nMARKÖR\nNamn: X\nZon: J9\n", "Skriv en ruta, A1 till H6"),
         (write_zones("rutnät", *[""] * 7), "Zoner: ange 3 till 6"),
     ],
 )

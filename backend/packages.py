@@ -11,6 +11,7 @@ from db import (
     insert_capability,
     insert_indicator,
     insert_start_facts,
+    insert_token,
     insert_zones,
     mark_changed,
     new_access_code,
@@ -20,11 +21,13 @@ from models import (
     MAX_CAPABILITIES,
     MAX_CARDS,
     MAX_INDICATORS,
+    MAX_TOKEN_LABEL,
     MIN_ACTORS,
     CapabilityCreate,
     CardFields,
     HexColor,
     RequiredText,
+    ZoneCreate,
 )
 from package_text import TextError, parse_text
 from queries import (
@@ -35,10 +38,17 @@ from queries import (
     fetch_tokens,
     fetch_zones,
 )
-from zones import DEFAULT_MAP, MAP_TEMPLATES, Zone, place_in_zone, place_zones, zone_at
+from zones import (
+    DEFAULT_MAP,
+    MAP_TEMPLATES,
+    Zone,
+    check_zones,
+    place_in_zone,
+    place_zones,
+    zone_at,
+)
 
 MAX_PACKAGE_BYTES = 200_000
-MIN_ZONES = 3  # eller inga alls, då saknar scenariot karta
 MAX_ERRORS = 10  # så många fel visas åt gången
 
 
@@ -57,10 +67,8 @@ class PackagePart(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-class PackageZone(PackagePart):
-    slot: str  # platsen på kartmallen, se MAP_TEMPLATES
-    name: required(30)
-    supports: text(100) = ""
+class PackageZone(PackagePart, ZoneCreate):
+    pass
 
 
 class PackageCapability(PackagePart, CapabilityCreate):
@@ -92,7 +100,7 @@ class PackageIndicator(PackagePart):
 class PackageToken(PackagePart):
     """En markör. Utan x och y ställs den i zonens mitt."""
 
-    label: required(40)
+    label: required(MAX_TOKEN_LABEL)
     actor: str | None = None  # aktörens namn, None = neutral
     zone: str | None = None  # zonens namn, None = utanför zonerna
     x: float | None = Field(default=None, ge=0, le=100, allow_inf_nan=False)
@@ -132,28 +140,25 @@ class ScenarioPackage(PackagePart):
             raise ValueError(
                 f"Kartmallen {self.map_template} finns inte. Välj {', '.join(MAP_TEMPLATES)}"
             )
-        slots = [place.slot for place in template.slots]
         problems = []
-        if self.zones and not MIN_ZONES <= len(self.zones) <= len(slots):
-            problems.append(f"Zoner: ange {MIN_ZONES} till {len(slots)}, eller inga alls")
-        if self.tokens and not self.zones:
+        if self.zones:
+            zones = [(zone.slot, zone.name) for zone in self.zones]
+            problems += check_zones(self.map_template, zones)
+        if self.tokens and not self.zones and not template.fixed:
             problems.append("Markörer: scenariot måste ha zoner")
-        for index, zone in enumerate(self.zones, start=1):
-            if zone.slot not in slots:
-                problems.append(f"Zon {index}, plats: ska vara något av {', '.join(slots)}")
-        for label, values in {
-            "Zoner, plats": [zone.slot for zone in self.zones],
-            "Zoner, namn": [zone.name for zone in self.zones],
-            "Aktörer, namn": [actor.name for actor in self.actors],
-        }.items():
-            repeated = sorted({value for value in values if values.count(value) > 1})
-            problems += [f"{label}: {value} finns flera gånger" for value in repeated]
+        names = [actor.name for actor in self.actors]
+        repeated = sorted({name for name in names if names.count(name) > 1})
+        problems += [f"Aktörer, namn: {name} finns flera gånger" for name in repeated]
 
-        actor_names = {None} | {actor.name for actor in self.actors}
+        actor_names = {None, *names}
         for index, card in enumerate(self.event_cards, start=1):
             if card.actor not in actor_names:
                 problems.append(f"Händelsekort {index}: aktören {card.actor} finns inte i paketet")
-        zone_names = {None} | {zone.name for zone in self.zones}
+        zone_names = {None} | (
+            {place.label for place in template.slots}
+            if template.fixed
+            else {zone.name for zone in self.zones}
+        )
         for index, token in enumerate(self.tokens, start=1):
             if token.actor not in actor_names:
                 problems.append(f"Markör {index}: aktören {token.actor} finns inte i paketet")
@@ -391,7 +396,7 @@ def insert_tokens(
     zones: list[Zone],
     actor_ids: dict[str | None, int | None],
 ) -> None:
-    """Ställer ut markörerna. Startläget sparas, så att nollställningen hittar tillbaka."""
+    """Ställer ut markörerna."""
     zone_by_name = {zone.name: zone for zone in zones}
     placed = dict.fromkeys(zone_by_name, 0)  # hur många som redan står i zonens mitt
     for token in tokens:
@@ -399,19 +404,8 @@ def insert_tokens(
         if x is None:
             x, y = place_in_zone(zone_by_name[token.zone], placed[token.zone])
             placed[token.zone] += 1
-        connection.execute(
-            """INSERT INTO tokens (scenario_id, actor_id, label, x, y, confirmed,
-                                   start_x, start_y, start_confirmed)
-               VALUES (:scenario_id, :actor_id, :label, :x, :y, :confirmed,
-                       :x, :y, :confirmed)""",
-            {
-                "scenario_id": scenario_id,
-                "actor_id": actor_ids[token.actor],
-                "label": token.label,
-                "x": x,
-                "y": y,
-                "confirmed": token.confirmed,
-            },
+        insert_token(
+            connection, scenario_id, actor_ids[token.actor], token.label, x, y, token.confirmed
         )
 
 
@@ -424,6 +418,7 @@ def export_package(connection: sqlite3.Connection, scenario_id: int) -> Scenario
     """Scenariots startläge. Inget från spelomgången och inga åtkomstkoder är med."""
     scenario = fetch_scenario(connection, scenario_id)
     zones = fetch_zones(connection, scenario_id)
+    fixed = MAP_TEMPLATES[scenario["map_template"]].fixed  # då kommer rutorna från kartmallen
     actors = fetch_actors(connection, scenario_id)
     names = {None: None} | {actor["id"]: actor["name"] for actor in actors}
     capabilities = fetch_capabilities(connection, scenario_id)
@@ -447,7 +442,11 @@ def export_package(connection: sqlite3.Connection, scenario_id: int) -> Scenario
         "ai_background": scenario["ai_background"],
         "ai_criteria": scenario["ai_criteria"],
         "map_template": scenario["map_template"],
-        "zones": [zone.model_dump(include={"slot", "name", "supports"}) for zone in zones],
+        "zones": [
+            zone.model_dump(include={"slot", "name", "supports"})
+            for zone in zones
+            if not fixed
+        ],
         "actors": [
             {
                 "name": actor["name"],

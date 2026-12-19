@@ -49,6 +49,7 @@ def test_the_maps_have_the_agreed_number_of_places() -> None:
         "city": 6,
         "border": 6,
         "grid": 6,
+        "blank": 48,
     }
 
 
@@ -85,7 +86,9 @@ def test_tokens_end_up_in_the_right_zone(template: MapTemplate) -> None:
 
 
 def test_there_is_an_example_for_every_map() -> None:
-    assert {package.map_template for package in EXAMPLES.values()} == set(MAP_TEMPLATES)
+    assert {package.map_template for package in EXAMPLES.values()} == {
+        key for key, template in MAP_TEMPLATES.items() if not template.fixed
+    }
 
 
 @pytest.mark.parametrize("key", EXAMPLES)
@@ -137,6 +140,7 @@ def test_the_maps_are_open_for_everyone() -> None:
         ("city", "stad"),
         ("border", "gräns"),
         ("grid", "rutnät"),
+        ("blank", "tomt rutnät"),
     ]
     assert maps[2]["slots"][0] == {
         "slot": "center",
@@ -152,3 +156,124 @@ def test_a_place_from_another_map_is_refused() -> None:
     package = EXAMPLES["klippevik"].model_copy(update={"map_template": "city"})
     with pytest.raises(PackageError, match="Zon 1, plats: ska vara något av center, north"):
         parse_package(package.model_dump_json().encode())
+
+
+def gm(method: str, path: str, body: dict | None = None) -> dict | list:
+    status, answer = request(method, path, GM, body)
+    assert status in (200, 201), (path, answer)
+    return answer
+
+
+def add_actors(path: str, count: int) -> None:
+    for number in range(count):
+        gm("POST", path + "/actors", {"name": f"Aktör {number}", "color": "#ffffff"})
+
+
+def test_a_new_scenario_with_a_chosen_map() -> None:
+    zones = [
+        {"slot": "harbor", "name": "Kajen", "supports": "sjöfart"},
+        {"slot": "sea", "name": "Fjärden"},
+        {"slot": "inland", "name": "Skogen"},
+    ]
+    body = {"title": "Eget", "map_template": "coast", "zones": zones}
+    path = f"/api/scenarios/{gm('POST', '/api/scenarios', body)['id']}"
+    scenario = gm("GET", path)
+    assert (scenario["map_template"], scenario["has_map"]) == ("coast", True)
+    assert [zone["name"] for zone in scenario["zones"]] == ["Kajen", "Fjärden", "Skogen"]
+
+    add_actors(path, 4)  # en markör var, även när aktörerna är fler än zonerna
+    scenario = gm("GET", path)
+    placed = [Zone(**zone) for zone in scenario["zones"]]
+    tokens = scenario["tokens"]
+    assert [token["label"] for token in tokens] == [f"Aktör {number}" for number in range(4)]
+    assert [token["actor_id"] for token in tokens] == [actor["id"] for actor in scenario["actors"]]
+    assert [zone_name(placed, token["x"], token["y"]) for token in tokens] == [
+        "Kajen",
+        "Fjärden",
+        "Skogen",
+        "Kajen",
+    ]
+    assert len({(token["x"], token["y"]) for token in tokens}) == 4
+    package = gm("GET", path + "/package")
+    assert (package["map_template"], len(package["zones"]), len(package["tokens"])) == ("coast", 3, 4)
+
+
+def test_a_new_scenario_with_the_empty_grid() -> None:
+    body = {"title": "Eget", "map_template": "blank"}
+    path = f"/api/scenarios/{gm('POST', '/api/scenarios', body)['id']}"
+    add_actors(path, 4)
+    scenario = gm("GET", path)
+    assert len(scenario["zones"]) == 48
+    zones = [Zone(**zone) for zone in scenario["zones"]]
+    assert (zone_name(zones, 9, 5), zone_name(zones, 95, 93)) == ("A1", "H6")
+    assert [zone_name(zones, token["x"], token["y"]) for token in scenario["tokens"]] == [
+        "A1",
+        "E2",
+        "A4",
+        "E5",
+    ]
+    # Flyttar loggas med rutornas namn.
+    for actor in scenario["actors"]:
+        gm("POST", path + "/actions", {"actor_id": actor["id"], "description": "X"})
+    gm("POST", path + "/reveal-actions")
+    action_id = gm("GET", path)["actions"][0]["id"]
+    gm("POST", f"/api/actions/{action_id}/adjudicate", {})
+    target = next(zone for zone in zones if zone.name == "C4")
+    move = {"x": target.left + 5, "y": target.top + 5, "action_id": action_id}
+    gm("PATCH", f"/api/tokens/{scenario['tokens'][0]['id']}", move)
+    (logged,) = gm("GET", path)["moves"]
+    assert (logged["from_zone"], logged["to_zone"]) == ("A1", "C4")
+
+    # Rutorna följer inte med i exporten, men kommer tillbaka när den importeras.
+    package = gm("GET", path + "/package")
+    assert package["zones"] == []
+    key = gm("POST", "/api/scenarios/import", package)["key"]
+    template = gm("GET", "/api/templates")[-1]
+    assert (template["map_name"], len(template["zones"])) == ("tomt rutnät", 48)
+    copy = gm("POST", f"/api/templates/{key}/start")
+    assert len(gm("GET", f"/api/scenarios/{copy['id']}")["zones"]) == 48
+
+
+def test_a_new_scenario_without_a_map() -> None:
+    path = f"/api/scenarios/{gm('POST', '/api/scenarios', {'title': 'Eget'})['id']}"
+    add_actors(path, 2)
+    scenario = gm("GET", path)
+    assert (scenario["has_map"], scenario["zones"], scenario["tokens"]) == (False, [], [])
+
+
+@pytest.mark.parametrize(
+    ("body", "problem"),
+    [
+        ({"map_template": "moon"}, "Kartan finns inte"),
+        ({"map_template": "coast"}, "Zoner: ange 3 till 5"),
+        ({"map_template": "coast", "zones": [{"slot": "x", "name": "A"}] * 3}, "Zon 1, plats"),
+        ({"map_template": "blank", "zones": [{"slot": "a1", "name": "A"}]}, "färdiga rutor"),
+        ({"zones": [{"slot": "sea", "name": "A"}]}, "Välj en karta"),
+    ],
+)
+def test_wrong_zones_in_a_new_scenario(body: dict, problem: str) -> None:
+    status, answer = request("POST", "/api/scenarios", GM, {"title": "Eget"} | body)
+    assert status == 400
+    assert problem in answer["detail"]
+    assert gm("GET", "/api/scenarios") == []
+
+
+def test_a_new_actor_gets_a_token_only_when_the_map_is_shown() -> None:
+    for with_map in (True, False):
+        run = gm("POST", "/api/templates/tallmo/start", {"with_map": with_map})
+        path = f"/api/scenarios/{run['id']}"
+        before = gm("GET", path)
+        assert before["has_map"] == with_map
+        add_actors(path, 1)
+        after = gm("GET", path)
+        assert len(after["tokens"]) - len(before["tokens"]) == with_map
+        assert after["has_map"] == with_map
+
+
+def test_the_map_is_shown_even_if_every_visible_token_is_hidden() -> None:
+    """Publiken ska inte få veta att gruppen spelar på en egen karta när markörerna är dolda."""
+    path = f"/api/scenarios/{gm('POST', '/api/templates/tallmo/start')['id']}"
+    for token in gm("GET", path)["tokens"]:
+        gm("POST", f"/api/tokens/{token['id']}/hide")
+    public = request("GET", path)[1]
+    assert (public["tokens"], public["has_map"]) == ([], True)

@@ -118,6 +118,18 @@ def build_template(row: sqlite3.Row) -> Template:
     )
 
 
+def has_map(connection: sqlite3.Connection, scenario_id: int) -> bool:
+    """Om kartan visas i appen. Innan det finns aktörer saknas även markörer. Efter det betyder
+    inga markörer att gruppen spelar på en egen karta."""
+    (shown,) = connection.execute(
+        """SELECT EXISTS (SELECT 1 FROM tokens WHERE scenario_id = :id)
+                  OR (EXISTS (SELECT 1 FROM zones WHERE scenario_id = :id)
+                      AND NOT EXISTS (SELECT 1 FROM actors WHERE scenario_id = :id))""",
+        {"id": scenario_id},
+    ).fetchone()
+    return bool(shown)
+
+
 def fetch_zones(connection: sqlite3.Connection, scenario_id: int) -> list[Zone]:
     """Scenariots zoner. Tom lista om scenariot saknar karta."""
     rows = connection.execute(

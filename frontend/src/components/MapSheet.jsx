@@ -1,4 +1,4 @@
-import { zoneArea, zoneHint } from './zoneAt.js'
+import { describeZone, zoneArea } from './zoneAt.js'
 
 const FONT_SIZE = 27
 const SMALL = 20 // ett namn som hade blivit mindre än så delas på två rader
@@ -103,7 +103,7 @@ function MapSheet({
       {zoneHelp &&
         zones.map((zone) => (
           <rect key={zone.slot} {...area(zone)} fill="transparent">
-            <title>{`${zone.name}: ${zoneHint(zone)}`}</title>
+            <title>{describeZone(zone, ': ')}</title>
           </rect>
         ))}
     </svg>

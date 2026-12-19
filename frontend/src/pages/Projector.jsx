@@ -35,7 +35,7 @@ function Projector({ scenarioId }) {
     )
   }
 
-  const hasMap = scenario.tokens.length > 0
+  const hasMap = scenario.has_map
   const turnActions = scenario.actions.filter((action) => action.turn === turn)
   const readyCount = countReady(scenario.actors, turnActions)
   const turnCards = scenario.cards.filter((card) => card.drawn_turn === turn)

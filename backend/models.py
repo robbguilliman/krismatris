@@ -9,6 +9,7 @@ from zones import Zone
 
 MIN_ACTORS = 2
 MAX_ACTORS = 4
+MAX_TOKEN_LABEL = 40  # tecken
 MAX_INDICATORS = 3
 MAX_CAPABILITIES = 4  # per aktör
 MAX_CARDS = 15  # händelsekort per scenario
@@ -95,10 +96,18 @@ class HealthResponse(BaseModel):
 ScenarioStatus = Literal["active", "finished"]
 
 
+class ZoneCreate(BaseModel):
+    slot: str  # platsen på kartmallen, se MAP_TEMPLATES
+    name: Annotated[RequiredText, StringConstraints(max_length=30)]
+    supports: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] = ""
+
+
 class ScenarioCreate(BaseModel):
     title: RequiredText
     background: str = ""
     question: str = ""
+    map_template: str | None = None  # None = ingen karta i appen
+    zones: list[ZoneCreate] = []
 
 
 class Scenario(BaseModel):
@@ -480,6 +489,7 @@ class ScenarioDetail(Scenario):
     cards: list[Card]  # bara dragna kort, så att leken förblir hemlig
     cards_left: int
     zones: list[Zone]  # tom om scenariot saknar karta
+    has_map: bool  # False med zoner = gruppen spelar på en egen karta
     interventions: list[InterventionMark]
     skipped_actor_ids: list[int]  # saknade handling när spelledaren avslöjade draget ändå
 

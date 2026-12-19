@@ -103,7 +103,7 @@ function ScenarioList() {
         </ul>
       </section>
 
-      <div className={`grid items-start gap-8 ${formOpen ? 'lg:grid-cols-[3fr_2fr]' : ''}`}>
+      <div className={`grid items-start gap-8 ${formOpen ? 'lg:grid-cols-[2fr_3fr]' : ''}`}>
         <section className="min-w-0">
           <SectionTitle>Pågående omgångar</SectionTitle>
           <p className="mb-4 text-muted">

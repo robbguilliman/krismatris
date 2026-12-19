@@ -3,6 +3,7 @@ import Button from './Button.jsx'
 import FactPicker from './FactPicker.jsx'
 import TextField from './TextField.jsx'
 import WishPicker from './WishPicker.jsx'
+import { describeZone } from './zoneAt.js'
 
 const EMPTY_ACTION = {
   description: '',
@@ -93,7 +94,7 @@ function ActionForm({
                 key={place.label}
                 secondary
                 type="button"
-                title={`Stöder argument om ${place.zone.supports}`}
+                title={describeZone(place.zone)}
                 onClick={() => addPlace(place)}
               >
                 + {place.label}, {place.zone.name}
