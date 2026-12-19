@@ -5,6 +5,7 @@ import sqlite3
 from collections.abc import Callable
 
 from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
 
 from ai_advisor import (
     Advice,
@@ -19,9 +20,10 @@ from ai_advisor import (
     read_api_key,
 )
 from ai_cost import (
-    CALL_SIZES,
     MAX_HISTORY_TOKENS,
     MODELS,
+    RUN_KINDS,
+    SETUP_KINDS,
     AiKind,
     count_tokens,
     estimate,
@@ -31,7 +33,9 @@ from ai_cost import (
 from ai_log import measured_cost, save_judgment, save_usage, spent_in_run, spent_this_month
 from db import mark_changed, open_db
 from features import is_on
-from models import AiModelOption, AiPrice, AiStatus, AiUpdate
+from models import AiModelOption, AiPrice, AiSetup, AiStatus, AiUpdate
+from package_map import build_preview
+from packages import PackageError, PackagePreview
 from queries import (
     fetch_action,
     fetch_actions,
@@ -47,6 +51,18 @@ from queries import (
     outcome_name,
 )
 from roles import GM_ONLY
+from scenario_ai import (
+    EMPTY_DETAILS,
+    ScenarioDraft,
+    SketchResult,
+    ask_details,
+    ask_sketch,
+    build_details,
+    has_content,
+    is_complete,
+    merge_sketch,
+)
+from templates import BuiltInTemplateExists, require_own_title
 from zones import zone_name
 
 router = APIRouter()
@@ -131,12 +147,7 @@ def build_question(connection: sqlite3.Connection, action: sqlite3.Row, kind: Ai
     scenario = fetch_scenario(connection, action["scenario_id"])
     if scenario["ai_model"] == "none":
         raise HTTPException(status_code=400, detail="AI:n är avstängd i den här omgången")
-    budget = read_budget()
-    if spent_this_month(connection) >= budget:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Månadstaket för AI på {budget:g} kr är nått. Det ändras i backend/.env",
-        )
+    require_budget(connection)
     return Question(
         model=MODELS[scenario["ai_model"]].id,
         system=build_system(kind, scenario),
@@ -144,10 +155,19 @@ def build_question(connection: sqlite3.Connection, action: sqlite3.Row, kind: Ai
     )
 
 
+def require_budget(connection: sqlite3.Connection) -> None:
+    budget = read_budget()
+    if spent_this_month(connection) >= budget:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Månadstaket för AI på {budget:g} kr är nått. Det ändras i backend/.env",
+        )
+
+
 def ask_and_log[Answer](
-    scenario_id: int, kind: AiKind, ask: Callable[[], Reply[Answer]]
+    scenario_id: int | None, kind: AiKind, ask: Callable[[], Reply[Answer]]
 ) -> Reply[Answer]:
-    """Frågar AI:n och sparar kostnaden, även för ett svar som inte gick att använda."""
+    """Frågar AI:n och sparar kostnaden. scenario_id är None innan scenariot finns. Sparar även för ett svar som inte gick att använda."""
     try:
         reply = ask()
     except AdvisorError as error:
@@ -193,22 +213,29 @@ def draft_action_narrative(action_id: int) -> NarrativeAnswer:
     return NarrativeAnswer(narrative=draft.narrative, cost=to_sek(usage.cost))
 
 
-def build_status(connection: sqlite3.Connection, scenario: sqlite3.Row) -> AiStatus:
-    """Priset är snittet av de senaste anropen när det finns några, annars ett antagande."""
-    material = count_tokens(scenario["ai_background"] + scenario["ai_criteria"])
+def build_options(
+    connection: sqlite3.Connection, kinds: tuple[AiKind, ...], material: int = 0
+) -> list[AiModelOption]:
+    """Modellerna och vad ett klick kostar. Priset är snittet av de senaste anropen när det finns
+    några, annars ett antagande. material är antalet tokens i omgångens underlag."""
     options = []
     for key, model in MODELS.items():
         prices = {}
-        for kind in CALL_SIZES:
+        for kind in kinds:
             typical, most = estimate(model.id, kind, material)
             measured = measured_cost(connection, kind, model.id)
             prices[kind] = AiPrice(
                 typical=to_sek(typical if measured is None else measured), most=to_sek(most)
             )
         options.append(AiModelOption(key=key, name=model.name, prices=prices))
+    return options
+
+
+def build_status(connection: sqlite3.Connection, scenario: sqlite3.Row) -> AiStatus:
+    material = count_tokens(scenario["ai_background"] + scenario["ai_criteria"])
     return AiStatus(
         model=scenario["ai_model"],
-        models=options,
+        models=build_options(connection, RUN_KINDS, material),
         background=scenario["ai_background"],
         criteria=scenario["ai_criteria"],
         run_cost=spent_in_run(connection, scenario["id"]),
@@ -237,3 +264,65 @@ def update_ai(scenario_id: int, update: AiUpdate) -> AiStatus:
             )
         mark_changed(connection, scenario_id)
         return build_status(connection, fetch_scenario(connection, scenario_id))
+
+
+# --- Nytt scenario ---
+
+
+class SketchAnswer(SketchResult):
+    cost: float  # kronor
+
+
+class DetailsAnswer(BaseModel):
+    """Hela scenariot, att granska innan det sparas som mall."""
+
+    preview: PackagePreview
+    cost: float
+
+
+@router.get("/api/ai", dependencies=GM_ONLY)
+def get_ai_setup() -> AiSetup:
+    """Modellerna och priserna för Nytt scenario."""
+    with open_db() as connection:
+        return AiSetup(
+            models=build_options(connection, SETUP_KINDS),
+            month_cost=spent_this_month(connection),
+            budget=read_budget(),
+            has_key=bool(read_api_key()),
+        )
+
+
+@router.post("/api/ai/sketch", dependencies=GM_ONLY)
+def fill_sketch(draft: ScenarioDraft) -> SketchAnswer:
+    """Fyller i det som är tomt i ett utkast. Det som är skrivet ändras aldrig. Sparar inget."""
+    if not has_content(draft):
+        raise HTTPException(status_code=400, detail="Skriv ett tema först, gärna bara en mening")
+    if is_complete(draft):
+        raise HTTPException(status_code=400, detail="Allt är redan ifyllt")
+    with open_db() as connection:
+        require_budget(connection)
+    sketch, usage = ask_and_log(None, "sketch", lambda: ask_sketch(draft))
+    result = merge_sketch(draft, sketch)
+    return SketchAnswer(**result.model_dump(), cost=to_sek(usage.cost))
+
+
+@router.post("/api/ai/details", dependencies=GM_ONLY)
+def create_details(draft: ScenarioDraft) -> DetailsAnswer:
+    """Skapar kort, fakta, indikatorer, zoner och markörer till ett utkast. Sparar inget."""
+    # Allt som kan vara fel i utkastet kontrolleras först, innan något kostar pengar.
+    try:
+        build_details(draft, EMPTY_DETAILS)
+        with open_db() as connection:
+            require_own_title(connection, draft.title)
+            require_budget(connection)
+    except PackageError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    except BuiltInTemplateExists as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    details, usage = ask_and_log(None, "details", lambda: ask_details(draft))
+    try:
+        package = build_details(draft, details)
+    except PackageError as error:
+        detail = f"AI:ns svar gick inte att använda. Försök igen.\n{error}"
+        raise HTTPException(status_code=503, detail=detail) from error
+    return DetailsAnswer(preview=build_preview(package), cost=to_sek(usage.cost))

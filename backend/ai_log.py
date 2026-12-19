@@ -11,7 +11,7 @@ MIN_MEASURED_CALLS = 3  # färre än så säger för lite
 
 
 def save_usage(
-    connection: sqlite3.Connection, scenario_id: int, kind: AiKind, usage: Usage
+    connection: sqlite3.Connection, scenario_id: int | None, kind: AiKind, usage: Usage
 ) -> None:
     # Omgången kan ha tagits bort medan AI:n svarade. Kostnaden ska räknas ändå.
     exists = connection.execute("SELECT 1 FROM scenarios WHERE id = ?", (scenario_id,)).fetchone()

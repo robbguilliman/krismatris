@@ -197,6 +197,7 @@ class PackagePreview(BaseModel):
     """Hur ett underlag har tolkats, innan det sparas. Bara för spelledaren."""
 
     package: ScenarioPackage
+    text: str  # samma innehåll som ett underlag i vanlig text, att ladda ner och ändra i
     zones: list[Zone]
     places: list[Place]  # en per markör, i samma ordning
     map_chosen: bool  # False = underlaget säger inte vilken karta, så spelledaren måste välja

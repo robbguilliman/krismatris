@@ -151,6 +151,18 @@ fel vy, inte för att stoppa någon som försöker fuska.
   omgången i efterhandsanalysen när ni är klara. Den går att öppna igen. **Ta bort** på startsidan
   raderar omgången för gott.
 
+### Skapa scenario med AI (valfritt)
+- **Gör:** öppna **Nytt scenario** och skriv ett tema, till exempel "strömavbrott i en kuststad". Välj
+  modell och tryck på **Fyll i resten**. AI:n fyller i det som är tomt. Gå igenom stegen och ändra.
+  I det sista steget gör **Skapa detaljerna** kort, indikatorer, startfakta, zoner och markörer.
+  Granska allt och spara som mall.
+- **Varför:** ni kommer igång snabbt, och får motstridiga mål som är svåra att hitta på själva.
+- **Ert eget går före:** det ni har skrivit ändras aldrig. Är ni inte nöjda med en del tömmer ni den
+  och trycker på **Fyll i resten** igen.
+- **Ändra efteråt:** **Ladda ner som text** i granskningen, ändra i filen och importera den.
+- **Bra att veta:** AI:n hittar på platser och aktörer, och kan ha fel. Läs igenom allt, även de dolda
+  målen. Varje klick kostar, och priset står vid knappen. Skriv inte in känsliga uppgifter.
+
 ### Importera och exportera scenarier
 - **Gör:** **Importera scenario** på startsidan bygger en mall av ett underlag i vanlig text.
   Där finns en checklista, ett underlag att ladda ner och en valfri AI-instruktion. Före sparandet

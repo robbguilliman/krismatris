@@ -43,7 +43,14 @@ from routers.actions import (
     update_action,
 )
 from routers.actors import create_actor, update_actor
-from routers.ai import advise_action, build_advice_prompt, draft_action_narrative, update_ai
+from routers.ai import (
+    advise_action,
+    build_advice_prompt,
+    create_details,
+    draft_action_narrative,
+    fill_sketch,
+    update_ai,
+)
 from routers.cards import (
     create_capability,
     draw_card,
@@ -297,6 +304,8 @@ def test_every_change_raises_the_revision() -> None:
         remove_scenario,  # det finns inget kvar att räkna upp
         advise_action,
         draft_action_narrative,
+        fill_sketch,  # inget scenario finns än
+        create_details,
     }
     changing = {
         route.endpoint

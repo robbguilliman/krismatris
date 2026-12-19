@@ -18,6 +18,8 @@ Innehåll, om jag inte har skrivit något annat:
 - 3 eller 4 aktörer vars mål krockar, och ett dolt mål för varje aktör.
 - 2 eller 3 förmågekort per aktör, 8 till 12 händelsekort, 3 indikatorer och 3 startfakta.
 - En karta, 4 till 6 zoner och 1 eller 2 markörer per aktör.
+- AI-UNDERLAG på högst 250 ord om avstånd, tider, resurser och ansvar, utan att avslöja dolda mål.
+- AI-KRITERIER på högst 120 ord om vad som gör ett argument starkt eller svagt i scenariot.
 - Ungefär hälften av händelsekorten påverkar slaget, några positivt och några negativt.
 - Välj den KARTA som passar scenariot bäst: ö, kust, stad, gräns eller rutnät. Använd bara
   platserna som hör till den kartan, och varje plats högst en gång. Ö och kust har 5 platser.

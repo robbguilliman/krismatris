@@ -137,6 +137,18 @@ GM_WRITES = [
         {"name": "Kort", "kind": "bonus", "value": 1},
         {},
     ),
+    ("POST", "/api/ai/sketch", "start", {"model": "haiku", "theme": "Strejk"}, {}),
+    (
+        "POST",
+        "/api/ai/details",
+        "start",
+        {
+            "model": "haiku",
+            "title": "Strejken",
+            "actors": [{"name": name, "color": "#ffffff"} for name in "AB"],
+        },
+        {},
+    ),
     ("PATCH", SCENARIO + "/ai", "start", {"model": "haiku"}, {}),
     ("POST", ACTION + "/advice", "laid", {}, {}),
     ("POST", ACTION + "/narrative-draft", "decided", {}, {}),

@@ -16,6 +16,9 @@ TEXT_HEADINGS = {
     "läge": "default_mode",
     "startfakta": "start_facts",
     "karta": "map_template",
+    # I underlaget heter de AI-underlag och AI-kriterier, se clean_line.
+    "aiunderlag": "ai_background",
+    "aikriterier": "ai_criteria",
 }
 # Rubriker med fält under. Varje rubrik är en sak, till exempel en aktör.
 BLOCK_HEADINGS = {
@@ -70,7 +73,8 @@ def clean_line(line: str) -> str:
     line = line.replace("\u00a0", " ").strip()
     line = re.sub(r"^#+\s*", "", line)
     line = re.sub(r"^[-*•]\s+", "", line)
-    return line.replace("**", "").strip()
+    line = line.replace("**", "").strip()
+    return re.sub(r"^AI-(?=(underlag|kriterier)\b)", "AI", line, flags=re.IGNORECASE)
 
 
 def is_skipped(line: str) -> bool:
@@ -418,3 +422,111 @@ def find_map_choice(text: str) -> tuple[bool, str | None]:
     if any(reader.texts.get("karta", [])):
         return True, None
     return False, Builder(reader).suggest_map()
+
+
+# --- Skriva ett underlag, så att ett scenario går att ladda ner och ändra i ---
+
+
+def safe_line(line: str) -> str:
+    """En rad löptext som inte kan misstas för en rubrik eller ett fält när den läses in igen."""
+    line = line.strip().lstrip(">").strip()
+    cleaned = clean_line(line)
+    match = LABEL.fullmatch(cleaned)
+    plain = PLAIN_HEADING.fullmatch(cleaned)
+    if match and (find_heading(match["label"]) or match["label"].lower() in ALL_FIELDS):
+        line = line.replace(":", " –", 1)
+    elif plain and find_heading(plain["label"]):
+        line = f"{line}."
+    if len(cleaned) > 5 and cleaned.isupper():
+        line = line.capitalize()
+    return line
+
+
+def write_block(heading: str, *fields: tuple[str, object]) -> str:
+    """En rubrik med fält. Radbrytningar tas bort, så att varje fält får en rad."""
+    lines = [f"{name}: {' '.join(str(value).split())}".rstrip() for name, value in fields]
+    return "\n".join([heading, *lines])
+
+
+def write_text(package: dict) -> str:
+    """Motsatsen till parse_text. Markörernas exakta plats följer inte med, bara zonen."""
+    template = MAP_TEMPLATES[package["map_template"]]
+    has_map = bool(package["tokens"])
+    parts = [
+        f"{heading}\n" + "\n".join(safe_line(line) for line in content.splitlines())
+        for heading, content in (
+            ("TITEL", package["title"]),
+            ("BAKGRUND", package["background"]),
+            ("ANALYSFRÅGA", package["question"]),
+            ("LÄGE", package["default_mode"]),
+            ("STARTFAKTA", "\n".join(package["start_facts"])),
+            ("AI-UNDERLAG", package["ai_background"]),
+            ("AI-KRITERIER", package["ai_criteria"]),
+            # Utan markörer visas ingen karta, och då får den inte stå i underlaget.
+            ("KARTA", template.name if has_map else ""),
+        )
+        if content
+    ]
+    for actor in package["actors"]:
+        parts.append(
+            write_block(
+                "AKTÖR",
+                ("Namn", actor["name"]),
+                ("Färg", actor["color"]),
+                ("Mål", actor["goal"]),
+                ("Dolt mål", actor["secret_goal"]),
+            )
+        )
+    for actor in package["actors"]:
+        for card in actor["capabilities"]:
+            uses = "obegränsat" if card["kind"] == "privileged" else card["uses"]
+            parts.append(
+                write_block(
+                    "FÖRMÅGEKORT",
+                    ("Namn", card["name"]),
+                    ("Tillhör", actor["name"]),
+                    ("Används när", card["text"]),
+                    ("Plus", card["value"]),
+                    ("Antal gånger", uses),
+                )
+            )
+    for card in package["event_cards"]:
+        parts.append(
+            write_block(
+                "HÄNDELSEKORT",
+                ("Titel", card["title"]),
+                ("Text", card["text"]),
+                ("Påverkan", f"{card['modifier']:+}" if card["modifier"] else "ingen"),
+                ("Gäller", card["actor"] or "alla"),
+            )
+        )
+    for item in package["indicators"]:
+        parts.append(
+            write_block(
+                "INDIKATOR",
+                ("Namn", item["name"]),
+                ("Beskrivning", item["description"]),
+                ("Startvärde", item["start_value"]),
+                ("Högt värde är", "bra" if item["higher_is_better"] else "dåligt"),
+            )
+        )
+    for zone in package["zones"]:
+        parts.append(
+            write_block(
+                "ZON",
+                ("Namn", zone["name"]),
+                ("Plats", template.get_slot(zone["slot"]).label),
+                ("Stöder argument om", zone["supports"]),
+            )
+        )
+    for token in package["tokens"]:
+        parts.append(
+            write_block(
+                "MARKÖR",
+                ("Namn", token["label"]),
+                ("Tillhör", token["actor"] or "neutral"),
+                ("Zon", token["zone"] or "utanför"),
+                ("Dold", "nej" if token["confirmed"] else "ja"),
+            )
+        )
+    return "\n\n".join(parts) + "\n"

@@ -52,6 +52,13 @@ const PARTS = [
     ai: 'Förslag',
   },
   {
+    name: 'AI-underlag och AI-kriterier',
+    need: 'Valfritt',
+    write:
+      'Det AI-rådgivaren behöver veta om platsen och resurserna, och vad som är ett starkt argument.',
+    ai: 'Båda texterna',
+  },
+  {
     name: 'Karta',
     need: 'Valfritt, annars väljer ni i granskningen',
     write: 'Vilken karta zonerna ritas på, och platserna som finns där:',
