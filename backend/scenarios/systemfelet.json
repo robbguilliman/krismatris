@@ -1,0 +1,135 @@
+{
+  "title": "Systemfelet",
+  "background": "Ett fiktivt företag som sköter betalningar för tusentals butiker har fått ett allvarligt systemfel. Det är oklart om det är ett misstag eller ett angrepp. Kartan visar delar av verksamheten, inte platser.",
+  "question": "När ska en organisation berätta öppet om ett fel som den ännu inte förstår?",
+  "map_template": "grid",
+  "zones": [
+    {
+      "slot": "cell1",
+      "name": "Ledningen",
+      "supports": "beslut och prioriteringar"
+    },
+    {
+      "slot": "cell2",
+      "name": "Driften",
+      "supports": "felsökning och teknik"
+    },
+    {
+      "slot": "cell3",
+      "name": "Leverantörerna",
+      "supports": "reservdelar och avtal"
+    },
+    {
+      "slot": "cell4",
+      "name": "Kunderna",
+      "supports": "förtroende och klagomål"
+    },
+    {
+      "slot": "cell5",
+      "name": "Medierna",
+      "supports": "information och rykten"
+    },
+    {
+      "slot": "cell6",
+      "name": "Myndigheterna",
+      "supports": "tillsyn och lagkrav"
+    }
+  ],
+  "actors": [
+    {
+      "name": "Betalbolaget",
+      "goal": "Få igång betalningarna och behålla kunderna",
+      "secret_goal": "Vänta med att berätta att kunduppgifter kan ha läckt.",
+      "color": "#14b8a6",
+      "capabilities": [
+        {
+          "name": "Kristeam",
+          "text": "Handlingar som samordnar flera delar",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 1
+        }
+      ]
+    },
+    {
+      "name": "Butikskedjan",
+      "goal": "Kunna ta betalt och få ersättning",
+      "secret_goal": "Byta leverantör så snart avtalet tillåter det.",
+      "color": "#ec4899",
+      "capabilities": [
+        {
+          "name": "Stor kund",
+          "text": "Handlingar som sätter press på bolaget",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
+        }
+      ]
+    }
+  ],
+  "event_cards": [
+    {
+      "title": "Anonymt tips",
+      "text": "En anställd säger att felet var känt.",
+      "modifier": -1,
+      "actor": "Betalbolaget"
+    },
+    {
+      "title": "Felet går att återskapa",
+      "text": "Teknikerna vet var de ska leta.",
+      "modifier": 1,
+      "actor": null
+    },
+    {
+      "title": "Kontanterna tar slut",
+      "text": "Butiker stänger tidigare.",
+      "modifier": 0,
+      "actor": null
+    }
+  ],
+  "indicators": [
+    {
+      "name": "Kundernas förtroende",
+      "description": "Hur mycket kunderna litar på betalningarna.",
+      "start_value": 5,
+      "higher_is_better": true
+    }
+  ],
+  "start_facts": [
+    "Kortbetalningar fungerar inte"
+  ],
+  "tokens": [
+    {
+      "label": "Teknikgrupp",
+      "actor": "Betalbolaget",
+      "zone": "Driften",
+      "confirmed": true,
+      "x": 43,
+      "y": 26
+    },
+    {
+      "label": "Jurist",
+      "actor": "Betalbolaget",
+      "zone": "Myndigheterna",
+      "confirmed": false,
+      "x": 86,
+      "y": 78
+    },
+    {
+      "label": "Inköpschef",
+      "actor": "Butikskedjan",
+      "zone": "Leverantörerna",
+      "confirmed": true,
+      "x": 86,
+      "y": 38
+    },
+    {
+      "label": "Rykte",
+      "actor": null,
+      "zone": "Medierna",
+      "confirmed": true,
+      "x": 50,
+      "y": 72
+    }
+  ]
+}

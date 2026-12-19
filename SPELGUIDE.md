@@ -234,6 +234,8 @@ Formuläret visar uträkningen och vad tärningarna måste visa innan ni klickar
 - **Varför:** platsen ger underlag för argument. "Reparationslaget står redan vid
   Kraftstationen" är starkare än "vi lagar det snabbt".
 
+Varje scenario har sin egen karta och sina egna zoner. I Västerö är de:
+
 | Plats | Stöder argument om |
 |---|---|
 | Norra byarna | att nå avskurna invånare |

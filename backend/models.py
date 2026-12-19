@@ -112,6 +112,7 @@ class Scenario(BaseModel):
     goals_revealed: bool
     revealed_turn: int  # handlingarna är avslöjade till och med det här draget
     revision: int  # ökar vid varje ändring i scenariot
+    map_template: str  # vilken karta som ritas, se MAP_TEMPLATES i zones.py
     template_key: str | None  # None = skapad utan mall
     run_number: int | None
 

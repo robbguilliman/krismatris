@@ -1,3 +1,6 @@
+import { useEffect, useState } from 'react'
+import { getMapTemplates } from '../api.js'
+
 // Allt som ett underlag kan innehålla. Samma delar, ordning och gränser som i
 // public/mallar/underlag.txt och ScenarioPackage i backend. ai: en AI-tjänst kan hjälpa till.
 const PARTS = [
@@ -44,9 +47,16 @@ const PARTS = [
     ai: 'Förslag',
   },
   {
+    name: 'Karta',
+    need: 'Valfritt, annars en ö',
+    write: 'Vilken karta zonerna ritas på, och platserna som finns där:',
+    ai: 'Kartan som passar bäst',
+    showMaps: true,
+  },
+  {
     name: 'Zoner',
-    need: 'Valfritt, 3–5. Krävs för karta',
-    write: 'Namn och vad platsen är ett argument för. Kartan är alltid en ö.',
+    need: 'Valfritt, minst 3. Krävs för karta',
+    write: 'Namn, plats på kartan och vad platsen är ett argument för. Högst en zon per plats.',
     ai: 'Namn som passar scenariot',
   },
   {
@@ -58,9 +68,17 @@ const PARTS = [
 ]
 
 function ImportChecklist() {
+  const [maps, setMaps] = useState([]) // hämtas, så att listan alltid stämmer med backend
+
+  useEffect(() => {
+    getMapTemplates()
+      .then(setMaps)
+      .catch(() => {}) // resten av checklistan går att läsa ändå
+  }, [])
+
   return (
     <ul className="divide-y divide-line border-y border-line">
-      {PARTS.map(({ name, need, write, ai }) => (
+      {PARTS.map(({ name, need, write, ai, showMaps }) => (
         <li key={name} className="grid gap-x-6 gap-y-1 py-3 md:grid-cols-[11rem_1fr_14rem]">
           <div>
             <p className="font-mono font-bold">{name}</p>
@@ -68,7 +86,16 @@ function ImportChecklist() {
               {need}
             </p>
           </div>
-          <p>{write}</p>
+          <div>
+            <p>{write}</p>
+            {showMaps &&
+              maps.map((map) => (
+                <p key={map.id} className="text-sm text-muted">
+                  <strong className="text-white">{map.name}:</strong>{' '}
+                  {map.slots.map((place) => place.label).join(', ')}
+                </p>
+              ))}
+          </div>
           {ai && (
             <p className="text-sm text-muted">
               <span className="mr-2 border border-accent px-1.5 font-mono text-xs text-accent">

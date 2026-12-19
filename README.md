@@ -228,7 +228,8 @@ pytest
 
 Startsidan visar **mallar** och **omgångar**. En mall är ett orört scenario. **Starta ny omgång**
 gör en egen kopia med nya spelarlänkar, så samma mall går att spela hur många gånger som helst.
-"Stormen över Västerö" är en inbyggd mall och finns alltid.
+"Stormen över Västerö" är en inbyggd mall och finns alltid. Där finns också fyra korta exempel, ett
+för varje annan karta: kust, stad, gräns och rutnät.
 
 När spelet är klart klickar ni **Avsluta omgång** i efterhandsanalysen. Omgången flyttas då till
 **Avslutade omgångar** och går att öppna igen. **Ta bort** på startsidan raderar en omgång för gott.
@@ -256,7 +257,8 @@ mål, så dela dem inte med spelarna.
 | Del | Antal |
 |---|---|
 | Aktörer | 2–4, med högst 4 förmågekort var |
-| Zoner | 3–5, eller inga alls om scenariot saknar karta |
+| Karta | ö, kust, stad, gräns eller rutnät |
+| Zoner | 3–5 på ö och kust, 3–6 på de andra. Inga alls om scenariot saknar karta |
 | Händelsekort | högst 15 |
 | Indikatorer | högst 3 |
 | Startfakta | högst 6 |
@@ -306,7 +308,7 @@ API:ets dokumentation finns på <http://localhost:8000/docs> när backend är ig
 - En spelare lägger en handling per drag. Spelledaren kan lägga till fler.
 - Ett scenario som ni skapar i appen har ingen karta och inga händelsekort. Det får ett
   importerat scenario, se **Egna scenarier**.
-- Det finns en kartmall: ön, med plats för fem zoner.
+- Det finns fem kartor. Platserna på dem är fasta, men zonernas namn väljer ni själva.
 - Ett avgörande kan bara återöppnas i samma drag. Utfall i avslutade drag är låsta, men det går
   att nollställa hela scenariot.
 - Spelet sparas i `backend/wargame.db`. En äldre databas uppdateras oftast av sig själv när

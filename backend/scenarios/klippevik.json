@@ -1,0 +1,130 @@
+{
+  "title": "Oljan vid Klippevik",
+  "background": "Ett lastfartyg har gått på grund utanför den fiktiva kuststaden Klippevik. Olja läcker ut och driver mot land. Hamnen är stadens största arbetsgivare, och om två veckor börjar turistsäsongen.",
+  "question": "Hur prioriterar en kuststad mellan miljö, hamn och turism när resurserna inte räcker till allt?",
+  "map_template": "coast",
+  "zones": [
+    {
+      "slot": "sea",
+      "name": "Fartyget",
+      "supports": "läckan och bärgning"
+    },
+    {
+      "slot": "harbor",
+      "name": "Oljehamnen",
+      "supports": "sjötransporter och utrustning"
+    },
+    {
+      "slot": "north_coast",
+      "name": "Fågelskären",
+      "supports": "miljö och djurliv"
+    },
+    {
+      "slot": "south_coast",
+      "name": "Badstranden",
+      "supports": "turism och invånarnas stöd"
+    },
+    {
+      "slot": "inland",
+      "name": "Klippeviks centrum",
+      "supports": "ledning och information"
+    }
+  ],
+  "actors": [
+    {
+      "name": "Kustkommunen",
+      "goal": "Skydda stränderna och hålla hamnen öppen",
+      "secret_goal": "Undvika frågor om att oljeberedskapen har skurits ned.",
+      "color": "#3b82f6",
+      "capabilities": [
+        {
+          "name": "Frivilliga",
+          "text": "Handlingar som kräver många händer",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
+        }
+      ]
+    },
+    {
+      "name": "Rederiet",
+      "goal": "Bärga fartyget och begränsa skadan",
+      "secret_goal": "Få det att framstå som att farleden var felmärkt.",
+      "color": "#eab308",
+      "capabilities": [
+        {
+          "name": "Bärgningsfartyg",
+          "text": "Handlingar till sjöss",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 1
+        }
+      ]
+    }
+  ],
+  "event_cards": [
+    {
+      "title": "Vinden vänder",
+      "text": "Oljan driver snabbare mot land.",
+      "modifier": -1,
+      "actor": null
+    },
+    {
+      "title": "Länsor från grannkommunen",
+      "text": "Extra utrustning kommer fram i tid.",
+      "modifier": 1,
+      "actor": "Kustkommunen"
+    },
+    {
+      "title": "Drönarbilder",
+      "text": "Bilder på oljan sprids. Alla vill ha svar.",
+      "modifier": 0,
+      "actor": null
+    }
+  ],
+  "indicators": [
+    {
+      "name": "Ren kust",
+      "description": "Hur stor del av kusten som är fri från olja.",
+      "start_value": 6,
+      "higher_is_better": true
+    }
+  ],
+  "start_facts": [
+    "Fartyget läcker olja"
+  ],
+  "tokens": [
+    {
+      "label": "Saneringslag",
+      "actor": "Kustkommunen",
+      "zone": "Oljehamnen",
+      "confirmed": true,
+      "x": 42,
+      "y": 56
+    },
+    {
+      "label": "Bärgare",
+      "actor": "Rederiet",
+      "zone": "Fartyget",
+      "confirmed": true,
+      "x": 20,
+      "y": 50
+    },
+    {
+      "label": "Jurist",
+      "actor": "Rederiet",
+      "zone": "Klippeviks centrum",
+      "confirmed": false,
+      "x": 82,
+      "y": 24
+    },
+    {
+      "label": "Oljebälte",
+      "actor": null,
+      "zone": "Fågelskären",
+      "confirmed": true,
+      "x": 45,
+      "y": 24
+    }
+  ]
+}

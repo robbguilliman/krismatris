@@ -18,7 +18,9 @@ En sida om hur Krigsspelsledaren hänger ihop. Läs den innan du ändrar något.
 - **Markör:** en pjäs på kartan. En obekräftad markör syns bara för ägaren och spelledaren.
 - **Roll:** spelledare, spelare eller publik. Koden i headern `X-Access-Code` avgör.
 - **Scenariopaket:** ett scenarios startläge som JSON. Västerö är `backend/scenarios/vastero.json`.
-- **Zon:** ett namngivet område på kartan. Platsen (`slot`) och ytan kommer från en kartmall.
+- **Kartmall:** en av kartorna ö, kust, stad, gräns och rutnät (`map_template`). Mallen ritar
+  kartan och bestämmer platserna, scenariot namnger zonerna.
+- **Zon:** ett namngivet område på kartan. Platsen (`slot`) och ytan kommer från kartmallen.
 - **Ingrepp:** när spelledaren går förbi en regel eller ändrar ett utfall, med motivering.
 
 ## Regler som aldrig får brytas
@@ -60,6 +62,17 @@ Beroendena går åt ett håll: `routers` → `rules` och `templates` →
 
 En ny router läggs till i `ROUTERS` i `routers/__init__.py`. Testerna läser samma lista.
 
+## Kartmallar
+
+`MAP_TEMPLATES` i `zones.py` är den enda listan över kartor, platser och ytor. Zonernas ytor kopieras
+till tabellen `zones` när en omgång skapas och följer med scenariot till frontend, som inte har egna
+ytor. `Map` väljer ritning i `mapDrawings.js`. `MapSheet` ritar det gemensamma: zonnamn, vald zon
+och hovring.
+
+En ny karta: 1) lägg till den i `MAP_TEMPLATES`, 2) rita en SVG och lägg den i `mapDrawings.js`,
+3) beskriv platserna i `underlag.txt` och `ai-instruktion.txt`, 4) lägg ett exempelscenario i
+`backend/scenarios/`. `test_maps.py` kontrollerar platserna och exemplen.
+
 ## Var varje del finns
 
 Komponenterna ligger i `frontend/src/components/`, sidorna i `frontend/src/pages/`.
@@ -71,7 +84,7 @@ Komponenterna ligger i `frontend/src/components/`, sidorna i `frontend/src/pages
 | Import och export | `packages.py` | `ImportScenario`, `ImportChecklist`, `AiInstruction`, `ExportScenario` |
 | Aktörer | `actors.py` | `ActorColumn`, `ActorForm` |
 | Handlingar, avgörande | `actions.py` | `ActionCard`, `AdjudicateForm`, `Outcome`, `OwnAction` |
-| Karta | `map.py` | `Map`, `IslandSvg`, `Token`, `MoveToken` |
+| Karta | `map.py` | `Map`, `MapSheet`, `IslandSvg` och de andra kartorna, `Token`, `MoveToken` |
 | Kort | `cards.py`, `packages.py` (nytt händelsekort) | `EventDeck`, `CapabilityHand`, `CapabilityPicker` |
 | Fakta, indikatorer, insikter | `situation.py` | `SituationFacts`, `IndicatorMeters`, `InsightButton` |
 | Roller, inbjudningar, avslöja | `gm.py` | `GmCodeDialog`, `InvitePlayers`, `RevealActions` |

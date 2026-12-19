@@ -1,4 +1,4 @@
-"""Kartans markörer: flytta, bekräfta och dölja."""
+"""Kartmallarna, och kartans markörer: flytta, bekräfta och dölja."""
 
 from fastapi import APIRouter
 
@@ -13,9 +13,15 @@ from queries import (
 )
 from roles import GM_ONLY
 from rules import RuleCheck, require_move_action, require_move_allowed
-from zones import zone_name
+from zones import MAP_TEMPLATES, MapTemplate, zone_name
 
 router = APIRouter()
+
+
+@router.get("/api/map-templates")
+def list_map_templates() -> list[MapTemplate]:
+    """Kartorna som ett scenario kan ha, med platserna på varje karta."""
+    return list(MAP_TEMPLATES.values())
 
 
 @router.patch("/api/tokens/{token_id}", dependencies=GM_ONLY)

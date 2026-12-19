@@ -155,6 +155,9 @@ export const startTemplate = (key) => request(`/templates/${key}/start`, 'POST')
 export const deleteTemplate = (key) => request(`/templates/${key}`, 'DELETE')
 export const getTemplatePackage = (key) => request(`/templates/${key}/package`)
 
+// Kartorna som ett underlag kan välja mellan, med platserna på varje karta.
+export const getMapTemplates = () => request('/map-templates')
+
 // file är ett ifyllt underlag (text) eller en exporterad fil (JSON) och blir en mall. Svaret 409
 // betyder att titeln är upptagen. Det går inte att gå förbi, så request används inte här.
 export const importScenario = (file) => requestWithCode('/scenarios/import', 'POST', file)

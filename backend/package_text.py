@@ -6,12 +6,15 @@ Mallen som användaren fyller i finns i frontend/public/mallar/underlag.txt.
 
 import re
 
+from zones import DEFAULT_MAP, MAP_TEMPLATES
+
 # Rubriker med fri text under, och fältet i paketet som texten hamnar i.
 TEXT_HEADINGS = {
     "titel": "title",
     "bakgrund": "background",
     "analysfråga": "question",
     "startfakta": "start_facts",
+    "karta": "map_template",
 }
 # Rubriker med fält under. Varje rubrik är en sak, till exempel en aktör.
 BLOCK_HEADINGS = {
@@ -33,14 +36,6 @@ COLORS = {
     "orange": "#f97316",
     "rosa": "#ec4899",
     "turkos": "#14b8a6",
-}
-# Platserna på kartmallen "island". Utan vald plats används de i den här ordningen.
-SLOTS = {
-    "mitten": "center",
-    "norr": "north",
-    "söder": "south",
-    "väster": "west",
-    "bron": "bridge",
 }
 OUTSIDE = {"", "utanför", "ingen"}
 NUMBER_WORDS = {"en": 1, "ett": 1, "två": 2, "tre": 3}
@@ -121,7 +116,7 @@ class Reader:
             self.start_heading(number, heading, rest)
             return
         # Ett felstavat ord får inte hamna i texten ovanför. Då kan ett dolt mål bli synligt.
-        if len(line) > 5 and line.isupper():
+        if len(line) > 5 and line.isupper() and self.heading != "karta":
             self.problems.append(f'Rad {number}: känner inte igen rubriken "{line[:40]}"')
         elif fields and match:
             self.problems.append(
@@ -224,14 +219,16 @@ class Builder:
         texts = {
             TEXT_HEADINGS[heading]: "\n".join(lines).strip()
             for heading, lines in self.texts.items()
-            if heading != "startfakta"
+            if heading not in ("startfakta", "karta")
         }
+        map_template = self.map_template()
         return texts | {
+            "map_template": map_template or DEFAULT_MAP,
             "start_facts": [line for line in self.texts.get("startfakta", []) if line],
             "actors": self.actors(),
             "event_cards": [self.event_card(block) for block in self.blocks_of("händelsekort")],
             "indicators": [self.indicator(block) for block in self.blocks_of("indikator")],
-            "zones": self.zones(),
+            "zones": self.zones(map_template) if map_template else [],
             "tokens": self.tokens(),
         }
 
@@ -290,12 +287,25 @@ class Builder:
             ),
         }
 
-    def zones(self) -> list[dict]:
+    def map_template(self) -> str | None:
+        """Kartmallens id, eller None om kartan inte finns. Utan rubriken blir det ön."""
+        value = " ".join(line for line in self.texts.get("karta", []) if line)
+        ids = {template.name: template.id for template in MAP_TEMPLATES.values()}
+        if not value:
+            return DEFAULT_MAP
+        found = ids.get(value.lower().rstrip("."))
+        if found is None:
+            self.problems.append(f'Karta: förstår inte "{value[:40]}". Skriv {" eller ".join(ids)}')
+        return found
+
+    def zones(self, map_template: str) -> list[dict]:
+        """Zonerna. Platserna, och orden för dem, beror på vilken karta som är vald."""
+        slots = {place.label: place.slot for place in MAP_TEMPLATES[map_template].slots}
         blocks = self.blocks_of("zon")
-        chosen = [self.choice(block, "plats", SLOTS, "") for block in blocks]
+        chosen = [self.choice(block, "plats", slots, "") for block in blocks]
         return [
             named(block, "name") | {"slot": slot, "supports": block.get("stöder argument om")}
-            for block, slot in zip(blocks, fill_empty(chosen, list(SLOTS.values())))
+            for block, slot in zip(blocks, fill_empty(chosen, list(slots.values())))
         ]
 
     def tokens(self) -> list[dict]:
