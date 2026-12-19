@@ -103,7 +103,7 @@ Fullt läge, samma scenario:
 
 ## Egna scenarier
 
-Det finns fem färdiga scenarier. Egna gör ni i fyra steg i appen, eller importerar från en vanlig textfil. Välj
+Det finns sex färdiga scenarier. Egna gör ni i fyra steg i appen, eller importerar från en vanlig textfil. Välj
 mellan sju kartor, eller använd en egen i rummet.
 
 ![Nytt scenario, steg 2: sju kartor att välja mellan, eller ingen karta](screenshots/nytt-scenario.png)

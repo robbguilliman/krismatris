@@ -170,7 +170,7 @@ def test_details_become_a_preview_that_can_be_saved(monkeypatch: pytest.MonkeyPa
     package = preview["package"]
     assert (package["title"], package["default_mode"]) == ("Strejken", "grund")
     assert package["ai_criteria"] == "Starkt när det räknar med tiden"
-    assert len(request("GET", "/api/templates", GM)[1]) == 5  # inget är sparat
+    assert len(request("GET", "/api/templates", GM)[1]) == 6  # inget är sparat
     assert request("POST", "/api/scenarios/import", GM, package)[0] == 201
     assert parse_package(preview["text"].encode()).title == "Strejken"
 
