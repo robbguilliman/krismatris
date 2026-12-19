@@ -16,7 +16,11 @@ function TurnStepper({ phase }) {
   return (
     <div className="@container z-20 md:[@media(min-height:700px)]:sticky md:[@media(min-height:700px)]:top-0">
       <section className="panel px-4 py-3" aria-label="Steg i draget">
-        <ol className="grid grid-cols-2 gap-2 font-mono leading-tight @xl:grid-cols-4 @5xl:grid-cols-7">
+        {/* På en mobil räcker det aktuella steget. */}
+        <p className="px-2 font-mono font-bold text-accent md:hidden">
+          Steg {phase.step} av {phase.names.length}: {phase.names[phase.step - 1]}
+        </p>
+        <ol className="grid grid-cols-2 max-md:hidden gap-2 font-mono leading-tight @xl:grid-cols-4 @5xl:grid-cols-7">
           {phase.names.map((name, index) => {
             const number = index + 1
             const state =

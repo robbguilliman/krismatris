@@ -4,7 +4,7 @@
 handlingar, spelledaren bedömer argumenten och två tärningar avgör. Appen håller ordning på spelet och
 gör en efterhandsanalys av det som hände.
 
-![Startsidan med knappar för att spela exemplet, göra ett nytt scenario eller importera ett, och de sju stegen i ett drag](screenshots/startsida.png)
+![Startsidan med knappar för att spela exemplet, göra ett nytt scenario eller importera ett, och mallarna](screenshots/startsida.png)
 
 Det är inte ett spel man vinner. Målet är att svara på en **analysfråga**, till exempel hur en kommun
 klarar ett strömavbrott när falska rykten sprids samtidigt.
@@ -95,11 +95,11 @@ Analysen går att visa i helskärm och spara som **PDF, PowerPoint eller Markdow
 
 Reglerna är desamma, och ni kan byta till fullt läge mitt i spelet. Så här mycket visar grundläget för spelledaren:
 
-![Spelledarvyn i grundläge: analysfrågan, en rad om draget, kartan och aktörernas handlingar](screenshots/grundlage.png)
+![Spelledarvyn i grundläge: en rad om draget, en aktör i taget till vänster och kartan till höger](screenshots/grundlage.png)
 
 Fullt läge, samma scenario:
 
-![Spelledarvyn i fullt läge: analysfrågan, sju steg, indikatorer, läget och händelsekort](screenshots/spelledarvy.png)
+![Spelledarvyn i fullt läge: sju steg, en aktör i taget till vänster, och karta, händelsekort, indikatorer och läget till höger](screenshots/spelledarvy.png)
 
 ## Egna scenarier
 

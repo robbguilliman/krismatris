@@ -60,7 +60,7 @@ function Briefing({
           Människor bedömer. Appen räknar, slår tärningar och loggar.
         </p>
       </div>
-      <div className="flex justify-center lg:w-72">
+      <div className="flex justify-center max-lg:hidden lg:w-72">
         <BriefingRadar />
       </div>
     </section>

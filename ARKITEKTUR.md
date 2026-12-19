@@ -171,13 +171,13 @@ Komponenterna ligger i `frontend/src/components/`, sidorna i `frontend/src/pages
 
 | Del | Router | Frontend |
 |---|---|---|
-| Scenario, drag, rapport | `scenarios.py` | `ScenarioView`, `Report`, `TurnStepper`, `TurnStatus` |
+| Scenario, drag, rapport | `scenarios.py` | `ScenarioView`, `ActorStage`, `GmMenu`, `Report`, `TurnStepper`, `TurnStatus` |
 | Mallar, omgångar | `templates.py` | `TemplateCard`, `PlayIntro`, `FinishRun`, `ScenarioCard` |
 | Import och export | `packages.py`, `package_map.py` | `ImportScenario`, `ImportReview`, `ScenarioReview` (delas med Nytt scenario), `ImportChecklist`, `AiInstruction`, `ExportScenario` |
 | AI-hjälp i Nytt scenario | `ai.py` (med `scenario_ai.py`) | `SetupAi`, `DetailsReview` |
 | Lägen | `gm.py` | `Feature`, `SwitchMode`, `ModePicker`, `TurnLine` |
 | Aktörer | `actors.py` | `ActorColumn`, `ActorForm` |
-| Handlingar, avgörande | `actions.py` | `ActionCard`, `AdjudicateForm`, `Outcome`, `OwnAction` |
+| Handlingar, avgörande | `actions.py` | `ActionCard`, `ActionOutcome`, `AdjudicateForm`, `Outcome`, `OwnAction` |
 | Karta | `map.py` | `Map`, `MapSheet`, `IslandSvg` och de andra kartorna, `Token`, `MoveToken` |
 | Kort | `cards.py`, `packages.py` (nytt händelsekort) | `EventDeck`, `CapabilityHand`, `CapabilityPicker` |
 | Fakta, indikatorer, insikter | `situation.py` | `SituationFacts`, `IndicatorMeters`, `InsightButton` |
@@ -187,6 +187,9 @@ Komponenterna ligger i `frontend/src/components/`, sidorna i `frontend/src/pages
 | AI | `ai.py` (med `ai_advisor.py`, `ai_cost.py`, `ai_log.py`) | `AiAdvice`, `Narrative`, `AiPanel`, `AiMaterial`, `AiPrice` |
 | AI-analys efter spelet | `ai.py` (med `analysis_ai.py`) | `AnalysisPanel`, `AnalysisPart`, `LessonsPanel` (äldre förslag) |
 | Presentation | `deck.py` | `DeckPanel`, `Presentation`, `DeckSlide`, `DeckChart`, `PrintDeck`, `MethodNote` |
+
+På skärmar smalare än 1024 pixlar visar spelledarvyn och spelarvyn en flik i taget (`TabBar`, `viewTabs.js`). Det som hör till
+andra flikar döljs men tas inte bort, så att halvskriven text finns kvar. Samma sak gäller aktörerna i `ActorStage`.
 
 Alla anrop till backend går genom `frontend/src/api.js`. Projektorn och spelarvyn frågar efter
 ändringar var tredje sekund med `usePolledScenario.js`.

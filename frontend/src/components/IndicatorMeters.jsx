@@ -20,7 +20,7 @@ function IndicatorMeters({
   turn,
   canAdd = false,
   plain = false,
-  suggestions = [],
+  suggestions,
   onAdd,
   onChange,
   onDelete,
@@ -150,7 +150,7 @@ function IndicatorMeters({
             </ul>
           </div>
         )}
-        {suggestions.length > 0 && <div className="max-w-xl space-y-3">{suggestions}</div>}
+        {suggestions && <div className="max-w-xl space-y-3 empty:hidden">{suggestions}</div>}
       </div>
     </section>
   )

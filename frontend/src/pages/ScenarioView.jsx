@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useRef, useState } from 'react'
 import { AiContext } from '../aiContext.js'
 import {
   adjudicateAction,
@@ -15,13 +15,9 @@ import {
   deleteIndicatorChange,
   deleteInsight,
   drawCard,
-  getAiStatus,
-  getRevision,
   getPackage,
-  getScenario,
   hideToken,
   nextTurn,
-  refreshScenario,
   reopenAction,
   resetScenario,
   restoreCapability,
@@ -37,108 +33,56 @@ import {
 } from '../api.js'
 import ActorColumn from '../components/ActorColumn.jsx'
 import ActorForm from '../components/ActorForm.jsx'
+import ActorStage from '../components/ActorStage.jsx'
 import AiPanel from '../components/AiPanel.jsx'
 import Background from '../components/Background.jsx'
 import EventDeck from '../components/EventDeck.jsx'
-import ExportScenario from '../components/ExportScenario.jsx'
 import Feature from '../components/Feature.jsx'
 import GmEvents from '../components/GmEvents.jsx'
+import GmMenu from '../components/GmMenu.jsx'
 import HowToPlay from '../components/HowToPlay.jsx'
 import IndicatorMeters from '../components/IndicatorMeters.jsx'
 import Button from '../components/Button.jsx'
 import ConclusionsForm from '../components/ConclusionsForm.jsx'
-import ConfirmButton from '../components/ConfirmButton.jsx'
-import IndicatorSuggestion from '../components/IndicatorSuggestion.jsx'
 import Improvise from '../components/Improvise.jsx'
 import InsightButton from '../components/InsightButton.jsx'
 import InsightCounter from '../components/InsightCounter.jsx'
 import InvitePlayers from '../components/InvitePlayers.jsx'
+import LevelSuggestions from '../components/LevelSuggestions.jsx'
 import Map from '../components/Map.jsx'
 import MissingRun from '../components/MissingRun.jsx'
 import OwnMap from '../components/OwnMap.jsx'
 import Question from '../components/Question.jsx'
-import ResetScenario from '../components/ResetScenario.jsx'
 import RevealActions from '../components/RevealActions.jsx'
 import SituationBar from '../components/SituationBar.jsx'
 import SituationFacts from '../components/SituationFacts.jsx'
-import SwitchMode from '../components/SwitchMode.jsx'
+import StaleFacts from '../components/StaleFacts.jsx'
+import TabBar from '../components/TabBar.jsx'
 import Timeline from '../components/Timeline.jsx'
 import TurnStatus from '../components/TurnStatus.jsx'
 import TurnStepper from '../components/TurnStepper.jsx'
 import SectionTitle from '../components/SectionTitle.jsx'
-import { contradicts, isClear, levelShift, suggestedFact } from '../components/indicatorLevel.js'
 import { withLabels } from '../components/moveLabels.js'
 import { countReady, isRevealed, missingActors, phaseOf } from '../components/turnPhase.js'
-import { ModeContext, canSwitchToFull, modeName } from '../features.js'
-import { POLL_TIME } from '../usePolledScenario.js'
+import { tabClass } from '../components/viewTabs.js'
+import { ModeContext, modeName } from '../features.js'
+import { useAiStatus, useGmScenario } from '../useGmScenario.js'
 
 const MIN_ACTORS = 2
+// På en smal skärm löses kolumnerna upp (contents) och en flik visas i taget.
+const COLUMN = 'min-w-0 max-lg:contents lg:flex lg:flex-col lg:gap-8'
 
 function ScenarioView({ scenarioId }) {
-  const [scenario, setScenario] = useState(null) // null = inte hämtat än
-  const [error, setError] = useState(null)
-  const [gone, setGone] = useState(false) // sant när omgången är borttagen
+  const { scenario, error, setError, gone, runAndReload } = useGmScenario(scenarioId)
+  const ai = useAiStatus(scenarioId, gone ? undefined : scenario?.revision)
   const [resets, setResets] = useState(0) // ingår i key, så att allt börjar om tomt
   const [doneShifts, setDoneShifts] = useState([]) // ändringar vars förslag är hanterade
   // Markören som väntar på ett klick på kartan: { tokenId, actionId } eller null.
   // actionId är handlingen som flytten hör till, om den valdes på ett handlingskort.
   const [selection, setSelection] = useState(null)
-  const [aiStatus, setAiStatus] = useState(null) // modellen och kostnaden, se aiContext.js
-  const [aiCalls, setAiCalls] = useState(0) // ökar efter varje fråga till AI:n
-  const refreshAi = useCallback(() => setAiCalls((count) => count + 1), [])
-
-  useEffect(() => {
-    getScenario(scenarioId)
-      .then(setScenario)
-      .catch((err) => (err.status === 404 ? setGone(true) : setError(err.message)))
-  }, [scenarioId])
-
-  // Spelarna skriver på sina egna datorer, så vyn frågar efter ändringar var tredje sekund.
-  // Det du håller på att skriva finns kvar, för formulären sparar sin text själva.
-  const shownRevision = scenario?.revision
-  useEffect(() => {
-    if (shownRevision === undefined || gone) return
-    let stopped = false // true när ett nyare läge visas eller sidan stängs
-    const timer = setInterval(async () => {
-      try {
-        const { revision } = await getRevision(scenarioId)
-        if (stopped || revision === shownRevision) return
-        const next = await refreshScenario(scenarioId)
-        if (!stopped) setScenario(next)
-      } catch (err) {
-        if (!stopped && err.status === 404) setGone(true) // då slutar frågorna
-        // Annars kommer nästa försök om tre sekunder. Egna ändringar visar sina fel själva.
-      }
-    }, POLL_TIME)
-    return () => {
-      stopped = true
-      clearInterval(timer)
-    }
-  }, [scenarioId, shownRevision, gone])
-
-  useEffect(() => {
-    if (shownRevision === undefined || gone) return
-    let stopped = false
-    getAiStatus(scenarioId)
-      .then((status) => !stopped && setAiStatus(status))
-      .catch(() => {}) // priset saknas då, men spelet fungerar
-    return () => {
-      stopped = true
-    }
-  }, [scenarioId, shownRevision, aiCalls, gone])
-
-  // Gör en ändring och hämtar sedan scenariot på nytt, så att vyn visar det som är sparat.
-  async function runAndReload(change) {
-    setError(null)
-    try {
-      await change()
-      setScenario(await getScenario(scenarioId))
-      return true
-    } catch (err) {
-      setError(err.message)
-      return false
-    }
-  }
+  const [pickedId, setPickedId] = useState(null) // aktören som visas, null = den första
+  const [tab, setTab] = useState('draget') // fliken på en smal skärm
+  const mapRef = useRef(null)
 
   if (gone) return <MissingRun />
   if (!scenario) {
@@ -171,6 +115,14 @@ function ScenarioView({ scenarioId }) {
   function handleMoveToken(id, position) {
     const actionId = selection?.tokenId === id ? selection.actionId : null
     return runAndReload(() => updateToken(id, { ...position, action_id: actionId }))
+  }
+
+  // Flytta markör på ett handlingskort: visa kartan, som kan ligga på en annan flik.
+  function handleSelect(next) {
+    setSelection(next)
+    if (!next) return
+    setTab('karta')
+    requestAnimationFrame(() => mapRef.current?.scrollIntoView({ block: 'nearest' }))
   }
 
   // Valet av markör gäller inte längre när draget låses eller byts.
@@ -208,6 +160,7 @@ function ScenarioView({ scenarioId }) {
   async function handleReset() {
     setSelection(null)
     if (await runAndReload(() => resetScenario(scenarioId))) {
+      setPickedId(null)
       setResets(resets + 1)
       setDoneShifts([])
     }
@@ -222,70 +175,18 @@ function ScenarioView({ scenarioId }) {
     runAndReload(() => createIndicatorChange(id, change))
   const handleDeleteIndicatorChange = (id) => runAndReload(() => deleteIndicatorChange(id))
 
-  // Förslag på fakta när en indikator har bytt nivå i draget. De visas där ändringen gjordes:
-  // på handlingskortet, eller under Indikatorer när actionId är null.
-  function suggestionsFor(actionId) {
-    const validFacts = scenario.facts.filter((fact) => fact.revoked_turn === null)
-    const olderFacts = validFacts.filter((fact) => fact.created_turn < scenario.current_turn)
-    const isNeeded = (shift) =>
-      (isClear(shift.now) && !validFacts.some((fact) => fact.text === suggestedFact(shift))) ||
-      (isClear(shift.before) && olderFacts.length > 0)
-    // Bara en lyckad handling får stå som källa till ett faktum, annars blir det spelledaren.
-    const action = scenario.actions.find((item) => item.id === actionId)
-    const sourceId = action?.success ? actionId : null
-
-    return scenario.indicators
-      .map((indicator) => levelShift(indicator, scenario.current_turn))
-      .filter(
-        (shift) =>
-          shift &&
-          shift.change.action_id === actionId &&
-          !doneShifts.includes(shift.change.id) &&
-          isNeeded(shift),
-      )
-      .map((shift) => (
-        <IndicatorSuggestion
-          key={shift.change.id}
-          shift={shift}
-          facts={olderFacts}
-          onAdd={(text) => handleAddFact({ text, source_action_id: sourceId })}
-          onRevoke={(id) => handleRevokeFact(id, sourceId)}
-          onDone={() => setDoneShifts([...doneShifts, shift.change.id])}
-        />
-      ))
-  }
+  const suggestionsFor = (actionId) => (
+    <LevelSuggestions
+      scenario={scenario}
+      actionId={actionId}
+      doneIds={doneShifts}
+      onDone={(id) => setDoneShifts([...doneShifts, id])}
+      onAddFact={handleAddFact}
+      onRevokeFact={handleRevokeFact}
+    />
+  )
 
   const usedFactIds = scenario.actions.flatMap((action) => action.supporting_fact_ids)
-
-  // Fakta från draget som inte stämmer med mätaren, oftast för att en ändring har ångrats.
-  // Äldre fakta tar förslagen hand om.
-  function staleFacts() {
-    return scenario.facts
-      .filter(
-        (fact) =>
-          fact.revoked_turn === null &&
-          fact.created_turn === scenario.current_turn &&
-          scenario.indicators.some((indicator) => contradicts(fact, indicator)),
-      )
-      .map((fact) => (
-        <p key={`stale-${fact.id}`} className="border border-accent bg-panel p-3">
-          Faktumet <strong>{fact.text}</strong> stämmer inte längre med mätaren.{' '}
-          {usedFactIds.includes(fact.id) ? (
-            <ConfirmButton
-              label="Upphäv"
-              confirmLabel="Ja, upphäv"
-              onConfirm={() => handleRevokeFact(fact.id, null)}
-            />
-          ) : (
-            <ConfirmButton
-              label="Ta bort"
-              confirmLabel="Ja, ta bort"
-              onConfirm={() => runAndReload(() => deleteFact(fact.id))}
-            />
-          )}
-        </p>
-      ))
-  }
 
   function actorNameOf(actionId) {
     const action = scenario.actions.find((item) => item.id === actionId)
@@ -294,31 +195,57 @@ function ScenarioView({ scenarioId }) {
 
   const handleUpdateAction = (id, changes) => runAndReload(() => updateAction(id, changes))
 
+  const actionsOf = (actor) => turnActions.filter((action) => action.actor_id === actor.id)
+
+  // Det som går att göra med ett handlingskort i det aktuella draget, se ActionCard.
+  const tools = {
+    onUpdate: handleUpdateAction,
+    onAdjudicate: (id, strong) => runAndReload(() => adjudicateAction(id, strong)),
+    onReopen: (id, reason) => runAndDeselect(() => reopenAction(id, reason)),
+    onAddInsight: handleAddInsight,
+    onAddFact: handleAddFact,
+    onRevokeFact: handleRevokeFact,
+    onChangeIndicator: handleChangeIndicator,
+    onDeleteIndicatorChange: handleDeleteIndicatorChange,
+    onDeleteCounter: (id) => runAndReload(() => deleteCounter(id)),
+    suggestionsFor,
+  }
+
+  const on = (id) => tabClass(tab, id)
+  const tabs = [
+    {
+      id: 'draget',
+      label: 'Draget',
+      content: turnActions.map(({ id, counter_count: count }) => `${id}-${count}`).join(),
+    },
+    (hasMap || hasOwnMap) && { id: 'karta', label: 'Karta' },
+    { id: 'laget', label: 'Läget' },
+    { id: 'mer', label: 'Mer' },
+  ].filter(Boolean)
+
+  const helpFirst = scenario.actions.length === 0
+  const help = (
+    <HowToPlay key={`help-${resets}`} startOpen={helpFirst} mode={scenario.mode} />
+  )
+
   return (
-    <AiContext value={{ status: aiStatus, refresh: refreshAi }}>
+    <AiContext value={ai}>
       <ModeContext value={scenario.mode}>
-        <main className="space-y-8">
-          <HowToPlay
-            key={`help-${resets}`}
-            startOpen={scenario.actions.length === 0}
-            mode={scenario.mode}
-          />
+        <main className="flex flex-col gap-8 max-lg:gap-6 max-lg:pb-24">
+          {helpFirst && <div className={on('mer')}>{help}</div>}
 
           <SituationBar
             label={`DRAG ${scenario.current_turn}`}
             scenario={{ title: scenario.title }} // frågan och bakgrunden visas för sig
           >
-            {/* relative: insikternas rutor placeras under raden */}
-            <div className="relative flex flex-wrap items-center gap-4">
+            {/* relative: rutorna till knapparna placeras under raden */}
+            <div className="relative flex flex-wrap items-center gap-3 max-lg:basis-full">
               <p className="font-mono text-sm text-muted">{modeName(scenario.mode)}</p>
-              {canSwitchToFull(scenario) && (
-                <SwitchMode
-                  onSwitch={(reason) => runAndReload(() => switchToFullMode(scenarioId, reason))}
-                />
-              )}
-              <Button secondary type="button" onClick={openProjector}>
-                Öppna projektorvy
-              </Button>
+              <div className="max-md:hidden">
+                <Button secondary type="button" onClick={openProjector}>
+                  Öppna projektorvy
+                </Button>
+              </div>
               <Feature name="insights">
                 <InsightButton onAdd={handleAddInsight} />
                 <InsightCounter
@@ -329,115 +256,35 @@ function ScenarioView({ scenarioId }) {
                   onDelete={(id) => runAndReload(() => deleteInsight(id))}
                 />
               </Feature>
-              <a
-                href={`#/scenarios/${scenarioId}/report`}
-                className="font-mono text-sm text-accent underline underline-offset-4"
-              >
-                Visa efterhandsanalys (AAR)
-              </a>
-              <ExportScenario load={() => getPackage(scenarioId)} />
-              <ResetScenario
-                backToBasic={scenario.mode !== scenario.start_mode}
+              <GmMenu
+                scenario={scenario}
+                onSwitchMode={(reason) => runAndReload(() => switchToFullMode(scenarioId, reason))}
+                loadPackage={() => getPackage(scenarioId)}
                 onReset={handleReset}
               />
             </div>
-            {scenario.background && (
-              <div className="basis-full">
-                <Background text={scenario.background} />
-              </div>
-            )}
           </SituationBar>
 
-          {scenario.question && <Question text={scenario.question} />}
-
-          <Feature name="turn_steps">
-            <SectionTitle>Steg i draget</SectionTitle>
-          </Feature>
-          <TurnStepper phase={phase} />
-
-          {error && <p className="text-red-400">{error}</p>}
-
-          {/* Tom när båda är avslagna i läget. */}
-          <div className="grid items-start gap-8 empty:hidden lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <Feature name="indicators">
-              <IndicatorMeters
-                key={`indicators-${resets}`}
-                indicators={scenario.indicators}
-                turn={scenario.current_turn}
-                canAdd
-                suggestions={[...suggestionsFor(null), ...staleFacts()]}
-                onAdd={(indicator) => runAndReload(() => createIndicator(scenarioId, indicator))}
-                onChange={handleChangeIndicator}
-                onDelete={handleDeleteIndicatorChange}
-              />
+          {/* contents: stegraden följer med när sidan rullas */}
+          <div className="contents">
+            <Feature name="turn_steps">
+              <div className="-mb-8 max-lg:hidden">
+                <SectionTitle>Steg i draget</SectionTitle>
+              </div>
             </Feature>
-            <Feature name="facts">
-              <SituationFacts
-                key={`facts-${resets}`}
-                facts={scenario.facts.filter((fact) => fact.revoked_turn === null)}
-                indicators={scenario.indicators}
-                revoked={scenario.facts.filter((fact) => fact.revoked_turn !== null)}
-                turn={scenario.current_turn}
-                usedIds={usedFactIds}
-                onAdd={handleAddFact}
-                onRevoke={handleRevokeFact}
-                onRestore={(id) => runAndReload(() => restoreFact(id))}
-                onDelete={(id) => runAndReload(() => deleteFact(id))}
-              />
-            </Feature>
+            <TurnStepper phase={phase} />
           </div>
 
-          {hasCards && (
-            <EventDeck
-              key={resets}
-              cards={turnCards}
-              actors={scenario.actors}
-              turnOpen={turnOpen}
-              cardsLeft={scenario.cards_left}
-              onDraw={() => runAndReload(() => drawCard(scenarioId))}
-              onReturn={(cardId) => runAndReload(() => returnCard(cardId))}
-            />
+          {error && (
+            <p role="alert" className="border border-red-400 bg-panel p-3 text-red-400">
+              {error}
+            </p>
           )}
 
-          <div className="space-y-4">
-            <GmEvents events={turnEvents} />
-            <Improvise
-              key={`improvise-${resets}`}
-              scenario={scenario}
-              turnOpen={turnOpen}
-              onSave={runAndReload}
-            />
-          </div>
-
-          {hasOwnMap && <OwnMap zones={scenario.zones} />}
-
-          {/* Med karta: kartan till vänster och spelet till höger. Utan karta: hela bredden. */}
-          <div
-            className={hasMap ? 'grid items-start gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]' : ''}
-          >
-            {hasMap && (
-              <section className="lg:sticky lg:top-6 lg:[@media(min-height:700px)]:top-52 xl:[@media(min-height:700px)]:top-36">
-                <SectionTitle>Karta</SectionTitle>
-                <Map
-                  key={resets}
-                  tokens={scenario.tokens}
-                  zones={scenario.zones}
-                  mapTemplate={scenario.map_template}
-                  zoneHelp
-                  moveRule={moveRule}
-                  selection={selection}
-                  onSelect={setSelection}
-                  actors={scenario.actors}
-                  onMoveToken={handleMoveToken}
-                  onConfirmToken={(id, confirmed) =>
-                    runAndReload(() => (confirmed ? confirmToken(id) : hideToken(id)))
-                  }
-                />
-              </section>
-            )}
-
-            <div className="space-y-8">
-              <section className="@container">
+          {/* Draget till vänster och det man slår upp till höger. */}
+          <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:items-start lg:gap-8">
+            <div className={COLUMN}>
+              <section className={`@container ${on('draget')}`}>
                 <SectionTitle>Aktörer</SectionTitle>
                 {scenario.actors.length === 0 && (
                   <p className="text-muted">Inga aktörer än. Det behövs minst två.</p>
@@ -447,94 +294,217 @@ function ScenarioView({ scenarioId }) {
                     key={`${scenario.current_turn}-${resets}`}
                     count={readyCount}
                     total={scenario.actors.length}
-                    onReveal={() => runAndDeselect(() => revealActions(scenarioId))}
+                    onReveal={async () => {
+                      if (await runAndDeselect(() => revealActions(scenarioId))) setPickedId(null)
+                    }}
                   />
                 )}
-                <div className="grid items-start gap-4 @xl:grid-cols-2 @5xl:grid-cols-4">
-                  {scenario.actors.map((actor) => (
-                    <ActorColumn
-                      key={`${actor.id}-${scenario.current_turn}-${resets}`} // nytt drag ger tomma formulär
-                      actor={actor}
-                      actions={turnActions.filter((action) => action.actor_id === actor.id)}
-                      cards={turnCards}
-                      tokens={scenario.tokens}
-                      zones={scenario.zones}
-                      moves={moves}
-                      facts={scenario.facts}
-                      selection={selection}
-                      onSelect={setSelection}
-                      canAdjudicate={canAdjudicate}
-                      onCreateAction={(action) =>
-                        runAndDeselect(() => createAction(scenarioId, action))
-                      }
-                      onUpdateAction={handleUpdateAction}
-                      onAdjudicate={(id, strong) => runAndReload(() => adjudicateAction(id, strong))}
-                      onReopen={(id, reason) => runAndDeselect(() => reopenAction(id, reason))}
-                      onRestoreCapability={(id, reason) =>
-                        runAndReload(() => restoreCapability(id, reason))
-                      }
-                      onAddInsight={handleAddInsight}
-                      onAddFact={handleAddFact}
-                      onRevokeFact={handleRevokeFact}
-                      indicators={scenario.indicators}
-                      onChangeIndicator={handleChangeIndicator}
-                      onDeleteIndicatorChange={handleDeleteIndicatorChange}
-                      suggestionsFor={suggestionsFor}
-                      onDeleteCounter={(id) => runAndReload(() => deleteCounter(id))}
-                    />
-                  ))}
-                </div>
+                {scenario.actors.length > 0 && (
+                  <ActorStage
+                    actors={scenario.actors}
+                    actionsOf={actionsOf}
+                    revealed={revealed}
+                    pickedId={pickedId}
+                    onPick={setPickedId}
+                  >
+                    {(actor) => (
+                      <ActorColumn
+                        key={`${scenario.current_turn}-${resets}`} // nytt drag ger tomma formulär
+                        actor={actor}
+                        actions={actionsOf(actor)}
+                        cards={turnCards}
+                        tokens={scenario.tokens}
+                        zones={scenario.zones}
+                        moves={moves}
+                        facts={scenario.facts}
+                        indicators={scenario.indicators}
+                        selection={selection}
+                        onSelect={handleSelect}
+                        canAdjudicate={canAdjudicate}
+                        tools={tools}
+                        onCreateAction={(action) =>
+                          runAndDeselect(() => createAction(scenarioId, action))
+                        }
+                        onRestoreCapability={(id, reason) =>
+                          runAndReload(() => restoreCapability(id, reason))
+                        }
+                      />
+                    )}
+                  </ActorStage>
+                )}
               </section>
 
-              <TurnStatus
-                phase={phase}
-                actors={scenario.actors}
-                turnActions={turnActions}
-                skippedIds={scenario.skipped_actor_ids}
-                onNextTurn={() => runAndDeselect(() => nextTurn(scenarioId))}
-              />
-
-              <InvitePlayers scenarioId={scenarioId} actorCount={scenario.actors.length} />
-
-              <details className="panel px-6 py-4">
-                <summary className="cursor-pointer font-mono text-lg font-bold text-accent">
-                  Spelledarens anteckningar
-                </summary>
-                <div className="mt-4">
-                  <ConclusionsForm
-                    label="Visas aldrig i projektorvyn eller i efterhandsanalysen"
-                    button="Spara anteckningar"
-                    conclusions={scenario.gm_notes}
-                    onSave={(notes) => updateScenario(scenarioId, { gm_notes: notes })}
-                  />
-                </div>
-              </details>
-
-              <AiPanel
-                onUpdate={(changes) => runAndReload(() => updateAi(scenarioId, changes))}
-              />
-
-              <Timeline
-                actors={scenario.actors}
-                actions={pastActions}
-                cards={scenario.cards}
-                events={scenario.events.filter((event) => event.turn < scenario.current_turn)}
-                moves={moves}
-                facts={scenario.facts}
-                indicators={scenario.indicators}
-                onUpdateAction={handleUpdateAction}
-                onAddInsight={handleAddInsight}
-              />
+              <div className={on('draget')}>
+                <TurnStatus
+                  phase={phase}
+                  actors={scenario.actors}
+                  turnActions={turnActions}
+                  skippedIds={scenario.skipped_actor_ids}
+                  onNextTurn={async () => {
+                    if (await runAndDeselect(() => nextTurn(scenarioId))) setPickedId(null)
+                  }}
+                />
+              </div>
 
               {/* Aktörerna är låsta när spelet har startat. Äldre scenarier kan ha för få. */}
               {scenario.actors.length < MIN_ACTORS && turnOpen && (
-                <ActorForm
-                  usedColors={scenario.actors.map((actor) => actor.color)}
-                  onAdd={handleAddActor}
+                <div className={on('draget')}>
+                  <ActorForm
+                    usedColors={scenario.actors.map((actor) => actor.color)}
+                    onAdd={handleAddActor}
+                  />
+                </div>
+              )}
+
+              <div className={`space-y-4 max-lg:order-1 ${on('mer')}`}>
+                <InvitePlayers scenarioId={scenarioId} actorCount={scenario.actors.length} />
+
+                <details className="panel px-6 py-4">
+                  <summary className="cursor-pointer font-mono text-lg font-bold text-accent">
+                    Spelledarens anteckningar
+                  </summary>
+                  <div className="mt-4">
+                    <ConclusionsForm
+                      label="Visas aldrig i projektorvyn eller i efterhandsanalysen"
+                      button="Spara anteckningar"
+                      conclusions={scenario.gm_notes}
+                      onSave={(notes) => updateScenario(scenarioId, { gm_notes: notes })}
+                    />
+                  </div>
+                </details>
+
+                <AiPanel
+                  onUpdate={(changes) => runAndReload(() => updateAi(scenarioId, changes))}
                 />
+                {!helpFirst && help}
+              </div>
+
+              <div className={`max-lg:order-2 ${on('mer')}`}>
+                <Timeline
+                  actors={scenario.actors}
+                  actions={pastActions}
+                  cards={scenario.cards}
+                  events={scenario.events.filter((event) => event.turn < scenario.current_turn)}
+                  moves={moves}
+                  facts={scenario.facts}
+                  indicators={scenario.indicators}
+                  onUpdateAction={handleUpdateAction}
+                  onAddInsight={handleAddInsight}
+                />
+              </div>
+            </div>
+
+            <div className={COLUMN}>
+              {/* Korten först tills den första handlingen finns, för då är det dags att dra. */}
+              {hasCards && (
+                <div className={`${turnActions.length === 0 ? '-order-1' : ''} ${on('laget')}`}>
+                  <EventDeck
+                    key={resets}
+                    cards={turnCards}
+                    actors={scenario.actors}
+                    turnOpen={turnOpen}
+                    cardsLeft={scenario.cards_left}
+                    onDraw={() => runAndReload(() => drawCard(scenarioId))}
+                    onReturn={(cardId) => runAndReload(() => returnCard(cardId))}
+                  />
+                </div>
+              )}
+
+              {hasMap && (
+                <section ref={mapRef} className={`lg:-order-1 ${on('karta')}`}>
+                  <SectionTitle>Karta</SectionTitle>
+                  <Map
+                    key={resets}
+                    tokens={scenario.tokens}
+                    zones={scenario.zones}
+                    mapTemplate={scenario.map_template}
+                    zoneHelp
+                    moveRule={moveRule}
+                    selection={selection}
+                    onSelect={setSelection}
+                    actors={scenario.actors}
+                    onMoveToken={handleMoveToken}
+                    onConfirmToken={(id, confirmed) =>
+                      runAndReload(() => (confirmed ? confirmToken(id) : hideToken(id)))
+                    }
+                  />
+                </section>
+              )}
+
+              {hasOwnMap && (
+                <div className={on('karta')}>
+                  <OwnMap zones={scenario.zones} />
+                </div>
+              )}
+
+              <Feature name="indicators">
+                <div className={`empty:hidden ${on('laget')}`}>
+                  <IndicatorMeters
+                    key={`indicators-${resets}`}
+                    indicators={scenario.indicators}
+                    turn={scenario.current_turn}
+                    canAdd
+                    suggestions={
+                      <>
+                        {suggestionsFor(null)}
+                        <StaleFacts
+                          scenario={scenario}
+                          usedIds={usedFactIds}
+                          onRevoke={handleRevokeFact}
+                          onDelete={(id) => runAndReload(() => deleteFact(id))}
+                        />
+                      </>
+                    }
+                    onAdd={(indicator) => runAndReload(() => createIndicator(scenarioId, indicator))}
+                    onChange={handleChangeIndicator}
+                    onDelete={handleDeleteIndicatorChange}
+                  />
+                </div>
+              </Feature>
+
+              <Feature name="facts">
+                <div className={on('laget')}>
+                  <SituationFacts
+                    key={`facts-${resets}`}
+                    facts={scenario.facts.filter((fact) => fact.revoked_turn === null)}
+                    indicators={scenario.indicators}
+                    revoked={scenario.facts.filter((fact) => fact.revoked_turn !== null)}
+                    turn={scenario.current_turn}
+                    usedIds={usedFactIds}
+                    onAdd={handleAddFact}
+                    onRevoke={handleRevokeFact}
+                    onRestore={(id) => runAndReload(() => restoreFact(id))}
+                    onDelete={(id) => runAndReload(() => deleteFact(id))}
+                  />
+                </div>
+              </Feature>
+
+              <div className={`space-y-4 ${on('mer')}`}>
+                <GmEvents events={turnEvents} />
+                <Improvise
+                  key={`improvise-${resets}`}
+                  scenario={scenario}
+                  turnOpen={turnOpen}
+                  onSave={runAndReload}
+                />
+              </div>
+
+              {scenario.question && (
+                <div className={on('laget')}>
+                  <Question text={scenario.question}>
+                    {scenario.background && <Background text={scenario.background} />}
+                  </Question>
+                </div>
+              )}
+              {!scenario.question && scenario.background && (
+                <div className={`panel px-6 py-4 ${on('laget')}`}>
+                  <Background text={scenario.background} />
+                </div>
               )}
             </div>
           </div>
+
+          <TabBar tabs={tabs} active={tab} onChange={setTab} />
         </main>
       </ModeContext>
     </AiContext>

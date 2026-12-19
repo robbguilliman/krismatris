@@ -103,10 +103,13 @@ const PLAYER_TOPICS = [
   },
 ]
 
+// På en smal skärm skulle den öppna rutan skymma det som ska göras.
+const isWide = () => window.matchMedia('(min-width: 64rem)').matches
+
 // Kort genomgång, så att gruppen kan börja utan regelgenomgång. Öppen när spelet är nytt.
 // forPlayer ger texterna för spelarvyn. mode är omgångens läge, se features.js.
 function HowToPlay({ startOpen, mode, forPlayer = false }) {
-  const [open, setOpen] = useState(startOpen)
+  const [open, setOpen] = useState(() => startOpen && isWide())
   const [topic, setTopic] = useState(null) // namnet på den öppna förklaringen
   const stepTexts = forPlayer ? PLAYER_STEP_TEXTS : STEP_TEXTS
   const steps = {

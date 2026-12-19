@@ -16,7 +16,7 @@ import { MODES } from '../features.js'
 
 const GUIDE_URL = 'https://github.com/robbguilliman/krismatris/blob/main/SPELGUIDE.md'
 
-// Startsidan: vad spelet är, hur ett drag går till, mallarna och omgångarna.
+// Startsidan: vad spelet är, omgångarna som pågår, hur ett drag går till och mallarna.
 function ScenarioList() {
   const [scenarios, setScenarios] = useState(null) // null = inte hämtat än
   const [templates, setTemplates] = useState(null)
@@ -68,9 +68,24 @@ function ScenarioList() {
           onClose={() => setImportCount(0)}
         />
       )}
-      <TurnSteps />
-
       {error && <p className="text-red-400">{error}</p>}
+
+      {active.length > 0 && (
+        <section>
+          <SectionTitle>Pågående omgångar</SectionTitle>
+          <p className="mb-4 text-muted">
+            En omgång är ett helt spel, från första till sista draget. Omgång 2 är alltså det andra
+            spelet på samma mall, inte drag 2.
+          </p>
+          <ul className="space-y-4">
+            {active.map((scenario) => (
+              <ScenarioCard key={scenario.id} scenario={scenario} onDelete={handleDeleteRun} />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <TurnSteps />
 
       <section>
         <SectionTitle>Mallar</SectionTitle>
@@ -101,23 +116,6 @@ function ScenarioList() {
               onStart={handleStart}
               onDelete={handleDelete}
             />
-          ))}
-        </ul>
-      </section>
-
-      <section>
-        <SectionTitle>Pågående omgångar</SectionTitle>
-        <p className="mb-4 text-muted">
-          En omgång är ett helt spel, från första till sista draget. Omgång 2 är alltså det andra
-          spelet på samma mall, inte drag 2. Vill ni spela vidare väljer ni Fortsätt spela.
-        </p>
-        {scenarios === null && !error && <p className="text-muted">Hämtar omgångar</p>}
-        {scenarios && active.length === 0 && (
-          <p className="text-muted">Ingen omgång pågår. Starta en från en mall.</p>
-        )}
-        <ul className="space-y-4">
-          {active.map((scenario) => (
-            <ScenarioCard key={scenario.id} scenario={scenario} onDelete={handleDeleteRun} />
           ))}
         </ul>
       </section>

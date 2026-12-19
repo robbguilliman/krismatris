@@ -2,8 +2,8 @@
 function SituationBar({ label, scenario, children }) {
   return (
     <section className="panel grid md:grid-cols-[auto_1fr]">
-      <div className="flex items-center justify-center border-b border-line bg-accent/10 px-8 py-4 md:border-r md:border-b-0">
-        <p className="font-mono text-4xl font-bold tracking-wider text-accent">{label}</p>
+      <div className="flex items-center justify-center border-b border-line bg-accent/10 px-8 py-4 max-md:py-2 md:border-r md:border-b-0">
+        <p className="font-mono text-4xl font-bold max-md:text-2xl tracking-wider text-accent">{label}</p>
       </div>
       <div className="space-y-4 px-6 py-5">
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">

@@ -11,10 +11,10 @@ function StatusLamp({ actions }) {
   }
 
   return (
-    <p className="flex items-center gap-2 font-mono text-sm text-muted">
+    <span className="flex items-center gap-2 font-mono text-sm text-muted">
       <span className={`size-3 rounded-full ${lamp}`} />
       {label}
-    </p>
+    </span>
   )
 }
 

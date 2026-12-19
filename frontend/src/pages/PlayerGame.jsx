@@ -24,15 +24,18 @@ import OwnAction from '../components/OwnAction.jsx'
 import Question from '../components/Question.jsx'
 import SecretGoal from '../components/SecretGoal.jsx'
 import SectionTitle from '../components/SectionTitle.jsx'
+import TabBar from '../components/TabBar.jsx'
 import Timeline from '../components/Timeline.jsx'
 import TurnStepper from '../components/TurnStepper.jsx'
-import { isRevealed, phaseOf } from '../components/turnPhase.js'
+import { isRevealed, phaseOf, playerTask } from '../components/turnPhase.js'
+import { tabClass } from '../components/viewTabs.js'
 import { zoneAt } from '../components/zoneAt.js'
 import { withLabels } from '../components/moveLabels.js'
 import { ModeContext } from '../features.js'
 import { usePolledScenario } from '../usePolledScenario.js'
 
-// På en smal skärm löses kolumnerna upp (contents) och order-* ger ordningen.
+// På en smal skärm löses kolumnerna upp (contents). Då visas en flik i taget, och order-* ger
+// ordningen på fliken Nu.
 const COLUMN = 'min-w-0 max-lg:contents lg:flex lg:flex-col lg:gap-6'
 
 // Spelarens egen skärm. Servern skickar bara det som spelaren får se.
@@ -43,6 +46,7 @@ function PlayerGame({ actorId, scenarioId }) {
   )
   // Var något gick fel när det sparades: { place: 'action' eller 'counter', text }.
   const [saveError, setSaveError] = useState(null)
+  const [tab, setTab] = useState('nu') // fliken på en smal skärm
 
   // Sparar, visar det nya läget direkt och svarar om det gick bra.
   async function save(place, change) {
@@ -79,6 +83,27 @@ function PlayerGame({ actorId, scenarioId }) {
 
   const turnEvents = scenario.events.filter((event) => event.turn === turn)
 
+  const on = (id) => tabClass(tab, id)
+  const hasZones = scenario.zones.length > 0
+  const tabs = [
+    { id: 'nu', label: 'Nu', content: `${turn} ${revealed} ${turnEvents.length}` },
+    {
+      id: 'laget',
+      label: 'Läget',
+      content: JSON.stringify([
+        turnCards.map((card) => card.id),
+        scenario.facts.map((fact) => [fact.id, fact.revoked_turn]),
+        scenario.indicators.map((indicator) => indicator.value),
+      ]),
+    },
+    { id: 'mitt', label: 'Mitt' },
+    (scenario.has_map || hasZones) && {
+      id: 'karta',
+      label: 'Karta',
+      content: JSON.stringify(scenario.tokens.map(({ id, x, y }) => [id, x, y])),
+    },
+  ].filter(Boolean)
+
   const errorAt = (place) =>
     saveError?.place === place && (
       <p role="alert" className="mt-3 text-red-400">
@@ -88,16 +113,22 @@ function PlayerGame({ actorId, scenarioId }) {
 
   return (
     <ModeContext value={scenario.mode}>
-      <main className="space-y-6" style={{ '--actor': me.color }}>
-        <HowToPlay forPlayer startOpen={scenario.actions.length === 0} mode={scenario.mode} />
+      <main className="flex flex-col gap-6 max-lg:pb-24" style={{ '--actor': me.color }}>
+        {/* På mobilen ligger rutan sist på fliken Nu första gången, och sedan på Läget. */}
+        <div className={`max-lg:order-1 ${on(scenario.actions.length === 0 ? 'nu' : 'laget')}`}>
+          <HowToPlay forPlayer startOpen={scenario.actions.length === 0} mode={scenario.mode} />
+        </div>
 
-        <header className="actor-surface flex flex-wrap items-center justify-between gap-x-8 gap-y-2 px-6 py-4">
+        <header className="actor-surface flex flex-wrap items-center justify-between gap-x-8 gap-y-2 px-6 py-4 max-lg:px-4 max-lg:py-3">
           <div className="min-w-0">
-            <p className="font-mono text-sm tracking-widest text-accent uppercase">Du spelar</p>
-            <h1 className="font-mono text-3xl font-bold wrap-anywhere">{me.name}</h1>
-            {me.goal && <p className="text-muted">{me.goal}</p>}
+            <p className="font-mono text-sm tracking-widest text-accent uppercase max-lg:hidden">Du spelar</p>
+            <h1 className="font-mono text-3xl font-bold wrap-anywhere max-lg:text-xl">{me.name}</h1>
+            {me.goal && <p className="text-muted max-lg:hidden">{me.goal}</p>}
           </div>
-          <p className="font-mono text-3xl font-bold text-accent">DRAG {turn}</p>
+          <p className="font-mono text-3xl font-bold text-accent max-lg:text-xl">DRAG {turn}</p>
+          <p className="basis-full lg:hidden" aria-live="polite">
+            <strong className="font-mono text-accent">Nu:</strong> {playerTask(scenario, me)}
+          </p>
           {error && (
             <p className="basis-full text-sm text-muted">
               Ingen kontakt med servern. Visar det senaste läget.
@@ -106,19 +137,27 @@ function PlayerGame({ actorId, scenarioId }) {
         </header>
 
         {scenario.question && (
-          <Question text={scenario.question}>
-            {scenario.background && <Background text={scenario.background} />}
-          </Question>
+          <div className={on('laget')}>
+            <Question text={scenario.question}>
+              {scenario.background && <Background text={scenario.background} />}
+            </Question>
+          </div>
         )}
 
-        <Feature name="turn_steps">
-          <SectionTitle>Steg i draget</SectionTitle>
-        </Feature>
-        <TurnStepper phase={phaseOf(scenario)} />
+        {/* På mobilen står uppgiften i sidhuvudet i stället. contents gör att stegraden kan följa
+            med när sidan rullas. */}
+        <div className="contents max-lg:hidden">
+          <Feature name="turn_steps">
+            <div className="-mb-6">
+              <SectionTitle>Steg i draget</SectionTitle>
+            </div>
+          </Feature>
+          <TurnStepper phase={phaseOf(scenario)} />
+        </div>
 
         <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
           <div className={COLUMN}>
-            <section className="max-lg:order-1">
+            <section className={`max-lg:order-3 ${on('nu')}`}>
               <SectionTitle>Mitt drag</SectionTitle>
               <div className="panel space-y-6 p-4">
                 {ownActions.map((action) => (
@@ -157,7 +196,7 @@ function PlayerGame({ actorId, scenarioId }) {
               </div>
             </section>
 
-            <section className="max-lg:order-4">
+            <section className={`max-lg:order-2 ${revealed ? on('nu') : 'max-lg:hidden'}`}>
               <SectionTitle>De andras handlingar</SectionTitle>
               {!revealed && (
                 <p className="mb-3 text-muted">Visas när spelledaren avslöjar dem.</p>
@@ -182,7 +221,8 @@ function PlayerGame({ actorId, scenarioId }) {
           </div>
 
           <div className={COLUMN}>
-            <section className="max-lg:order-2">
+            <section className={on('mitt')}>
+              {me.goal && <p className="mb-6 lg:hidden">{me.goal}</p>}
               <SectionTitle>Mitt dolda mål</SectionTitle>
               {!me.secret_goal && <p className="text-muted">Du har inget dolt mål.</p>}
               {me.secret_goal && !scenario.goals_revealed && <SecretGoal goal={me.secret_goal} />}
@@ -190,21 +230,21 @@ function PlayerGame({ actorId, scenarioId }) {
             </section>
 
             {me.capabilities.length > 0 && (
-              <section className="max-lg:order-2">
+              <section className={on('mitt')}>
                 <SectionTitle>Mina förmågekort</SectionTitle>
                 <CapabilityHand cards={me.capabilities} showUses />
               </section>
             )}
 
             {turnEvents.length > 0 && (
-              <section className="max-lg:order-1">
+              <section className={`max-lg:order-1 ${on('nu')}`}>
                 <SectionTitle>Nytt i draget</SectionTitle>
                 <GmEvents events={turnEvents} />
               </section>
             )}
 
             {turnCards.length > 0 && (
-              <section className="space-y-4 max-lg:order-3">
+              <section className={`space-y-4 ${on('laget')}`}>
                 <SectionTitle>Händelsekort</SectionTitle>
                 {turnCards.map((card) => (
                   <EventCard
@@ -218,7 +258,7 @@ function PlayerGame({ actorId, scenarioId }) {
             )}
 
             <Feature name="facts">
-              <section className="max-lg:order-3">
+              <section className={on('laget')}>
                 <SectionTitle>Läget</SectionTitle>
                 <div className="panel p-5">
                   <FactList facts={scenario.facts} turn={turn} />
@@ -227,19 +267,19 @@ function PlayerGame({ actorId, scenarioId }) {
             </Feature>
 
             {scenario.indicators.length > 0 && (
-              <div className="max-lg:order-3">
+              <div className={on('laget')}>
                 <IndicatorMeters indicators={scenario.indicators} turn={turn} />
               </div>
             )}
 
-            {!scenario.has_map && scenario.zones.length > 0 && (
-              <div className="max-lg:order-5">
+            {!scenario.has_map && hasZones && (
+              <div className={on('karta')}>
                 <OwnMap zones={scenario.zones} />
               </div>
             )}
 
             {scenario.has_map && (
-              <section className="max-lg:order-5">
+              <section className={on('karta')}>
                 <SectionTitle>Karta</SectionTitle>
                 <Map
                   tokens={scenario.tokens}
@@ -262,16 +302,20 @@ function PlayerGame({ actorId, scenarioId }) {
         </div>
 
         <Feature name="public_timeline">
-          <Timeline
-            actors={scenario.actors}
-            actions={scenario.actions.filter((action) => action.turn < turn)}
-            cards={scenario.cards}
-            events={scenario.events.filter((event) => event.turn < turn)}
-            moves={withLabels(scenario.moves, scenario.tokens)}
-            facts={scenario.facts}
-            indicators={scenario.indicators}
-          />
+          <div className={on('laget')}>
+            <Timeline
+              actors={scenario.actors}
+              actions={scenario.actions.filter((action) => action.turn < turn)}
+              cards={scenario.cards}
+              events={scenario.events.filter((event) => event.turn < turn)}
+              moves={withLabels(scenario.moves, scenario.tokens)}
+              facts={scenario.facts}
+              indicators={scenario.indicators}
+            />
+          </div>
         </Feature>
+
+        <TabBar tabs={tabs} active={tab} onChange={setTab} />
       </main>
     </ModeContext>
   )
