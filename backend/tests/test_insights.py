@@ -7,8 +7,12 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 
 import db
-import main
+from models import ActionCreate, AdjudicateRequest, Insight, InsightCreate, ScenarioCreate
 from roles import GM
+from routers.actions import adjudicate_action, create_action
+from routers.gm import reveal_actions
+from routers.scenarios import create_scenario, get_report, get_scenario, next_turn, reset
+from routers.situation import create_insight, delete_insight
 
 
 @pytest.fixture(autouse=True)
@@ -19,24 +23,24 @@ def seeded_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     db.seed_db()
 
 
-def add_insight(text: str, kind: str = "insikt", action_id: int | None = None) -> main.Insight:
-    return main.create_insight(1, main.InsightCreate(kind=kind, text=text, action_id=action_id))
+def add_insight(text: str, kind: str = "insikt", action_id: int | None = None) -> Insight:
+    return create_insight(1, InsightCreate(kind=kind, text=text, action_id=action_id))
 
 
 def add_actions() -> list[int]:
     """Lägger en handling per aktör avslöjar dem och returnerar deras id."""
     action_ids = [
-        main.create_action(1, main.ActionCreate(actor_id=actor.id, description="Gör något"), GM).id
-        for actor in main.get_scenario(1, GM).actors
+        create_action(1, ActionCreate(actor_id=actor.id, description="Gör något"), GM).id
+        for actor in get_scenario(1, GM).actors
     ]
-    main.reveal_actions(1)
+    reveal_actions(1)
     return action_ids
 
 
 def finish_turn() -> None:
     for action_id in add_actions():
-        main.adjudicate_action(action_id, main.AdjudicateRequest())
-    main.next_turn(1)
+        adjudicate_action(action_id, AdjudicateRequest())
+    next_turn(1)
 
 
 def test_insight_for_the_whole_turn() -> None:
@@ -44,32 +48,32 @@ def test_insight_for_the_whole_turn() -> None:
     assert (insight.turn, insight.action_id, insight.kind) == (1, None, "risk")
     assert insight.text == "Reservkraften är sårbar"
     assert insight.created_at
-    assert main.get_scenario(1, GM).insights == [insight]
+    assert get_scenario(1, GM).insights == [insight]
 
 
 def test_insight_for_an_action_gets_the_current_turn() -> None:
     action_id = add_actions()[1]
     assert add_insight("Vem beslutar?", "fråga", action_id).action_id == action_id
-    for pending in main.get_scenario(1, GM).actions:
-        main.adjudicate_action(pending.id, main.AdjudicateRequest())
-    main.next_turn(1)
+    for pending in get_scenario(1, GM).actions:
+        adjudicate_action(pending.id, AdjudicateRequest())
+    next_turn(1)
     # Handlingen hör till drag 1, men insikten skrivs i drag 2.
     assert add_insight("Nu ser vi följden", action_id=action_id).turn == 2
 
 
 def test_wrong_scenario_is_refused() -> None:
-    other = main.create_scenario(main.ScenarioCreate(title="Eget"))
-    insight = main.InsightCreate(kind="insikt", text="Fel", action_id=add_actions()[0])
+    other = create_scenario(ScenarioCreate(title="Eget"))
+    insight = InsightCreate(kind="insikt", text="Fel", action_id=add_actions()[0])
     with pytest.raises(HTTPException, match="annat scenario") as error:
-        main.create_insight(other.id, insight)
+        create_insight(other.id, insight)
     assert error.value.status_code == 400
     for scenario_id, action_id in [(99, None), (1, 999)]:
         with pytest.raises(HTTPException) as error:
-            main.create_insight(
-                scenario_id, main.InsightCreate(kind="insikt", text="Fel", action_id=action_id)
+            create_insight(
+                scenario_id, InsightCreate(kind="insikt", text="Fel", action_id=action_id)
             )
         assert error.value.status_code == 404
-    assert main.get_scenario(1, GM).insights == []
+    assert get_scenario(1, GM).insights == []
 
 
 @pytest.mark.parametrize(
@@ -77,34 +81,34 @@ def test_wrong_scenario_is_refused() -> None:
 )
 def test_invalid_insight_is_refused(wrong: dict[str, str]) -> None:
     valid = {"kind": "insikt", "text": "x" * 200}
-    main.InsightCreate(**valid)
+    InsightCreate(**valid)
     with pytest.raises(ValidationError):
-        main.InsightCreate(**{**valid, **wrong})
+        InsightCreate(**{**valid, **wrong})
 
 
 def test_delete_insight() -> None:
     first, second = add_insight("Första"), add_insight("Andra")
-    assert main.delete_insight(first.id) == first
-    assert main.get_scenario(1, GM).insights == [second]
+    assert delete_insight(first.id) == first
+    assert get_scenario(1, GM).insights == [second]
     with pytest.raises(HTTPException) as error:
-        main.delete_insight(first.id)
+        delete_insight(first.id)
     assert error.value.status_code == 404
 
 
 def test_reset_clears_only_this_scenario() -> None:
-    other = main.create_scenario(main.ScenarioCreate(title="Eget"))
-    kept = main.create_insight(other.id, main.InsightCreate(kind="risk", text="Kvar"))
+    other = create_scenario(ScenarioCreate(title="Eget"))
+    kept = create_insight(other.id, InsightCreate(kind="risk", text="Kvar"))
     add_insight("Bort", action_id=add_actions()[0])
-    main.reset(1)
-    assert main.get_scenario(1, GM).insights == []
-    assert main.get_scenario(other.id, GM).insights == [kept]
+    reset(1)
+    assert get_scenario(1, GM).insights == []
+    assert get_scenario(other.id, GM).insights == [kept]
 
 
 def test_report_has_insights_per_turn() -> None:
     first = add_insight("Drag ett")
     finish_turn()
     second = add_insight("Drag två")  # draget har inga handlingar än, men ska ändå med
-    turns = main.get_report(1, GM).turns
+    turns = get_report(1, GM).turns
     assert [(turn.turn, turn.insights) for turn in turns] == [(1, [first]), (2, [second])]
 
 

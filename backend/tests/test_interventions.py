@@ -6,9 +6,10 @@ from pathlib import Path
 import pytest
 
 import db
-import main
 import roles
 from api_client import player_codes, request
+from queries import fetch_action
+from routers.ai import build_advice_prompt
 
 GM = "spelledarens-kod"
 WHY = "Gruppen var överens"
@@ -24,7 +25,7 @@ def seeded_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Exempelscenariot i en egen databas. Tärningarna visar alltid 6."""
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
     monkeypatch.setattr(roles, "read_setting", lambda name: GM)
-    monkeypatch.setattr(main, "roll_2d6", lambda: 6)
+    monkeypatch.setattr("routers.actions.roll_2d6", lambda: 6)
     db.init_db()
     db.seed_db()
 
@@ -359,7 +360,7 @@ def test_the_advisor_never_gets_the_reasons() -> None:
     gm("POST", GAME + "/next-turn", FORCE)
     lay_actions(1)
     with db.open_db() as connection:
-        prompt = main.build_advice_prompt(connection, main.fetch_action(connection, 5))
+        prompt = build_advice_prompt(connection, fetch_action(connection, 5))
     assert WHY not in prompt and "(utgick)" in prompt
 
 

@@ -7,10 +7,12 @@ import pytest
 from fastapi.routing import APIRoute
 
 import db
-import main
 import roles
 from ai_advisor import Advice, NarrativeDraft
 from api_client import player_codes, request
+from queries import fetch_action
+from routers import ROUTERS
+from routers.ai import build_advice_prompt
 
 GM = "spelledarens-kod"
 SECRETS = [actor["secret_goal"] for actor in db.SEED_ACTORS]
@@ -22,9 +24,9 @@ def seeded_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
     monkeypatch.setattr(roles, "read_setting", lambda name: GM)
     advice = Advice(arguments=[], question="", strong_pro=0, strong_counter=0)
-    monkeypatch.setattr(main, "ask_advisor", lambda prompt: advice)
+    monkeypatch.setattr("routers.ai.ask_advisor", lambda prompt: advice)
     draft = NarrativeDraft(narrative="Utkast")
-    monkeypatch.setattr(main, "draft_narrative", lambda prompt, success: draft)
+    monkeypatch.setattr("routers.ai.draft_narrative", lambda prompt, success: draft)
     db.init_db()
     db.seed_db()
     gm("POST", "/api/scenarios", {"title": "Eget"})
@@ -177,7 +179,8 @@ def test_every_writing_endpoint_is_tested() -> None:
     tested = {(write[0], write[1]) for write in GM_WRITES + PLAYER_WRITES + PLAYERS_ONLY}
     writing = {
         (method, route.path)
-        for route in main.app.routes
+        for router in ROUTERS
+        for route in router.routes
         if isinstance(route, APIRoute)
         for method in route.methods - {"GET"}
     }
@@ -256,10 +259,10 @@ def test_advisor_does_not_get_the_chosen_cards() -> None:
     card = gm("GET", "/api/scenarios/1")["actors"][0]["capabilities"][0]
     action_id = gm("POST", "/api/scenarios/1/actions", action_of(1))["id"]
     with db.open_db() as connection:
-        before = main.build_advice_prompt(connection, main.fetch_action(connection, action_id))
+        before = build_advice_prompt(connection, fetch_action(connection, action_id))
     gm("PUT", f"/api/actions/{action_id}", {"chosen_capability_ids": [card["id"]]})
     with db.open_db() as connection:
-        after = main.build_advice_prompt(connection, main.fetch_action(connection, action_id))
+        after = build_advice_prompt(connection, fetch_action(connection, action_id))
     assert after == before
 
 
