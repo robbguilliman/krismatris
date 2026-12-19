@@ -5,7 +5,7 @@ import { SOURCES } from './deckSources.jsx'
 // slide kommer från servern. number och count är bildens nummer och antalet bilder.
 function DeckSlide({ slide, number, count }) {
   const { color, icon } = SOURCES[slide.source]
-  const isFirst = slide.kind === 'title'
+  const isFirst = slide.kind === 'title' || slide.kind === 'divider' // stor rubrik mitt på
   const hasFigure = slide.blocks.some(({ type }) => type === 'table' || type === 'chart')
 
   return (

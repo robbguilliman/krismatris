@@ -9,7 +9,8 @@ const CORNER = 'bg-night/80 px-3 py-1 font-mono text-sm text-muted hover:text-in
 const readScale = () => Math.min(window.innerWidth / 1280, window.innerHeight / 720)
 
 // Efterhandsanalysen som bilder i helskärm. Piltangenterna bläddrar, Esc går tillbaka.
-function Presentation({ scenarioId }) {
+// include är källorna som ska med, se DeckPanel.
+function Presentation({ scenarioId, include }) {
   const [deck, setDeck] = useState(null) // null = inte hämtad än
   const [error, setError] = useState(null)
   const [index, setIndex] = useState(0)
@@ -17,10 +18,10 @@ function Presentation({ scenarioId }) {
   const last = deck ? deck.slides.length - 1 : 0
 
   useEffect(() => {
-    getDeck(scenarioId)
+    getDeck(scenarioId, include)
       .then(setDeck)
       .catch((err) => setError(err.message))
-  }, [scenarioId])
+  }, [scenarioId, include])
 
   const close = useCallback(() => {
     if (document.fullscreenElement) document.exitFullscreen()

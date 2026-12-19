@@ -2,30 +2,36 @@
 
 from typing import Literal
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, HTTPException, Response
 
 from ai_log import count_run_agreement
 from db import open_db
-from deck import build_deck
+from deck import add_analysis, build_deck
 from deck_export import to_markdown, to_pptx
 from models import Deck
-from queries import fetch_scenario
+from queries import fetch_analysis, fetch_scenario
 from roles import GM, GM_ONLY
 from routers.scenarios import get_report
 
 router = APIRouter()
 
-Include = Literal["data"]  # källorna som ska med i leken
+Include = Literal["data", "data,ai", "ai"]  # källorna som ska med i leken
 PPTX_TYPE = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
 
 
 @router.get("/api/scenarios/{scenario_id}/deck", dependencies=GM_ONLY)
 def get_deck(scenario_id: int, include: Include = "data") -> Deck:
-    """Bilderna, med samma filter som rapporten."""
+    """Bilderna, med samma filter som rapporten. Av AI-analysen kommer bara godkända delar med."""
     report = get_report(scenario_id, GM)
     with open_db() as connection:
         note = fetch_scenario(connection, scenario_id)["method_note"]
-        return build_deck(report, note, count_run_agreement(connection, scenario_id))
+        deck = build_deck(report, note, count_run_agreement(connection, scenario_id))
+        if include == "data":
+            return deck
+        parts = fetch_analysis(connection, scenario_id)
+    if not any(part.status == "godkänd" for part in parts):
+        raise HTTPException(status_code=400, detail="Godkänn minst en del av AI-analysen först")
+    return add_analysis(deck, parts, only_ai=include == "ai")
 
 
 @router.get("/api/scenarios/{scenario_id}/deck.pptx", dependencies=GM_ONLY)

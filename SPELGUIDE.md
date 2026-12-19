@@ -431,16 +431,26 @@ Frågor att diskutera:
 - **Metod och begränsningar** är sista bilden. Den säger vad spelet inte visar. Ni kan ändra texten.
 - **Personnamn:** appen sparar inga, men skriver någon ett namn i en handling syns det på bilden.
 
-### Lärdomar från AI (valfritt, för spelledaren)
-- **Gör:** klicka på **Avsluta omgång** i efterhandsanalysen och sedan på **Föreslå lärdomar**. AI:n
-  läser hela omgången och föreslår ett svar på analysfrågan, vändpunkter, lärdomar och vad spelet inte
-  visar. **Lägg till** kopierar ett stycke till slutsatserna, där ni kan ändra det innan ni sparar.
-- **Varför:** ni får ett utkast att diskutera när ni är trötta efter spelet. Gruppens egna slutsatser
-  är viktigare, så prata först och fråga AI:n sedan.
-- **Dolda mål** är med bara om ni har avslöjat dem. Gör det först om ni vill att AI:n tar hänsyn till dem.
-- **Bra att veta:** förslaget sparas, så ni betalar en gång. **Skriv om lärdomarna** kostar en gång
-  till. Spelarna och projektorvyn får det inte, men visar ni efterhandsanalysen ser alla det. En
-  nollställning tar bort det.
+### AI-analys efter spelet (valfritt, för spelledaren)
+- **Först:** avsluta omgången och avslöja de dolda målen. Prata också själva igenom spelet, för gruppens
+  egna slutsatser är viktigast.
+- **Gör:** klicka på **Skapa AI-analys** i efterhandsanalysen. AI:n skriver en del per aktör (vad den
+  försökte uppnå, styrkor, svagheter, missade möjligheter, mål och regelverk), lärdomar och ett förslag till
+  svar på analysfrågan.
+- **Granska:** allt är utkast tills ni klickar **Godkänn**. Ni kan också **ändra** eller **stryka** en del.
+  En ändrad del måste godkännas igen och märks med att spelledaren har redigerat den.
+- **Hänvisningar:** varje påstående säger vilket drag det bygger på, till exempel (drag 2, Kraftbolaget).
+  Appen tar bort påståenden om drag som inte finns, och visar hur många det var. Appen kan inte avgöra om
+  påståendet stämmer, så jämför med händelseförloppet.
+- **Regelverk:** AI:n får bara använda lagar, planer och mandat som står i ert **AI-underlag**, och citerar
+  stället. Annat märks med "Allmän bedömning, kontrollera". Saknas underlag står det "Inget regelunderlag i
+  scenariot".
+- **Visa:** välj **Speldata och AI-analys** eller **Bara AI-analys** under Presentation. Bara godkända delar
+  kommer med. De har en egen färg, etiketten **AI-analys** och en egen sidfot, så att ingen blandar ihop dem
+  med speldatan. I PowerPoint ligger de i ett eget avsnitt.
+- **Bra att veta:** analysen sparas, så ni betalar en gång. **Gör om hela analysen** kostar en gång till och
+  ersätter alla delar. Motiveringarna till spelledarens ingrepp skickas inte till AI:n. En nollställning tar
+  bort analysen.
 
 ### Spelledarens ingrepp
 - **Varför:** reglerna ska hjälpa spelet, inte stoppa det. Därför får spelledaren gå förbi dem, men

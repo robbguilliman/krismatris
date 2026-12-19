@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS scenarios (
     ai_background TEXT NOT NULL DEFAULT '',  -- underlag till AI:n, bara för spelledaren
     ai_criteria  TEXT NOT NULL DEFAULT '',  -- vad som gör ett argument starkt i scenariot
     ai_model     TEXT NOT NULL DEFAULT 'sonnet',  -- se MODELS i ai_cost.py. 'none' = ingen AI
-    ai_summary   TEXT NOT NULL DEFAULT '',  -- AI:ns lärdomar som JSON (Lessons). Tom = inga än
+    ai_summary   TEXT NOT NULL DEFAULT '',  -- äldre AI-förslag på lärdomar (Lessons), skrivs inte längre
     method_note  TEXT NOT NULL DEFAULT '',  -- texten på metodbilden. Tom = standardtexten i deck.py
     template_key TEXT,  -- mallen som omgången startades från. NULL = skapad utan mall
     run_number   INTEGER  -- omgångens nummer för mallen
@@ -257,6 +257,22 @@ CREATE TABLE IF NOT EXISTS ai_usage (
     output_tokens      INTEGER NOT NULL,
     cost               REAL NOT NULL,  -- dollar
     created_at         TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP  -- UTC
+);
+
+-- AI-analysen efter spelet, en rad per del. Den är aldrig en del av speldatan eller rapporten.
+CREATE TABLE IF NOT EXISTS ai_analyses (
+    id          INTEGER PRIMARY KEY,
+    scenario_id INTEGER NOT NULL REFERENCES scenarios(id),
+    part        TEXT NOT NULL CHECK (part IN ('aktör', 'lärdomar', 'analysfrågan')),
+    actor_id    INTEGER REFERENCES actors(id),  -- NULL = gäller hela spelet
+    text        TEXT NOT NULL,  -- rubriker, och en punkt per rad som börjar med "- "
+    turns       TEXT NOT NULL,  -- JSON-lista med dragen som texten hänvisar till
+    status      TEXT NOT NULL DEFAULT 'utkast' CHECK (status IN ('utkast', 'godkänd', 'struken')),
+    edited      INTEGER NOT NULL DEFAULT 0,  -- 1 = redigerad av spelledaren
+    removed     INTEGER NOT NULL DEFAULT 0,  -- påståenden som togs bort i kontrollen
+    model       TEXT NOT NULL,  -- modellens namn, visas på bilderna
+    cost        REAL NOT NULL,  -- kronor för hela analysen, samma på alla rader
+    created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP  -- UTC
 );
 
 -- AI:ns förslag bredvid det som spelledaren kom fram till. Mätdata, inte en del av spelet.
@@ -695,6 +711,7 @@ def reset_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
            WHERE scenario_id = ?""",
         (scenario_id,),
     )
+    connection.execute("DELETE FROM ai_analyses WHERE scenario_id = ?", (scenario_id,))
     # AI:ns bedömningar är mätdata och finns kvar. De som aldrig avgjordes säger inget.
     connection.execute(
         "DELETE FROM advisor_judgments WHERE scenario_id = ? AND final_pro IS NULL", (scenario_id,)

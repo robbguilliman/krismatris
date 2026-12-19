@@ -1,6 +1,8 @@
 """Bildleken: efterhandsanalysen som bilder. Presentationen, PDF:en, PowerPoint och Markdown ritas alla
 från samma lek, så innehållet skiljer sig aldrig mellan formaten.
 
+AI-analysen är en egen del som läggs till efter speldatan och aldrig blandas med den.
+
 Leken bygger på rapporten, som redan döljer det som inte är avslöjat. Det som är avslaget i läget saknas
 i rapporten och ger därför inga bilder. Det som inte får plats på en bild står i bildens anteckningar.
 Ingen databas.
@@ -14,6 +16,7 @@ from models import (
     Action,
     ActorResult,
     AdvisorAgreement,
+    AnalysisPart,
     Block,
     ChartBlock,
     ChartSeries,
@@ -37,6 +40,9 @@ av förloppet."""
 # Etiketten och sidfoten som visar varifrån en bild kommer. Etiketten är också avsnittet i PowerPoint.
 DATA_LABEL = "Speldata"
 DATA_FOOTER = "Källa: spelets logg"
+AI_LABEL = "AI-analys"
+AI_FOOTER = "AI-utkast, granskat av spelledaren. Modell: {model}"
+AI_CELL_LIMIT = 600  # ett påstående ska få plats utan att kapas
 
 INTERVENTION_NAMES = {
     "justering": "Justering",
@@ -292,6 +298,76 @@ def insight_slides(report: Report) -> list[Slide]:
     ]
     columns = ["Drag", "Typ", "Insikt"]
     return table_slides("insights", "Lärdomar under spelet", columns, [8, 14, 78], rows)
+
+
+# --- AI-analysen ---
+
+
+def add_analysis(deck: Deck, parts: list[AnalysisPart], only_ai: bool) -> Deck:
+    """Leken med de godkända delarna av AI-analysen. only_ai ger bara dem, med titel och metod."""
+    approved = [part for part in parts if part.status == "godkänd"]
+    slides = [divider_slide(parts, approved, only_ai)]
+    for part in approved:
+        slides += analysis_slides(part)
+    if only_ai:
+        method = [slide for slide in deck.slides if slide.kind == "method"]
+        slides = [deck.slides[0], *slides, *method]
+    else:
+        slides = [*deck.slides, *slides]
+    return deck.model_copy(update={"slides": slides})
+
+
+def divider_slide(parts: list[AnalysisPart], approved: list[AnalysisPart], only_ai: bool) -> Slide:
+    lines = [
+        "Texterna i den här delen är skrivna av en AI. Den har läst spelets logg och spelledarens "
+        "underlag, inget annat.",
+        f"Bara det som spelledaren har granskat och godkänt visas: {len(approved)} av {len(parts)} delar.",
+        "Inom parentes står draget och aktören som ett påstående bygger på. AI:n kan ha fel.",
+    ]
+    title = AI_LABEL if only_ai else f"Del 2: {AI_LABEL}"
+    slide = make_slide("divider", title, [TextBlock(text=line) for line in lines])
+    return mark_as_ai(slide, approved[0])
+
+
+def analysis_slides(part: AnalysisPart) -> list[Slide]:
+    """En del av analysen som tabell, med rubrikerna till vänster."""
+    rows = [Row([heading, claim]) for heading, claim in read_claims(part.text)]
+    title = f"Analys: {part.title}" if part.part == "aktör" else part.title
+    columns = ["Område", "Bedömning"]
+    slides = table_slides("analysis", title, columns, [22, 78], rows, limit=AI_CELL_LIMIT)
+    for slide in slides:
+        table = slide.blocks[0]
+        # Rubriken skrivs bara ut en gång per bild.
+        headings = [cells[0] for cells in table.rows]
+        for cells, previous in zip(table.rows[1:], headings):
+            if cells[0] == previous:
+                cells[0] = ""
+    return [mark_as_ai(slide, part) for slide in slides]
+
+
+def mark_as_ai(slide: Slide, part: AnalysisPart) -> Slide:
+    footer = AI_FOOTER.format(model=part.model)
+    if part.edited and slide.kind != "divider":
+        footer += ". Redigerad av spelledaren"
+    return slide.model_copy(update={"source": "ai", "label": AI_LABEL, "footer": footer})
+
+
+def read_claims(text: str) -> list[tuple[str, str]]:
+    """(rubrik, påstående) per rad som börjar med ett streck. En rad utan streck är en rubrik, men
+    följs den inte av några streck är den ett eget påstående."""
+    claims = []
+    heading, used = "", True
+    for line in filter(None, map(str.strip, text.splitlines())):
+        if line.startswith("- "):
+            claims.append((heading, line[2:].strip()))
+            used = True
+        else:
+            if not used:
+                claims.append(("", heading))
+            heading, used = line, False
+    if not used:
+        claims.append(("", heading))
+    return claims
 
 
 # --- Urval och ord ---

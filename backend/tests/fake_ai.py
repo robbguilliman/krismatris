@@ -9,7 +9,7 @@ from pydantic import BaseModel
 import ai_advisor
 from ai_advisor import AssessedArgument, Assessment, NarrativeDraft, Question, Reply
 from ai_cost import AiKind, Usage
-from lessons_ai import LessonsAnswer
+from analysis_ai import AnalysisAnswer
 from scenario_ai import EMPTY_DETAILS, Sketch
 
 COST = 0.02  # dollar per anrop
@@ -40,8 +40,8 @@ def fake_claude(
         answer = assessment or assess()
         if kind == "narrative":
             answer = NarrativeDraft(narrative="Utkast")
-        elif kind == "lessons":
-            answer = LessonsAnswer(answer="A", turning_points=[], lessons=[], limits=[])
+        elif kind == "analysis":
+            answer = AnalysisAnswer(actors=[], lessons=[], answer=[], uncertainties=["Vädret"])
         elif kind == "sketch":
             answer = Sketch(title="T", background="B", question="F?", map="ö", actors=[])
         elif kind == "details":

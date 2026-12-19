@@ -12,4 +12,9 @@ export const SOURCES = {
       </>
     ),
   },
+  ai: {
+    color: '#e8b4f0',
+    // En stjärna med fyra uddar.
+    icon: <path d="M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z" />,
+  },
 }

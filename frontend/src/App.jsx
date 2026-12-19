@@ -18,7 +18,7 @@ import ScenarioView from './pages/ScenarioView.jsx'
 //   #/nytt/2       förberedelserna för ett nytt scenario, steg 2
 //   #/scenarios/1  spelvyn för scenario 1
 //   #/scenarios/1/report  efterhandsanalysen för scenario 1
-//   #/scenarios/1/presentation  analysen som bilder i helskärm
+//   #/scenarios/1/presentation/data  analysen som bilder i helskärm. Sist står källorna: data, ai eller data,ai
 //   #/scenarios/1/projektor  det gemensamma läget, för den delade skärmen
 //   #/spela/<kod>  spelarlänken. Koden sparas och adressen blir #/spela
 function App() {
@@ -55,8 +55,8 @@ function App() {
     setOverride(null)
   }
 
-  const [, scenarioId, subpage] =
-    hash.match(/^#\/scenarios\/(\d+)(\/report|\/projektor|\/presentation)?$/) ?? []
+  const [, scenarioId, subpage, include] =
+    hash.match(/^#\/scenarios\/(\d+)(\/report|\/projektor|\/presentation\/([a-z,]+))?$/) ?? []
 
   // Projektorvyn har varken sidhuvud eller knappar.
   if (subpage === '/projektor') return <Projector key={scenarioId} scenarioId={scenarioId} />
@@ -75,7 +75,8 @@ function App() {
 
   let page = <ScenarioList />
   if (setup) page = <NewScenario wantedStep={Number(setup[1] ?? 1)} />
-  else if (subpage === '/presentation') page = <Presentation key={scenarioId} scenarioId={scenarioId} />
+  else if (include)
+    page = <Presentation key={scenarioId} scenarioId={scenarioId} include={include} />
   else if (subpage) page = <Report key={scenarioId} scenarioId={scenarioId} />
   else if (scenarioId) page = <ScenarioView key={scenarioId} scenarioId={scenarioId} />
 

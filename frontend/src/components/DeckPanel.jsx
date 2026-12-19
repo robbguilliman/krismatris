@@ -6,12 +6,18 @@ import PrintDeck from './PrintDeck.jsx'
 import { fileName, saveFile } from './saveFile.js'
 
 // Vad som ska med i presentationen och filerna. Nyckeln skickas till servern som include.
-const CONTENTS = [['data', 'Speldata']]
+const CONTENTS = [
+  ['data', 'Speldata'],
+  ['data,ai', 'Speldata och AI-analys'],
+  ['ai', 'Bara AI-analys'],
+]
 
 // Visar och sparar efterhandsanalysen som bilder. Alla format har samma bilder.
-function DeckPanel({ report }) {
+// hasAnalysis är sant när minst en del av AI-analysen är godkänd.
+function DeckPanel({ report, hasAnalysis }) {
   const { scenario } = report
-  const [include, setInclude] = useState(CONTENTS[0][0])
+  const [chosen, setChosen] = useState('data')
+  const include = hasAnalysis ? chosen : 'data'
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [printing, setPrinting] = useState(null) // leken som skrivs ut
@@ -32,7 +38,7 @@ function DeckPanel({ report }) {
   // Webbläsaren tillåter bara helskärm direkt vid ett klick. Nekas det visas bilderna i fönstret.
   function present() {
     document.documentElement.requestFullscreen?.().catch(() => {})
-    window.location.hash = `#/scenarios/${scenario.id}/presentation`
+    window.location.hash = `#/scenarios/${scenario.id}/presentation/${include}`
   }
 
   const download = (ending) =>
@@ -48,17 +54,26 @@ function DeckPanel({ report }) {
       <fieldset>
         <legend className="mb-1 font-mono text-accent">Innehåll</legend>
         {CONTENTS.map(([key, name]) => (
-          <label key={key} className="mr-6 inline-flex items-center gap-2">
+          <label
+            key={key}
+            className={`mr-6 inline-flex items-center gap-2 ${hasAnalysis || key === 'data' ? '' : 'text-muted'}`}
+          >
             <input
               type="radio"
               name="deck-content"
               checked={include === key}
-              onChange={() => setInclude(key)}
+              disabled={!hasAnalysis && key !== 'data'}
+              onChange={() => setChosen(key)}
               className="size-4 accent-accent"
             />
             {name}
           </label>
         ))}
+        {!hasAnalysis && (
+          <p className="mt-1 text-sm text-muted">
+            AI-analysen går att välja när minst en del av den är godkänd.
+          </p>
+        )}
       </fieldset>
       <div className="flex flex-wrap items-center gap-3">
         <Button type="button" onClick={present}>

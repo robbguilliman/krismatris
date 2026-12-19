@@ -31,16 +31,26 @@ from ai_cost import (
     to_sek,
 )
 from ai_log import measured_cost, save_judgment, save_usage, spent_in_run, spent_this_month
+from analysis_ai import ask_analysis, bad_turns, build_parts, read_turns
 from db import mark_changed, open_db
 from features import is_on
-from lessons_ai import ask_lessons, build_lessons
-from models import AiModelOption, AiPrice, AiSetup, AiStatus, AiUpdate, Lessons
+from models import (
+    AiModelOption,
+    AiPrice,
+    AiSetup,
+    AiStatus,
+    AiUpdate,
+    AnalysisPart,
+    AnalysisUpdate,
+    Lessons,
+)
 from package_map import build_preview
 from packages import PackageError, PackagePreview
 from queries import (
     fetch_action,
     fetch_actions,
     fetch_actors,
+    fetch_analysis,
     fetch_counters,
     fetch_drawn_cards,
     fetch_events,
@@ -52,6 +62,7 @@ from queries import (
     outcome_name,
 )
 from roles import GM, GM_ONLY
+from routers.deck import get_deck
 from routers.scenarios import get_report
 from scenario_ai import (
     EMPTY_DETAILS,
@@ -219,9 +230,10 @@ def draft_action_narrative(action_id: int) -> NarrativeAnswer:
     return NarrativeAnswer(narrative=draft.narrative, cost=to_sek(usage.cost))
 
 
-@router.post("/api/scenarios/{scenario_id}/lessons", dependencies=GM_ONLY)
-def create_lessons(scenario_id: int) -> Lessons:
-    """Ber AI:n om lärdomar av en avslutad omgång och sparar dem. Slutsatserna ändras inte."""
+@router.post("/api/scenarios/{scenario_id}/ai-analysis", dependencies=GM_ONLY)
+def create_analysis(scenario_id: int) -> list[AnalysisPart]:
+    """Ber AI:n om en analys av en avslutad omgång och sparar den som utkast. En äldre analys ersätts.
+    Speldatan ändras aldrig."""
     with open_db() as connection:
         scenario = fetch_scenario(connection, scenario_id)
         if scenario["status"] != "finished":
@@ -229,20 +241,79 @@ def create_lessons(scenario_id: int) -> Lessons:
         if not any(is_adjudicated(row) for row in fetch_actions(connection, scenario_id)):
             raise HTTPException(status_code=400, detail="Ingen handling är avgjord")
         require_ai(connection, scenario)
-    report = get_report(scenario_id, GM)  # filtrerad: dolda mål bara om de är avslöjade
+    report = get_report(scenario_id, GM)
+    if report.has_secret_goals and not report.scenario.goals_revealed:
+        raise HTTPException(status_code=400, detail="Avslöja de dolda målen först")
+    deck = get_deck(scenario_id)
     model = MODELS[scenario["ai_model"]]
+    background = scenario["ai_background"]
     answer, usage = ask_and_log(
-        scenario_id, "lessons", lambda: ask_lessons(model.id, report, scenario["ai_background"])
+        scenario_id,
+        "analysis",
+        lambda: ask_analysis(model.id, deck, background, scenario["ai_criteria"]),
     )
-    lessons = build_lessons(answer, report, model.name, to_sek(usage.cost))
+    parts = build_parts(answer, report, background)
     with open_db() as connection:
-        # Omgången kan ha öppnats eller nollställts medan AI:n svarade. Då sparas inget.
-        connection.execute(
-            "UPDATE scenarios SET ai_summary = ? WHERE id = ? AND status = 'finished'",
-            (lessons.model_dump_json(), scenario_id),
+        # Omgången kan ha öppnats, nollställts eller tagits bort medan AI:n svarade.
+        unchanged = connection.execute(
+            """SELECT 1 FROM scenarios
+               WHERE id = ? AND status = 'finished' AND goals_revealed = ?""",
+            (scenario_id, report.scenario.goals_revealed),
+        ).fetchone()
+        if unchanged is None:
+            detail = "Omgången ändrades medan AI:n skrev. Analysen sparades inte"
+            raise HTTPException(status_code=409, detail=detail)
+        connection.execute("DELETE FROM ai_analyses WHERE scenario_id = ?", (scenario_id,))
+        connection.executemany(
+            """INSERT INTO ai_analyses
+                   (scenario_id, part, actor_id, text, turns, removed, model, cost)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+            [
+                (
+                    scenario_id,
+                    part.part,
+                    part.actor_id,
+                    part.text,
+                    json.dumps(read_turns(part.text)),
+                    part.removed,
+                    model.name,
+                    to_sek(usage.cost),
+                )
+                for part in parts
+            ],
         )
         mark_changed(connection, scenario_id)
-    return lessons
+        return fetch_analysis(connection, scenario_id)
+
+
+@router.patch("/api/ai-analyses/{part_id}", dependencies=GM_ONLY)
+def update_analysis(part_id: int, update: AnalysisUpdate) -> AnalysisPart:
+    """Godkänner, stryker eller redigerar en del. En ändrad text blir ett utkast igen."""
+    with open_db() as connection:
+        row = connection.execute("SELECT * FROM ai_analyses WHERE id = ?", (part_id,)).fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail="Delen finns inte längre")
+        status = update.status or row["status"]
+        edited = row["edited"]
+        text = update.text or row["text"]
+        if text != row["text"]:
+            require_played_turns(connection, row["scenario_id"], text)
+            status, edited = "utkast", 1
+        connection.execute(
+            "UPDATE ai_analyses SET text = ?, turns = ?, status = ?, edited = ? WHERE id = ?",
+            (text, json.dumps(read_turns(text)), status, edited, part_id),
+        )
+        mark_changed(connection, row["scenario_id"])
+        parts = fetch_analysis(connection, row["scenario_id"])
+    return next(part for part in parts if part.id == part_id)
+
+
+def require_played_turns(connection: sqlite3.Connection, scenario_id: int, text: str) -> None:
+    turns = {row["turn"] for row in fetch_actions(connection, scenario_id)}
+    wrong = bad_turns(text, turns)
+    if wrong:
+        detail = f"Drag {wrong[0]} finns inte i spelet. Rätta hänvisningen"
+        raise HTTPException(status_code=400, detail=detail)
 
 
 def build_options(
@@ -272,6 +343,7 @@ def build_status(connection: sqlite3.Connection, scenario: sqlite3.Row) -> AiSta
         background=scenario["ai_background"],
         criteria=scenario["ai_criteria"],
         lessons=Lessons.model_validate_json(saved) if saved else None,
+        analysis=fetch_analysis(connection, scenario["id"]),
         run_cost=spent_in_run(connection, scenario["id"]),
         month_cost=spent_this_month(connection),
         budget=read_budget(),

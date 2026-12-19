@@ -17,6 +17,7 @@ from models import (
     ActorUpdate,
     AdjudicateRequest,
     AiUpdate,
+    AnalysisUpdate,
     CapabilityCreate,
     CardCreate,
     FactCreate,
@@ -47,11 +48,12 @@ from routers.actors import create_actor, update_actor
 from routers.ai import (
     advise_action,
     build_advice_prompt,
+    create_analysis,
     create_details,
-    create_lessons,
     draft_action_narrative,
     fill_sketch,
     update_ai,
+    update_analysis,
 )
 from routers.cards import (
     create_capability,
@@ -293,7 +295,8 @@ def test_every_change_raises_the_revision(monkeypatch: pytest.MonkeyPatch) -> No
             lambda: update_actor(1, ActorUpdate(goal_result="inte")),
         ),
         (update_scenario, 1, lambda: update_scenario(1, finished)),
-        (create_lessons, 1, lambda: create_lessons(1)),
+        (create_analysis, 1, lambda: create_analysis(1)),
+        (update_analysis, 1, lambda: update_analysis(1, AnalysisUpdate(status="godkänd"))),
         (reset, 1, lambda: reset(1)),
     ]
     for endpoint, scenario_id, call in steps:

@@ -7,6 +7,7 @@ from fastapi import HTTPException
 
 from features import Mode, is_on
 from models import (
+    AnalysisPart,
     Action,
     Actor,
     Capability,
@@ -526,4 +527,27 @@ def fetch_missing_actors(
     done_ids.update(fetch_skipped_actor_ids(connection, scenario_id, turn))
     return [
         actor for actor in fetch_actors(connection, scenario_id) if actor["id"] not in done_ids
+    ]
+
+
+PART_TITLES = {"lärdomar": "Lärdomar", "analysfrågan": "Svar på analysfrågan"}
+
+
+def fetch_analysis(connection: sqlite3.Connection, scenario_id: int) -> list[AnalysisPart]:
+    """AI-analysens delar. Bara för spelledaren."""
+    rows = connection.execute(
+        """SELECT ai_analyses.*, actors.name AS actor_name
+           FROM ai_analyses LEFT JOIN actors ON actors.id = ai_analyses.actor_id
+           WHERE ai_analyses.scenario_id = ? ORDER BY ai_analyses.id""",
+        (scenario_id,),
+    )
+    return [
+        AnalysisPart(
+            **dict(row)
+            | {
+                "title": row["actor_name"] or PART_TITLES[row["part"]],
+                "turns": json.loads(row["turns"]),
+            }
+        )
+        for row in rows
     ]

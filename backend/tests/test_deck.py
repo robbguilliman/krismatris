@@ -135,7 +135,7 @@ def test_every_slide_says_where_it_comes_from() -> None:
     for slide in gm("GET", DECK + "?include=data")["slides"]:
         assert slide["source"] == "data"
         assert (slide["label"], slide["footer"]) == ("Speldata", "Källa: spelets logg")
-    assert request("GET", DECK + "?include=ai", GM)[0] == 422  # finns inte än
+    assert request("GET", DECK + "?include=annat", GM)[0] == 422
 
 
 # --- Innehållet ---

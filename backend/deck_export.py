@@ -30,6 +30,7 @@ SERIES = [
     (RGBColor(0xDD, 0x7A, 0x30), MSO_LINE.DASH),
     (RGBColor(0xD5, 0x51, 0x81), MSO_LINE.ROUND_DOT),
 ]
+BIG_TITLES = ("title", "divider")  # bilder med stor rubrik mitt på
 HEADING_FONT = "Consolas"
 BODY_FONT = "Segoe UI"
 NO_TABLE_STYLE = "{2D5ABB26-0587-4C30-8999-92F81FD0307C}"
@@ -47,6 +48,7 @@ class SourceStyle(NamedTuple):
 
 STYLES: dict[SlideSource, SourceStyle] = {
     "data": SourceStyle(MUTED, MSO_SHAPE.CAN),  # en cylinder, som en databas
+    "ai": SourceStyle(RGBColor(0xE8, 0xB4, 0xF0), MSO_SHAPE.STAR_4_POINT),
 }
 
 
@@ -81,7 +83,7 @@ def to_pptx(deck: Deck) -> bytes:
 def draw_frame(page: Any, slide: Slide, number: str) -> None:
     """Rubriken, etiketten med ikon, sidfoten och bildnumret."""
     style = STYLES[slide.source]
-    is_first = slide.kind == "title"
+    is_first = slide.kind in BIG_TITLES
     paint(page.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, 0, px(12), px(720)), style.color)
 
     title = page.shapes.title  # en riktig rubrik, så att disposition och skärmläsare fungerar
@@ -104,7 +106,7 @@ def draw_frame(page: Any, slide: Slide, number: str) -> None:
 
 def draw_blocks(page: Any, slide: Slide) -> None:
     """Ett diagram eller en tabell ligger överst. Text får sin egen ruta, under dem om de finns."""
-    top = 330 if slide.kind == "title" else 112
+    top = 330 if slide.kind in BIG_TITLES else 112
     size = 22
     for block in slide.blocks:
         if isinstance(block, ChartBlock):
