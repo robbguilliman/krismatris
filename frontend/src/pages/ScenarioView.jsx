@@ -15,6 +15,7 @@ import {
   deleteInsight,
   drawCard,
   getRevision,
+  getPackage,
   getScenario,
   hideToken,
   nextTurn,
@@ -290,7 +291,7 @@ function ScenarioView({ scenarioId }) {
           >
             Visa efterhandsanalys (AAR)
           </a>
-          <ExportScenario scenario={scenario} />
+          <ExportScenario load={() => getPackage(scenarioId)} />
           <ResetScenario onReset={handleReset} />
         </div>
         {scenario.background && (

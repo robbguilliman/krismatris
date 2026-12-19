@@ -114,8 +114,15 @@ fel vy, inte för att stoppa någon som försöker fuska.
   uppnått, delvis eller inte uppnått.
 - **Egna scenarier:** skriv ett dolt mål när du lägger till aktören.
 
+### Mallar och omgångar
+- **Gör:** en mall är ett orört scenario. **Starta ny omgång** gör en egen kopia att spela.
+- **Varför:** flera grupper kan spela samma scenario och jämföra hur det gick.
+- **Bra att veta:** det ni ändrar i en omgång påverkar inte mallen eller andra omgångar. Avsluta
+  omgången i efterhandsanalysen när ni är klara. Den går att öppna igen. **Ta bort** på startsidan
+  raderar omgången för gott.
+
 ### Importera och exportera scenarier
-- **Gör:** **Importera scenario** på startsidan bygger ett scenario av ett underlag i vanlig text.
+- **Gör:** **Importera scenario** på startsidan bygger en mall av ett underlag i vanlig text.
   Där finns en checklista, ett underlag att ladda ner och en valfri AI-instruktion. **Exportera
   scenario** i spelledarvyn sparar startläget som en fil.
 - **Varför:** ett scenario går att återanvända, ändra och dela med en annan spelledare.

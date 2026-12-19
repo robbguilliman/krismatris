@@ -3,6 +3,7 @@ import { getReport, revealGoals, updateGoalResult, updateScenario } from '../api
 import ConclusionsForm from '../components/ConclusionsForm.jsx'
 import ConfirmButton from '../components/ConfirmButton.jsx'
 import GoalResult from '../components/GoalResult.jsx'
+import FinishRun from '../components/FinishRun.jsx'
 import IndicatorReport from '../components/IndicatorReport.jsx'
 import InsightReport from '../components/InsightReport.jsx'
 import InterventionReport from '../components/InterventionReport.jsx'
@@ -140,6 +141,11 @@ function Report({ scenarioId }) {
           onSave={(conclusions) => updateScenario(scenarioId, { conclusions })}
         />
       </section>
+
+      <FinishRun
+        finished={scenario.status === 'finished'}
+        onChange={(status) => runAndReload(() => updateScenario(scenarioId, { status }))}
+      />
     </main>
   )
 }

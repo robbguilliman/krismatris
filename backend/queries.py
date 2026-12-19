@@ -15,6 +15,7 @@ from models import (
     Intervention,
     Move,
     PlayerCounter,
+    Template,
     Token,
     TurnValue,
     UsedCapability,
@@ -91,6 +92,22 @@ def fetch_tokens(connection: sqlite3.Connection, scenario_id: int) -> list[sqlit
     return connection.execute(
         "SELECT * FROM tokens WHERE scenario_id = ? ORDER BY id", (scenario_id,)
     ).fetchall()
+
+
+def fetch_template(connection: sqlite3.Connection, key: str) -> sqlite3.Row:
+    """Hämtar en mall, eller svarar 404 om den inte finns."""
+    row = connection.execute(
+        "SELECT * FROM scenario_templates WHERE key = ?", (key,)
+    ).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Mallen finns inte")
+    return row
+
+
+def build_template(row: sqlite3.Row) -> Template:
+    """Det som alla får veta om mallen. Beskrivningen är analysfrågan, annars bakgrunden."""
+    package = json.loads(row["package"])
+    return Template(**row, description=package["question"] or package["background"])
 
 
 def fetch_zones(connection: sqlite3.Connection, scenario_id: int) -> list[Zone]:

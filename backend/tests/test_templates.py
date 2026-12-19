@@ -1,0 +1,271 @@
+"""Tester för mallar och omgångar. En mall är orörd, en omgång spelas."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+import db
+import main
+import roles
+from api_client import player_codes, request
+from templates import load_built_in_templates, make_key
+from vastero import TITLE, start_vastero, use_old_title
+
+GM = "spelledarens-kod"
+START = "/api/templates/vastero/start"
+IMPORT = "/api/scenarios/import"
+OWN_TEXT = "TITEL\nStrejk på Åsö\n\nAKTÖR\nNamn: Facket\nDolt mål: Hemligt\n\nAKTÖR\nNamn: Chefen\n"
+
+
+@pytest.fixture(autouse=True)
+def database_with_templates(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Som efter första starten: mallarna finns, men ingen omgång."""
+    monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
+    monkeypatch.setattr(roles, "read_setting", lambda name: GM)
+    db.init_db()
+    with db.open_db() as connection:
+        load_built_in_templates(connection)
+
+
+def gm(method: str, path: str, body: dict | str | None = None) -> dict | list:
+    status, answer = request(method, path, GM, body)
+    assert status in (200, 201), (path, answer)
+    return answer
+
+
+def stored_package(key: str) -> str:
+    with db.open_db() as connection:
+        row = connection.execute(
+            "SELECT package FROM scenario_templates WHERE key = ?", (key,)
+        ).fetchone()
+    return row["package"]
+
+
+def test_the_app_starts_with_templates_but_no_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def start_twice() -> None:
+        for _ in range(2):
+            async with main.lifespan(main.app):
+                pass
+
+    import asyncio
+
+    monkeypatch.setattr(db, "DB_PATH", tmp_path / "new.db")
+    asyncio.run(start_twice())
+    assert gm("GET", "/api/scenarios") == []
+    first = gm("GET", "/api/templates")[0]
+    assert (first["key"], first["title"], first["intro"], first["built_in"]) == (
+        "vastero",
+        TITLE,
+        True,
+        True,
+    )
+
+
+def test_two_runs_are_independent() -> None:
+    first, second = gm("POST", START), gm("POST", START)
+    assert [run["title"] for run in (first, second)] == [
+        f"{TITLE}, omgång 1",
+        f"{TITLE}, omgång 2",
+    ]
+    assert [(run["template_key"], run["run_number"]) for run in (first, second)] == [
+        ("vastero", 1),
+        ("vastero", 2),
+    ]
+    codes = player_codes()
+    assert len(codes) == len(set(codes)) == 8
+
+    before = gm("GET", f"/api/scenarios/{second['id']}")
+    path = f"/api/scenarios/{first['id']}"
+    actor_id = gm("GET", path)["actors"][0]["id"]
+    gm("POST", path + "/actions", {"actor_id": actor_id, "description": "X"})
+    gm("POST", path + "/draw-card")
+    gm("POST", path + "/facts", {"text": "Nytt"})
+    assert gm("GET", f"/api/scenarios/{second['id']}") == before
+
+
+def test_a_changed_run_does_not_change_the_template() -> None:
+    before = stored_package("vastero")
+    run = gm("POST", START)
+    path = f"/api/scenarios/{run['id']}"
+    gm("POST", path + "/cards", {"title": "Nytt kort", "text": "Text"})
+    actor = gm("GET", path)["actors"][0]
+    gm(
+        "POST",
+        f"{path}/actors/{actor['id']}/capabilities",
+        {"name": "Nytt", "kind": "bonus", "value": 1},
+    )
+    assert stored_package("vastero") == before
+    assert gm("GET", path + "/package") != gm("GET", "/api/templates/vastero/package")
+    fresh = gm("GET", f"/api/scenarios/{gm('POST', START)['id']}/package")
+    assert fresh == gm("GET", "/api/templates/vastero/package")
+
+
+def test_a_new_actor_does_not_change_the_template() -> None:
+    key = gm("POST", IMPORT, OWN_TEXT)["key"]
+    before = stored_package(key)
+    run = gm("POST", f"/api/templates/{key}/start")
+    gm("POST", f"/api/scenarios/{run['id']}/actors", {"name": "Pressen", "color": "#ffffff"})
+    assert len(gm("GET", f"/api/scenarios/{run['id']}")["actors"]) == 3
+    assert stored_package(key) == before
+
+
+def test_built_in_templates_are_restored_from_the_files() -> None:
+    original = stored_package("vastero")
+    with db.open_db() as connection:
+        connection.execute("UPDATE scenario_templates SET title = 'X', package = '{}', intro = 0")
+        connection.execute(
+            "INSERT INTO scenario_templates (key, title, package, built_in) VALUES (?, ?, ?, 1)",
+            ("borttagen", "Borttagen fil", "{}"),
+        )
+        load_built_in_templates(connection)
+    assert stored_package("vastero") == original
+    templates = gm("GET", "/api/templates")
+    assert (templates[0]["title"], templates[0]["intro"]) == (TITLE, True)
+    assert "borttagen" not in [template["key"] for template in templates]
+
+
+def test_a_new_built_in_file_does_not_replace_an_own_template(tmp_path: Path) -> None:
+    own = gm("POST", IMPORT, OWN_TEXT)["key"]
+    gm("POST", f"/api/templates/{own}/start")
+    example = json.dumps(db.read_example() | {"title": "Inbyggd"})
+    (tmp_path / f"{own}.json").write_text(example, encoding="utf-8")
+    with db.open_db() as connection:
+        load_built_in_templates(connection, tmp_path)
+    titles = {template["key"]: template["title"] for template in gm("GET", "/api/templates")}
+    assert titles == {own: "Inbyggd", f"{own}-2": "Strejk på Åsö"}
+    assert gm("GET", "/api/scenarios")[0]["template_key"] == f"{own}-2"
+
+
+def test_import_makes_a_template_and_not_a_run() -> None:
+    template = gm("POST", IMPORT, OWN_TEXT)
+    assert (template["key"], template["title"]) == ("strejk-pa-aso", "Strejk på Åsö")
+    assert (template["built_in"], template["intro"]) == (False, False)
+    assert gm("GET", "/api/scenarios") == []
+    # Samma titel igen skriver inte över.
+    assert gm("POST", IMPORT, OWN_TEXT)["key"] == "strejk-pa-aso-2"
+
+
+@pytest.mark.parametrize("title", [TITLE, "Vasterö", TITLE.upper()])
+def test_import_cannot_replace_a_built_in_template(title: str) -> None:
+    before = stored_package("vastero")
+    body = OWN_TEXT.replace("Strejk på Åsö", f"Titel: {title}").replace("TITEL\n", "")
+    status, answer = request("POST", IMPORT, GM, body)
+    assert status == 409
+    assert "Byt titel" in answer["detail"]
+    assert stored_package("vastero") == before
+    assert [t["key"] for t in gm("GET", "/api/templates") if not t["built_in"]] == []
+
+
+def test_export_of_a_run_has_the_title_of_the_template() -> None:
+    run = gm("POST", START)
+    assert gm("GET", f"/api/scenarios/{run['id']}/package") == db.read_example()
+
+
+def test_only_the_gm_starts_runs_and_reads_packages() -> None:
+    gm("POST", START)
+    own = gm("POST", IMPORT, OWN_TEXT)["key"]
+    for code in (None, player_codes()[0]):
+        status, templates = request("GET", "/api/templates", code)
+        assert status == 200
+        text = json.dumps(templates, ensure_ascii=False)
+        assert "package" not in text
+        assert not [a for a in db.read_example()["actors"] if a["secret_goal"] in text]
+        assert request("POST", START, code)[0] == 403
+        assert request("GET", "/api/templates/vastero/package", code)[0] == 403
+        assert request("DELETE", f"/api/templates/{own}", code)[0] == 403
+    assert len(gm("GET", "/api/scenarios")) == 1
+
+
+def test_own_templates_can_be_removed() -> None:
+    own = gm("POST", IMPORT, OWN_TEXT)["key"]
+    run = gm("POST", f"/api/templates/{own}/start")
+    gm("DELETE", f"/api/templates/{own}")
+    assert own not in [template["key"] for template in gm("GET", "/api/templates")]
+    assert len(gm("GET", f"/api/scenarios/{run['id']}")["actors"]) == 2  # omgången finns kvar
+    assert request("DELETE", "/api/templates/vastero", GM)[0] == 400
+    for method, path in [("DELETE", ""), ("POST", "/start"), ("GET", "/package")]:
+        assert request(method, f"/api/templates/finns-inte{path}", GM)[0] == 404
+
+
+def test_a_run_can_be_finished_and_opened_again() -> None:
+    path = f"/api/scenarios/{gm('POST', START)['id']}"
+    for status in ("finished", "active"):
+        assert gm("PATCH", path, {"status": status})["status"] == status
+        assert gm("GET", path + "/report")["scenario"]["status"] == status
+    assert request("PATCH", path, GM, {"status": "X"})[0] == 422
+    gm("PATCH", path, {"status": "finished"})
+    assert gm("POST", path + "/reset")["status"] == "active"
+
+
+def row_counts() -> dict[str, int]:
+    with db.open_db() as connection:
+        tables = [
+            row["name"]
+            for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+        ]
+        return {
+            table: connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+            for table in tables
+        }
+
+
+def test_removing_a_played_run_leaves_nothing_behind() -> None:
+    kept = gm("POST", START)["id"]
+    before, rows = gm("GET", f"/api/scenarios/{kept}"), row_counts()
+
+    path = f"/api/scenarios/{gm('POST', START)['id']}"
+    gm("POST", path + "/draw-card")
+    game = gm("GET", path)
+    codes = player_codes()[4:]
+    actions = [
+        gm("POST", path + "/actions", {"actor_id": actor["id"], "description": "X"})["id"]
+        for actor in game["actors"]
+    ]
+    gm("POST", path + "/reveal-actions")
+    counter = {"text": "Nej"}
+    assert request("POST", f"/api/actions/{actions[0]}/counters", codes[1], counter)[0] == 201
+    card = game["actors"][0]["capabilities"][0]["id"]
+    win = {"forced_outcome": "success", "decision_reason": "Test"}
+    gm("POST", f"/api/actions/{actions[0]}/adjudicate", {"capability_ids": [card]})
+    gm("POST", f"/api/actions/{actions[1]}/adjudicate", win)
+    gm("POST", path + "/facts", {"text": "Nytt", "source_action_id": actions[1]})
+    change = {"delta": 1, "reason": "Test", "action_id": actions[1]}
+    gm("POST", f"/api/indicators/{game['indicators'][0]['id']}/changes", change)
+    gm("POST", path + "/insights", {"kind": "risk", "text": "X", "action_id": actions[1]})
+    token = {"x": 1, "y": 1, "action_id": actions[1]}
+    gm("PATCH", f"/api/tokens/{game['tokens'][0]['id']}", token)
+    used = row_counts()
+    for table in ("moves", "insights", "player_counters", "action_capabilities"):
+        assert used[table] > 0, table
+    assert used["gm_interventions"] > 0 and used["indicator_changes"] > 0
+
+    gm("DELETE", path)
+    assert row_counts() == rows
+    assert gm("GET", f"/api/scenarios/{kept}") == before
+    assert request("GET", path, GM)[0] == 404
+    assert request("GET", "/api/me", codes[0])[0] == 401  # spelarlänken slutar gälla
+    assert request("DELETE", path, GM)[0] == 404
+
+
+def test_older_games_become_runs() -> None:
+    start_vastero()
+    gm("POST", "/api/scenarios", {"title": TITLE})  # ett eget scenario utan karta
+    use_old_title()
+    with db.open_db() as connection:
+        connection.execute("DROP TABLE scenario_templates")
+    for _ in range(2):
+        db.init_db()
+        with db.open_db() as connection:
+            load_built_in_templates(connection)
+    old, own = gm("GET", "/api/scenarios")
+    assert (old["title"], old["template_key"], old["run_number"]) == (TITLE, "vastero", 1)
+    assert (own["template_key"], own["run_number"]) == (None, None)
+    assert gm("POST", START)["run_number"] == 2
+
+
+def test_keys_are_plain() -> None:
+    assert make_key("Kris i Malmö: 2 dygn!") == "kris-i-malmo-2-dygn"
+    assert make_key("???") == "mall"

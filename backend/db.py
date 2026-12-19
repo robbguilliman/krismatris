@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS scenarios (
     background   TEXT NOT NULL DEFAULT '',
     question     TEXT NOT NULL DEFAULT '',
     current_turn INTEGER NOT NULL DEFAULT 1,
-    status       TEXT NOT NULL DEFAULT 'active',
+    status       TEXT NOT NULL DEFAULT 'active',  -- 'finished' = omgången är avslutad
     conclusions  TEXT NOT NULL DEFAULT '',
     gm_notes     TEXT NOT NULL DEFAULT '',  -- spelledarens anteckningar, aldrig på projektorn
     goals_revealed INTEGER NOT NULL DEFAULT 0,  -- 1 = de dolda målen är avslöjade
@@ -28,7 +28,20 @@ CREATE TABLE IF NOT EXISTS scenarios (
     revision     INTEGER NOT NULL DEFAULT 0,  -- ökar vid varje ändring (se mark_changed)
     map_template TEXT NOT NULL DEFAULT 'island',  -- se MAP_TEMPLATES i zones.py
     ai_background TEXT NOT NULL DEFAULT '',  -- underlag till AI:n, skickas bara i paketet
-    ai_criteria  TEXT NOT NULL DEFAULT ''
+    ai_criteria  TEXT NOT NULL DEFAULT '',
+    template_key TEXT,  -- mallen som omgången startades från. NULL = skapad utan mall
+    run_number   INTEGER  -- omgångens nummer för mallen
+);
+
+-- Mallar: orörda scenariopaket. En omgång är en egen kopia i scenarios och tabellerna under den.
+-- built_in 1 = kommer från en fil i backend/scenarios och skrivs över vid start (templates.py).
+CREATE TABLE IF NOT EXISTS scenario_templates (
+    key          TEXT PRIMARY KEY,
+    title        TEXT NOT NULL,
+    package      TEXT NOT NULL,  -- JSON, innehåller dolda mål
+    built_in     INTEGER NOT NULL DEFAULT 0,
+    intro        INTEGER NOT NULL DEFAULT 0,  -- 1 = passar första gången
+    created_at   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP  -- UTC
 );
 
 CREATE TABLE IF NOT EXISTS actors (
@@ -269,6 +282,8 @@ def init_db() -> None:
             add_missing_secret_goals(connection)
             add_missing_zones(connection)
             fill_token_starts(connection)
+        if "template_key" in added["scenarios"]:
+            number_older_runs(connection)
         fill_access_codes(connection)
 
 
@@ -298,6 +313,19 @@ def hide_start_tokens(connection: sqlite3.Connection) -> None:
             for token in read_example()["tokens"]
             if not token["confirmed"]
         ],
+    )
+
+
+def number_older_runs(connection: sqlite3.Connection) -> None:
+    """Exempelscenarier från före mallarna blir omgångar av mallen, i den ordning de skapades."""
+    rows = connection.execute(
+        """SELECT id FROM scenarios
+           WHERE title = ? AND id IN (SELECT scenario_id FROM tokens) ORDER BY id""",
+        (read_example()["title"],),
+    ).fetchall()
+    connection.executemany(
+        "UPDATE scenarios SET template_key = ?, run_number = ? WHERE id = ?",
+        [(EXAMPLE_PATH.stem, number, row["id"]) for number, row in enumerate(rows, start=1)],
     )
 
 
@@ -571,7 +599,7 @@ def reset_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
     connection.execute("UPDATE cards SET drawn_turn = NULL WHERE scenario_id = ?", (scenario_id,))
     connection.execute(
         """UPDATE scenarios SET current_turn = 1, conclusions = '', goals_revealed = 0,
-                                revealed_turn = 0
+                                revealed_turn = 0, status = 'active'
            WHERE id = ?""",
         (scenario_id,),
     )
@@ -581,3 +609,12 @@ def reset_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
            WHERE scenario_id = ?""",
         (scenario_id,),
     )
+
+
+def delete_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
+    """Tar bort scenariot och allt som hör till det. Mallen påverkas inte."""
+    reset_scenario(connection, scenario_id)  # tömmer allt som pekar på handlingarna
+    # Ordningen spelar roll: det som pekar på en aktör måste tas bort före aktörerna.
+    for table in ("facts", "indicators", "cards", "tokens", "zones", "capabilities", "actors"):
+        connection.execute(f"DELETE FROM {table} WHERE scenario_id = ?", (scenario_id,))
+    connection.execute("DELETE FROM scenarios WHERE id = ?", (scenario_id,))

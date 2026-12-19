@@ -10,10 +10,10 @@ import db
 import roles
 from ai_advisor import Advice, NarrativeDraft
 from api_client import player_codes, request
-from packages import seed_db
 from queries import fetch_action
 from routers import ROUTERS
 from routers.ai import build_advice_prompt
+from vastero import start_vastero
 
 GM = "spelledarens-kod"
 SECRETS = [actor["secret_goal"] for actor in db.read_example()["actors"]]
@@ -29,7 +29,7 @@ def seeded_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     draft = NarrativeDraft(narrative="Utkast")
     monkeypatch.setattr("routers.ai.draft_narrative", lambda prompt, success: draft)
     db.init_db()
-    seed_db()
+    start_vastero()
     gm("POST", "/api/scenarios", {"title": "Eget"})
     gm("POST", "/api/scenarios/2/actors", {"name": "A", "color": "#ffffff"})
 
@@ -52,6 +52,9 @@ def lay_actions(actor_ids: tuple[int, ...] = (1, 2, 3, 4)) -> None:
 def play_to(stage: str) -> None:
     """Spelar fram till läget där en adress går att använda."""
     if stage == "start":
+        return
+    if stage == "template":  # en egen mall, som går att ta bort
+        gm("POST", "/api/scenarios/import", db.read_example() | {"title": "Egen"})
         return
     if stage == "card":
         gm("POST", "/api/scenarios/1/draw-card")
@@ -88,6 +91,7 @@ def play_to(stage: str) -> None:
 
 IDS = {
     "scenario_id": 1,
+    "key": "vastero",
     "actor_id": 1,
     "action_id": 1,
     "insight_id": 1,
@@ -105,9 +109,12 @@ SCENARIO = "/api/scenarios/{scenario_id}"
 # (metod, adress, läge i spelet, innehåll, avvikande id)
 GM_WRITES = [
     ("POST", "/api/scenarios", "start", {"title": "Nytt"}, {}),
-    ("POST", "/api/scenarios/import", "start", db.read_example(), {}),
+    ("POST", "/api/scenarios/import", "start", db.read_example() | {"title": "Egen"}, {}),
+    ("POST", "/api/templates/{key}/start", "start", {}, {}),
+    ("DELETE", "/api/templates/{key}", "template", {}, {"key": "egen"}),
     ("POST", SCENARIO + "/cards", "start", {"title": "Nytt", "text": "X"}, {}),
     ("PATCH", SCENARIO, "start", {"conclusions": "X"}, {}),
+    ("DELETE", SCENARIO, "start", {}, {}),
     ("POST", SCENARIO + "/reveal-goals", "start", {}, {}),
     ("POST", SCENARIO + "/reveal-actions", "ready", {}, {}),
     ("PATCH", "/api/actors/{actor_id}", "revealed", {"goal_result": "delvis"}, {}),

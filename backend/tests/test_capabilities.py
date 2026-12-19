@@ -17,12 +17,12 @@ from models import (
     CapabilityCreate,
     ScenarioCreate,
 )
-from packages import seed_db
 from roles import GM
 from routers.actions import adjudicate_action, create_action
 from routers.actors import create_actor
 from routers.cards import create_capability
 from routers.gm import reveal_actions
+from vastero import start_vastero
 from routers.scenarios import create_scenario, get_report, get_scenario, next_turn, reset
 
 
@@ -31,7 +31,7 @@ def seeded_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Exempelscenariot i en egen databas, så att det riktiga spelet inte rörs."""
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
     db.init_db()
-    seed_db()
+    start_vastero()
 
 
 def card(name: str) -> Capability:

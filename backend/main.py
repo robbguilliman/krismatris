@@ -6,17 +6,18 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from db import init_db
-from packages import seed_db
+from db import init_db, open_db
 from roles import describe_gm_code
 from routers import ROUTERS
+from templates import load_built_in_templates
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Det före yield körs när servern startar."""
     init_db()
-    seed_db()
+    with open_db() as connection:
+        load_built_in_templates(connection)
     print(describe_gm_code(), flush=True)
     yield
 

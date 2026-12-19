@@ -28,7 +28,6 @@ from models import (
     ScenarioUpdate,
     TokenUpdate,
 )
-from packages import seed_db
 from queries import fetch_action
 from roles import GM, PUBLIC, Role
 from routers import ROUTERS
@@ -44,21 +43,21 @@ from routers.actors import create_actor, update_actor
 from routers.ai import advise_action, build_advice_prompt, draft_action_narrative
 from routers.cards import (
     create_capability,
-    create_card,
     draw_card,
     restore_capability_use,
     return_card,
 )
 from routers.gm import reveal_actions, reveal_goals
 from routers.map import confirm_token, hide_token, update_token
+from routers.packages import create_card, import_scenario
 from routers.scenarios import (
     create_scenario,
     get_report,
     get_revision,
     get_scenario,
-    import_scenario,
     list_scenarios,
     next_turn,
+    remove_scenario,
     reset,
     update_scenario,
 )
@@ -73,6 +72,8 @@ from routers.situation import (
     restore_fact,
     revoke_fact,
 )
+from routers.templates import delete_template, start_template
+from vastero import start_vastero, use_old_title
 
 SECRETS = [actor["secret_goal"] for actor in db.read_example()["actors"]]
 
@@ -82,7 +83,7 @@ def seeded_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Exempelscenariot i en egen databas, så att det riktiga spelet inte rörs."""
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
     db.init_db()
-    seed_db()
+    start_vastero()
 
 
 def projector() -> ScenarioDetail:
@@ -276,7 +277,15 @@ def test_every_change_raises_the_revision() -> None:
         call()
         assert get_revision(scenario_id).revision > before, endpoint.__name__
 
-    unchanged = {create_scenario, import_scenario, advise_action, draft_action_narrative}
+    unchanged = {
+        create_scenario,
+        import_scenario,
+        start_template,
+        delete_template,
+        remove_scenario,  # det finns inget kvar att räkna upp
+        advise_action,
+        draft_action_narrative,
+    }
     changing = {
         route.endpoint
         for router in ROUTERS
@@ -318,6 +327,7 @@ def test_older_database_is_migrated() -> None:
             ("actors", "goal_result"),
         ]:
             connection.execute(f"ALTER TABLE {table} DROP COLUMN {column}")
+    use_old_title()
     db.init_db()
     db.init_db()
     migrated = get_scenario(1, GM)

@@ -16,13 +16,13 @@ from models import (
     IndicatorCreate,
     ScenarioCreate,
 )
-from packages import seed_db
 from roles import GM
 from routers.actions import adjudicate_action, create_action
 from routers.actors import create_actor
 from routers.gm import reveal_actions
 from routers.scenarios import create_scenario, get_report, get_scenario, next_turn, reset
 from routers.situation import create_indicator, create_indicator_change, delete_indicator_change
+from vastero import start_vastero, use_old_title
 
 TRUST, POWER, WORRY = 1, 2, 3  # indikatorernas id i exempelscenariot
 
@@ -32,7 +32,7 @@ def seeded_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Exempelscenariot i en egen databas, så att det riktiga spelet inte rörs."""
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
     db.init_db()
-    seed_db()
+    start_vastero()
 
 
 def values() -> list[int]:
@@ -204,6 +204,7 @@ def test_older_database_is_migrated() -> None:
         connection.execute("ALTER TABLE scenarios DROP COLUMN map_template")
         connection.execute("DROP TABLE indicator_changes")
         connection.execute("DROP TABLE indicators")
+    use_old_title()
     db.init_db()
     db.init_db()  # ska inte ge dubbla indikatorer
     assert values() == [6, 4, 5]

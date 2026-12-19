@@ -1,0 +1,60 @@
+"""Mallar: lista dem, starta en omgång, exportera och ta bort."""
+
+from fastapi import APIRouter, HTTPException
+
+from db import open_db
+from models import Scenario, Template
+from packages import PackageError, ScenarioPackage
+from queries import build_template, fetch_scenario, fetch_template
+from roles import GM_ONLY
+from templates import read_template_package, start_run
+
+router = APIRouter()
+
+
+@router.get("/api/templates")
+def list_templates() -> list[Template]:
+    """Alla får se vilka mallar som finns, men aldrig paketet med de dolda målen."""
+    with open_db() as connection:
+        rows = connection.execute(
+            """SELECT * FROM scenario_templates
+               ORDER BY intro DESC, built_in DESC, created_at, title"""
+        ).fetchall()
+        return [build_template(row) for row in rows]
+
+
+@router.post("/api/templates/{key}/start", status_code=201, dependencies=GM_ONLY)
+def start_template(key: str) -> Scenario:
+    """Startar en ny omgång. Mallen ändras inte av det som händer i omgången."""
+    with open_db() as connection:
+        template = fetch_template(connection, key)
+        try:
+            scenario_id = start_run(connection, template)
+        except PackageError as error:
+            raise HTTPException(
+                status_code=400, detail=f"Mallen går inte att starta.\n{error}"
+            ) from error
+        return Scenario(**fetch_scenario(connection, scenario_id))
+
+
+@router.get("/api/templates/{key}/package", dependencies=GM_ONLY)
+def get_template_package(key: str) -> ScenarioPackage:
+    """Mallen som en fil att dela. Innehåller de dolda målen."""
+    with open_db() as connection:
+        try:
+            return read_template_package(fetch_template(connection, key))
+        except PackageError as error:
+            raise HTTPException(
+                status_code=400, detail=f"Mallen går inte att exportera.\n{error}"
+            ) from error
+
+
+@router.delete("/api/templates/{key}", dependencies=GM_ONLY)
+def delete_template(key: str) -> Template:
+    """Tar bort en egen mall. Omgångar som redan är startade finns kvar."""
+    with open_db() as connection:
+        template = fetch_template(connection, key)
+        if template["built_in"]:
+            raise HTTPException(status_code=400, detail="En inbyggd mall går inte att ta bort")
+        connection.execute("DELETE FROM scenario_templates WHERE key = ?", (key,))
+        return build_template(template)
