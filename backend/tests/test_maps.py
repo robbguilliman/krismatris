@@ -50,6 +50,7 @@ def test_the_maps_have_the_agreed_number_of_places() -> None:
         "border": 6,
         "grid": 6,
         "blank": 48,
+        "hex": 48,
     }
 
 
@@ -60,9 +61,10 @@ def test_the_island_is_unchanged() -> None:
     } == ISLAND
 
 
-@pytest.mark.parametrize("key", [key for key in MAP_TEMPLATES if key != "island"])
+@pytest.mark.parametrize("key", [key for key in MAP_TEMPLATES if key not in ("island", "hex")])
 def test_zones_do_not_overlap(key: str) -> None:
-    """Öns väster och söder möts med några procents överlapp. Det lämnas som det var."""
+    """Öns väster och söder möts med några procents överlapp. Det lämnas som det var. Hexagonerna
+    har ett eget test."""
     zones = all_zones(MAP_TEMPLATES[key])
     for index, one in enumerate(zones):
         assert 0 <= one.left < one.right <= 100 and 0 <= one.top < one.bottom <= 100
@@ -83,6 +85,30 @@ def test_tokens_end_up_in_the_right_zone(template: MapTemplate) -> None:
             assert zone_at(zones, *place_in_zone(zone, index)) == zone, (zone.slot, index)
     for number in range(11):  # här ställer underlaget markörer som är utanför zonerna
         assert zone_name(zones, 5, 93 - 8 * number) == OUTSIDE_ZONES
+
+
+def in_hexagon(zone: Zone, x: float, y: float, margin: float) -> bool:
+    """Om punkten ligger i hexagonen som ritas på kartan, minst margin enheter från kanten."""
+    side = (zone.right - zone.left) * 10 / 2
+    across = abs(x - (zone.left + zone.right) / 2) * 10
+    down = abs(y - (zone.top + zone.bottom) / 2) * 8
+    height = 3**0.5 / 2 * side
+    return down <= height - margin and 3**0.5 * (side - across) - down >= 2 * margin
+
+
+def test_every_point_belongs_to_the_hexagon_that_is_drawn_there() -> None:
+    zones = all_zones(MAP_TEMPLATES["hex"])
+    assert all(0 <= zone.left < zone.right <= 100 for zone in zones)
+    assert all(0 <= zone.top < zone.bottom <= 100 for zone in zones)
+    hits = 0
+    for x in range(1, 100):
+        for y in range(1, 100):
+            drawn = [zone for zone in zones if in_hexagon(zone, x, y, margin=0.2)]
+            assert len(drawn) <= 1
+            if drawn:
+                assert zone_at(zones, x, y) == drawn[0], (x, y)
+                hits += 1
+    assert hits > 6000  # hexagonerna täcker större delen av kartan
 
 
 def test_there_is_an_example_for_every_map() -> None:
@@ -141,6 +167,7 @@ def test_the_maps_are_open_for_everyone() -> None:
         ("border", "gräns"),
         ("grid", "rutnät"),
         ("blank", "tomt rutnät"),
+        ("hex", "tomt hexagonnät"),
     ]
     assert maps[2]["slots"][0] == {
         "slot": "center",
@@ -164,9 +191,14 @@ def gm(method: str, path: str, body: dict | None = None) -> dict | list:
     return answer
 
 
+def make_actors(count: int) -> list[dict]:
+    return [{"name": f"Aktör {number}", "color": "#ffffff"} for number in range(count)]
+
+
 def add_actors(path: str, count: int) -> None:
-    for number in range(count):
-        gm("POST", path + "/actors", {"name": f"Aktör {number}", "color": "#ffffff"})
+    """Lägger till aktörer i efterhand, som i ett äldre scenario."""
+    for actor in make_actors(count):
+        gm("POST", path + "/actors", actor)
 
 
 def test_a_new_scenario_with_a_chosen_map() -> None:
@@ -181,7 +213,8 @@ def test_a_new_scenario_with_a_chosen_map() -> None:
     assert (scenario["map_template"], scenario["has_map"]) == ("coast", True)
     assert [zone["name"] for zone in scenario["zones"]] == ["Kajen", "Fjärden", "Skogen"]
 
-    add_actors(path, 4)  # en markör var, även när aktörerna är fler än zonerna
+    # En markör var, även när aktörerna är fler än zonerna.
+    path = f"/api/scenarios/{gm('POST', '/api/scenarios', body | {'actors': make_actors(4)})['id']}"
     scenario = gm("GET", path)
     placed = [Zone(**zone) for zone in scenario["zones"]]
     tokens = scenario["tokens"]
@@ -198,14 +231,16 @@ def test_a_new_scenario_with_a_chosen_map() -> None:
     assert (package["map_template"], len(package["zones"]), len(package["tokens"])) == ("coast", 3, 4)
 
 
-def test_a_new_scenario_with_the_empty_grid() -> None:
-    body = {"title": "Eget", "map_template": "blank"}
+@pytest.mark.parametrize("key", ["blank", "hex"])
+def test_a_new_scenario_with_an_empty_map(key: str) -> None:
+    body = {"title": "Eget", "map_template": key, "actors": make_actors(4)}
     path = f"/api/scenarios/{gm('POST', '/api/scenarios', body)['id']}"
-    add_actors(path, 4)
     scenario = gm("GET", path)
     assert len(scenario["zones"]) == 48
     zones = [Zone(**zone) for zone in scenario["zones"]]
-    assert (zone_name(zones, 9, 5), zone_name(zones, 95, 93)) == ("A1", "H6")
+    middle = {zone.name: ((zone.left + zone.right) / 2, (zone.top + zone.bottom) / 2) for zone in zones}
+    assert middle["A1"] < middle["H6"]
+    assert (zones[0].name, zones[-1].name) == ("A1", "H6")
     assert [zone_name(zones, token["x"], token["y"]) for token in scenario["tokens"]] == [
         "A1",
         "E2",
@@ -218,8 +253,8 @@ def test_a_new_scenario_with_the_empty_grid() -> None:
     gm("POST", path + "/reveal-actions")
     action_id = gm("GET", path)["actions"][0]["id"]
     gm("POST", f"/api/actions/{action_id}/adjudicate", {})
-    target = next(zone for zone in zones if zone.name == "C4")
-    move = {"x": target.left + 5, "y": target.top + 5, "action_id": action_id}
+    x, y = middle["C4"]
+    move = {"x": x, "y": y, "action_id": action_id}
     gm("PATCH", f"/api/tokens/{scenario['tokens'][0]['id']}", move)
     (logged,) = gm("GET", path)["moves"]
     assert (logged["from_zone"], logged["to_zone"]) == ("A1", "C4")
@@ -227,10 +262,10 @@ def test_a_new_scenario_with_the_empty_grid() -> None:
     # Rutorna följer inte med i exporten, men kommer tillbaka när den importeras.
     package = gm("GET", path + "/package")
     assert package["zones"] == []
-    key = gm("POST", "/api/scenarios/import", package)["key"]
+    copied = gm("POST", "/api/scenarios/import", package)["key"]
     template = gm("GET", "/api/templates")[-1]
-    assert (template["map_name"], len(template["zones"])) == ("tomt rutnät", 48)
-    copy = gm("POST", f"/api/templates/{key}/start")
+    assert (template["map_name"], len(template["zones"])) == (MAP_TEMPLATES[key].name, 48)
+    copy = gm("POST", f"/api/templates/{copied}/start")
     assert len(gm("GET", f"/api/scenarios/{copy['id']}")["zones"]) == 48
 
 
@@ -259,15 +294,13 @@ def test_wrong_zones_in_a_new_scenario(body: dict, problem: str) -> None:
 
 
 def test_a_new_actor_gets_a_token_only_when_the_map_is_shown() -> None:
-    for with_map in (True, False):
-        run = gm("POST", "/api/templates/tallmo/start", {"with_map": with_map})
-        path = f"/api/scenarios/{run['id']}"
-        before = gm("GET", path)
-        assert before["has_map"] == with_map
+    for map_template in ("blank", None):
+        body = {"title": "Eget", "map_template": map_template}
+        path = f"/api/scenarios/{gm('POST', '/api/scenarios', body)['id']}"
         add_actors(path, 1)
-        after = gm("GET", path)
-        assert len(after["tokens"]) - len(before["tokens"]) == with_map
-        assert after["has_map"] == with_map
+        scenario = gm("GET", path)
+        assert len(scenario["tokens"]) == (map_template is not None)
+        assert scenario["has_map"] == (map_template is not None)
 
 
 def test_the_map_is_shown_even_if_every_visible_token_is_hidden() -> None:
@@ -277,3 +310,64 @@ def test_the_map_is_shown_even_if_every_visible_token_is_hidden() -> None:
         gm("POST", f"/api/tokens/{token['id']}/hide")
     public = request("GET", path)[1]
     assert (public["tokens"], public["has_map"]) == ([], True)
+
+
+SETUP = {
+    "title": "Eget",
+    "question": "Hur?",
+    "map_template": "blank",
+    "actors": [
+        {
+            "name": "Kommunen",
+            "goal": "Förtroende",
+            "secret_goal": "Dolt",
+            "color": "#3b82f6",
+            "capabilities": [{"name": "Stab", "kind": "bonus", "value": 2, "uses": 1}],
+            "x": 30,
+            "y": 50,
+        },
+        {"name": "Bolaget", "color": "#eab308"},
+    ],
+}
+
+
+def test_a_new_scenario_starts_with_all_its_actors() -> None:
+    path = f"/api/scenarios/{gm('POST', '/api/scenarios', SETUP)['id']}"
+    scenario = gm("GET", path)
+    first, second = scenario["actors"]
+    assert (first["name"], first["goal"], first["secret_goal"]) == ("Kommunen", "Förtroende", "Dolt")
+    assert [card["name"] for card in first["capabilities"]] == ["Stab"]
+    assert second["capabilities"] == []
+    chosen, suggested = scenario["tokens"]
+    assert (chosen["label"], chosen["x"], chosen["y"]) == ("Kommunen", 30, 50)
+    zones = [Zone(**zone) for zone in scenario["zones"]]
+    assert zone_name(zones, suggested["x"], suggested["y"]) == "E2"
+
+
+def test_the_actors_are_locked_when_the_game_has_started() -> None:
+    path = f"/api/scenarios/{gm('POST', '/api/scenarios', SETUP)['id']}"
+    new = {"name": "Sen", "color": "#ffffff", "force": True, "reason": "X"}
+    status, answer = request("POST", path + "/actors", GM, new)
+    assert (status, answer["detail"]) == (400, "Aktörerna är låsta när spelet har startat")
+    assert len(gm("GET", path)["actors"]) == 2
+
+
+@pytest.mark.parametrize(
+    ("actors", "problem"),
+    [
+        (make_actors(1), "Aktörer: minst 2"),
+        (make_actors(5), "Aktörer: högst 4"),
+        (make_actors(1) * 2, "Aktör 0 finns flera gånger"),
+        ([{"name": " ", "color": "#ffffff"}, *make_actors(1)], "Aktör 1, namn"),
+        (
+            [make_actors(1)[0] | {"capabilities": [{"name": ""}]}, {"name": "B", "color": "#ffffff"}],
+            "förmågekort 1",
+        ),
+    ],
+)
+def test_wrong_actors_save_nothing(actors: list[dict], problem: str) -> None:
+    body = {"title": "Eget", "actors": actors}
+    status, answer = request("POST", "/api/scenarios", GM, body)
+    assert status == 400
+    assert problem in answer["detail"]
+    assert gm("GET", "/api/scenarios") == []

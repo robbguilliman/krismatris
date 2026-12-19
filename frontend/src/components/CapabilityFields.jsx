@@ -3,7 +3,7 @@ import TextField from './TextField.jsx'
 
 const FIELD = 'mt-1 block w-full border border-line bg-night px-3 py-2'
 
-// Fälten för ett förmågekort. capability har samma fält som NEW_CAPABILITY i ActorForm.
+// Fälten för ett förmågekort. capability har samma fält som NEW_CAPABILITY i ActorFields.
 function CapabilityFields({ number, capability, onChange, onRemove }) {
   const set = (field) => (value) => onChange({ ...capability, [field]: value })
 

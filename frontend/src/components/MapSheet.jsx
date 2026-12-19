@@ -38,12 +38,19 @@ function ZoneName({ name, x, y, width }) {
   )
 }
 
+// Zonens yta: en rektangel, eller en annan form om kartan har gett den hörn.
+function ZoneShape({ zone, corners, clipZone, ...look }) {
+  if (corners) return <polygon points={corners(zoneArea(zone))} {...look} />
+  return <rect {...zoneArea(zone)} clipPath={clipZone?.(zone)} {...look} />
+}
+
 // Det som alla kartor har gemensamt: bakgrund, zonernas namn, den upplysta zonen och hovring.
 // children är själva ritningen. above ritas ovanpå den upplysta zonen.
 // zones är scenariots zoner. Med zoneHelp visas en förklaring när man hovrar över dem.
 // activeZone är zonen som en markör just nu dras över. Den lyses upp.
 // hideNames används för små bilder, där namnen inte går att läsa.
 // labels kan ge egna platser för namnen, och clipZone(zone) en form som klipper zonens yta.
+// corners(yta) ger hörnen om zonerna inte är rektanglar.
 function MapSheet({
   zones,
   zoneHelp,
@@ -51,10 +58,11 @@ function MapSheet({
   hideNames = false,
   labels,
   clipZone,
+  corners,
   above,
   children,
 }) {
-  const area = (zone) => ({ ...zoneArea(zone), clipPath: clipZone?.(zone) })
+  const shape = { corners, clipZone }
 
   return (
     <svg viewBox="0 0 1000 800" className="block w-full" role="img" aria-label="Karta">
@@ -77,7 +85,7 @@ function MapSheet({
 
       {children}
 
-      {activeZone && <rect {...area(activeZone)} fill="#62e0e6" fillOpacity="0.35" />}
+      {activeZone && <ZoneShape zone={activeZone} {...shape} fill="#62e0e6" fillOpacity="0.35" />}
 
       {above}
 
@@ -102,9 +110,9 @@ function MapSheet({
       {/* Osynliga ytor överst, så att hela zonen reagerar på hovring */}
       {zoneHelp &&
         zones.map((zone) => (
-          <rect key={zone.slot} {...area(zone)} fill="transparent">
+          <ZoneShape key={zone.slot} zone={zone} {...shape} fill="transparent">
             <title>{describeZone(zone, ': ')}</title>
-          </rect>
+          </ZoneShape>
         ))}
     </svg>
   )

@@ -9,10 +9,8 @@ function Briefing({
   intro,
   loading,
   scenarios,
-  formOpen,
   importOpen,
   onStart,
-  onNewScenario,
   onImport,
 }) {
   const openRun = scenarios.filter((run) => run.template_key === intro?.key).at(-1)
@@ -36,15 +34,13 @@ function Briefing({
           {intro && (
             <PlayIntro template={intro} openRun={openRun} onStart={onStart} className={BUTTON} />
           )}
-          <button
-            type="button"
-            aria-expanded={formOpen}
-            onClick={onNewScenario}
+          <a
+            href="#/nytt"
             className={`${BUTTON} border border-accent text-accent hover:bg-accent/10`}
           >
             <PlusIcon />
             Nytt scenario
-          </button>
+          </a>
           <button
             type="button"
             aria-expanded={importOpen}
@@ -56,8 +52,8 @@ function Briefing({
           </button>
         </div>
         <p className="max-w-2xl text-sm text-muted">
-          <strong className="text-ink">Nytt scenario</strong> bygger ni själva: välj karta och
-          lägg till aktörer. <strong className="text-ink">Importera</strong> bygger en komplett
+          <strong className="text-ink">Nytt scenario</strong> bygger ni själva i fyra steg, och
+          spelet startar när allt är klart. <strong className="text-ink">Importera</strong> bygger en komplett
           mall av er text, och visar en checklista över vad som behövs.
         </p>
         <p className="text-sm text-muted">

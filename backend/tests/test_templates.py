@@ -103,13 +103,11 @@ def test_a_changed_run_does_not_change_the_template() -> None:
     assert fresh == gm("GET", "/api/templates/vastero/package")
 
 
-def test_a_new_actor_does_not_change_the_template() -> None:
-    key = gm("POST", IMPORT, OWN_TEXT)["key"]
-    before = stored_package(key)
-    run = gm("POST", f"/api/templates/{key}/start")
-    gm("POST", f"/api/scenarios/{run['id']}/actors", {"name": "Pressen", "color": "#ffffff"})
+def test_the_actors_of_a_run_are_locked() -> None:
+    run = gm("POST", "/api/templates/tallmo/start")
+    new = {"name": "Pressen", "color": "#ffffff"}
+    assert request("POST", f"/api/scenarios/{run['id']}/actors", GM, new)[0] == 400
     assert len(gm("GET", f"/api/scenarios/{run['id']}")["actors"]) == 3
-    assert stored_package(key) == before
 
 
 def test_built_in_templates_are_restored_from_the_files() -> None:

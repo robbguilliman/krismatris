@@ -3,7 +3,7 @@
 from fastapi import APIRouter, HTTPException
 
 from db import insert_ability_card, insert_token, mark_changed, new_access_code, open_db
-from models import MAX_ACTORS, MAX_TOKEN_LABEL, Actor, ActorCreate, ActorUpdate
+from models import MIN_ACTORS, MAX_TOKEN_LABEL, Actor, ActorCreate, ActorUpdate
 from queries import (
     build_actors,
     fetch_actor,
@@ -41,15 +41,16 @@ def update_actor(actor_id: int, update: ActorUpdate) -> Actor:
 
 @router.post("/api/scenarios/{scenario_id}/actors", status_code=201, dependencies=GM_ONLY)
 def create_actor(scenario_id: int, actor: ActorCreate) -> Actor:
-    """Lägger till en aktör. Har scenariot en karta får aktören en markör på den."""
+    """Lägger till en aktör i ett äldre scenario som har för få. Nya scenarier skapas med alla
+    aktörer, och då är de låsta. Har scenariot en karta får aktören en markör på den."""
     with open_db() as connection:
         scenario = fetch_scenario(connection, scenario_id)
         require_turn_open(connection, scenario)
         count = len(fetch_actors(connection, scenario_id))
         shows_map = has_map(connection, scenario_id)
-        if count >= MAX_ACTORS:
+        if count >= MIN_ACTORS:
             raise HTTPException(
-                status_code=400, detail=f"Ett scenario kan ha högst {MAX_ACTORS} aktörer"
+                status_code=400, detail="Aktörerna är låsta när spelet har startat"
             )
         cursor = connection.execute(
             """INSERT INTO actors (scenario_id, name, goal, color, secret_goal, access_code)

@@ -1,9 +1,11 @@
 """Scenarier: skapa, läsa och ändra, nästa drag, nollställning och rapporten."""
 
 from fastapi import APIRouter, HTTPException
+from pydantic import ValidationError
 
 from db import delete_scenario, insert_zones, mark_changed, open_db, reset_scenario
 from models import (
+    MAX_TOKEN_LABEL,
     ActorLabel,
     ActorResult,
     Card,
@@ -20,6 +22,7 @@ from models import (
     ScenarioSummary,
     ScenarioUpdate,
 )
+from packages import ScenarioPackage, create_scenario_from_package, describe_errors
 from queries import (
     build_action,
     build_actors,
@@ -44,7 +47,7 @@ from queries import (
 )
 from roles import GM, GM_ONLY, PUBLIC, CurrentRole, require_own_scenario
 from rules import RuleCheck, require_all_actors_ready, require_all_decided
-from zones import DEFAULT_MAP, MAP_TEMPLATES, Zone, check_zones, place_zones
+from zones import DEFAULT_MAP, MAP_TEMPLATES, Zone, check_zones, pick_start, place_zones, zone_at
 
 router = APIRouter()
 
@@ -73,9 +76,14 @@ def list_scenarios() -> list[ScenarioSummary]:
 
 @router.post("/api/scenarios", status_code=201, dependencies=GM_ONLY)
 def create_scenario(scenario: ScenarioCreate) -> Scenario:
-    """Ett scenario utan mall, med den valda kartan. Aktörerna läggs till i spelvyn, och då får
-    de också sina markörer."""
+    """Ett scenario utan mall, med den valda kartan och alla aktörer på en gång. Är något fel
+    sparas ingenting."""
     zones = choose_zones(scenario)
+    if scenario.actors:
+        package = build_package(scenario, zones)
+        with open_db() as connection:
+            scenario_id = create_scenario_from_package(connection, package)
+            return Scenario(**fetch_scenario(connection, scenario_id))
     with open_db() as connection:
         scenario_id = connection.execute(
             """INSERT INTO scenarios (title, background, question, map_template)
@@ -89,6 +97,34 @@ def create_scenario(scenario: ScenarioCreate) -> Scenario:
         ).lastrowid
         insert_zones(connection, scenario_id, zones)
         return Scenario(**fetch_scenario(connection, scenario_id))
+
+
+def build_package(scenario: ScenarioCreate, zones: list[Zone]) -> ScenarioPackage:
+    """Scenariot som ett paket, så att samma kontroller gäller som vid import. Finns det en
+    karta får varje aktör en markör."""
+    tokens = []
+    for index, actor in enumerate(scenario.actors if zones else []):
+        name = actor.name.strip()
+        token = {"label": name[:MAX_TOKEN_LABEL], "actor": name}
+        if actor.x is None or actor.y is None:
+            token["zone"] = pick_start(zones, index).name
+        else:
+            found = zone_at(zones, actor.x, actor.y)
+            token |= {"x": actor.x, "y": actor.y, "zone": found.name if found else None}
+        tokens.append(token)
+    content = {
+        "title": scenario.title,
+        "background": scenario.background,
+        "question": scenario.question,
+        "map_template": scenario.map_template or DEFAULT_MAP,
+        "zones": [zone.model_dump() for zone in scenario.zones],
+        "actors": [actor.model_dump(exclude={"x", "y"}) for actor in scenario.actors],
+        "tokens": tokens,
+    }
+    try:
+        return ScenarioPackage.model_validate(content)
+    except ValidationError as error:
+        raise HTTPException(status_code=400, detail=describe_errors(error)) from error
 
 
 def choose_zones(scenario: ScenarioCreate) -> list[Zone]:

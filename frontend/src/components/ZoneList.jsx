@@ -7,7 +7,7 @@ import { zoneHint } from './zoneAt.js'
 function ZoneList({ zones, active }) {
   const [open, setOpen] = useState(false)
   const described = zones.some((zone) => zone.supports)
-  const isBlank = zones.length > 6 // tomt rutnät, där listan bara vore A1, B1, C1 …
+  const isBlank = zones.length > 6 // tomt rutnät eller hexagonnät, där listan bara vore A1, B1, C1 …
 
   return (
     <div className="space-y-2 border-t border-line px-4 py-3 text-sm">

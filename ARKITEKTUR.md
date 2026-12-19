@@ -18,7 +18,7 @@ En sida om hur Krigsspelsledaren hänger ihop. Läs den innan du ändrar något.
 - **Markör:** en pjäs på kartan. En obekräftad markör syns bara för ägaren och spelledaren.
 - **Roll:** spelledare, spelare eller publik. Koden i headern `X-Access-Code` avgör.
 - **Scenariopaket:** ett scenarios startläge som JSON. Västerö är `backend/scenarios/vastero.json`.
-- **Kartmall:** en av kartorna ö, kust, stad, gräns, rutnät och tomt rutnät
+- **Kartmall:** en av kartorna ö, kust, stad, gräns, rutnät, tomt rutnät och tomt hexagonnät
   (`map_template`). Mallen ritar
   kartan och bestämmer platserna, scenariot namnger zonerna.
 - **Zon:** ett namngivet område på kartan. Platsen (`slot`) och ytan kommer från kartmallen.
@@ -30,8 +30,9 @@ En sida om hur Krigsspelsledaren hänger ihop. Läs den innan du ändrar något.
    förhandsvisningen. Ändra båda.
 2. **Varje skrivning i ett scenario anropar `mark_changed`.** Annars uppdateras inte de andra
    skärmarna. Undantag: att skapa scenarier och mallar, och AI-förslagen som inte sparas.
-3. **En omgång skapas bara med `create_scenario_from_package`**, via `start_run`. Undantag: "Nytt
-   scenario" ger ett tomt scenario utan mall. Det som händer i en omgång ändrar aldrig mallen.
+3. **En omgång skapas bara med `create_scenario_from_package`**, via `start_run`. "Nytt
+   scenario" går samma väg men utan mall, och skapas med alla aktörer på en gång. Sedan är aktörerna
+   låsta. Utkastet finns bara i webbläsaren (`setupDraft.js`) tills spelet startas. Det som händer i en omgång ändrar aldrig mallen.
 4. **Varje svar filtreras efter roll på servern**, aldrig bara i frontend.
 5. **Varje spelregel som säger nej har en väg för spelledaren:** `force` + motivering, loggat i
    `gm_interventions`. Regeln kastar `BrokenRule` och prövas med `RuleCheck`. Det som är omöjligt,
@@ -70,7 +71,9 @@ till tabellen `zones` när en omgång skapas och följer med scenariot till fron
 ytor. `Map` väljer ritning i `mapDrawings.js`. `MapSheet` ritar det gemensamma: zonnamn, vald zon
 och hovring.
 
-`blank` (tomt rutnät) är `fixed`: rutorna A1 till H6 skapas av mallen, och scenariot anger inga zoner.
+`blank` (tomt rutnät) och `hex` (tomt hexagonnät) är `fixed`: platserna A1 till H6 skapas av mallen,
+och scenariot anger inga zoner. Hexagonernas ytor går in i varandra. Därför väljer `zone_at` (och
+`zoneAt.js`) den zon vars mitt är närmast.
 
 `has_map` avgör om kartan visas: när scenariot har markörer, eller innan det finns aktörer. En ny
 aktör får en markör när kartan visas. Med `with_map: false` startar en omgång utan markörer, för
