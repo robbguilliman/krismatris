@@ -214,8 +214,14 @@ som i spelledarens adressfält. Den vyn kräver ingen kod.
 
 Allt utom rådgivaren fungerar utan nyckel. För att använda den behöver du en API-nyckel från
 [Claude Console](https://platform.claude.com). Klistra in den efter `ANTHROPIC_API_KEY=` i
-`backend/.env`. När du frågar rådgivaren skickas texterna om scenariot och handlingen till Anthropic,
+`backend/.env`. När du frågar AI:n skickas texterna om scenariot och handlingen till Anthropic,
 så skriv inte in känsliga uppgifter.
+
+**Det kostar pengar, men bara när spelledaren klickar på en AI-knapp.** Priset står vid varje knapp.
+I rutan **AI och kostnad** i spelledarvyn väljer ni modell (Haiku, Sonnet eller Opus) eller Ingen AI,
+och ser vad omgången och månaden har kostat. När månadstaket är nått svarar AI:n inte längre. Taket är
+50 kr och ändras med `AI_MONTHLY_BUDGET=` i `backend/.env`. Appens siffror är ungefärliga, så sätt
+gärna också en utgiftsgräns i Claude Console. Alla alternativ står i [KOSTNADER.md](KOSTNADER.md).
 
 ## Tester
 
@@ -256,8 +262,8 @@ Det finns två sätt:
 |---|---|---|
 | Så gör ni | fyller i fyra steg i appen | skriver ett underlag som vanlig text |
 | Passar när | ni vill börja spela snabbt | ni vill ha med allt, eller någon annan skriver scenariot |
-| Händelsekort | nej | ja |
-| Resultat | ett spel som startar direkt | en mall att starta omgångar från |
+| Händelsekort | med AI-hjälpen | ja |
+| Resultat | ett spel som startar direkt, eller en mall med AI-hjälpen | en mall att starta omgångar från |
 
 ### Nytt scenario
 
@@ -270,6 +276,12 @@ Det finns två sätt:
 
 ![Nytt scenario, steg 2: sju kartor att välja mellan, eller ingen karta](screenshots/nytt-scenario.png)
 
+**AI-hjälpen (valfri, kräver API-nyckel).** Skriv ett tema eller fyll i det ni vet, så fyller **Fyll i
+resten** i det som är tomt. **Skapa detaljerna** i det sista steget gör händelsekort, förmågekort,
+indikatorer, startfakta, zoner, markörer och underlag till AI-rådgivaren. Ni granskar allt innan det
+sparas som en mall. Det ni själva har skrivit ändras aldrig. Priset står vid knapparna, se
+[KOSTNADER.md](KOSTNADER.md).
+
 ### Importera scenario
 
 Klicka **Importera scenario** på startsidan, så visas en checklista över allt som kan finnas med. Där
@@ -279,12 +291,13 @@ finns också:
   utan teknisk kunskap. Se [underlaget](frontend/public/mallar/underlag.txt) och
   [ett ifyllt exempel](frontend/public/mallar/exempel.txt).
 - **AI-instruktionen (valfritt):** en text att klistra in i en AI-tjänst, som fyller i underlaget
-  åt er. Appen skickar inget själv. Läs igenom svaret innan ni importerar det.
+  åt er utan API-nyckel. Appen skickar inget själv. Läs igenom svaret innan ni importerar det.
 
 Klistra in det ifyllda underlaget eller välj filen, och tryck på **Granska underlaget**. Ni ser hur
 appen har tolkat det: aktörer, kort, karta och markörer. Där går det också att byta karta. Säger
 underlaget inte vilken karta det ska vara frågar appen. Inget sparas förrän ni trycker på **Spara som
-mall**. Är något fel visas vad som ska rättas.
+mall**. Är något fel visas vad som ska rättas. **Ladda ner som text** sparar resultatet som ett underlag att
+ändra i och importera igen.
 
 Dolda markörer syns i granskningen, så visa den inte på projektorn.
 
@@ -330,9 +343,12 @@ backend/
   package_map.py  granskning före import, och byte av karta
   packages.py     importerar och exporterar scenarier
   templates.py    mallar, och att starta en omgång från en mall
-  package_text.py läser ett underlag skrivet som vanlig text
+  package_text.py läser och skriver underlag som vanlig text
   scenarios/      färdiga scenarier som JSON, till exempel vastero.json
-  ai_advisor.py   AI-rådgivaren
+  ai_advisor.py   AI-rådgivaren: texterna och anropet till Claude
+  ai_cost.py      modellerna, priserna och månadstaket
+  scenario_ai.py  AI-hjälpen i Nytt scenario
+  ai_log.py       sparar kostnader och AI:ns bedömningar
   roles.py        spelledare, spelare och publik
   settings.py     läser backend/.env
   db.py           databasen, migrering och nollställning
@@ -352,7 +368,7 @@ API:ets dokumentation finns på <http://localhost:8000/docs> när backend är ig
 - En spelledare styr spelet från en dator. Spelarna kan bara lämna in handlingar och motargument,
   och projektorvyn går bara att titta på.
 - En spelare lägger en handling per drag. Spelledaren kan lägga till fler.
-- **Nytt scenario** har inga händelsekort. Det får ett importerat scenario, se **Egna scenarier**.
+- **Nytt scenario** utan AI-hjälpen har inga händelsekort, se **Egna scenarier**.
   Kartan och aktörerna väljs innan spelet startar och går inte att ändra efteråt.
 - Det finns sju kartor. Platserna på dem är fasta, men zonernas namn väljer ni själva.
 - Ett avgörande kan bara återöppnas i samma drag. Utfall i avslutade drag är låsta, men det går

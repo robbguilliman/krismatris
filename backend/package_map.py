@@ -12,6 +12,7 @@ from packages import (
     read_map_choice,
     token_places,
 )
+from package_text import write_text
 from zones import DEFAULT_MAP, MAP_TEMPLATES, MapTemplate, pick_start, place_zones, zone_at
 
 NO_MAP = "ingen"  # i adressen, i stället för en kartmalls id
@@ -27,13 +28,23 @@ def preview_package(content: bytes, map_choice: str | None) -> PackagePreview:
         package = remove_map(package)
     elif map_choice is not None:
         package, moved = change_map(package, map_choice)
+    return build_preview(package, map_chosen or map_choice is not None, suggested_map, moved)
+
+
+def build_preview(
+    package: ScenarioPackage,
+    map_chosen: bool = True,
+    suggested_map: str | None = None,
+    moved_zones: list[str] | None = None,
+) -> PackagePreview:
     return PackagePreview(
         package=package,
+        text=write_text(package.model_dump()),
         zones=package.placed_zones(),
         places=token_places(package),
-        map_chosen=map_chosen or map_choice is not None,
+        map_chosen=map_chosen,
         suggested_map=suggested_map,
-        moved_zones=moved,
+        moved_zones=moved_zones or [],
     )
 
 

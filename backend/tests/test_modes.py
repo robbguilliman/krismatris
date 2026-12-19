@@ -8,8 +8,8 @@ import pytest
 
 import db
 import roles
-from ai_advisor import Advice
 from api_client import player_codes, request
+from fake_ai import fake_claude
 from features import FEATURES, LABELS
 from game_logic import total_modifier
 from models import ActionUpdate
@@ -33,8 +33,7 @@ def basic_game(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Västerö i grundläge som omgång 1."""
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
     monkeypatch.setattr(roles, "read_setting", lambda name: GM)
-    advice = Advice(arguments=[], question="", strong_pro=0, strong_counter=0)
-    monkeypatch.setattr("routers.ai.ask_advisor", lambda prompt: advice)
+    fake_claude(monkeypatch)
     db.init_db()
     start_vastero(mode="grund")
 

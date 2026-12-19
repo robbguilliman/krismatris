@@ -29,8 +29,9 @@ CREATE TABLE IF NOT EXISTS scenarios (
     map_template TEXT NOT NULL DEFAULT 'island',  -- se MAP_TEMPLATES i zones.py
     mode         TEXT NOT NULL DEFAULT 'full',  -- 'grund' eller 'full', se features.py
     start_mode   TEXT NOT NULL DEFAULT 'full',  -- läget som omgången startades i
-    ai_background TEXT NOT NULL DEFAULT '',  -- underlag till AI:n, skickas bara i paketet
-    ai_criteria  TEXT NOT NULL DEFAULT '',
+    ai_background TEXT NOT NULL DEFAULT '',  -- underlag till AI:n, bara för spelledaren
+    ai_criteria  TEXT NOT NULL DEFAULT '',  -- vad som gör ett argument starkt i scenariot
+    ai_model     TEXT NOT NULL DEFAULT 'sonnet',  -- se MODELS i ai_cost.py. 'none' = ingen AI
     template_key TEXT,  -- mallen som omgången startades från. NULL = skapad utan mall
     run_number   INTEGER  -- omgångens nummer för mallen
 );
@@ -240,6 +241,40 @@ CREATE TABLE IF NOT EXISTS indicator_changes (
     action_id    INTEGER REFERENCES actions(id),  -- NULL = hör inte till någon handling
     delta        INTEGER NOT NULL CHECK (delta BETWEEN -2 AND 2 AND delta <> 0),
     reason       TEXT NOT NULL CHECK (length(reason) BETWEEN 1 AND 120)
+);
+
+-- Ett anrop till AI:n per rad. Finns kvar när omgången tas bort, för pengarna är förbrukade.
+CREATE TABLE IF NOT EXISTS ai_usage (
+    id                 INTEGER PRIMARY KEY,
+    scenario_id        INTEGER REFERENCES scenarios(id),  -- NULL = ett nytt scenario, eller borttagen omgång
+    kind               TEXT NOT NULL,  -- se AiKind i ai_cost.py
+    model              TEXT NOT NULL,
+    input_tokens       INTEGER NOT NULL,  -- det som inte gick genom cachen
+    cache_write_tokens INTEGER NOT NULL,
+    cache_read_tokens  INTEGER NOT NULL,
+    output_tokens      INTEGER NOT NULL,
+    cost               REAL NOT NULL,  -- dollar
+    created_at         TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP  -- UTC
+);
+
+-- AI:ns förslag bredvid det som spelledaren kom fram till. Mätdata, inte en del av spelet.
+CREATE TABLE IF NOT EXISTS advisor_judgments (
+    id             INTEGER PRIMARY KEY,
+    scenario_id    INTEGER NOT NULL REFERENCES scenarios(id),
+    template_key   TEXT,
+    mode           TEXT NOT NULL,
+    action_id      INTEGER REFERENCES actions(id),  -- NULL = omgången är nollställd sedan dess
+    turn           INTEGER NOT NULL,
+    action         TEXT NOT NULL,  -- handlingens text när AI:n tillfrågades
+    model          TEXT NOT NULL,
+    assessment     TEXT NOT NULL,  -- JSON: argumenten med AI:ns motiveringar
+    strong_pro     INTEGER NOT NULL,
+    strong_counter INTEGER NOT NULL,
+    final_pro      INTEGER,  -- spelledarens antal. NULL = inte avgjord än
+    final_counter  INTEGER,
+    forced         INTEGER NOT NULL DEFAULT 0,  -- 1 = avgjordes utan tärning
+    reason         TEXT NOT NULL DEFAULT '',  -- varför spelledaren ändrade, valfritt
+    created_at     TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP  -- UTC
 );
 """
 
@@ -658,6 +693,13 @@ def reset_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
            WHERE scenario_id = ?""",
         (scenario_id,),
     )
+    # AI:ns bedömningar är mätdata och finns kvar. De som aldrig avgjordes säger inget.
+    connection.execute(
+        "DELETE FROM advisor_judgments WHERE scenario_id = ? AND final_pro IS NULL", (scenario_id,)
+    )
+    connection.execute(
+        "UPDATE advisor_judgments SET action_id = NULL WHERE scenario_id = ?", (scenario_id,)
+    )
     connection.execute("DELETE FROM actions WHERE scenario_id = ?", (scenario_id,))
     delete_improvised(connection, scenario_id)
     connection.execute("UPDATE cards SET drawn_turn = NULL WHERE scenario_id = ?", (scenario_id,))
@@ -688,6 +730,11 @@ def delete_improvised(connection: sqlite3.Connection, scenario_id: int) -> None:
 def delete_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
     """Tar bort scenariot och allt som hör till det. Mallen påverkas inte."""
     reset_scenario(connection, scenario_id)  # tömmer allt som pekar på handlingarna
+    connection.execute("DELETE FROM advisor_judgments WHERE scenario_id = ?", (scenario_id,))
+    # Kostnaden finns kvar, så att månadstaket stämmer.
+    connection.execute(
+        "UPDATE ai_usage SET scenario_id = NULL WHERE scenario_id = ?", (scenario_id,)
+    )
     # Ordningen spelar roll: det som pekar på en aktör måste tas bort före aktörerna.
     for table in ("facts", "indicators", "cards", "tokens", "zones", "capabilities", "actors"):
         connection.execute(f"DELETE FROM {table} WHERE scenario_id = ?", (scenario_id,))

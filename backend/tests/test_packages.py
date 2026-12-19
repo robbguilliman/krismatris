@@ -10,6 +10,7 @@ import pytest
 import db
 import roles
 from api_client import player_codes, request
+from fake_ai import fake_claude
 from packages import MAX_PACKAGE_BYTES, PackageError, parse_package
 from vastero import start_vastero
 
@@ -181,13 +182,7 @@ def test_reset_restores_the_own_tokens() -> None:
 def test_own_zones_are_used_in_the_log_and_by_the_advisor(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    prompts: list[str] = []
-
-    def draft(prompt: str, success: bool) -> dict:
-        prompts.append(prompt)
-        return {"narrative": ""}
-
-    monkeypatch.setattr("routers.ai.draft_narrative", draft)
+    questions = fake_claude(monkeypatch)
     new_id = start(PACKAGE)
     play(new_id)
     scenario = gm("GET", f"/api/scenarios/{new_id}")
@@ -197,8 +192,8 @@ def test_own_zones_are_used_in_the_log_and_by_the_advisor(
         ("utanför zonerna", "Skogen"),
     ]
     gm("POST", f"/api/actions/{scenario['actions'][0]['id']}/narrative-draft")
-    assert "Ombud (Facket): Skogen" in prompts[0]
-    assert "Hemlig" not in prompts[0]
+    assert "Ombud (Facket): Skogen" in questions[0].prompt
+    assert "Hemlig" not in questions[0].prompt
     report = gm("GET", f"/api/scenarios/{new_id}/report")
     assert report["zones"] == scenario["zones"]
 

@@ -105,6 +105,16 @@ STARTFAKTA
 > AI kan hjälpa.
 
 
+AI-UNDERLAG
+> Valfritt. Det AI-rådgivaren behöver veta om platsen, tider, resurser och ansvar. Högst en sida.
+> Bara spelledaren ser texten. Skriv inga dolda mål här. AI kan hjälpa.
+
+
+AI-KRITERIER
+> Valfritt, högst 2000 tecken. Vad som gör ett argument starkt eller svagt i just ert scenario.
+> AI kan hjälpa.
+
+
 KARTA
 > Valfritt. Vilken karta zonerna ritas på. Skriv ett av orden till vänster. Tomt = ni
 > väljer karta när underlaget granskas i appen.

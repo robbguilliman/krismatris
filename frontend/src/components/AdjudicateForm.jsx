@@ -3,6 +3,7 @@ import AiAdvice from './AiAdvice.jsx'
 import Button from './Button.jsx'
 import CapabilityPicker from './CapabilityPicker.jsx'
 import GmDecision from './GmDecision.jsx'
+import TextField from './TextField.jsx'
 import { decisionFields, NO_DECISION } from './gmDecision.js'
 import {
   describeModifier,
@@ -37,10 +38,17 @@ function AdjudicateForm({ actionId, hand, wishedIds, cardEffect, onAdjudicate })
   const [counter, setCounter] = useState('0')
   const [chosenIds, setChosenIds] = useState([]) // förmågekort, i den ordning de valdes
   const [decision, setDecision] = useState(NO_DECISION) // spelledarens ingrepp
+  const [advice, setAdvice] = useState(null) // AI:ns senaste förslag
+  const [adviceReason, setAdviceReason] = useState('')
   const [saving, setSaving] = useState(false)
 
   const argument = Number(pro) - Number(counter)
   const { adjustment, outcome } = decision
+  // Frågan kommer först när spelledaren har fyllt i något, annars syns den direkt efter förslaget.
+  const differs =
+    advice &&
+    (Number(pro) > 0 || Number(counter) > 0) &&
+    (Number(pro) !== advice.strong_pro || Number(counter) !== advice.strong_counter)
   const pick = outcome
     ? pickFreely(hand, chosenIds)
     : pickCapabilities(argument, cardEffect, hand, chosenIds, adjustment)
@@ -61,6 +69,7 @@ function AdjudicateForm({ actionId, hand, wishedIds, cardEffect, onAdjudicate })
       strong_counter: Number(counter),
       capability_ids: pick.counted.map((card) => card.id),
       ...decisionFields(decision),
+      ...(differs && !outcome ? { advice_reason: adviceReason } : {}),
     })
     setSaving(false)
   }
@@ -76,9 +85,22 @@ function AdjudicateForm({ actionId, hand, wishedIds, cardEffect, onAdjudicate })
         Före slaget: räkna de starka argumenten och skriv antalen här. Ett starkt argument
         är konkret, relevant för läget och realistiskt.
       </p>
-      <AiAdvice actionId={actionId} onUse={handleUseAdvice} />
+      <AiAdvice
+        actionId={actionId}
+        advice={advice}
+        onAdvice={setAdvice}
+        onUse={handleUseAdvice}
+      />
       <CountField label="Antal starka argument för" value={pro} onChange={setPro} />
       <CountField label="Antal starka motargument" value={counter} onChange={setCounter} />
+      {differs && !outcome && (
+        <TextField
+          label="Varför ändrade ni AI:ns förslag? (valfritt)"
+          value={adviceReason}
+          onChange={setAdviceReason}
+          maxLength={200}
+        />
+      )}
       {hand.length > 0 && (
         <CapabilityPicker
           hand={hand}

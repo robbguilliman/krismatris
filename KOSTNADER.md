@@ -1,0 +1,113 @@
+# Vad AI:n kostar
+
+En översikt över alla alternativ, så att ni kan välja. Skriven 2026-12-19.
+
+**Det här är uppskattningar.** Priserna per token kommer från
+[Anthropics prislista](https://platform.claude.com/docs/en/about-claude/pricing). Hur långa texterna blir
+är antaget och inte uppmätt. Jag räknar med 10 kr per dollar, utan moms. Att
+sammanfatta lärdomar är planerat men inte byggt än.
+
+## Kort svar
+
+- Spelet fungerar helt utan AI och kostar då ingenting.
+- Ni betalar bara när spelledaren trycker på en AI-knapp. Inget anrop görs av sig självt.
+- Med Sonnet 5.5 kostar en omgång med AI-råd, berättelser och lärdomar ungefär 4,58 kr.
+- Ett nytt AI-scenario kostar ungefär 72 öre med Sonnet 5.5.
+
+## Alternativ utan kostnad i appen
+
+| Alternativ | Vad ni får | Vad det kräver |
+|---|---|---|
+| Ingen AI | Hela spelet. Spelledaren bedömer argumenten själv | Inget |
+| Kopiera AI-instruktionen | Ett färdigt underlag från en egen AI-tjänst, som ni importerar | Ett konto hos en AI-tjänst och lite handarbete |
+
+Har ni Claude Max, Ultra eller Team ingår
+[API-krediter varje månad](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers)
+som ni kan hämta ut. Annars köper ni krediter i Claude Console, minst 5 dollar åt gången.
+
+## Modellerna
+
+Pris i dollar per miljon tokens. En token är en bit av ett ord. Svaret kostar fem gånger mer än texten
+som skickas in, och modellens tänkande räknas som svar.
+
+| Modell | Text in | Svar | Passar för |
+|---|---|---|---|
+| Fable 5.2 | 8 | 40 | De svåraste uppgifterna. Går inte att välja i appen |
+| Opus 5.5 | 4 | 20 | Hög kvalitet. Dubbla priset mot Sonnet |
+| Sonnet 5.5 | 2 | 10 | Förvald i appen |
+| Haiku 5.5 | 0,10 | 0,50 | Nästan gratis. Kvaliteten på svenska bedömningar behöver provas först |
+
+## Ungefärlig kostnad per klick
+
+| | Fable 5.2 | Opus 5.5 | Sonnet 5.5 | Haiku 5.5 |
+|---|---|---|---|---|
+| AI-råd om en handling | 80 öre | 40 öre | 20 öre | 1 öre |
+| Utkast till berättelse | 56 öre | 28 öre | 14 öre | under 1 öre |
+| Fyll i resten (skissen) | 76 öre | 38 öre | 19 öre | 1 öre |
+| Skapa detaljerna | 2,12 kr | 1,06 kr | 53 öre | 3 öre |
+| Lärdomar efter spelet | 2,00 kr | 1,00 kr | 50 öre | 2 öre |
+
+**Uppmätt 2026-12-19:** ett AI-råd om samma handling i Västerö, ett riktigt anrop per modell. Haiku 0,7 öre,
+Sonnet 15 öre (14 öre i grundläge) och Opus 39 öre. Alla tre kom fram till samma antal starka argument.
+Ett nytt scenario från ett kort tema kostade 49 öre med Sonnet (11 + 38) och 5 öre med Haiku (1 + 4).
+
+## Hela exempel
+
+En omgång är här 3 drag med 4 aktörer: 12 AI-råd och 12 berättelser, ett klick för varje.
+
+| | Fable 5.2 | Opus 5.5 | Sonnet 5.5 | Haiku 5.5 |
+|---|---|---|---|---|
+| Bara AI-råd, en omgång | 9,60 kr | 4,80 kr | 2,40 kr | 12 öre |
+| AI-råd och berättelser, en omgång | 16,32 kr | 8,16 kr | 4,08 kr | 20 öre |
+| Samma omgång med lärdomar | 18,32 kr | 9,16 kr | 4,58 kr | 23 öre |
+| Ett nytt AI-scenario | 2,88 kr | 1,44 kr | 72 öre | 4 öre |
+| Allt: nytt scenario, en omgång och lärdomar | 21,20 kr | 10,60 kr | 5,30 kr | 27 öre |
+| En månad: 4 omgångar med allt och 2 nya scenarier | 79,04 kr | 39,52 kr | 19,76 kr | 1,00 kr |
+
+**Blandat:** Sonnet till AI-råd och lärdomar, Haiku till berättelser. En omgång kostar då ungefär
+2,98 kr.
+
+Frågar ni AI:n igen om samma handling betalar ni en gång till. Fler drag och aktörer ökar kostnaden
+i samma takt.
+
+## Högsta kostnad per klick
+
+Varje anrop får ett tak för hur långt svaret får bli, så att ett klick aldrig kan bli oväntat dyrt.
+Tabellen visar kostnaden om hela taket används och texten in är så lång som appen räknar med. De fyra
+första raderna gäller i appen i dag, AI-råd och berättelse med Västerös underlag. Den sista är ett förslag. Svarar en reservmodell, för
+att den valda modellens säkerhetsfilter säger nej, kan ett klick med Opus bli något dyrare.
+
+| | Fable 5.2 | Opus 5.5 | Sonnet 5.5 | Haiku 5.5 |
+|---|---|---|---|---|
+| AI-råd om en handling | 3,50 kr | 1,75 kr | 87 öre | 4 öre |
+| Utkast till berättelse | 2,30 kr | 1,15 kr | 57 öre | 3 öre |
+| Fyll i resten (skissen) | 3,30 kr | 1,65 kr | 83 öre | 4 öre |
+| Skapa detaljerna | 8,90 kr | 4,45 kr | 2,23 kr | 11 öre |
+| Lärdomar efter spelet | 3,20 kr | 1,60 kr | 80 öre | 4 öre |
+
+## Så håller vi nere kostnaden
+
+| Åtgärd | Effekt | Status |
+|---|---|---|
+| Välja modell i spelledarvyn | Störst. Sonnet halverar kostnaden mot Opus | Klart |
+| Visa priset före och efter varje klick | Ni ser vad det kostar | Klart |
+| Månadstak i appen | Nya anrop stoppas när taket är nått. 50 kr, ändras i `backend/.env` | Klart |
+| Utgiftsgräns i Claude Console | Skydd även om appen räknar fel | Ställs in av er |
+| Spara lärdomarna | Ni betalar en gång per omgång, inte varje gång ni läser | Planerad |
+| Cachat underlag | Några ören per klick med en sidas underlag, när klicken kommer inom fem minuter | Klart |
+
+## Så är det uträknat
+
+| Klick | Tokens in | Tokens i svaret | Tak för svaret |
+|---|---|---|---|
+| AI-råd om en handling | 4000 | 1200 | 6000 |
+| Utkast till berättelse | 4000 | 600 | 3000 |
+| Fyll i resten (skissen) | 2000 | 1500 | 6000 |
+| Skapa detaljerna | 4000 | 4500 | 20000 |
+| Lärdomar efter spelet | 10000 | 3000 | 6000 |
+
+Kostnad = tokens in × priset för text in + tokens i svaret × priset för svar. Exempel, ett AI-råd med
+Sonnet: 4 000 × 2 $ + 1 200 × 10 $, delat med en miljon, blir 0,02 dollar eller 20 öre.
+
+Appen sparar den verkliga kostnaden för varje anrop. Efter tre klick med samma modell visar knappen
+snittet av era egna anrop i stället för antagandet.

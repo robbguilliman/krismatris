@@ -36,7 +36,8 @@ En sida om hur Krigsspelsledaren hänger ihop. Läs den innan du ändrar något.
 1. **Bara `game_logic.py` räknar modifierare och utfall.** `modifier.js` speglar den för
    förhandsvisningen. Ändra båda.
 2. **Varje skrivning i ett scenario anropar `mark_changed`.** Annars uppdateras inte de andra
-   skärmarna. Undantag: att skapa scenarier och mallar, och AI-förslagen som inte sparas.
+   skärmarna. Undantag: att skapa scenarier och mallar, och frågorna till AI:n,
+   som bara sparar mätdata.
 3. **En omgång skapas bara med `create_scenario_from_package`**, via `start_run`. "Nytt
    scenario" går samma väg men utan mall, och skapas med alla aktörer på en gång. Sedan är aktörerna
    låsta. Med `force` improviseras en aktör som spelledaren styr (`gm_controlled`). Den har ingen
@@ -58,6 +59,16 @@ En sida om hur Krigsspelsledaren hänger ihop. Läs den innan du ändrar något.
 
 10. **Lägen frågar listan, aldrig `mode` direkt.** `features.py` och `features.js` säger vilka
    funktioner som är på. Ett test jämför dem.
+11. **Varje anrop till AI:n går genom `ask_and_log`** i `routers/ai.py`, så att kostnaden sparas även när
+   svaret inte går att använda. `build_question` nekar när AI:n är avstängd eller månadstaket är nått.
+   Systemtexten (`build_system`) får inte innehålla något som ändras mellan dragen, annars fungerar
+   inte cachen. Modeller och priser finns bara i `ai_cost.py`.
+12. **`ai_usage` och `advisor_judgments` är mätdata.** Nollställningen behåller dem. Tas omgången bort
+   försvinner bedömningarna men inte kostnaden, så att månadstaket stämmer.
+13. **AI-hjälpen i Nytt scenario skriver aldrig över spelledarens text.** `merge_sketch` och
+   `build_details` tar bara AI:ns text till det som är tomt, och `fillDraft` gör samma sak i
+   webbläsaren. Svaret har ett eget format utan valfria fält, för API:et tillåter högst 24. För långa
+   texter och fel namn rättas, sedan kontrollerar `ScenarioPackage` allt. Inget sparas före granskningen.
 
 ## Lägen
 
@@ -88,7 +99,8 @@ Beroendena går åt ett håll: `routers` → `rules` och `templates` →
 | `packages.py` | scenariopaketen: kontroll, felmeddelanden, import och export |
 | `package_map.py` | granskning före import (`PackagePreview`, sparar inget) och byte av karta |
 | `templates.py` | läser in inbyggda mallar, sparar egna och startar omgångar |
-| `package_text.py` | gör om ett underlag i vanlig text till samma innehåll som JSON |
+| `package_text.py` | gör om ett underlag i vanlig text till samma innehåll som JSON, och tillbaka (`write_text`) |
+| `scenario_ai.py` | AI-hjälpen i Nytt scenario: frågorna, och hur svaret sätts ihop med utkastet |
 | `features.py` | vilka funktioner som är på i varje läge, utan databas |
 | `game_logic.py`, `zones.py` | spelets räkneregler och kartmallarna, utan databas |
 | `roles.py`, `settings.py` | roller, koder och `.env` |
@@ -125,6 +137,7 @@ Komponenterna ligger i `frontend/src/components/`, sidorna i `frontend/src/pages
 | Scenario, drag, rapport | `scenarios.py` | `ScenarioView`, `Report`, `TurnStepper`, `TurnStatus` |
 | Mallar, omgångar | `templates.py` | `TemplateCard`, `PlayIntro`, `FinishRun`, `ScenarioCard` |
 | Import och export | `packages.py`, `package_map.py` | `ImportScenario`, `ImportReview`, `ScenarioReview` (delas med Nytt scenario), `ImportChecklist`, `AiInstruction`, `ExportScenario` |
+| AI-hjälp i Nytt scenario | `ai.py` (med `scenario_ai.py`) | `SetupAi`, `DetailsReview` |
 | Lägen | `gm.py` | `Feature`, `SwitchMode`, `ModePicker`, `TurnLine` |
 | Aktörer | `actors.py` | `ActorColumn`, `ActorForm` |
 | Handlingar, avgörande | `actions.py` | `ActionCard`, `AdjudicateForm`, `Outcome`, `OwnAction` |
@@ -134,7 +147,7 @@ Komponenterna ligger i `frontend/src/components/`, sidorna i `frontend/src/pages
 | Roller, inbjudningar, avslöja | `gm.py` | `GmCodeDialog`, `InvitePlayers`, `RevealActions` |
 | Ingrepp | `rules.py`, `actions.py`, `cards.py` | `OverrideDialog`, `GmDecision`, `InterventionReport` |
 | Improvisera | `cards.py`, `packages.py`, `map.py`, `actors.py`, `situation.py` (händelser) | `Improvise` och `Improvise*`, `PlacePicker`, `GmEvents` |
-| AI-rådgivaren | `ai.py` | `AiAdvice`, `Narrative` |
+| AI | `ai.py` (med `ai_advisor.py`, `ai_cost.py`, `ai_log.py`) | `AiAdvice`, `Narrative`, `AiPanel`, `AiMaterial`, `AiPrice` |
 
 Alla anrop till backend går genom `frontend/src/api.js`. Projektorn och spelarvyn frågar efter
 ändringar var tredje sekund med `usePolledScenario.js`.

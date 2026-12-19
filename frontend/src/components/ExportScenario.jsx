@@ -1,18 +1,6 @@
 import { useState } from 'react'
 import Button from './Button.jsx'
-
-// "Stormen över Västerö" blir stormen-över-västerö.json.
-const fileName = (title) =>
-  `${title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'scenario'}.json`
-
-function saveFile(name, content) {
-  const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = name
-  link.click()
-  URL.revokeObjectURL(url)
-}
+import { fileName, saveFile } from './saveFile.js'
 
 // Sparar startläget som en fil. Varningen visas före nedladdningen. load hämtar innehållet.
 function ExportScenario({ label = 'Exportera scenario', load }) {
@@ -31,7 +19,8 @@ function ExportScenario({ label = 'Exportera scenario', load }) {
     setError(null)
     try {
       const content = await load()
-      saveFile(fileName(content.title), `${JSON.stringify(content, null, 2)}\n`)
+      const json = `${JSON.stringify(content, null, 2)}\n`
+      saveFile(fileName(content.title, 'json'), json, 'application/json')
       setAsking(false)
     } catch (err) {
       setError(err.message)

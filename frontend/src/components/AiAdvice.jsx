@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { isBudgetSpent, useAi } from '../aiContext.js'
 import { getAdvice } from '../api.js'
+import AiPrice from './AiPrice.jsx'
 import Button from './Button.jsx'
 
 const SIDES = [
@@ -8,9 +10,10 @@ const SIDES = [
 ]
 
 // AI-rådgivaren föreslår vilka argument som är starka. Inget händer förrän spelledaren
-// väljer att använda förslaget, och antalen går att ändra efteråt.
-function AiAdvice({ actionId, onUse }) {
-  const [advice, setAdvice] = useState(null) // null = inte frågat än
+// väljer att använda förslaget, och antalen går att ändra efteråt. advice är det senaste svaret,
+// eller null. Det finns i formuläret, som jämför det med spelledarens antal.
+function AiAdvice({ actionId, advice, onAdvice, onUse }) {
+  const { status, refresh } = useAi()
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
 
@@ -18,18 +21,22 @@ function AiAdvice({ actionId, onUse }) {
     setLoading(true)
     setError(null)
     try {
-      setAdvice(await getAdvice(actionId))
+      onAdvice(await getAdvice(actionId))
     } catch (err) {
       setError(err.message)
     }
     setLoading(false)
+    refresh() // även ett misslyckat svar kan ha kostat något
   }
+
+  if (status?.model === 'none') return null
 
   return (
     <div className="space-y-3">
-      <Button type="button" secondary disabled={loading} onClick={handleAsk}>
+      <Button type="button" secondary disabled={loading || isBudgetSpent(status)} onClick={handleAsk}>
         {loading ? 'Rådgivaren läser' : advice ? 'Fråga AI-rådgivaren igen' : 'Fråga AI-rådgivaren'}
       </Button>
+      <AiPrice kind="advice" paid={advice?.cost ?? null} />
       {!advice && (
         <p className="text-sm text-muted">
           För spelledaren: föreslår vilka argument som är starka. Fråga när motargumenten är

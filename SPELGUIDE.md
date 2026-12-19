@@ -151,6 +151,18 @@ fel vy, inte för att stoppa någon som försöker fuska.
   omgången i efterhandsanalysen när ni är klara. Den går att öppna igen. **Ta bort** på startsidan
   raderar omgången för gott.
 
+### Skapa scenario med AI (valfritt)
+- **Gör:** öppna **Nytt scenario** och skriv ett tema, till exempel "strömavbrott i en kuststad". Välj
+  modell och tryck på **Fyll i resten**. AI:n fyller i det som är tomt. Gå igenom stegen och ändra.
+  I det sista steget gör **Skapa detaljerna** kort, indikatorer, startfakta, zoner och markörer.
+  Granska allt och spara som mall.
+- **Varför:** ni kommer igång snabbt, och får motstridiga mål som är svåra att hitta på själva.
+- **Ert eget går före:** det ni har skrivit ändras aldrig. Är ni inte nöjda med en del tömmer ni den
+  och trycker på **Fyll i resten** igen.
+- **Ändra efteråt:** **Ladda ner som text** i granskningen, ändra i filen och importera den.
+- **Bra att veta:** AI:n hittar på platser och aktörer, och kan ha fel. Läs igenom allt, även de dolda
+  målen. Varje klick kostar, och priset står vid knappen. Skriv inte in känsliga uppgifter.
+
 ### Importera och exportera scenarier
 - **Gör:** **Importera scenario** på startsidan bygger en mall av ett underlag i vanlig text.
   Där finns en checklista, ett underlag att ladda ner och en valfri AI-instruktion. Före sparandet
@@ -319,6 +331,18 @@ Varje scenario har sin egen karta och sina egna zoner. I Västerö är de:
 - **Bra att veta:** den avgör inget och slår inga tärningar. Spelledaren kan alltid ändra
   eller strunta i förslaget. Använd den efter att motargumenten är inskrivna. Texterna
   skickas till Anthropic, så skriv inte in känsliga uppgifter.
+- **Ändrar ni antalen** frågar appen varför. Svaret är valfritt. Det sparas bredvid AI:ns förslag,
+  så att ni senare kan se hur ofta ni håller med. Det visas inte i efterhandsanalysen.
+
+### AI och kostnad (för spelledaren)
+- **Gör:** i rutan **AI och kostnad** väljer ni modell och ser vad AI:n har kostat. Valet gäller
+  omgången och går att ändra när som helst. **Ingen AI** döljer knapparna.
+- **Priset** står vid varje knapp: ungefär vad ett klick kostar, och det högsta det kan bli.
+  Inget anrop görs av sig självt.
+- **Taket:** när månadens tak är nått svarar AI:n inte. Spelet fungerar som vanligt ändå.
+- **AI-underlag:** det AI:n behöver veta om platsen och resurserna, och kriterier för vad som är ett
+  starkt argument i just ert scenario. Håll det till en sida, för varje klick betalar för texten.
+- **Skriv inga dolda mål i underlaget.** AI:ns berättelser visas på projektorn.
 
 ### Läget och fakta
 Lyckade handlingar blir fakta. Hänvisa till fakta i era argument.

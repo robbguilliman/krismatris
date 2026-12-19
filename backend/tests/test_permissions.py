@@ -8,8 +8,8 @@ from fastapi.routing import APIRoute
 
 import db
 import roles
-from ai_advisor import Advice, NarrativeDraft
 from api_client import player_codes, request
+from fake_ai import fake_claude
 from queries import fetch_action
 from routers import ROUTERS
 from routers.ai import build_advice_prompt
@@ -24,10 +24,7 @@ def seeded_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Exempelscenariot (1) och ett eget scenario (2). AI:n svarar utan att anropas."""
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
     monkeypatch.setattr(roles, "read_setting", lambda name: GM)
-    advice = Advice(arguments=[], question="", strong_pro=0, strong_counter=0)
-    monkeypatch.setattr("routers.ai.ask_advisor", lambda prompt: advice)
-    draft = NarrativeDraft(narrative="Utkast")
-    monkeypatch.setattr("routers.ai.draft_narrative", lambda prompt, success: draft)
+    fake_claude(monkeypatch)
     db.init_db()
     start_vastero()
     gm("POST", "/api/scenarios", {"title": "Eget"})
@@ -140,6 +137,19 @@ GM_WRITES = [
         {"name": "Kort", "kind": "bonus", "value": 1},
         {},
     ),
+    ("POST", "/api/ai/sketch", "start", {"model": "haiku", "theme": "Strejk"}, {}),
+    (
+        "POST",
+        "/api/ai/details",
+        "start",
+        {
+            "model": "haiku",
+            "title": "Strejken",
+            "actors": [{"name": name, "color": "#ffffff"} for name in "AB"],
+        },
+        {},
+    ),
+    ("PATCH", SCENARIO + "/ai", "start", {"model": "haiku"}, {}),
     ("POST", ACTION + "/advice", "laid", {}, {}),
     ("POST", ACTION + "/narrative-draft", "decided", {}, {}),
     ("POST", ACTION + "/adjudicate", "laid", {}, {}),

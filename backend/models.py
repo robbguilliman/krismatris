@@ -5,6 +5,7 @@ from typing import Annotated, Literal, Self
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from db import MAX_CAPABILITY_NAME
+from ai_cost import DEFAULT_MODEL, AiKind, ModelChoice
 from features import Mode
 from zones import Zone
 
@@ -197,6 +198,49 @@ class ScenarioUpdate(BaseModel):
     status: ScenarioStatus = "active"
 
 
+class AiUpdate(BaseModel):
+    """Skicka bara de fält som ska ändras. Gränserna är samma som i ScenarioPackage."""
+
+    model: ModelChoice = DEFAULT_MODEL
+    background: Annotated[str, StringConstraints(strip_whitespace=True, max_length=20_000)] = ""
+    criteria: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2_000)] = ""
+
+
+class AiPrice(BaseModel):
+    """Vad ett klick kostar, i kronor."""
+
+    typical: float
+    most: float  # om hela taket för svaret används
+
+
+class AiModelOption(BaseModel):
+    key: ModelChoice
+    name: str
+    prices: dict[AiKind, AiPrice]
+
+
+class AiStatus(BaseModel):
+    """AI:ns inställningar och kostnad i omgången. Bara för spelledaren."""
+
+    model: ModelChoice
+    models: list[AiModelOption]  # utan 'none'
+    background: str
+    criteria: str
+    run_cost: float  # kronor
+    month_cost: float
+    budget: float
+    has_key: bool
+
+
+class AiSetup(BaseModel):
+    """Det som Nytt scenario behöver veta om AI:n."""
+
+    models: list[AiModelOption]
+    month_cost: float  # kronor
+    budget: float
+    has_key: bool
+
+
 class Revision(BaseModel):
     revision: int
 
@@ -313,6 +357,8 @@ class AdjudicateRequest(Override):
     gm_adjustment: Literal[-3, -2, -1, 1, 2, 3] | None = None
     forced_outcome: Literal["success", "failure"] | None = None
     decision_reason: Reason | None = None
+    # Varför spelledaren ändrade AI:ns förslag. Bara mätdata, visas inte i rapporten.
+    advice_reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
 
     @model_validator(mode="after")
     def check_decision(self) -> Self:
