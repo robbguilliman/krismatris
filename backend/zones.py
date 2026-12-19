@@ -3,6 +3,7 @@
 from pydantic import BaseModel
 
 OUTSIDE_ZONES = "utanför zonerna"
+MIN_ZONES = 3  # eller inga alls, då saknar scenariot karta
 
 
 class Zone(BaseModel):
@@ -31,6 +32,8 @@ class MapSlot(BaseModel):
 class MapTemplate(BaseModel):
     id: str
     name: str  # namnet i ett underlag, till exempel "Karta: stad"
+    # True = rutorna har redan namn, och scenariot anger inga egna zoner.
+    fixed: bool = False
     slots: list[MapSlot]  # utan vald plats används de i den här ordningen
 
     def get_slot(self, slot: str) -> MapSlot | None:
@@ -41,6 +44,24 @@ def build_map(id: str, name: str, *places: tuple) -> MapTemplate:
     """places är (slot, label, left, right, top, bottom)."""
     slots = [MapSlot(**dict(zip(MapSlot.model_fields, place))) for place in places]
     return MapTemplate(id=id, name=name, slots=slots)
+
+
+def build_blank_map(columns: str, rows: int) -> MapTemplate:
+    """Ett tomt rutnät med koordinater: A1 uppe till vänster, som på en vanlig karta."""
+    left, top, width, height = 8, 4, 11, 15  # procent
+    slots = [
+        MapSlot(
+            slot=f"{letter}{row}".lower(),
+            label=f"{letter}{row}",
+            left=left + column * width,
+            right=left + (column + 1) * width,
+            top=top + (row - 1) * height,
+            bottom=top + row * height,
+        )
+        for row in range(1, rows + 1)
+        for column, letter in enumerate(columns)
+    ]
+    return MapTemplate(id="blank", name="tomt rutnät", fixed=True, slots=slots)
 
 
 # Kartmallarna, den enda listan över dem. Ytorna är i procent av kartan och följer linjerna i
@@ -97,6 +118,7 @@ MAP_TEMPLATES = {
             ("cell5", "ruta 5", 39, 68, 50, 95),
             ("cell6", "ruta 6", 68, 97, 50, 95),
         ),
+        build_blank_map("ABCDEFGH", rows=6),
     )
 }
 DEFAULT_MAP = "island"
@@ -109,10 +131,43 @@ OFFSETS = [(0, 0), (0, 8), (0, -8), (6, 0), (6, 8), (6, -8), (-6, 0), (-6, 8), (
 def place_zones(map_template: str, zones: list[dict]) -> list[Zone]:
     """Ger zonerna, med slot, name och supports, sina koordinater från kartmallen."""
     template = MAP_TEMPLATES[map_template]
+    if template.fixed:
+        return [
+            Zone(name=place.label, supports="", **place.model_dump(exclude={"label"}))
+            for place in template.slots
+        ]
     return [
         Zone(**zone, **template.get_slot(zone["slot"]).model_dump(exclude={"slot", "label"}))
         for zone in zones
     ]
+
+
+def check_zones(map_template: str, zones: list[tuple[str, str]]) -> list[str]:
+    """Felen i ett scenarios zoner, som (slot, name). Tom lista = inga fel."""
+    template = MAP_TEMPLATES[map_template]
+    slots = [place.slot for place in template.slots]
+    if template.fixed:
+        first, last = template.slots[0].label, template.slots[-1].label
+        return [f"Zoner: {template.name} har färdiga rutor, {first} till {last}. Ta bort zonerna"]
+    problems = []
+    if not MIN_ZONES <= len(zones) <= len(slots):
+        problems.append(f"Zoner: ange {MIN_ZONES} till {len(slots)}, eller inga alls")
+    for index, (slot, _) in enumerate(zones, start=1):
+        if slot not in slots:
+            problems.append(f"Zon {index}, plats: ska vara något av {', '.join(slots)}")
+    for label, values in {
+        "Zoner, plats": [slot for slot, _ in zones],
+        "Zoner, namn": [name for _, name in zones],
+    }.items():
+        repeated = sorted({value for value in values if values.count(value) > 1})
+        problems += [f"{label}: {value} finns flera gånger" for value in repeated]
+    return problems
+
+
+def pick_start[T](places: list[T], index: int) -> T:
+    """Var aktör nummer index (från 0) får sin första markör. Sprider ut dem över kartan."""
+    step = max(1, len(places) // 4)  # högst fyra aktörer
+    return places[index * step % len(places)]
 
 
 def place_in_zone(zone: Zone, index: int) -> tuple[float, float]:
@@ -120,7 +175,19 @@ def place_in_zone(zone: Zone, index: int) -> tuple[float, float]:
     round_number, place = divmod(index, len(OFFSETS))
     shift = round_number * 1.5  # är alla platser tagna börjar nästa varv lite åt sidan
     x, y = OFFSETS[place]
-    return (zone.left + zone.right) / 2 + x + shift, (zone.top + zone.bottom) / 2 + y + shift
+    scale_x = shrink(zone.right - zone.left, 9)
+    scale_y = shrink(zone.bottom - zone.top, 11)
+    return (
+        (zone.left + zone.right) / 2 + (x + shift) * scale_x,
+        (zone.top + zone.bottom) / 2 + (y + shift) * scale_y,
+    )
+
+
+def shrink(size: float, reach: float) -> float:
+    """Hur mycket avstånden krymps i en liten zon, så att markörerna stannar i den.
+    reach är det längsta avståndet från mitten när 20 markörer står i zonen."""
+    half = size / 2
+    return 1 if half >= reach else (half - 0.5) / reach
 
 
 def zone_at(zones: list[Zone], x: float, y: float) -> Zone | None:

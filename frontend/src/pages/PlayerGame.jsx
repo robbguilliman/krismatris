@@ -208,13 +208,13 @@ function PlayerGame({ actorId, scenarioId }) {
             </div>
           )}
 
-          {scenario.tokens.length === 0 && scenario.zones.length > 0 && (
+          {!scenario.has_map && scenario.zones.length > 0 && (
             <div className="max-lg:order-5">
               <OwnMap zones={scenario.zones} />
             </div>
           )}
 
-          {scenario.tokens.length > 0 && (
+          {scenario.has_map && (
             <section className="max-lg:order-5">
               <SectionTitle>Karta</SectionTitle>
               <Map

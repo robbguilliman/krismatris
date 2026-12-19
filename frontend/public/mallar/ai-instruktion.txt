@@ -20,6 +20,7 @@ Innehåll, om jag inte har skrivit något annat:
 - Ungefär hälften av händelsekorten påverkar slaget, några positivt och några negativt.
 - Välj den KARTA som passar scenariot bäst: ö, kust, stad, gräns eller rutnät. Använd bara
   platserna som hör till den kartan, och varje plats högst en gång. Ö och kust har 5 platser.
+  Använd tomt rutnät bara om jag ber om det.
 - Hitta på platser, företag och personer. Använd inga verkliga.
 
 Längsta tillåtna texter, i tecken:

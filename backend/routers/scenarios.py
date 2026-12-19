@@ -1,8 +1,8 @@
 """Scenarier: skapa, läsa och ändra, nästa drag, nollställning och rapporten."""
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 
-from db import delete_scenario, mark_changed, open_db, reset_scenario
+from db import delete_scenario, insert_zones, mark_changed, open_db, reset_scenario
 from models import (
     ActorLabel,
     ActorResult,
@@ -34,6 +34,7 @@ from queries import (
     fetch_turn_actions,
     fetch_zones,
     filter_actions,
+    has_map,
     is_adjudicated,
     values_per_turn,
     visible_insights,
@@ -43,6 +44,7 @@ from queries import (
 )
 from roles import GM, GM_ONLY, PUBLIC, CurrentRole, require_own_scenario
 from rules import RuleCheck, require_all_actors_ready, require_all_decided
+from zones import DEFAULT_MAP, MAP_TEMPLATES, Zone, check_zones, place_zones
 
 router = APIRouter()
 
@@ -71,13 +73,39 @@ def list_scenarios() -> list[ScenarioSummary]:
 
 @router.post("/api/scenarios", status_code=201, dependencies=GM_ONLY)
 def create_scenario(scenario: ScenarioCreate) -> Scenario:
-    """Ett tomt scenario utan mall. Aktörerna läggs till i spelvyn."""
+    """Ett scenario utan mall, med den valda kartan. Aktörerna läggs till i spelvyn, och då får
+    de också sina markörer."""
+    zones = choose_zones(scenario)
     with open_db() as connection:
-        cursor = connection.execute(
-            "INSERT INTO scenarios (title, background, question) VALUES (?, ?, ?)",
-            (scenario.title, scenario.background, scenario.question),
-        )
-        return Scenario(**fetch_scenario(connection, cursor.lastrowid))
+        scenario_id = connection.execute(
+            """INSERT INTO scenarios (title, background, question, map_template)
+               VALUES (?, ?, ?, ?)""",
+            (
+                scenario.title,
+                scenario.background,
+                scenario.question,
+                scenario.map_template or DEFAULT_MAP,
+            ),
+        ).lastrowid
+        insert_zones(connection, scenario_id, zones)
+        return Scenario(**fetch_scenario(connection, scenario_id))
+
+
+def choose_zones(scenario: ScenarioCreate) -> list[Zone]:
+    """Zonerna på den valda kartan, eller 400 om de inte passar den."""
+    chosen = [zone.model_dump() for zone in scenario.zones]
+    if scenario.map_template is None:
+        problems = ["Välj en karta till zonerna"] if chosen else []
+    elif scenario.map_template not in MAP_TEMPLATES:
+        problems = ["Kartan finns inte"]
+    elif MAP_TEMPLATES[scenario.map_template].fixed and not chosen:
+        problems = []
+    else:
+        pairs = [(zone["slot"], zone["name"]) for zone in chosen]
+        problems = check_zones(scenario.map_template, pairs)
+    if problems:
+        raise HTTPException(status_code=400, detail="\n".join(problems))
+    return place_zones(scenario.map_template, chosen) if scenario.map_template else []
 
 
 @router.get("/api/scenarios/{scenario_id}")
@@ -107,6 +135,7 @@ def get_scenario(scenario_id: int, role: CurrentRole) -> ScenarioDetail:
             cards=[Card(**row) for row in fetch_drawn_cards(connection, scenario_id)],
             cards_left=len(fetch_deck(connection, scenario_id)),
             zones=fetch_zones(connection, scenario_id),
+            has_map=has_map(connection, scenario_id),
             interventions=visible_interventions(connection, scenario_id, tokens),
             skipped_actor_ids=fetch_skipped_actor_ids(
                 connection, scenario_id, scenario["current_turn"]

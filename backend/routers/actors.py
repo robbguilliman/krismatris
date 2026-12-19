@@ -2,11 +2,19 @@
 
 from fastapi import APIRouter, HTTPException
 
-from db import insert_ability_card, mark_changed, new_access_code, open_db
-from models import MAX_ACTORS, Actor, ActorCreate, ActorUpdate
-from queries import build_actors, fetch_actor, fetch_actors, fetch_scenario
+from db import insert_ability_card, insert_token, mark_changed, new_access_code, open_db
+from models import MAX_ACTORS, MAX_TOKEN_LABEL, Actor, ActorCreate, ActorUpdate
+from queries import (
+    build_actors,
+    fetch_actor,
+    fetch_actors,
+    fetch_scenario,
+    fetch_zones,
+    has_map,
+)
 from roles import GM, GM_ONLY
 from rules import require_turn_open
+from zones import pick_start, place_in_zone
 
 router = APIRouter()
 
@@ -33,10 +41,13 @@ def update_actor(actor_id: int, update: ActorUpdate) -> Actor:
 
 @router.post("/api/scenarios/{scenario_id}/actors", status_code=201, dependencies=GM_ONLY)
 def create_actor(scenario_id: int, actor: ActorCreate) -> Actor:
+    """Lägger till en aktör. Har scenariot en karta får aktören en markör på den."""
     with open_db() as connection:
         scenario = fetch_scenario(connection, scenario_id)
         require_turn_open(connection, scenario)
-        if len(fetch_actors(connection, scenario_id)) >= MAX_ACTORS:
+        count = len(fetch_actors(connection, scenario_id))
+        shows_map = has_map(connection, scenario_id)
+        if count >= MAX_ACTORS:
             raise HTTPException(
                 status_code=400, detail=f"Ett scenario kan ha högst {MAX_ACTORS} aktörer"
             )
@@ -55,5 +66,10 @@ def create_actor(scenario_id: int, actor: ActorCreate) -> Actor:
         if actor.ability.strip():
             row = fetch_actor(connection, scenario_id, cursor.lastrowid)
             insert_ability_card(connection, row, actor.ability.strip())
+        zones = fetch_zones(connection, scenario_id)
+        if shows_map and zones:
+            x, y = place_in_zone(pick_start(zones, count), count // len(zones))
+            label = actor.name[:MAX_TOKEN_LABEL]
+            insert_token(connection, scenario_id, cursor.lastrowid, label, x, y)
         mark_changed(connection, scenario_id)
         return build_actors(connection, scenario_id, GM)[-1]  # den senast tillagda

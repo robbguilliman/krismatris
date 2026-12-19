@@ -130,7 +130,7 @@ function ScenarioView({ scenarioId }) {
 
   const turnCards = scenario.cards.filter((card) => card.drawn_turn === scenario.current_turn)
   const hasCards = scenario.cards.length > 0 || scenario.cards_left > 0
-  const hasMap = scenario.tokens.length > 0
+  const hasMap = scenario.has_map
   const hasOwnMap = !hasMap && scenario.zones.length > 0
   const phase = phaseOf(scenario)
 

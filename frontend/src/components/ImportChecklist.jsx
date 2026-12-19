@@ -61,7 +61,7 @@ const PARTS = [
   },
   {
     name: 'Markörer',
-    need: 'Valfritt, högst 20. Kräver zoner',
+    need: 'Valfritt, högst 20. Kräver karta',
     write: 'Pjäserna på kartan: namn, vem de tillhör, i vilken zon de börjar och om de är dolda.',
     ai: 'Startläget',
   },
@@ -92,7 +92,9 @@ function ImportChecklist() {
               maps.map((map) => (
                 <p key={map.id} className="text-sm text-muted">
                   <strong className="text-white">{map.name}:</strong>{' '}
-                  {map.slots.map((place) => place.label).join(', ')}
+                  {map.fixed
+                    ? `koordinater, ${map.slots[0].label} till ${map.slots.at(-1).label}, utan zoner`
+                    : map.slots.map((place) => place.label).join(', ')}
                 </p>
               ))}
           </div>

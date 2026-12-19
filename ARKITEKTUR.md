@@ -18,7 +18,8 @@ En sida om hur Krigsspelsledaren hänger ihop. Läs den innan du ändrar något.
 - **Markör:** en pjäs på kartan. En obekräftad markör syns bara för ägaren och spelledaren.
 - **Roll:** spelledare, spelare eller publik. Koden i headern `X-Access-Code` avgör.
 - **Scenariopaket:** ett scenarios startläge som JSON. Västerö är `backend/scenarios/vastero.json`.
-- **Kartmall:** en av kartorna ö, kust, stad, gräns och rutnät (`map_template`). Mallen ritar
+- **Kartmall:** en av kartorna ö, kust, stad, gräns, rutnät och tomt rutnät
+  (`map_template`). Mallen ritar
   kartan och bestämmer platserna, scenariot namnger zonerna.
 - **Zon:** ett namngivet område på kartan. Platsen (`slot`) och ytan kommer från kartmallen.
 - **Ingrepp:** när spelledaren går förbi en regel eller ändrar ett utfall, med motivering.
@@ -69,7 +70,10 @@ till tabellen `zones` när en omgång skapas och följer med scenariot till fron
 ytor. `Map` väljer ritning i `mapDrawings.js`. `MapSheet` ritar det gemensamma: zonnamn, vald zon
 och hovring.
 
-Kartan visas när scenariot har markörer. Med `with_map: false` startar en omgång utan markörer, för
+`blank` (tomt rutnät) är `fixed`: rutorna A1 till H6 skapas av mallen, och scenariot anger inga zoner.
+
+`has_map` avgör om kartan visas: när scenariot har markörer, eller innan det finns aktörer. En ny
+aktör får en markör när kartan visas. Med `with_map: false` startar en omgång utan markörer, för
 grupper med en egen karta i rummet. Zonerna finns kvar, och `OwnMap` visar platserna i stället.
 
 En ny karta: 1) lägg till den i `MAP_TEMPLATES`, 2) rita en SVG och lägg den i `mapDrawings.js`,
