@@ -134,7 +134,7 @@ function ScenarioList() {
       )}
 
       <footer className="flex flex-wrap justify-between gap-x-6 gap-y-2 border-t border-line pt-4 text-sm text-muted">
-        <p>Byggd under en endags-hackathon · React, FastAPI och SQLite</p>
+        <p>Började som en endags-hackathon · React, FastAPI och SQLite</p>
         <a
           href={GUIDE_URL}
           target="_blank"
