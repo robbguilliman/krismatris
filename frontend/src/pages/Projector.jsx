@@ -6,6 +6,7 @@ import GoalResult from '../components/GoalResult.jsx'
 import InterventionNote from '../components/InterventionNote.jsx'
 import IndicatorMeters from '../components/IndicatorMeters.jsx'
 import Map from '../components/Map.jsx'
+import MissingRun from '../components/MissingRun.jsx'
 import ProjectorAction from '../components/ProjectorAction.jsx'
 import SectionTitle from '../components/SectionTitle.jsx'
 import SituationBar from '../components/SituationBar.jsx'
@@ -16,7 +17,7 @@ import { usePolledScenario } from '../usePolledScenario.js'
 
 // Det gemensamma läget för den delade skärmen. Bara läsning: spelledaren styr allt i sin vy.
 function Projector({ scenarioId }) {
-  const { scenario, news, error } = usePolledScenario(scenarioId, getProjectorScenario)
+  const { scenario, news, error, gone } = usePolledScenario(scenarioId, getProjectorScenario)
 
   useEffect(() => {
     document.documentElement.classList.add('projector') // större text, se index.css
@@ -29,6 +30,7 @@ function Projector({ scenarioId }) {
     window.scrollTo(0, 0)
   }, [turn])
 
+  if (gone) return <MissingRun />
   if (!scenario) {
     return (
       <p className={`p-6 ${error ? 'text-red-400' : 'text-muted'}`}>{error?.message ?? 'Hämtar läget'}</p>
