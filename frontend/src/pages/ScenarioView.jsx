@@ -32,6 +32,7 @@ import {
 } from '../api.js'
 import ActorColumn from '../components/ActorColumn.jsx'
 import ActorForm from '../components/ActorForm.jsx'
+import Background from '../components/Background.jsx'
 import EventDeck from '../components/EventDeck.jsx'
 import HowToPlay from '../components/HowToPlay.jsx'
 import IndicatorMeters from '../components/IndicatorMeters.jsx'
@@ -43,6 +44,7 @@ import InsightButton from '../components/InsightButton.jsx'
 import InsightCounter from '../components/InsightCounter.jsx'
 import InvitePlayers from '../components/InvitePlayers.jsx'
 import Map from '../components/Map.jsx'
+import Question from '../components/Question.jsx'
 import ResetScenario from '../components/ResetScenario.jsx'
 import RevealActions from '../components/RevealActions.jsx'
 import SituationBar from '../components/SituationBar.jsx'
@@ -189,7 +191,7 @@ function ScenarioView({ scenarioId }) {
   const handleDeleteIndicatorChange = (id) => runAndReload(() => deleteIndicatorChange(id))
 
   // Förslag på fakta när en indikator har bytt nivå i draget. De visas där ändringen gjordes:
-  // på handlingskortet, eller i lägesfältet när actionId är null.
+  // på handlingskortet, eller under Indikatorer när actionId är null.
   function suggestionsFor(actionId) {
     const validFacts = scenario.facts.filter((fact) => fact.revoked_turn === null)
     const olderFacts = validFacts.filter((fact) => fact.created_turn < scenario.current_turn)
@@ -266,46 +268,7 @@ function ScenarioView({ scenarioId }) {
 
       <SituationBar
         label={`DRAG ${scenario.current_turn}`}
-        scenario={scenario}
-        situation={
-          <>
-            <IndicatorMeters
-              key={`indicators-${resets}`}
-              indicators={scenario.indicators}
-              turn={scenario.current_turn}
-              canAdd
-              suggestions={[...suggestionsFor(null), ...staleFacts()]}
-              onAdd={(indicator) => runAndReload(() => createIndicator(scenarioId, indicator))}
-              onChange={handleChangeIndicator}
-              onDelete={handleDeleteIndicatorChange}
-            />
-            <SituationFacts
-              key={`facts-${resets}`}
-              facts={scenario.facts.filter((fact) => fact.revoked_turn === null)}
-              indicators={scenario.indicators}
-              revoked={scenario.facts.filter((fact) => fact.revoked_turn !== null)}
-              turn={scenario.current_turn}
-              usedIds={usedFactIds}
-              onAdd={handleAddFact}
-              onRevoke={handleRevokeFact}
-              onRestore={(id) => runAndReload(() => restoreFact(id))}
-              onDelete={(id) => runAndReload(() => deleteFact(id))}
-            />
-          </>
-        }
-        footer={
-          hasCards && (
-            <EventDeck
-              key={resets}
-              cards={turnCards}
-              actors={scenario.actors}
-              turnOpen={turnOpen}
-              cardsLeft={scenario.cards_left}
-              onDraw={() => runAndReload(() => drawCard(scenarioId))}
-              onReturn={(cardId) => runAndReload(() => returnCard(cardId))}
-            />
-          )
-        }
+        scenario={{ title: scenario.title }} // frågan och bakgrunden visas för sig
       >
         {/* relative: insikternas rutor placeras under raden */}
         <div className="relative flex flex-wrap items-center gap-4">
@@ -328,11 +291,56 @@ function ScenarioView({ scenarioId }) {
           </a>
           <ResetScenario onReset={handleReset} />
         </div>
+        {scenario.background && (
+          <div className="basis-full">
+            <Background text={scenario.background} />
+          </div>
+        )}
       </SituationBar>
 
+      {scenario.question && <Question text={scenario.question} />}
+
+      <SectionTitle>Steg i draget</SectionTitle>
       <TurnStepper phase={phase} />
 
       {error && <p className="text-red-400">{error}</p>}
+
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <IndicatorMeters
+          key={`indicators-${resets}`}
+          indicators={scenario.indicators}
+          turn={scenario.current_turn}
+          canAdd
+          suggestions={[...suggestionsFor(null), ...staleFacts()]}
+          onAdd={(indicator) => runAndReload(() => createIndicator(scenarioId, indicator))}
+          onChange={handleChangeIndicator}
+          onDelete={handleDeleteIndicatorChange}
+        />
+        <SituationFacts
+          key={`facts-${resets}`}
+          facts={scenario.facts.filter((fact) => fact.revoked_turn === null)}
+          indicators={scenario.indicators}
+          revoked={scenario.facts.filter((fact) => fact.revoked_turn !== null)}
+          turn={scenario.current_turn}
+          usedIds={usedFactIds}
+          onAdd={handleAddFact}
+          onRevoke={handleRevokeFact}
+          onRestore={(id) => runAndReload(() => restoreFact(id))}
+          onDelete={(id) => runAndReload(() => deleteFact(id))}
+        />
+      </div>
+
+      {hasCards && (
+        <EventDeck
+          key={resets}
+          cards={turnCards}
+          actors={scenario.actors}
+          turnOpen={turnOpen}
+          cardsLeft={scenario.cards_left}
+          onDraw={() => runAndReload(() => drawCard(scenarioId))}
+          onReturn={(cardId) => runAndReload(() => returnCard(cardId))}
+        />
+      )}
 
       {/* Med karta: kartan till vänster och spelet till höger. Utan karta: hela bredden. */}
       <div

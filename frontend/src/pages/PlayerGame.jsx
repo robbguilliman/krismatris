@@ -7,14 +7,17 @@ import {
   updateOwnAction,
 } from '../api.js'
 import ActionForm from '../components/ActionForm.jsx'
+import Background from '../components/Background.jsx'
 import CapabilityHand from '../components/CapabilityHand.jsx'
 import EventCard from '../components/EventCard.jsx'
 import FactList from '../components/FactList.jsx'
 import GoalResult from '../components/GoalResult.jsx'
+import HowToPlay from '../components/HowToPlay.jsx'
 import IndicatorMeters from '../components/IndicatorMeters.jsx'
 import Map from '../components/Map.jsx'
 import OtherActor from '../components/OtherActor.jsx'
 import OwnAction from '../components/OwnAction.jsx'
+import Question from '../components/Question.jsx'
 import SecretGoal from '../components/SecretGoal.jsx'
 import SectionTitle from '../components/SectionTitle.jsx'
 import TurnStepper from '../components/TurnStepper.jsx'
@@ -72,6 +75,8 @@ function PlayerGame({ actorId, scenarioId }) {
 
   return (
     <main className="space-y-6" style={{ '--actor': me.color }}>
+      <HowToPlay forPlayer startOpen={scenario.actions.length === 0} />
+
       <header className="actor-surface flex flex-wrap items-center justify-between gap-x-8 gap-y-2 px-6 py-4">
         <div className="min-w-0">
           <p className="font-mono text-sm tracking-widest text-accent uppercase">Du spelar</p>
@@ -86,6 +91,13 @@ function PlayerGame({ actorId, scenarioId }) {
         )}
       </header>
 
+      {scenario.question && (
+        <Question text={scenario.question}>
+          {scenario.background && <Background text={scenario.background} />}
+        </Question>
+      )}
+
+      <SectionTitle>Steg i draget</SectionTitle>
       <TurnStepper phase={phaseOf(scenario)} />
 
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
@@ -159,33 +171,41 @@ function PlayerGame({ actorId, scenarioId }) {
             {!me.secret_goal && <p className="text-muted">Du har inget dolt mål.</p>}
             {me.secret_goal && !scenario.goals_revealed && <SecretGoal goal={me.secret_goal} />}
             {me.secret_goal && scenario.goals_revealed && <GoalResult actor={me} />}
-            {me.capabilities.length > 0 && (
-              <CapabilityHand title="Mina förmågekort" cards={me.capabilities} showUses />
-            )}
           </section>
 
-          <section className="space-y-4 max-lg:order-3">
+          {me.capabilities.length > 0 && (
+            <section className="max-lg:order-2">
+              <SectionTitle>Mina förmågekort</SectionTitle>
+              <CapabilityHand cards={me.capabilities} showUses />
+            </section>
+          )}
+
+          {turnCards.length > 0 && (
+            <section className="space-y-4 max-lg:order-3">
+              <SectionTitle>Händelsekort</SectionTitle>
+              {turnCards.map((card) => (
+                <EventCard
+                  key={card.id}
+                  card={card}
+                  actors={scenario.actors}
+                  animate={news.includes(`card-${card.id}`)}
+                />
+              ))}
+            </section>
+          )}
+
+          <section className="max-lg:order-3">
             <SectionTitle>Läget</SectionTitle>
-            <h2 className="text-xl">{scenario.question}</h2>
-            {scenario.background && (
-              <details>
-                <summary className="cursor-pointer font-mono text-sm text-accent">
-                  Bakgrund
-                </summary>
-                <p className="mt-2 whitespace-pre-line text-muted">{scenario.background}</p>
-              </details>
-            )}
-            {turnCards.map((card) => (
-              <EventCard
-                key={card.id}
-                card={card}
-                actors={scenario.actors}
-                animate={news.includes(`card-${card.id}`)}
-              />
-            ))}
-            <FactList facts={scenario.facts} turn={turn} />
-            <IndicatorMeters indicators={scenario.indicators} turn={turn} />
+            <div className="panel p-5">
+              <FactList facts={scenario.facts} turn={turn} />
+            </div>
           </section>
+
+          {scenario.indicators.length > 0 && (
+            <div className="max-lg:order-3">
+              <IndicatorMeters indicators={scenario.indicators} turn={turn} />
+            </div>
+          )}
 
           {scenario.tokens.length > 0 && (
             <section className="max-lg:order-5">

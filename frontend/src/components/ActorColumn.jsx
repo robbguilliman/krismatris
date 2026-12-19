@@ -73,7 +73,7 @@ function ActorColumn({
       <p className="mt-1 text-sm text-muted">{actor.goal || 'Inget mål angivet'}</p>
       {actor.secret_goal && <SecretGoal goal={actor.secret_goal} />}
       {actor.capabilities.length > 0 && (
-        <CapabilityHand cards={actor.capabilities} onRestore={onRestoreCapability} />
+        <CapabilityHand title="Förmågekort" cards={actor.capabilities} onRestore={onRestoreCapability} />
       )}
       {places.length > 0 && (
         <ul className="mt-3 space-y-1 text-sm">

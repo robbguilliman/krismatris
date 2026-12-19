@@ -6,15 +6,16 @@ import { formatModifier } from './cardEffect.js'
 const isSpent = (card) => card.uses_left === 0 // null betyder obegränsat
 
 // Aktörens förmågekort. Klick på en bricka visar texten, ett kort i taget.
+// title är en liten rubrik, om kortleken inte redan står under en egen rubrik.
 // onRestore(id, motivering) finns bara i spelledarvyn och ger tillbaka en användning.
-function CapabilityHand({ cards, title = 'Förmågekort', showUses = false, onRestore }) {
+function CapabilityHand({ cards, title, showUses = false, onRestore }) {
   const [openId, setOpenId] = useState(null)
   const open = cards.find((card) => card.id === openId)
 
   return (
-    <div className="mt-3">
-      <h4 className="font-mono text-sm text-muted">{title}</h4>
-      <div className="mt-1 flex flex-wrap gap-2">
+    <div className={title ? 'mt-3' : ''}>
+      {title && <h4 className="mb-1 font-mono text-sm text-muted">{title}</h4>}
+      <div className="flex flex-wrap gap-2">
         {cards.map((card) => (
           <CapabilityChip
             key={card.id}

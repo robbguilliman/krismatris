@@ -79,7 +79,7 @@ function Projector({ scenarioId }) {
         </div>
 
         <div className="space-y-6">
-          <IndicatorMeters indicators={scenario.indicators} turn={turn} />
+          <IndicatorMeters indicators={scenario.indicators} turn={turn} plain />
           <section className="@container">
             <SectionTitle>Aktörer</SectionTitle>
             {interventions.some((item) => item.action_id === null) && (
