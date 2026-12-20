@@ -104,9 +104,12 @@ Svaga argument ger varken plus eller minus. Fråga "varför?" tills argumentet b
 
 ## När spelet är slut
 
-1. Spelledaren avslöjar de dolda målen. Bedöm tillsammans om de nåddes.
-2. Gå igenom dragen: Vilka argument höll? Vad överraskade er? Vad kunde ha förberetts före krisen?
-3. Svara på analysfrågan och skriv ner slutsatserna.
+1. **Svara för din aktör** på mobilen: Vad ville ni uppnå? Vad trodde ni att de andra ville? Vad överraskade er? Skriv som
+   din roll. Svaret går att ändra tills spelledaren avslöjar målen, och ingen annan ser det innan dess.
+2. Spelledaren avslöjar de dolda målen, och då visas svaren för alla. Bedöm tillsammans om målen nåddes. Vem läste de
+   andra rätt?
+3. Gå igenom dragen: Vilka argument höll? Vad kunde ha förberetts före krisen?
+4. Svara på analysfrågan och skriv ner slutsatserna. Gör lärdomarna till åtgärder, med en roll som ansvarar.
 
 Planera tid för det här. Det är den viktigaste delen.
 

@@ -36,10 +36,12 @@ litar på.
 
 ### Spelledarkoden
 
-Koden står efter `GM_CODE=` i filen `backend/.env`. Appen frågar efter den första gången, sedan minns webbläsaren den.
+Startfilen skapar koden och loggar in er, så ni behöver normalt aldrig skriva den. Webbläsaren minns den.
+
+Koden står efter `GM_CODE=` i filen `backend/.env`. Ni behöver den om ni öppnar er vy i en annan webbläsare.
 
 - **Ändra koden:** skriv en ny i filen och spara. Använd a–z, siffror och bindestreck.
-- **Raden är tom:** då skapas en ny kod vid varje start. Den står efter `Spelledarkod:` i terminalen.
+- **Logga in igen:** stäng det svarta fönstret och dubbelklicka på startfilen.
 
 ### Projektorn
 
@@ -66,14 +68,17 @@ Spelarnas mobiler ger bara ett svagt ljud när den egna handlingen är inlämnad
 ### Spelarnas mobiler
 
 1. Anslut alla enheter till samma wifi.
-2. Starta frontend **med `--host`**: `npm run dev -- --host`. Annars svarar appen bara på er egen dator.
-3. Frågar Windows om Node.js får använda nätverket, välj **Tillåt** för privata nätverk.
-4. Klicka **Bjud in spelare** i spelets första steg, eller under **Inställningar**. Klicka **Kopiera länk** vid en aktör
-   och skicka länken till den spelaren.
-5. Be spelaren kontrollera att rätt aktör står överst.
+2. Starta appen med **`starta-med-spelare`**. Med `starta` når bara er egen dator den.
+3. Frågar Windows om Python får använda nätverket, välj **Tillåt** för privata nätverk.
+4. Klicka **Bjud in spelare** i spelets första steg, eller under **Inställningar**.
+5. Klicka **Visa QR-kod** vid en aktör och låt spelaren skanna den med mobilens kamera. Eller klicka **Kopiera länk** och
+   skicka länken.
+6. Be spelaren kontrollera att rätt aktör står överst.
 
-Prova en länk på en mobil innan gruppen kommer. Datorns adress kan ändras när den byter nätverk, så kopiera länkarna
-på nytt på plats.
+QR-koden är spelarens egen nyckel. Visa den på er skärm, aldrig på projektorn.
+
+Prova en kod på en mobil innan gruppen kommer. Datorns adress kan ändras när den byter nätverk, så bjud in på nytt på
+plats.
 
 ## 2. Välj scenario
 
@@ -280,20 +285,46 @@ startar ni en ny omgång i stället.
 
 # Efter spelet
 
-## 6. Avsluta och analysera
+## 6. Avslutningen
 
 Öppna **Inställningar** och **Visa efterhandsanalys (AAR)**. Räkna med att samtalet här tar tid, det är spelets
 egentliga resultat.
 
-1. **Avslöja dolda mål** och bedöm varje mål: uppnått, delvis eller inte uppnått.
-2. **Gå igenom dragen.** Sidan visar alla handlingar, slag, kort, förflyttningar, ingrepp och hur indikatorerna ändrades.
-3. **Diskutera:** Vilka argument höll? Vilken händelse ställde till mest problem? Vad hade kunnat förberedas före krisen?
-4. **Skriv slutsatserna** och spara dem, så att de kommer med i presentationen.
-5. **Avsluta omgång.** Den flyttas till Avslutade omgångar på startsidan och går att öppna igen.
+Rutan **Avslutningen** överst på sidan har stegen i ordning:
+
+1. **Avsluta omgång.** Den flyttas till Avslutade omgångar på startsidan och går att öppna igen.
+2. **Spelarna svarar** på tre frågor på sin egen skärm: vad de ville, vad de trodde om de andra och vad som överraskade.
+   Ni ser hur många som har svarat och vilka ni väntar på, men inte vad de skriver. En aktör som ni styr får inga frågor.
+3. **Avslöja dolda mål.** Då låses svaren och visas för alla. Saknas något svar får ni en varning, men det går att
+   avslöja ändå. Har scenariot inga dolda mål heter knappen **Lås svaren**.
+4. **Gå igenom och presentera:**
+   - Bedöm varje mål: uppnått, delvis eller inte uppnått.
+   - Jämför **Spelarnas svar** med målen. Vem läste de andra rätt?
+   - Gå igenom dragen. Vilka argument höll? Vad hade kunnat förberedas före krisen?
+   - Skriv slutsatserna och spara dem, så att de kommer med i presentationen.
+
+**Uteslut** tar bort en aktörs svar ur presentationen. Svaret finns kvar, och ni kan aldrig ändra det en spelare har skrivit.
 
 ![Utfall per aktör: lyckade och misslyckade handlingar, det dolda målet och om det uppnåddes](screenshots/aar.png)
 
+### Åtgärder
+
+Klicka på **Gör till åtgärd** vid en insikt eller en godkänd lärdom från AI:n, eller på **Ny åtgärd** för en egen. Skriv vad
+som ska göras, vilken prioritet det har och vilken **roll eller funktion** som ansvarar, till exempel Svenska Kraftnät. Skriv
+aldrig ett personnamn. Liknar det ett namn varnar formuläret, men det stoppar er inte. E-postadresser och
+telefonnummer går inte att spara.
+
+**Ladda ner listan (CSV)** ger en fil som öppnas i Excel.
+
 ### Visa och spara
+
+Kryssa i vad som ska med. Varje bild visar sin källa.
+
+| Källa | Innehåll |
+|---|---|
+| **Speldata** | Spelets logg, slutsatserna och åtgärderna |
+| **Spelarna** | Vad varje aktör ville och vad de trodde om varandra, bredvid de dolda målen. Går att välja när svaren är låsta |
+| **AI-analys** | De delar som ni har godkänt, se [AI-analysen](#ai-analysen) |
 
 | Knapp | Ger |
 |---|---|
@@ -304,8 +335,10 @@ egentliga resultat.
 
 - **Vändpunkter** är appens urval: handlingar som avgjordes utan tärning, sedan de med störst plus eller minus. Prata om
   ni håller med.
+- **Gick mot oddsen** visar handlingar som misslyckades fast chansen var minst 72 %, eller lyckades fast den var högst 42 %.
+  Dra inga slutsatser av hur just de gick, där avgjorde slumpen.
 - **Metod och begränsningar** säger vad spelet inte visar. Ni kan ändra texten.
-- **Personnamn:** skriver någon ett namn i en handling syns det på bilden.
+- **Personnamn:** skriver någon ett namn i en handling eller ett svar syns det på bilden.
 
 **Ta bort** på startsidan raderar en omgång för gott. Mallen finns kvar.
 
@@ -354,26 +387,36 @@ Avsluta omgången och avslöja de dolda målen först. Prata helst igenom spelet
 
 | Det här händer | Gör så här |
 |---|---|
+| "Windows skyddade datorn" | Klicka **Mer information** och **Kör ändå**. Windows varnar för nedladdade startfiler som det inte känner igen |
+| "Python saknas på den här datorn" | Installera Python från python.org och kryssa i **Add python.exe to PATH** |
+| "Filerna saknas" | Startfilen kördes inne i zip-filen. Högerklicka på zip-filen och välj **Extrahera alla** |
+| "Paketen gick inte att installera" | Datorn har en annan version än Python 3.14 och saknar internet. Anslut den, eller installera 3.14 |
+| "Appen får inte skriva i sin mapp" | Flytta mappen till Dokument |
+| Webbläsaren öppnas inte | Öppna adressen som står i det svarta fönstret |
+| Appen öppnades två gånger | Stäng det ena svarta fönstret. Båda använder samma sparade spel |
 | `uvicorn: command not found` | Den virtuella miljön är inte aktiverad i det fönstret. Kör `source .venv/Scripts/activate` i mappen `backend` |
 | `Could not import module "main"` | Ni står i fel mapp. Gå till `backend` |
-| "Ingen kontakt med backend", eller fel 502 | Backend är inte igång. Starta den i ett eget fönster och ladda om sidan |
-| Sidan är blank | Ladda om med F5. Hjälper inte det, stoppa frontend med Ctrl+C och starta igen |
-| Appen frågar efter spelledarkoden igen | Koden har ändrats. Titta i `backend/.env`, eller i terminalen om raden är tom |
+| "Ingen kontakt med backend", eller fel 502 | Det svarta fönstret är stängt. Dubbelklicka på startfilen igen. Utvecklare: starta backend i ett eget fönster |
+| Sidan är blank | Ladda om med F5. Hjälper inte det, stäng det svarta fönstret och starta igen |
+| Appen frågar efter spelledarkoden igen | Koden har ändrats, eller så är det en annan webbläsare. Koden står i `backend/.env` |
 
 ### Spelarlänkarna
 
 | Det här händer | Gör så här |
 |---|---|
-| Sidan laddar länge och ger upp | Brandväggen stoppar troligen. Öppna Windows-säkerhet, **Brandvägg och nätverksskydd**, **Tillåt en app genom brandväggen** och kryssa i Node.js för privata nätverk |
+| "Appen är startad bara för den här datorn" | Stäng det svarta fönstret och dubbelklicka på `starta-med-spelare` |
+| Sidan laddar länge och ger upp | Brandväggen stoppar troligen. Öppna Windows-säkerhet, **Brandvägg och nätverksskydd**, **Tillåt en app genom brandväggen** och kryssa i Python för privata nätverk |
 | Fortfarande stopp | Kontrollera att wifi-nätet är inställt som **Privat** i Windows |
-| Fel adress i länken | Välj en annan adress under **Bjud in spelare** och kopiera igen |
+| Fel adress i länken | Välj en annan adress under **Bjud in spelare** och skanna eller kopiera igen |
 | Inget hjälper på ett gäst- eller skolnät | Nätet kan blockera trafik mellan enheter. Dela ett nät från en mobil och anslut alla till det |
 | "Länken gäller inte" | Hela länken kom inte med. Kopiera den på nytt |
 | "Omgången finns inte längre" | Omgången är borttagen. Starta en ny och skicka nya länkar |
 
 ### Bra att veta
 
-- Allt sparas i `backend/wargame.db` på spelledarens dator. Stoppa backend och kopiera filen om ni vill ha en säkerhetskopia.
-- Projektorn går att öppna från en annan dator: `http://<spelledarens adress>:5173/#/scenarios/1/projektor`. Siffran är
-  omgångens nummer, samma som i er adressrad.
+- Allt sparas i `backend/wargame.db` på spelledarens dator. Stäng appen och kopiera filen om ni vill ha en säkerhetskopia.
+- **Ny version av appen:** stäng den, packa upp den nya zip-filen och kopiera `backend/wargame.db` och `backend/.env` från den
+  gamla mappen till den nya. Spelen och koden följer med.
+- Projektorn går att öppna från en annan dator: `http://<spelledarens adress>:8000/#/scenarios/1/projektor`. Adressen står
+  i det svarta fönstret. Siffran är omgångens nummer, samma som i er adressrad.
 - Ljudet stängs av under **Inställningar** i spelet, eller uppe till höger på startsidan. Hörs inget: se [Ljudet](#ljudet).

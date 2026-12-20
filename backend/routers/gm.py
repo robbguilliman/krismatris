@@ -1,12 +1,28 @@
 """Roller, inbjudningar och avslöjanden."""
 
+import os
+
+import segno
 from fastapi import APIRouter, HTTPException
 
 from db import mark_changed, open_db
-from models import ActorName, Invite, Me, Motivation, Network, Override, Scenario, ScenarioName
+from models import (
+    ActorName,
+    Invite,
+    Me,
+    Motivation,
+    Network,
+    Override,
+    QrCode,
+    QrRequest,
+    Scenario,
+    ScenarioName,
+)
 from queries import fetch_actor, fetch_actors, fetch_missing_actors, fetch_scenario
 from roles import GM_ONLY, CurrentRole, local_addresses
 from rules import RuleCheck, log_intervention, require_all_actors_ready
+
+QR_BORDER = 4  # ljusa rutor runt koden, annars hittar kameran den inte
 
 router = APIRouter()
 
@@ -27,7 +43,22 @@ def get_me(role: CurrentRole) -> Me:
 @router.get("/api/network", dependencies=GM_ONLY)
 def get_network() -> Network:
     """Datorns adresser i lokala nätverket, till spelarlänkarna."""
-    return Network(addresses=local_addresses())
+    # LOCAL_ONLY sätts av start.py. Med uvicorn och Vite vet servern inte, och då är svaret False.
+    return Network(addresses=local_addresses(), local_only=bool(os.environ.get("LOCAL_ONLY")))
+
+
+@router.post("/api/qr", dependencies=GM_ONLY)
+def create_qr(request: QrRequest) -> QrCode:
+    """Ritar en QR-kod här på datorn. Texten är en spelarlänk med en kod, så den skickas i innehållet
+    och aldrig i adressen, som kan hamna i en logg."""
+    rows = segno.make_qr(request.text).matrix
+    path = "".join(
+        f"M{x + QR_BORDER} {y + QR_BORDER}h1v1h-1z"
+        for y, row in enumerate(rows)
+        for x, is_dark in enumerate(row)
+        if is_dark
+    )
+    return QrCode(size=len(rows) + 2 * QR_BORDER, path=path)
 
 
 @router.get("/api/scenarios/{scenario_id}/invites", dependencies=GM_ONLY)

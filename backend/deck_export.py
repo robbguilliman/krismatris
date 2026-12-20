@@ -16,7 +16,7 @@ from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.util import Emu, Pt
 
-from deck import row_height
+from deck import LEAD_HEIGHT, row_height
 from models import Block, ChartBlock, Deck, ListBlock, Slide, SlideSource, TableBlock, TextBlock
 
 # Samma färger som i frontend/src/index.css och chartSeries.js.
@@ -48,6 +48,7 @@ class SourceStyle(NamedTuple):
 
 STYLES: dict[SlideSource, SourceStyle] = {
     "data": SourceStyle(MUTED, MSO_SHAPE.CAN),  # en cylinder, som en databas
+    "players": SourceStyle(RGBColor(0x8F, 0xD3, 0xC7), MSO_SHAPE.RECTANGULAR_CALLOUT),  # pratbubbla
     "ai": SourceStyle(RGBColor(0xE8, 0xB4, 0xF0), MSO_SHAPE.STAR_4_POINT),
 }
 
@@ -105,10 +106,15 @@ def draw_frame(page: Any, slide: Slide, number: str) -> None:
 
 
 def draw_blocks(page: Any, slide: Slide) -> None:
-    """Ett diagram eller en tabell ligger överst. Text får sin egen ruta, under dem om de finns."""
+    """Ett diagram eller en tabell ligger överst. Text får sin egen ruta, under dem om de finns. Bara
+    en text som står före en tabell hamnar över den."""
     top = 330 if slide.kind in BIG_TITLES else 112
     size = 22
-    for block in slide.blocks:
+    blocks = slide.blocks
+    if len(blocks) > 1 and isinstance(blocks[0], TextBlock) and isinstance(blocks[1], TableBlock):
+        draw_text(page, [blocks[0]], top, 16)
+        top, blocks = top + LEAD_HEIGHT, blocks[1:]
+    for block in blocks:
         if isinstance(block, ChartBlock):
             draw_chart(page, block, top)
             top, size = 535, 16
@@ -116,7 +122,7 @@ def draw_blocks(page: Any, slide: Slide) -> None:
             draw_table(page, block, top)
             heights = [row_height(cells, block.widths) for cells in block.rows]
             top, size = top + 60 + sum(heights), 16
-    texts = [block for block in slide.blocks if isinstance(block, TextBlock | ListBlock)]
+    texts = [block for block in blocks if isinstance(block, TextBlock | ListBlock)]
     if texts:
         draw_text(page, texts, top, size)
 
@@ -166,10 +172,13 @@ def fill_cell(
     cell.fill.fore_color.rgb = background
     cell.margin_left = cell.margin_right = px(12)
     cell.margin_top = cell.margin_bottom = px(8)
-    paragraph = cell.text_frame.paragraphs[0]
+    frame = cell.text_frame
     if mark:
-        write(paragraph, "■ ", size, RGBColor.from_string(mark.lstrip("#").upper()), font)
-    write(paragraph, text, size, INK, font)
+        color = RGBColor.from_string(mark.lstrip("#").upper())
+        write(frame.paragraphs[0], "■ ", size, color, font)
+    for index, line in enumerate(text.split("\n")):
+        paragraph = frame.add_paragraph() if index else frame.paragraphs[0]
+        write(paragraph, line, size, INK, font)
 
 
 def draw_chart(page: Any, block: ChartBlock, top: float) -> None:
@@ -297,4 +306,4 @@ def one_line(text: str) -> str:
 
 
 def table_cell(text: str) -> str:
-    return one_line(text).replace("|", "\\|")
+    return "<br>".join(one_line(line) for line in text.split("\n")).replace("|", "\\|")

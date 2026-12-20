@@ -12,8 +12,11 @@ Hur koden i Krigsspelsledaren hänger ihop. Läs den innan du ändrar något. Va
 | Databas | SQLite, utan ORM | `backend/wargame.db`, skapas vid start |
 | AI | Claude via Anthropics Python-bibliotek | `backend/ai_*.py`, `scenario_ai.py` och `analysis_ai.py` |
 
-Webbläsaren anropar `/api` på port 5173, och Vite skickar det vidare till backend på port 8000. Alla adresser
+Under utveckling anropar webbläsaren `/api` på port 5173, och Vite skickar det vidare till backend på port 8000. Alla adresser
 finns på <http://localhost:8000/docs> när backend är igång.
+
+Hos en spelledare är appen ett enda program: `start.py` startar backend, som också visar den färdigbyggda webbsidan
+(`website.py`). Se [Startprogrammet och zip-filen](#startprogrammet-och-zip-filen).
 
 Testerna körs i mappen `backend`, med den virtuella miljön aktiverad:
 
@@ -94,12 +97,23 @@ pytest
    underlag, allt skickat som data och inte i uppdraget. Svaret sparas i `ai_analyses` och skickas bara med
    AI-statusen, som är för spelledaren. `build_parts` tar bort påståenden vars drag inte finns, och märker
    regler som inte är citerade ur underlaget. Bara delar med status `godkänd` läggs till i leken
-   (`add_analysis`), och en ändrad text måste godkännas igen. `scenarios.ai_summary` är äldre förslag som
+   (`ai_slides`), och en ändrad text måste godkännas igen. `scenarios.ai_summary` är äldre förslag som
    bara går att läsa.
 15. **Alla bilder kommer från samma lek.** `build_deck` i `deck.py` gör rapporten till en `Deck`, och
    presentationen, PDF:en, PowerPoint och Markdown ritar bara den. Nytt innehåll läggs i `deck.py`, aldrig i
    ett av formaten. Handlingar som inte är avslöjade kommer aldrig med. Varje bild har en källa (`source`)
    med etikett och sidfot. Utseendet per källa finns i `deckSources.jsx` och `STYLES` i `deck_export.py`.
+   Källorna är `data`, `players` och `ai`, och `include` i adressen väljer dem. Ordningen följer frågorna i en
+   AAR: vad ville vi, vad hände, varför, vad gör vi nu. En källas bilder ändras aldrig av de andra källorna.
+16. **Spelarnas svar är deras egna.** Tabellen `reflections` har högst ett svar per aktör. Det går att skriva från
+   att omgången är avslutad tills målen avslöjas, sedan svarar servern 409. Före avslöjandet får spelledaren bara
+   veta vilka som har svarat (`ReflectionStatus`), och rapporten innehåller inga svar för någon roll
+   (`visible_reflections`). Spelledaren kan utesluta ett svar men aldrig ändra det. Svaren kapas aldrig på
+   bilderna. AI-analysen läser varken svaren, åtgärderna eller bilden om oddsen (`NOT_FOR_AI`).
+17. **En åtgärd bygger på en lärdom som finns.** Servern hämtar lärdomens text och drag (`find_lesson`), och en
+   lärdom från AI:n måste vara godkänd. Texten sparas i `action_items.lesson`, så att åtgärden går att förstå även om
+   insikten tas bort. Ansvarig är en roll: formuläret varnar för namn, servern nekar bara e-post och
+   telefonnummer.
 
 ## Lägen
 
@@ -124,6 +138,8 @@ Beroendena går åt ett håll: `routers` → `rules` och `templates` →
 | Fil | Innehåll |
 |---|---|
 | `main.py` | appen, CORS och start |
+| `start.py` | startprogrammet bakom `starta.bat`: paket, spelledarkod, port och webbläsare |
+| `website.py` | visar `frontend/dist` från samma port som API:et |
 | `models.py` | Pydantic-modeller och gränsvärden |
 | `queries.py` | hämtar, bygger svar och filtrerar efter roll |
 | `rules.py` | regler som kan säga nej, och loggen över ingrepp |
@@ -146,6 +162,31 @@ Beroendena går åt ett håll: `routers` → `rules` och `templates` →
 | `deck_export.py` | ritar bilderna som PowerPoint och Markdown |
 
 En ny router läggs till i `ROUTERS` i `routers/__init__.py`. Testerna läser samma lista.
+
+## Startprogrammet och zip-filen
+
+`starta.bat` och `starta.command` kör `backend/start.py`. Med `--med-spelare` når hela nätverket appen, annars bara den
+egna datorn.
+
+1. **Första gången** skapas `backend/.venv` och paketen installeras, från `wheelhouse/` om den finns och annars från
+   internet. Det görs om när `requirements.txt` eller Python byts. Därför får filen bara importera standardbiblioteket
+   högst upp.
+2. **Spelledarkoden** skapas i `.env` om den saknas. Webbläsaren öppnas på `#/start/<kod>`, som sparar koden och tar bort
+   den ur adressfältet. Det efter `#` skickas aldrig till någon server och hamnar inte i någon logg.
+3. **Porten** är den första lediga från 8000 till 8010.
+4. `LOCAL_ONLY` säger till `/api/network` att spelarlänkarna inte fungerar, och då förklarar **Bjud in spelare** vad som
+   ska göras.
+
+`website.py` gör inget när `frontend/dist` saknas. Har du byggt den visar även `uvicorn` den på port 8000, men den följer
+inte med när du ändrar i koden. Använd port 5173 under utveckling.
+
+**Ge ut en ny version:** committa, och kör `backend/.venv/Scripts/python scripts/bygg_release.py 1.1`. Skriptet bygger
+webbsidan, hämtar paketen för Windows och Python 3.14 och skriver zip-filen och dess kontrollsumma till `release/`.
+Det tar bara med filer som finns i git, så databasen, `.env` och egna anteckningar kan inte följa med. Ladda upp båda
+filerna under Releases.
+
+QR-koderna ritas på servern av `segno` (`POST /api/qr`). En spelarlänk är en nyckel, så den skickas aldrig till en
+extern tjänst.
 
 ## Kartmallar
 
@@ -173,7 +214,7 @@ Komponenterna ligger i `frontend/src/components/`, sidorna i `frontend/src/pages
 | Del | Router | Frontend |
 |---|---|---|
 | Scenario, drag, rapport | `scenarios.py` | `ScenarioView`, `StepPath`, `ActorList`, `ToolList`, `ToolDialog`, `SituationSummary`, `TurnSummary`, `GmMenu`, `Report`, `TurnStepper` |
-| Mallar, omgångar | `templates.py` | `TemplateCard`, `PlayIntro`, `FinishRun`, `ScenarioCard` |
+| Mallar, omgångar | `templates.py` | `TemplateCard`, `PlayIntro`, `ScenarioCard` |
 | Import och export | `packages.py`, `package_map.py` | `ImportScenario`, `ImportReview`, `ScenarioReview` (delas med Nytt scenario), `ImportChecklist`, `AiInstruction`, `ExportScenario` |
 | AI-hjälp i Nytt scenario | `ai.py` (med `scenario_ai.py`) | `SetupAi`, `DetailsReview` |
 | Lägen | `gm.py` | `Feature`, `SwitchMode`, `ModePicker`, `TurnLine` |
@@ -186,6 +227,7 @@ Komponenterna ligger i `frontend/src/components/`, sidorna i `frontend/src/pages
 | Ingrepp | `rules.py`, `actions.py`, `cards.py` | `OverrideDialog`, `GmDecision`, `InterventionReport` |
 | Improvisera | `cards.py`, `packages.py`, `map.py`, `actors.py`, `situation.py` (händelser) | `Improvise` och `Improvise*`, `PlacePicker`, `GmEvents` |
 | AI | `ai.py` (med `ai_advisor.py`, `ai_cost.py`, `ai_log.py`) | `AiAdvice`, `Narrative`, `AiPanel`, `AiMaterial`, `AiPrice` |
+| Spelarnas svar, åtgärder | `debrief.py` | `Closing`, `ReflectionForm`, `ReflectionReport`, `ActionItemList`, `ActionItemButton` |
 | AI-analys efter spelet | `ai.py` (med `analysis_ai.py`) | `AnalysisPanel`, `AnalysisPart`, `LessonsPanel` (äldre förslag) |
 | Presentation | `deck.py` | `DeckPanel`, `Presentation`, `DeckSlide`, `DeckChart`, `PrintDeck`, `MethodNote` |
 

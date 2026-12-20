@@ -70,7 +70,11 @@ const TOPICS = [
   {
     name: 'Insikter',
     feature: 'insights',
-    text: 'Markera insikt sparar en lärdom, risk eller fråga medan ni spelar. De samlas överst i efterhandsanalysen.',
+    text: 'Markera insikt sparar en lärdom, risk eller fråga medan ni spelar. De samlas i efterhandsanalysen, där de kan bli åtgärder.',
+  },
+  {
+    name: 'Efter spelet',
+    text: 'Öppna efterhandsanalysen och avsluta omgången. Då får spelarna tre frågor på sin skärm. Avslöja målen när alla har svarat. Gör sedan lärdomarna till åtgärder och visa presentationen.',
   },
 ]
 
@@ -98,6 +102,10 @@ const PLAYER_TOPICS = [
     name: 'Dolda markörer',
     feature: 'hidden_tokens',
     text: 'Dina markörer på kartan har vit ram. Är ramen streckad ser bara du och spelledaren markören, tills spelledaren bekräftar positionen.',
+  },
+  {
+    name: 'Efter spelet',
+    text: 'När spelledaren avslutar omgången får du tre frågor: vad ni ville, vad ni trodde om de andra och vad som överraskade er. Svaren visas för alla när målen avslöjas.',
   },
 ]
 

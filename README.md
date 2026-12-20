@@ -117,10 +117,39 @@ exempelspelet.*
 
 ## Kom igång
 
-Bara spelledarens dator behöver det här. Spelarna behöver en webbläsare. Installera Python, Node.js och Git
-först. Appen är utvecklad med Python 3.14 och Node 22. Kommandona är för Git Bash i Windows.
+### För spelledare
 
-**1. Hämta koden och skapa inställningsfilen**
+Bara spelledarens dator behöver appen. Spelarna behöver en webbläsare.
+
+1. **Installera Python** från [python.org](https://www.python.org/downloads/) om datorn saknar det. Kryssa i
+   **Add python.exe to PATH**. Med Python 3.14 på Windows startar appen utan internet. Med 3.12 eller 3.13 behöver den
+   internet första gången.
+2. **Ladda ner** `krigsspelsledaren-<version>.zip` under
+   [Releases](https://github.com/robbguilliman/krismatris/releases). Högerklicka på filen och välj **Extrahera alla**.
+3. **Dubbelklicka på en startfil:**
+
+   | Fil | När |
+   |---|---|
+   | `starta.bat` | Ni spelar på en enda dator |
+   | `starta-med-spelare.bat` | Spelarna ansluter med mobil eller egen dator |
+
+   Varnar Windows, klicka på **Mer information** och **Kör ändå**. Första starten tar ett par minuter.
+4. Webbläsaren öppnas och ni är inloggade som spelledare. Klicka på **Spela exemplet: Stormen över Västerö**.
+
+Stäng det svarta fönstret när ni är klara. Spelet är sparat.
+
+På Mac heter filerna `starta.command` och `starta-med-spelare.command`. De är inte provade på en riktig Mac.
+
+![Startsidan med knappar för att spela exemplet, göra ett nytt scenario eller importera ett](screenshots/startsida.png)
+
+Hur ni ansluter projektor och mobiler står i [guiden](SPELGUIDE.md#1-förbered-rummet). Där står också vad ni gör
+[om något krånglar](SPELGUIDE.md#8-om-något-krånglar).
+
+### För utvecklare
+
+Installera Python 3.14, Node 22 och Git. Kommandona är för Git Bash i Windows.
+
+**1. Hämta koden**
 
 ```bash
 git clone https://github.com/robbguilliman/krismatris.git
@@ -128,7 +157,7 @@ cd krismatris
 cp -n backend/.env.example backend/.env
 ```
 
-Öppna `backend/.env` i en textredigerare och skriv en egen kod efter `GM_CODE=`. Den är spelledarens lösenord.
+Öppna `backend/.env` och skriv en egen kod efter `GM_CODE=`. Den är spelledarens lösenord.
 
 **2. Starta backend**
 
@@ -136,7 +165,7 @@ cp -n backend/.env.example backend/.env
 cd backend
 python -m venv .venv
 source .venv/Scripts/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 uvicorn main:app --reload
 ```
 
@@ -150,12 +179,14 @@ npm install
 npm run dev -- --host
 ```
 
-**4. Spela.** Öppna <http://localhost:5173> och klicka på **Spela exemplet: Stormen över Västerö**.
+**4. Öppna** <http://localhost:5173>.
 
-![Startsidan med knappar för att spela exemplet, göra ett nytt scenario eller importera ett](screenshots/startsida.png)
+Testerna körs med `pytest` i mappen `backend`. Zip-filen till spelledare byggs så här, se
+[ARKITEKTUR.md](ARKITEKTUR.md):
 
-Hur ni ansluter projektor och mobiler står i [guiden](SPELGUIDE.md#1-förbered-rummet). Där står också vad ni gör
-[om något krånglar](SPELGUIDE.md#8-om-något-krånglar).
+```bash
+backend/.venv/Scripts/python scripts/bygg_release.py 1.0
+```
 
 ## Dokumenten
 

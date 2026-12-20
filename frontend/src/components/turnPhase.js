@@ -138,7 +138,11 @@ const genitive = (name) => (/[sxz]$/i.test(name) ? name : `${name}s`)
 
 // Vad spelaren själv ska göra nu, som en enda rad. me är spelarens aktör.
 export function playerTask(scenario, me) {
-  if (scenario.status === 'finished') return 'Spelet är avslutat.'
+  if (scenario.status === 'finished') {
+    return scenario.goals_revealed
+      ? 'Spelet är avslutat.'
+      : 'Spelet är avslutat. Svara på tre frågor om det.'
+  }
   const actions = scenario.actions.filter((action) => action.turn === scenario.current_turn)
   if (!isRevealed(scenario)) {
     if (!actions.some((action) => action.actor_id === me.id)) {

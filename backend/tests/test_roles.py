@@ -16,6 +16,7 @@ from roles import PUBLIC, Role, get_role
 from routers import ROUTERS
 from routers.actions import create_action, create_counter, delete_counter, update_action
 from routers.actors import create_actor
+from routers.debrief import get_reflections, save_reflection
 from routers.gm import get_me
 from routers.scenarios import (
     create_scenario,
@@ -75,7 +76,12 @@ def test_invites_and_network_are_only_for_the_gm(monkeypatch: pytest.MonkeyPatch
     _, invites = request("GET", "/api/scenarios/1/invites", GM)
     assert [invite["path"] for invite in invites] == [f"/#/spela/{c}" for c in player_codes()]
     assert (invites[1]["name"], invites[1]["color"]) == ("Kraftbolaget", "#eab308")
-    assert request("GET", "/api/network", GM) == (200, {"addresses": ["192.168.1.20"]})
+    assert request("GET", "/api/network", GM) == (
+        200,
+        {"addresses": ["192.168.1.20"], "local_only": False},
+    )
+    monkeypatch.setenv("LOCAL_ONLY", "1")
+    assert request("GET", "/api/network", GM)[1]["local_only"] is True
     assert request("GET", "/api/scenarios/99/invites", GM)[0] == 404
 
 
@@ -96,6 +102,8 @@ def test_every_endpoint_is_locked_or_open_on_purpose() -> None:
         update_action,
         create_counter,
         delete_counter,
+        get_reflections,
+        save_reflection,
     }
     unlocked = {}
     for router in ROUTERS:

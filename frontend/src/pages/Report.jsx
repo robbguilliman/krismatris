@@ -1,23 +1,32 @@
 import { useEffect, useState } from 'react'
-import { getAiStatus, getReport, revealGoals, updateGoalResult, updateScenario } from '../api.js'
+import {
+  createActionItem,
+  excludeReflection,
+  getAiStatus,
+  getReport,
+  revealGoals,
+  updateGoalResult,
+  updateScenario,
+} from '../api.js'
 import { AiContext } from '../aiContext.js'
+import ActionItemList from '../components/ActionItemList.jsx'
 import AnalysisPanel from '../components/AnalysisPanel.jsx'
+import Closing from '../components/Closing.jsx'
 import ConclusionsForm from '../components/ConclusionsForm.jsx'
-import ConfirmButton from '../components/ConfirmButton.jsx'
 import DeckPanel from '../components/DeckPanel.jsx'
 import Feature from '../components/Feature.jsx'
 import GoalResult from '../components/GoalResult.jsx'
-import FinishRun from '../components/FinishRun.jsx'
 import IndicatorReport from '../components/IndicatorReport.jsx'
 import InsightReport from '../components/InsightReport.jsx'
 import InterventionReport from '../components/InterventionReport.jsx'
 import LessonsPanel from '../components/LessonsPanel.jsx'
 import Map from '../components/Map.jsx'
+import ReflectionReport from '../components/ReflectionReport.jsx'
 import SituationBar from '../components/SituationBar.jsx'
 import SituationReport from '../components/SituationReport.jsx'
 import TurnActions from '../components/TurnActions.jsx'
 import SectionTitle from '../components/SectionTitle.jsx'
-import { ModeContext, isOn } from '../features.js'
+import { ModeContext } from '../features.js'
 import { withLabels } from '../components/moveLabels.js'
 
 // Efterhandsanalys (AAR, After Action Review).
@@ -36,16 +45,23 @@ function Report({ scenarioId }) {
 
   const refreshAi = () => getAiStatus(scenarioId).then(setAiStatus, () => {})
 
-  // Gör en ändring och hämtar rapporten på nytt.
+  // Gör en ändring och hämtar rapporten på nytt. Ett fel visas av den som anropar.
+  async function changeAndReload(change) {
+    await change()
+    setReport(await getReport(scenarioId))
+  }
+
+  // Samma sak, men felet visas högst upp på sidan.
   async function runAndReload(change) {
     setError(null)
     try {
-      await change()
-      setReport(await getReport(scenarioId))
+      await changeAndReload(change)
     } catch (err) {
       setError(err.message)
     }
   }
+
+  const addItem = (item) => changeAndReload(() => createActionItem(scenarioId, item))
 
   if (!report) {
     return <p className={error ? 'text-red-400' : 'text-muted'}>{error ?? 'Hämtar analys'}</p>
@@ -69,24 +85,39 @@ function Report({ scenarioId }) {
           </a>
         </SituationBar>
 
+        <section>
+          <SectionTitle>Avslutningen</SectionTitle>
+          {error && (
+            <p role="alert" className="mb-4 text-red-400">
+              {error}
+            </p>
+          )}
+          <Closing
+            report={report}
+            onFinish={(status) => runAndReload(() => updateScenario(scenarioId, { status }))}
+            onReveal={() => runAndReload(() => revealGoals(scenarioId))}
+          />
+        </section>
+
+        <Feature name="reflections">
+          <ReflectionReport
+            reflections={report.reflections}
+            actors={actors}
+            onExclude={(id, excluded) => changeAndReload(() => excludeReflection(id, excluded))}
+          />
+        </Feature>
+
         <Feature name="insights">
-          <InsightReport turns={turns} actors={actors} />
+          <InsightReport
+            turns={turns}
+            actors={actors}
+            items={report.action_items}
+            onAddItem={addItem}
+          />
         </Feature>
 
         <section>
           <SectionTitle>Utfall per aktör</SectionTitle>
-          {report.has_secret_goals && !scenario.goals_revealed && (
-            <p className="mb-4">
-              Aktörerna har dolda mål.{' '}
-              <ConfirmButton
-                label="Avslöja dolda mål"
-                confirmLabel="Ja, avslöja för alla"
-                note={`Målen visas då även på projektorn${isOn(scenario, 'hidden_tokens') ? ', och dolda markörer visas i analysen' : ''}. Bara en nollställning döljer dem igen.`}
-                onConfirm={() => runAndReload(() => revealGoals(scenarioId))}
-              />
-            </p>
-          )}
-          {error && <p className="mb-4 text-red-400">{error}</p>}
           {actors.length === 0 && <p className="text-muted">Inga aktörer.</p>}
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             {actors.map((actor) => (
@@ -181,10 +212,17 @@ function Report({ scenarioId }) {
           <section>
             <SectionTitle>AI-analys</SectionTitle>
             <AiContext value={{ status: aiStatus, refresh: refreshAi }}>
-              <AnalysisPanel report={report} />
+              <AnalysisPanel report={report} onAddItem={addItem} />
             </AiContext>
           </section>
         )}
+
+        <Feature name="action_items">
+          <section>
+            <SectionTitle>Åtgärder</SectionTitle>
+            <ActionItemList report={report} onChange={changeAndReload} />
+          </section>
+        </Feature>
 
         <section>
           <SectionTitle>Presentation</SectionTitle>
@@ -193,11 +231,6 @@ function Report({ scenarioId }) {
             hasAnalysis={Boolean(aiStatus?.analysis.some(({ status }) => status === 'godkänd'))}
           />
         </section>
-
-        <FinishRun
-          finished={scenario.status === 'finished'}
-          onChange={(status) => runAndReload(() => updateScenario(scenarioId, { status }))}
-        />
       </main>
     </ModeContext>
   )

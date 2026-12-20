@@ -90,7 +90,7 @@ function DeckTable({ block }) {
         {block.rows.map((cells, row) => (
           <tr key={row} className="align-top odd:bg-panel">
             {cells.map((text, column) => (
-              <td key={column} className="px-3 py-2 wrap-anywhere">
+              <td key={column} className="px-3 py-2 wrap-anywhere whitespace-pre-line">
                 {column === block.color_column && block.colors[row] && (
                   <span
                     className="mr-2 inline-block size-3.5"

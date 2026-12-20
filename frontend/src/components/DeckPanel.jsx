@@ -5,19 +5,26 @@ import MethodNote from './MethodNote.jsx'
 import PrintDeck from './PrintDeck.jsx'
 import { fileName, saveFile } from './saveFile.js'
 
-// Vad som ska med i presentationen och filerna. Nyckeln skickas till servern som include.
+// Källorna som går att ta med, i den ordning de visas. Nycklarna skickas till servern som include.
 const CONTENTS = [
   ['data', 'Speldata'],
-  ['data,ai', 'Speldata och AI-analys'],
-  ['ai', 'Bara AI-analys'],
+  ['players', 'Spelarna'],
+  ['ai', 'AI-analys'],
 ]
 
 // Visar och sparar efterhandsanalysen som bilder. Alla format har samma bilder.
 // hasAnalysis är sant när minst en del av AI-analysen är godkänd.
 function DeckPanel({ report, hasAnalysis }) {
   const { scenario } = report
-  const [chosen, setChosen] = useState('data')
-  const include = hasAnalysis ? chosen : 'data'
+  const [chosen, setChosen] = useState(['data'])
+  const available = {
+    data: true,
+    players: scenario.goals_revealed && report.reflections.some(({ excluded }) => !excluded),
+    ai: hasAnalysis,
+  }
+  const include = CONTENTS.map(([key]) => key)
+    .filter((key) => available[key] && chosen.includes(key))
+    .join(',')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [printing, setPrinting] = useState(null) // leken som skrivs ut
@@ -56,47 +63,60 @@ function DeckPanel({ report, hasAnalysis }) {
         {CONTENTS.map(([key, name]) => (
           <label
             key={key}
-            className={`mr-6 inline-flex items-center gap-2 ${hasAnalysis || key === 'data' ? '' : 'text-muted'}`}
+            className={`mr-6 inline-flex items-center gap-2 ${available[key] ? '' : 'text-muted'}`}
           >
             <input
-              type="radio"
-              name="deck-content"
-              checked={include === key}
-              disabled={!hasAnalysis && key !== 'data'}
-              onChange={() => setChosen(key)}
+              type="checkbox"
+              checked={available[key] && chosen.includes(key)}
+              disabled={!available[key]}
+              onChange={() =>
+                setChosen(
+                  chosen.includes(key) ? chosen.filter((other) => other !== key) : [...chosen, key],
+                )
+              }
               className="size-4 accent-accent"
             />
             {name}
           </label>
         ))}
+        {!available.players && (
+          <p className="mt-1 text-sm text-muted">
+            Spelarna går att välja när svaren är låsta och minst ett är med.
+          </p>
+        )}
         {!hasAnalysis && (
           <p className="mt-1 text-sm text-muted">
             AI-analysen går att välja när minst en del av den är godkänd.
           </p>
         )}
+        {!include && (
+          <p role="status" className="mt-1 text-sm text-accent">
+            Välj minst en källa.
+          </p>
+        )}
       </fieldset>
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" onClick={present}>
+        <Button type="button" disabled={!include} onClick={present}>
           Presentera
         </Button>
         <Button
           secondary
           type="button"
-          disabled={busy}
+          disabled={busy || !include}
           onClick={() => run(async () => setPrinting(await getDeck(scenario.id, include)))}
         >
           Spara som PDF
         </Button>
-        <Button secondary type="button" disabled={busy} onClick={() => download('pptx')}>
+        <Button secondary type="button" disabled={busy || !include} onClick={() => download('pptx')}>
           Ladda ner PowerPoint
         </Button>
-        <Button secondary type="button" disabled={busy} onClick={() => download('md')}>
+        <Button secondary type="button" disabled={busy || !include} onClick={() => download('md')}>
           Ladda ner Markdown
         </Button>
       </div>
       <div className="space-y-1 text-sm text-muted">
         <p>
-          Alla format har samma bilder. Argumenten står i anteckningarna i PowerPoint och Markdown.
+          Alla format har samma bilder, och varje bild visar sin källa. Argumenten står i anteckningarna i PowerPoint och Markdown.
           Spara slutsatserna först, så kommer de med.
         </p>
         {report.has_secret_goals && !scenario.goals_revealed && (

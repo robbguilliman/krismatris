@@ -8,7 +8,7 @@ import ConfirmButton from './ConfirmButton.jsx'
 
 // AI-analysen av en avslutad omgång. Spelledaren godkänner, ändrar eller stryker varje del, och bara
 // det godkända kommer med i presentationen. Speldatan ändras aldrig.
-function AnalysisPanel({ report }) {
+function AnalysisPanel({ report, onAddItem }) {
   const { status, refresh } = useAi()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -19,9 +19,9 @@ function AnalysisPanel({ report }) {
 
   let missing = null // det som måste göras före frågan
   if (aiIsOff) missing = 'AI:n är avstängd i den här omgången. Välj en modell i rutan AI och kostnad i spelet.'
-  else if (scenario.status !== 'finished') missing = 'Avsluta omgången längst ner på sidan först.'
+  else if (scenario.status !== 'finished') missing = 'Avsluta omgången först, under Avslutningen högst upp på sidan.'
   else if (report.has_secret_goals && !scenario.goals_revealed)
-    missing = 'Avslöja de dolda målen först, under Utfall per aktör.'
+    missing = 'Avslöja de dolda målen först, under Avslutningen högst upp på sidan.'
   else if (!status.has_key) missing = 'API-nyckel saknas i backend/.env.'
   const canAsk = !busy && !missing && !isBudgetSpent(status)
 
@@ -65,7 +65,13 @@ function AnalysisPanel({ report }) {
           )}
           <ul className="space-y-3">
             {analysis.map((part) => (
-              <AnalysisPart key={part.id} part={part} onChanged={refresh} />
+              <AnalysisPart
+                key={part.id}
+                part={part}
+                items={report.action_items}
+                onChanged={refresh}
+                onAddItem={onAddItem}
+              />
             ))}
           </ul>
         </>

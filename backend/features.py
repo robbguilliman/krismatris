@@ -17,6 +17,9 @@ FEATURES: dict[str, list[Mode]] = {
     "event_deck": ["full"],  # händelsekorten
     "hidden_tokens": ["full"],  # ägaren ser sina obekräftade markörer
     "radar": ["full"],  # radarn på kartan och "Nära"
+    "reflections": ["grund", "full"],  # spelarnas svar efter spelet
+    "action_items": ["grund", "full"],  # åtgärdslistan
+    "odds": ["grund", "full"],  # bilden Gick mot oddsen
     "turn_steps": ["full"],  # stegraden. Utan den visas en enda rad om draget
     "public_timeline": ["grund"],  # tidslinjen på projektorn och hos spelarna
 }
@@ -30,6 +33,8 @@ LABELS = {
     "insights": "Insikter",
     "event_deck": "Händelsekort",
     "hidden_tokens": "Dolda markörer",
+    "reflections": "Spelarnas svar",
+    "action_items": "Åtgärder",
 }
 
 

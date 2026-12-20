@@ -12,6 +12,11 @@ export const SOURCES = {
       </>
     ),
   },
+  players: {
+    color: '#8fd3c7',
+    // En pratbubbla.
+    icon: <path d="M3 4h18v12H11l-5 5v-5H3z" />,
+  },
   ai: {
     color: '#e8b4f0',
     // En stjärna med fyra uddar.

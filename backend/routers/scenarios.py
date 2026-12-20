@@ -26,6 +26,7 @@ from queries import (
     build_action,
     build_actors,
     count_deck,
+    fetch_action_items,
     fetch_actions,
     fetch_actors,
     fetch_events,
@@ -44,6 +45,7 @@ from queries import (
     visible_interventions,
     visible_moves,
     visible_notes,
+    visible_reflections,
     visible_tokens,
 )
 from roles import GM, GM_ONLY, PUBLIC, CurrentRole, require_own_scenario
@@ -283,6 +285,8 @@ def get_report(scenario_id: int, role: CurrentRole) -> Report:
         interventions = visible_interventions(connection, scenario_id, tokens)
         events = fetch_events(connection, scenario_id)
         zones = fetch_zones(connection, scenario_id)
+        reflections = visible_reflections(connection, scenario_id, role, scenario.goals_revealed)
+        action_items = fetch_action_items(connection, scenario_id) if role.name == "gm" else []
 
     actor_results = []
     for actor in actors:
@@ -333,4 +337,6 @@ def get_report(scenario_id: int, role: CurrentRole) -> Report:
             for indicator in indicators
         ],
         interventions=interventions,
+        reflections=reflections,
+        action_items=action_items,
     )
