@@ -52,7 +52,7 @@ function Briefing({
           </button>
         </div>
         <p className="max-w-2xl text-sm text-muted">
-          <strong className="text-ink">Nytt scenario</strong> bygger ni själva i fyra steg, och
+          <strong className="text-ink">Nytt scenario</strong> bygger ni själva i fem steg, och
           spelet startar när allt är klart. <strong className="text-ink">Importera</strong> bygger en komplett
           mall av er text, och visar en checklista över vad som behövs.
         </p>

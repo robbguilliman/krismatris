@@ -85,7 +85,9 @@ plats.
 En **mall** är ett färdigt scenario som aldrig ändras. Varje gång ni startar den skapas en **omgång**: ett helt spel från
 drag 1. "Omgång 2" är alltså det andra spelet på samma mall, inte drag 2.
 
-![Mallar på startsidan, med knapparna Spela grundläge och Spela fullt läge](screenshots/mallar.png)
+![Mallar på startsidan. Kortet för Stormen över Västerö är öppet och visar knapparna Spela grundläge och Spela fullt läge](screenshots/mallar.png)
+
+Klicka på ett kort för att öppna det. Där väljer ni läge och startar.
 
 Börja med **Stormen över Västerö**. Fyra av mallarna är kortare och visar varsin karta: kust, stad, gräns och rutnät.
 **Spänning vid Norrvallsgränsen** är större och gjord för fullt läge.
@@ -94,12 +96,29 @@ Börja med **Stormen över Västerö**. Fyra av mallarna är kortare och visar v
 
 | | Nytt scenario | Importera scenario |
 |---|---|---|
-| Så gör ni | fyller i fyra steg i appen | skriver ett underlag som vanlig text |
-| Passar när | ni vill börja snabbt | ni vill ha med allt, eller någon annan skriver scenariot |
-| Händelsekort, indikatorer och startfakta | bara med AI-hjälpen | ja |
-| Resultat | ett spel som startar direkt, eller en mall med AI-hjälpen | en mall |
+| Så gör ni | fyller i fem steg i appen | skriver ett underlag som vanlig text |
+| Passar när | ni vill bygga direkt i appen, gärna med AI-hjälp | ni har texten klar, eller någon annan skriver scenariot |
+| Händelsekort, indikatorer och startfakta | ja, i steg 4 | ja |
+| Resultat | ett spel som startar direkt, eller en mall | en mall |
 
-**Nytt scenario:** inget sparas förrän ni startar i sista steget. Efter det är aktörerna låsta.
+**Nytt scenario:**
+
+| Steg | Vad ni fyller i |
+|---|---|
+| 1 Scenario | Titel, bakgrund och analysfråga. Bara titeln krävs |
+| 2 Karta | Kartan och vad zonerna heter, eller ingen karta |
+| 3 Aktörer | Två till fyra aktörer med mål, dolda mål och förmågekort |
+| 4 Detaljer | Händelsekort, indikatorer, startfakta, markörer och underlag till AI-rådgivaren. Allt är valfritt |
+| 5 Granska och starta | Läs igenom allt och välj läge. Klicka **Starta spelet**, eller **Spara som mall** för att kunna spela flera gånger |
+
+- **Föreslå med AI** finns i steg 1 till 4 och fyller bara i det som är tomt. I steg 4 har varje del en egen knapp.
+- **Gör om med AI** ersätter det som finns. Skriv gärna vad som ska bli annorlunda, till exempel "mer om sjukvården".
+- **Ångra** längst ned tar tillbaka det senaste, även det AI:n skrev.
+
+![Indikatorerna i steg 4: en ifylld indikator, och rutan för att göra om med AI med önskemålet Mer om sjukvården](screenshots/nytt-scenario-detaljer.png)
+
+Inget sparas förrän ni startar eller sparar en mall. Laddar ni om sidan innan dess försvinner texten. När spelet har startat
+är aktörerna låsta.
 
 **Importera:**
 
@@ -360,7 +379,7 @@ Kryssa i vad som ska med. Varje bild visar sin källa.
 
 Hela spelet fungerar utan AI. AI:n avgör aldrig något och ser aldrig de dolda målen under spelet.
 
-**Slå på den:** klicka på **AI-inställningar** längst ned på startsidan och klistra in en API-nyckel från
+**Slå på den:** klicka på **AI-inställningar** längst upp på startsidan och klistra in en API-nyckel från
 [Claude Console](https://platform.claude.com). Det går bara på datorn som kör appen. Välj sedan modell i spelet, under
 **Inställningar**, **AI och kostnad**.
 
@@ -374,7 +393,7 @@ nyckel är AI:n av.
 
 | När | Vad AI:n gör | Vad ni gör |
 |---|---|---|
-| Före spelet | **Fyll i resten** och **Skapa detaljerna** i Nytt scenario. Det ni själva har skrivit ändras aldrig | Läs igenom allt, även de dolda målen |
+| Före spelet | **Föreslå med AI** i Nytt scenario fyller i det som är tomt. **Gör om med AI** ersätter det som finns, och går att ångra | Läs igenom allt, även de dolda målen |
 | Före slaget | **Fråga AI-rådgivaren** föreslår hur många argument som är starka, och varför | Bedöm själva. Säger den 0 för och 0 mot hittade den inget starkt argument |
 | Efter slaget | **Föreslå text med AI** skriver ett utkast till berättelsen | Ändra och spara |
 | Efter spelet | **Skapa AI-analys** skriver en del per aktör, lärdomar och ett förslag till svar | Godkänn, ändra eller stryk varje del |
