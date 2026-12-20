@@ -100,10 +100,10 @@ eller Markdown**.
 | **Oljan vid Klippevik** | Miljö, hamn och turism när resurserna inte räcker |
 | **Spänning vid Norrvallsgränsen** | En gränskris som växer |
 
-Egna scenarier gör ni i fyra steg i appen, eller importerar från en vanlig textfil. Det finns sju kartor, och ni kan
+Egna scenarier gör ni i fem steg i appen, för hand eller med AI-hjälp, eller importerar från en vanlig textfil. Det finns sju kartor, och ni kan
 också spela med en egen karta på bordet.
 
-<p align="center"><img src="screenshots/nytt-scenario.png" width="720" alt="Nytt scenario, steg 2: sju kartor att välja mellan, eller ingen karta"></p>
+<p align="center"><img src="screenshots/nytt-scenario.png" width="720" alt="Nytt scenario, steg 2: AI-hjälpen överst, sju kartor att välja mellan och zonerna på den valda kartan"></p>
 
 **Grundläget** går att förklara på en minut. **Fullt läge** har dessutom händelsekort, förmågekort, fakta, indikatorer och
 insikter, som på bilderna ovan. Reglerna är desamma, och ni kan byta till fullt läge mitt i spelet.

@@ -44,7 +44,7 @@ spel skickas inte heller. Skriver någon ett personnamn i en handling följer de
 
 ## Stänga av eller låsa AI:n
 
-**Spelledaren:** klicka på **AI-inställningar** längst ned på startsidan och kryssa ur **Tillåt AI i appen**.
+**Spelledaren:** klicka på **AI-inställningar** längst upp på startsidan och kryssa ur **Tillåt AI i appen**.
 
 **IT-avdelningen:** skriv `KRISMATRIS_AI=av` i `backend/.env`, eller sätt samma namn som miljövariabel i Windows. Då
 försvinner AI-knapparna, servern nekar alla AI-anrop och det går inte att slå på AI:n i appen. Den som får ändra filen kan
