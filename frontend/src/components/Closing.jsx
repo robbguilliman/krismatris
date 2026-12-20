@@ -32,8 +32,7 @@ function Closing({ report, onFinish, onReveal }) {
   const count = `${expected.length - waiting.length} av ${expected.length} har svarat`
 
   const warnings = []
-  if (!finished) warnings.push('Omgången är inte avslutad, så spelarna har inte fått svara än.')
-  else if (waiting.length > 0) {
+  if (waiting.length > 0) {
     warnings.push(`${waiting.map(({ name }) => name).join(', ')} har inte svarat.`)
   }
   if (expected.length > 0) warnings.push('Spelarnas svar låses.')
@@ -81,7 +80,8 @@ function Closing({ report, onFinish, onReveal }) {
 
       <Step number={3} title={hasGoals ? 'Avslöja målen' : 'Lås svaren'} done={locked}>
         {locked && <p>{hasGoals ? 'Målen är avslöjade.' : 'Svaren är låsta.'}</p>}
-        {!locked && (
+        {!locked && !finished && <p className="text-sm text-muted">Går när omgången är avslutad.</p>}
+        {!locked && finished && (
           <ConfirmButton
             asButton
             label={hasGoals ? 'Avslöja dolda mål' : 'Lås svaren'}
@@ -90,7 +90,7 @@ function Closing({ report, onFinish, onReveal }) {
             onConfirm={onReveal}
           />
         )}
-        {!locked && expected.length > 0 && <p className="text-sm text-muted">{count}</p>}
+        {!locked && finished && expected.length > 0 && <p className="text-sm text-muted">{count}</p>}
       </Step>
 
       <Step number={4} title="Gå igenom och presentera">

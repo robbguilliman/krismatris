@@ -13,7 +13,7 @@ import {
 } from './turnPhase.js'
 
 // Stegen i spelledarvyn. Spelledaren går framåt med huvudknappen, och kan titta tillbaka.
-const isTurnDecided = (scenario, turnActions) =>
+export const isTurnDecided = (scenario, turnActions) =>
   turnActions.length > 0 &&
   turnActions.every(isDecided) &&
   missingActors(scenario.actors, turnActions, scenario.skipped_actor_ids).length === 0
@@ -50,10 +50,20 @@ export function nextOpen(scenario, open, actorId) {
 }
 
 // Vad huvudknappen gör när inget formulär använder den. run är vad som händer vid ett klick:
-//   { step } gå till steget, { actor } visa aktören, { back }, { reveal } eller { nextTurn }
+//   { step } gå till steget, { actor } visa aktören, { back }, { reveal }, { nextTurn },
+//   { finish } fråga om spelet ska avslutas eller { closing } öppna Avslutningen
 // skip är ett mindre val bredvid, för den som vill gå vidare utan att allt är klart.
+// Med asButton visas det som en diskret knapp.
 // step är steget som gäller, view steget som visas och shown aktören som visas.
 export function mainChoice({ scenario, turnActions, step, view, shown }) {
+  if (scenario.status === 'finished') {
+    return {
+      status: 'Spelet är slut.',
+      hint: 'Fortsätt i Avslutningen. Där kan ni också öppna omgången igen.',
+      label: 'Till Avslutningen',
+      run: { closing: true },
+    }
+  }
   if (view !== step) {
     return {
       status: `Ni tittar på steget ${STEP_NAMES[view - 1]}.`,
@@ -125,5 +135,6 @@ export function mainChoice({ scenario, turnActions, step, view, shown }) {
     hint: 'Utfallet är det nya läget.',
     label: `Starta drag ${scenario.current_turn + 1}`,
     run: { nextTurn: true },
+    skip: { label: 'Avsluta spelet', run: { finish: true }, asButton: true },
   }
 }

@@ -216,9 +216,17 @@ Markörerna är låsta tills en handling i draget är avgjord, och låses igen i
 
 ![Steg 5: en sammanfattning av dragets handlingar, lyckade och misslyckade, och knappen Starta drag 2](screenshots/steg5-klart.png)
 
-Här står allt som hände i draget. Skriv berättelser som saknas och klicka **Starta drag 2**.
+Här står allt som hände i draget. Skriv berättelser som saknas och klicka **Starta drag 2**. Är ni färdiga med hela spelet klickar ni
+**Avsluta spelet** bredvid, se [Avslutningen](#6-avslutningen).
 
 Avslutar ni draget med oavgjorda handlingar får de stämpeln **UTGICK** och räknas varken som lyckade eller misslyckade.
+
+### Ta en paus
+
+Öppna **Tidigare drag** och klicka **Analysen hittills**. Där ser ni utfall per aktör, indikatorernas utveckling och insikterna så
+långt. Spelet avslutas inte, och dolda mål går inte att avslöja därifrån. **Tillbaka till spelet** finns överst.
+
+Ta pausen mellan dragen om ni visar sidan för gruppen. Mitt i ett drag syns även handlingar som ni inte har avslöjat än.
 
 ### Håll läget uppdaterat (fullt läge)
 
@@ -287,12 +295,16 @@ startar ni en ny omgång i stället.
 
 ## 6. Avslutningen
 
-Öppna **Inställningar** och **Visa efterhandsanalys (AAR)**. Räkna med att samtalet här tar tid, det är spelets
-egentliga resultat.
+Klicka **Avsluta spelet** i steget **Klart** och sedan **Ja, avsluta spelet**. Ni kommer direkt till efterhandsanalysen, och
+projektorn visar att spelet är slut. Räkna med att samtalet här tar tid, det är spelets egentliga resultat.
+
+Måste ni sluta mitt i ett drag finns **Avsluta spelet** också uppe till höger, i alla steg. Det som inte är avgjort ligger kvar, så
+ni kan öppna omgången igen och fortsätta.
 
 Rutan **Avslutningen** överst på sidan har stegen i ordning:
 
-1. **Avsluta omgång.** Den flyttas till Avslutade omgångar på startsidan och går att öppna igen.
+1. **Avsluta omgången.** Det är redan gjort om ni klickade på Avsluta spelet. Omgången ligger under Avslutade omgångar på
+   startsidan. **Öppna omgången igen** tar er tillbaka till spelet.
 2. **Spelarna svarar** på tre frågor på sin egen skärm: vad de ville, vad de trodde om de andra och vad som överraskade.
    Ni ser hur många som har svarat och vilka ni väntar på, men inte vad de skriver. En aktör som ni styr får inga frågor.
 3. **Avslöja dolda mål.** Då låses svaren och visas för alla. Saknas något svar får ni en varning, men det går att

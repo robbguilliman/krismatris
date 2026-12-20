@@ -3,6 +3,7 @@ import { getProjectorScenario } from '../api.js'
 import EventCard from '../components/EventCard.jsx'
 import FactList from '../components/FactList.jsx'
 import Feature from '../components/Feature.jsx'
+import GameOver from '../components/GameOver.jsx'
 import GmEvents from '../components/GmEvents.jsx'
 import GoalResult from '../components/GoalResult.jsx'
 import InterventionNote from '../components/InterventionNote.jsx'
@@ -33,11 +34,12 @@ function Projector({ scenarioId }) {
     return () => document.documentElement.classList.remove('projector')
   }, [])
 
-  // Ett nytt drag börjar med läget, överst på sidan.
+  // Ett nytt drag börjar med läget, överst på sidan. Samma sak när spelet är slut.
   const turn = scenario?.current_turn
+  const finished = scenario?.status === 'finished'
   useEffect(() => {
     window.scrollTo(0, 0)
-  }, [turn])
+  }, [turn, finished])
 
   if (gone) return <MissingRun />
   if (!scenario) {
@@ -62,7 +64,7 @@ function Projector({ scenarioId }) {
           )}
         </SituationBar>
 
-        <TurnStepper phase={phaseOf(scenario)} />
+        {finished ? <GameOver scenario={scenario} /> : <TurnStepper phase={phaseOf(scenario)} />}
 
         <div
           className={`grid items-start gap-6 ${
@@ -110,7 +112,7 @@ function Projector({ scenarioId }) {
                 </div>
               )}
               {/* Utan stegraden står samma sak redan överst. */}
-              {!isRevealed(scenario) && (
+              {!isRevealed(scenario) && !finished && (
                 <Feature name="turn_steps">
                   <p className="mb-4 font-mono text-xl font-bold text-accent" aria-live="polite">
                     {readyCount < scenario.actors.length || readyCount === 0

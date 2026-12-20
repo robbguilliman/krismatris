@@ -68,6 +68,7 @@ function Report({ scenarioId }) {
   }
 
   const { scenario, actors, turns, tokens, zones, facts, indicators } = report
+  const finished = scenario.status === 'finished'
   // Ett drag kan ha insikter utan att något annat har hänt.
   const playedTurns = turns.filter(
     ({ actions, cards, events }) => actions.length + cards.length + events.length > 0,
@@ -84,6 +85,12 @@ function Report({ scenarioId }) {
             Tillbaka till spelet
           </a>
         </SituationBar>
+
+        {!finished && (
+          <p className="panel px-5 py-4">
+            <strong className="text-accent">Spelet pågår.</strong> Det här är läget hittills.
+          </p>
+        )}
 
         <section>
           <SectionTitle>Avslutningen</SectionTitle>
@@ -208,7 +215,8 @@ function Report({ scenarioId }) {
           </ConclusionsForm>
         </section>
 
-        {aiStatus && (!isAiOff(aiStatus) || aiStatus.analysis.length > 0) && (
+        {/* AI-analysen bygger på de dolda målen, så den hör till tiden efter spelet. */}
+        {finished && aiStatus && (!isAiOff(aiStatus) || aiStatus.analysis.length > 0) && (
           <section>
             <SectionTitle>AI-analys</SectionTitle>
             <AiContext value={{ status: aiStatus, refresh: refreshAi }}>

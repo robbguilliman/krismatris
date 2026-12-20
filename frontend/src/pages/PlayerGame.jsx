@@ -170,14 +170,16 @@ function PlayerGame({ actorId, scenarioId }) {
 
         {/* På mobilen står uppgiften i sidhuvudet i stället. contents gör att stegraden kan följa
             med när sidan rullas. */}
-        <div className="contents max-lg:hidden">
-          <Feature name="turn_steps">
-            <div className="-mb-6">
-              <SectionTitle>Steg i draget</SectionTitle>
-            </div>
-          </Feature>
-          <TurnStepper phase={phaseOf(scenario)} />
-        </div>
+        {!finished && (
+          <div className="contents max-lg:hidden">
+            <Feature name="turn_steps">
+              <div className="-mb-6">
+                <SectionTitle>Steg i draget</SectionTitle>
+              </div>
+            </Feature>
+            <TurnStepper phase={phaseOf(scenario)} />
+          </div>
+        )}
 
         <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
           <div className={COLUMN}>

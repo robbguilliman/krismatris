@@ -98,6 +98,17 @@ def decide(plans: list[dict]) -> None:
         gm("POST", f"/api/actions/{action_id}/adjudicate", plan)
 
 
+def test_finishing_in_the_middle_of_a_turn_keeps_the_open_actions() -> None:
+    """Oavgjorda handlingar utgår inte, så omgången går att öppna igen och spela vidare."""
+    decide([{"own_roll": 9}])  # bara den första av fyra
+    finish()
+    gm("PATCH", GAME, {"status": "active"})
+    actions = gm("GET", GAME)["actions"]
+    assert [action["success"] for action in actions] == [True, None, None, None]
+    assert not any(action["lapsed"] for action in actions)
+    assert gm("POST", "/api/actions/2/adjudicate", {"own_roll": 9})["success"] is True
+
+
 # --- Spelarnas svar: vem får göra vad ---
 
 

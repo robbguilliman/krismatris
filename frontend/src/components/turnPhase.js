@@ -97,6 +97,9 @@ export function turnPhase(
 
 export const namesOf = (actors) => actors.map(({ name }) => name).join(', ')
 
+// Aktörer som spelledaren styr har ingen egen skärm.
+export const hasPlayers = (scenario) => scenario.actors.some((actor) => !actor.gm_controlled)
+
 // Samma regel som i backend (is_revealed).
 export const isRevealed = (scenario) => scenario.revealed_turn >= scenario.current_turn
 

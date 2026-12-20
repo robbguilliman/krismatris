@@ -27,14 +27,6 @@ function GmMenu({ scenario, onTool, onSwitchMode, loadPackage, onReset }) {
   return (
     <Popover label="Inställningar" align="right" open={open} onOpenChange={setOpen}>
       <div className="flex flex-col items-start gap-3">
-        <p>
-          <a
-            href={`#/scenarios/${scenario.id}/report`}
-            className="font-mono text-accent underline underline-offset-4"
-          >
-            Visa efterhandsanalys (AAR)
-          </a>
-        </p>
         <Button secondary type="button" onClick={() => openTool('bjudin')}>
           Bjud in spelare
         </Button>

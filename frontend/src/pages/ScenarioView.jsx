@@ -32,6 +32,7 @@ import {
   unlockAssessment,
   updateAction,
   updateAi,
+  updateScenario,
   updateToken,
   updateInsight,
   updateNote,
@@ -43,6 +44,7 @@ import AiPanel from '../components/AiPanel.jsx'
 import Background from '../components/Background.jsx'
 import Crosshair from '../components/Crosshair.jsx'
 import EventDeck from '../components/EventDeck.jsx'
+import FinishGame from '../components/FinishGame.jsx'
 import Feature from '../components/Feature.jsx'
 import GmEvents from '../components/GmEvents.jsx'
 import GmMenu from '../components/GmMenu.jsx'
@@ -73,6 +75,7 @@ import TurnSummary from '../components/TurnSummary.jsx'
 import SectionTitle from '../components/SectionTitle.jsx'
 import {
   currentStep,
+  isTurnDecided,
   mainChoice,
   nextOpen,
   openActors,
@@ -223,6 +226,15 @@ function ScenarioView({ scenarioId }) {
     toTop()
   }
 
+  function openReport() {
+    window.scrollTo(0, 0)
+    window.location.hash = `#/scenarios/${scenarioId}/report`
+  }
+
+  async function handleFinish() {
+    if (await runAndDeselect(() => updateScenario(scenarioId, { status: 'finished' }))) openReport()
+  }
+
   // Det som huvudknappen gör, se mainChoice.
   function run(what) {
     if (what.back) setLookBack(null)
@@ -230,6 +242,8 @@ function ScenarioView({ scenarioId }) {
     else if (what.actor) pickActor(what.actor)
     else if (what.reveal) handleReveal()
     else if (what.nextTurn) handleNextTurn()
+    else if (what.finish) setTool('avsluta')
+    else if (what.closing) openReport()
   }
 
   // Efter en sparad handling visas nästa aktör som inte har lämnat in.
@@ -352,7 +366,11 @@ function ScenarioView({ scenarioId }) {
   ].filter(Boolean)
 
   const choice = mainChoice({ scenario, turnActions, step, view, shown })
-  const skip = choice.skip && (
+  const skip = choice.skip?.asButton ? (
+    <Button secondary type="button" onClick={() => run(choice.skip.run)}>
+      {choice.skip.label}
+    </Button>
+  ) : choice.skip && (
     <button
       type="button"
       onClick={() => run(choice.skip.run)}
@@ -362,7 +380,8 @@ function ScenarioView({ scenarioId }) {
     </button>
   )
   // Bara aktören som visas får huvudknappen, och bara i steget som gäller.
-  const usesForm = view === step && (view === WRITE || view === DECIDE)
+  const finished = scenario.status === 'finished'
+  const usesForm = !finished && view === step && (view === WRITE || view === DECIDE)
   const slot = slotElement && usesForm ? { element: slotElement, skip } : null
 
   const isFirst = scenario.actions.length === 0
@@ -424,6 +443,11 @@ function ScenarioView({ scenarioId }) {
                   Visa projektorn
                 </Button>
               </div>
+              {!finished && (
+                <Button secondary type="button" onClick={() => setTool('avsluta')}>
+                  Avsluta spelet
+                </Button>
+              )}
               <GmMenu
                 scenario={scenario}
                 onTool={setTool}
@@ -675,6 +699,14 @@ function ScenarioView({ scenarioId }) {
             </Feature>
           </ToolDialog>
           <ToolDialog {...dialog('tidigare', 'Tidigare drag')}>
+            {!finished && (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <Button secondary type="button" onClick={openReport}>
+                  Analysen hittills
+                </Button>
+                <p className="text-sm text-muted">För en paus. Spelet avslutas inte.</p>
+              </div>
+            )}
             <Timeline
               actors={scenario.actors}
               actions={pastActions}
@@ -689,6 +721,15 @@ function ScenarioView({ scenarioId }) {
           </ToolDialog>
           <ToolDialog {...dialog('hjalp', 'Så spelar ni')}>
             <HowToPlay mode={scenario.mode} inDialog />
+          </ToolDialog>
+          <ToolDialog {...dialog('avsluta', 'Avsluta spelet')}>
+            <FinishGame
+              scenario={scenario}
+              turnActions={turnActions}
+              decided={isTurnDecided(scenario, turnActions)}
+              onFinish={handleFinish}
+              onCancel={() => setTool(null)}
+            />
           </ToolDialog>
           <ToolDialog {...dialog('bjudin', 'Bjud in spelare')}>
             <SectionTitle>Bjud in spelare</SectionTitle>
