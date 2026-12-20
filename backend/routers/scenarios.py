@@ -107,7 +107,30 @@ def create_scenario(scenario: ScenarioCreate) -> Scenario:
 
 def build_package(scenario: ScenarioCreate, zones: list[Zone]) -> ScenarioPackage:
     """Scenariot som ett paket, så att samma kontroller gäller som vid import. Finns det en
-    karta får varje aktör en markör."""
+    karta men inga markörer får varje aktör en."""
+    details = scenario.model_dump(
+        include={"event_cards", "indicators", "start_facts", "ai_background", "ai_criteria"}
+    )
+    tokens = scenario.tokens if scenario.tokens is not None else start_tokens(scenario, zones)
+    content = {
+        "title": scenario.title,
+        "background": scenario.background,
+        "question": scenario.question,
+        "default_mode": scenario.mode,
+        "map_template": scenario.map_template or DEFAULT_MAP,
+        "zones": [zone.model_dump() for zone in scenario.zones],
+        "actors": [actor.model_dump(exclude={"x", "y"}) for actor in scenario.actors],
+        "tokens": tokens,
+        **details,
+    }
+    try:
+        return ScenarioPackage.model_validate(content)
+    except ValidationError as error:
+        raise HTTPException(status_code=400, detail=describe_errors(error)) from error
+
+
+def start_tokens(scenario: ScenarioCreate, zones: list[Zone]) -> list[dict]:
+    """En markör per aktör, där den har valt att börja."""
     tokens = []
     for index, actor in enumerate(scenario.actors if zones else []):
         name = actor.name.strip()
@@ -118,20 +141,7 @@ def build_package(scenario: ScenarioCreate, zones: list[Zone]) -> ScenarioPackag
             found = zone_at(zones, actor.x, actor.y)
             token |= {"x": actor.x, "y": actor.y, "zone": found.name if found else None}
         tokens.append(token)
-    content = {
-        "title": scenario.title,
-        "background": scenario.background,
-        "question": scenario.question,
-        "default_mode": scenario.mode,
-        "map_template": scenario.map_template or DEFAULT_MAP,
-        "zones": [zone.model_dump() for zone in scenario.zones],
-        "actors": [actor.model_dump(exclude={"x", "y"}) for actor in scenario.actors],
-        "tokens": tokens,
-    }
-    try:
-        return ScenarioPackage.model_validate(content)
-    except ValidationError as error:
-        raise HTTPException(status_code=400, detail=describe_errors(error)) from error
+    return tokens
 
 
 def choose_zones(scenario: ScenarioCreate) -> list[Zone]:

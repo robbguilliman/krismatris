@@ -371,3 +371,30 @@ def test_wrong_actors_save_nothing(actors: list[dict], problem: str) -> None:
     assert status == 400
     assert problem in answer["detail"]
     assert gm("GET", "/api/scenarios") == []
+
+
+def test_a_new_scenario_starts_with_its_details() -> None:
+    body = {
+        "title": "Eget",
+        "map_template": "coast",
+        "zones": [{"slot": slot, "name": slot} for slot in ("harbor", "inland", "sea")],
+        "actors": [{"name": name, "color": "#ffffff"} for name in "AB"],
+        "event_cards": [{"title": "Storm", "text": "Det blåser.", "modifier": -1, "actor": "A"}],
+        "indicators": [{"name": "Oro", "start_value": 3, "higher_is_better": False}],
+        "start_facts": ["Hamnen är stängd"],
+        "tokens": [{"label": "Båt", "actor": "B", "zone": "sea", "confirmed": False}],
+        "ai_background": "Bron är smal",
+        "ai_criteria": "Tiden räknas",
+    }
+    run = gm("POST", "/api/scenarios", body)["id"]
+    package = gm("GET", f"/api/scenarios/{run}/package")
+    for field in ("start_facts", "ai_background", "ai_criteria"):
+        assert package[field] == body[field]
+    assert package["event_cards"][0]["actor"] == "A"
+    assert package["indicators"][0]["start_value"] == 3
+    assert [(item["label"], item["zone"], item["confirmed"]) for item in package["tokens"]] == [
+        ("Båt", "sea", False)
+    ]
+    bad = body | {"event_cards": [{"title": "Storm", "text": "X", "actor": "C"}]}
+    status, answer = request("POST", "/api/scenarios", GM, bad)
+    assert (status, "aktören C finns inte" in answer["detail"]) == (400, True)
