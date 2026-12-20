@@ -72,7 +72,7 @@ Jämför zip-filens summa med den i `.sha256`-filen bredvid, under
 [Releases](https://github.com/robbguilliman/krismatris/releases). Öppna PowerShell i mappen där filen ligger:
 
 ```powershell
-Get-FileHash .\krigsspelsledaren-1.0.zip
+Get-FileHash .\krigsspelsledaren-*.zip
 ```
 
 Är summorna lika har filen inte ändrats sedan den laddades upp. Stora och små bokstäver spelar ingen roll.
