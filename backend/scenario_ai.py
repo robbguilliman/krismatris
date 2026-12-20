@@ -1,7 +1,7 @@
-"""AI som fyller i ett nytt scenario: först skissen, sedan detaljerna. Ingen databas.
+"""AI som fyller i ett nytt scenario: skissen, kartan och detaljerna. Ingen databas.
 
-Det som spelledaren har skrivit skickas med som underlag men ändras aldrig: merge_sketch och
-build_details tar bara AI:ns text till det som är tomt. Det AI:n svarar är ett förslag som
+Det som spelledaren har skrivit skickas med som underlag men ändras aldrig: merge_sketch,
+suggest_zones och build_details tar bara AI:ns text till det som är tomt. Det AI:n svarar är ett förslag som
 granskas innan något sparas.
 """
 
@@ -89,6 +89,14 @@ class DetailZone(BaseModel):
     supports: str
 
 
+class MapAnswer(BaseModel):
+    """Svaret på frågan om kartan. Kartorna är namnen i MAP_TEMPLATES."""
+
+    map: Literal["ö", "kust", "stad", "gräns", "rutnät", "tomt rutnät", "tomt hexagonnät"]
+    reason: str
+    zones: list[DetailZone]
+
+
 class DetailCapability(BaseModel):
     actor: str
     name: str
@@ -155,6 +163,14 @@ class SketchResult(BaseModel):
     actors: list[SketchActor]
 
 
+class MapSuggestion(BaseModel):
+    """Kartan och zonerna, där det som spelledaren har skrivit är kvar."""
+
+    map_template: str
+    reason: str  # varför kartan passar, tom när spelledaren har valt den själv
+    zones: list[DraftZone]
+
+
 # --- Uppdraget ---
 
 RULES_PROMPT = """\
@@ -184,13 +200,29 @@ skrivet återger du oförändrat.
   aktören skäl att handla annorlunda än den säger. Högst 200 tecken per mål.
 - Karta: den som passar platsen bäst. Välj ingen bara om scenariot inte har någon geografi."""
 
+MAP_PROMPT = """\
+Hjälp spelledaren med kartan till scenariot.
+
+- map: kartan som passar scenariots plats bäst. Är kartan bestämd återger du den. Har scenariot ingen
+  tydlig geografi väljer du rutnät, där rutorna kan vara delar av en organisation eller ett system.
+  Välj tomt rutnät eller tomt hexagonnät bara om avstånd är viktigare än vad platserna är.
+- reason: en mening, högst 200 tecken, om varför kartan passar det här scenariot.
+- zones: en rad för varje plats på kartan du svarar med, och bara för de platserna. place är platsens
+  namn precis som det står i underlaget. name är vad platsen heter i scenariot, högst 30 tecken, och
+  två zoner får inte heta samma sak. Namnet ska passa hur platserna ligger på kartan, till exempel att
+  havet ligger vid havet. supports är vad närvaro på platsen är ett argument för. Det fortsätter frasen
+  "stöder argument om" och är bara två till fem ord med liten bokstav, till exempel "transporter och
+  bränsle". Alla platser ska ha ett namn och ett
+  ämne, även de mindre viktiga. Sprid ut ämnena, så att ingen zon stöder allt. Står det (bestämt) återger du zonen
+  oförändrad. Har kartan inga egna zoner svarar du med en tom lista."""
+
 DETAILS_PROMPT = """\
 Skissen till scenariot är klar. Skapa detaljerna som behövs för att spela.
 
-- Zoner: ett namn på varje plats i underlaget, högst 30 tecken. supports fortsätter frasen "stöder
-  argument om" och är bara två till fem ord med liten bokstav, till exempel "transporter och bränsle".
-  Står det (bestämt) återger du zonen oförändrad. Saknas zoner i underlaget
-  svarar du med en tom lista.
+- Zoner: kartan och zonernas namn är klara och ändras inte. Svara bara med de platser där det står
+  "Stöder: (tomt)", med namnet oförändrat. supports fortsätter frasen "stöder argument om" och är bara
+  två till fem ord med liten bokstav, till exempel "transporter och bränsle". Finns det inga sådana
+  platser svarar du med en tom lista.
 - Förmågekort: 2 eller 3 för varje aktör som står under "Aktörer som behöver förmågekort". Namn
   högst tre ord och 30 tecken. used_when säger vilka handlingar kortet passar till, högst 120 tecken. plus är 1
   eller 2. uses är antal gånger, eller 0 för ett kort som alltid gäller. Ge varje aktör ett kort med
@@ -274,6 +306,74 @@ def build_sketch_question(draft: ScenarioDraft) -> Question:
     )
 
 
+def describe_zones(template: MapTemplate, zones: list[DraftZone]) -> str:
+    """Platserna på kartan, och vad spelledaren redan har bestämt om dem."""
+    return "\n".join(
+        f"Plats: {label_of(template, zone.slot)}. Namn: {zone.name} (bestämt). "
+        f"Stöder: {zone.supports or '(tomt)'}"
+        if zone.own
+        else f"Plats: {label_of(template, zone.slot)}. Namn: (tomt). Stöder: (tomt)"
+        for zone in zones
+    )
+
+
+def keep_names(draft: ScenarioDraft) -> ScenarioDraft:
+    """Utkastet där alla zoner räknas som spelledarens egna, så att ingen byter namn."""
+    zones = [zone.model_copy(update={"own": True}) for zone in draft.zones]
+    return draft.model_copy(update={"zones": zones})
+
+
+def describe_map(template: MapTemplate) -> str:
+    if template.fixed:
+        return f"{template.name}: rutor med koordinater, inga egna zoner"
+    return f"{template.name}: {', '.join(place.label for place in template.slots)}"
+
+
+def find_map(draft: ScenarioDraft) -> MapTemplate | None:
+    """Kartan som spelledaren har valt. None = inget är valt än."""
+    if not draft.map_chosen:
+        return None
+    template = MAP_TEMPLATES.get(draft.map_template or "")
+    if template is None:
+        raise PackageError("Välj en karta först. Ni har valt att spela utan karta")
+    return template
+
+
+def is_map_complete(draft: ScenarioDraft) -> bool:
+    """Om det inte finns något kvar för AI:n att föreslå på kartan."""
+    template = find_map(draft)
+    if template is None:
+        return False
+    return template.fixed or all(zone.own and zone.supports for zone in draft.zones)
+
+
+def build_map_question(draft: ScenarioDraft) -> Question:
+    """De dolda målen skickas inte med, för alla ser zonerna."""
+    template = find_map(draft)
+    if template:
+        map_text = f"{template.name} (bestämt)\n{describe_zones(template, draft.zones)}"
+    else:
+        maps = "\n".join(f"- {describe_map(item)}" for item in MAP_TEMPLATES.values())
+        map_text = f"(tomt)\nVälj en av de här kartorna. Efter namnet står platserna.\n{maps}"
+    actors = "\n".join(
+        f"{actor.name}: {actor.goal or 'inget mål skrivet'}" for actor in draft.actors if actor.name
+    )
+    return Question(
+        model=MODELS[draft.model].id,
+        system=f"{RULES_PROMPT}\n\n{MAP_PROMPT}",
+        prompt="\n\n".join(
+            [
+                write_section("Tema från spelledaren", draft.theme),
+                write_section("Titel", draft.title),
+                write_section("Bakgrund", draft.background),
+                write_section("Analysfråga", draft.question),
+                write_section("Aktörer och deras mål", actors),
+                write_section("Karta", map_text),
+            ]
+        ),
+    )
+
+
 def build_details_question(draft: ScenarioDraft) -> Question:
     template = MAP_TEMPLATES.get(draft.map_template or "")
     if template is None:
@@ -285,13 +385,7 @@ def build_details_question(draft: ScenarioDraft) -> Question:
             "inga egna zoner. Skriv rutan i zone."
         )
     else:
-        map_text = "\n".join(
-            f"Plats: {label_of(template, zone.slot)}. Namn: {zone.name} (bestämt). "
-            f"Stöder: {zone.supports or '(tomt)'}"
-            if zone.own
-            else f"Plats: {label_of(template, zone.slot)}. Namn: (tomt). Stöder: (tomt)"
-            for zone in draft.zones
-        )
+        map_text = describe_zones(template, keep_names(draft).zones)
     cardless = "\n".join(actor.name for actor in draft.actors if not actor.capabilities)
     return Question(
         model=MODELS[draft.model].id,
@@ -308,6 +402,10 @@ def build_details_question(draft: ScenarioDraft) -> Question:
 
 def ask_sketch(draft: ScenarioDraft) -> Reply[Sketch]:
     return ai_advisor.ask_claude("sketch", build_sketch_question(draft), Sketch)
+
+
+def ask_map(draft: ScenarioDraft) -> Reply[MapAnswer]:
+    return ai_advisor.ask_claude("map", build_map_question(draft), MapAnswer)
 
 
 def ask_details(draft: ScenarioDraft) -> Reply[Details]:
@@ -369,6 +467,29 @@ def merge_sketch(draft: ScenarioDraft, sketch: Sketch) -> SketchResult:
     )
 
 
+def suggest_zones(draft: ScenarioDraft, answer: MapAnswer) -> MapSuggestion:
+    """Kartan och zonerna, där spelledarens val och texter går före. Kastar PackageError om AI:n
+    har föreslagit en zon som inte finns på kartan."""
+    chosen = find_map(draft)
+    template = chosen or next(
+        item for item in MAP_TEMPLATES.values() if item.name == answer.map
+    )
+    places = {place.label.lower() for place in template.slots}
+    for zone in answer.zones:
+        if zone.place.strip().lower() not in places:
+            raise PackageError(f"Platsen {zone.place} finns inte på kartan {template.name}")
+    if chosen is None and not template.fixed:
+        zones = [
+            DraftZone(slot=place.slot, name=place.label.capitalize()) for place in template.slots
+        ]
+        draft = draft.model_copy(update={"zones": zones})
+    return MapSuggestion(
+        map_template=template.id,
+        reason="" if chosen else one_line(answer.reason, 250),
+        zones=[DraftZone(**zone) for zone in merge_zones(draft, template, answer.zones)],
+    )
+
+
 def label_of(template: MapTemplate, slot: str) -> str:
     place = template.get_slot(slot)
     if place is None:
@@ -380,7 +501,7 @@ def build_details(draft: ScenarioDraft, details: Details) -> ScenarioPackage:
     """Hela scenariot som ett paket. Pekar AI:n på något som inte finns rättas det, så att svaret
     går att granska. Kastar PackageError om det ändå inte går att använda."""
     template = MAP_TEMPLATES.get(draft.map_template or "")
-    zones = merge_zones(draft, template, details.zones)
+    zones = merge_zones(keep_names(draft), template, details.zones)
     actors = [
         {
             "name": actor.name,

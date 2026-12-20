@@ -74,14 +74,19 @@ from routers.deck import get_deck
 from routers.scenarios import get_report
 from scenario_ai import (
     EMPTY_DETAILS,
+    MapSuggestion,
     ScenarioDraft,
     SketchResult,
     ask_details,
+    ask_map,
     ask_sketch,
     build_details,
+    build_map_question,
     has_content,
     is_complete,
+    is_map_complete,
     merge_sketch,
+    suggest_zones,
 )
 from templates import BuiltInTemplateExists, require_own_title
 from zones import zone_name
@@ -418,6 +423,10 @@ class SketchAnswer(SketchResult):
     cost: float  # kronor
 
 
+class MapSuggestionAnswer(MapSuggestion):
+    cost: float  # kronor
+
+
 class DetailsAnswer(BaseModel):
     """Hela scenariot, att granska innan det sparas som mall."""
 
@@ -449,6 +458,30 @@ def fill_sketch(draft: ScenarioDraft) -> SketchAnswer:
     sketch, usage = ask_and_log(None, "sketch", lambda: ask_sketch(draft))
     result = merge_sketch(draft, sketch)
     return SketchAnswer(**result.model_dump(), cost=to_sek(usage.cost))
+
+
+@router.post("/api/ai/map", dependencies=GM_ONLY)
+def suggest_map(draft: ScenarioDraft) -> MapSuggestionAnswer:
+    """Föreslår karta, och vad zonerna heter och stöder. Det som är valt eller skrivet ändras aldrig.
+    Sparar inget."""
+    if not has_content(draft):
+        raise HTTPException(status_code=400, detail="Skriv om scenariot i steg 1 först")
+    # Allt som kan vara fel i utkastet kontrolleras först, innan något kostar pengar.
+    try:
+        build_map_question(draft)
+        if is_map_complete(draft):
+            raise HTTPException(status_code=400, detail="Kartan är redan klar")
+    except PackageError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    with open_db() as connection:
+        require_ai_on(connection)
+    answer, usage = ask_and_log(None, "map", lambda: ask_map(draft))
+    try:
+        suggestion = suggest_zones(draft, answer)
+    except PackageError as error:
+        detail = f"AI:ns svar gick inte att använda. Försök igen.\n{error}"
+        raise HTTPException(status_code=503, detail=detail) from error
+    return MapSuggestionAnswer(**suggestion.model_dump(), cost=to_sek(usage.cost))
 
 
 @router.post("/api/ai/details", dependencies=GM_ONLY)

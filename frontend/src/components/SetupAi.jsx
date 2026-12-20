@@ -4,10 +4,11 @@ import AiPrice from './AiPrice.jsx'
 import Button from './Button.jsx'
 import SelectField from './SelectField.jsx'
 
-// En AI-knapp i Nytt scenario, med modellval, pris och väntetext. onAsk gör anropet och ger
+// AI-knappen i Nytt scenario. Den är likadan i varje steg och fyller bara i det som är tomt,
+// med modellval, pris och väntetext. onAsk gör anropet och ger
 // kostnaden i kronor. children är det som ska stå ovanför knappen.
 // onOpen hämtar priserna. Det kräver spelledarkoden, så det görs först när någon vill ha hjälp.
-function SetupAi({ title, kind, label, wait, model, onModel, onAsk, onOpen, disabled, children }) {
+function SetupAi({ title, kind, wait, model, onModel, onAsk, onOpen, disabled, children }) {
   const { status } = useAi()
   const [busy, setBusy] = useState(null) // 'open' hämtar priserna, 'ask' frågar AI:n
   const [paid, setPaid] = useState(null)
@@ -58,7 +59,7 @@ function SetupAi({ title, kind, label, wait, model, onModel, onAsk, onOpen, disa
               disabled={busy !== null || disabled || isBudgetSpent(status)}
               onClick={() => run('ask', async () => setPaid(await onAsk()))}
             >
-              {busy === 'ask' ? 'AI:n skriver' : label}
+              {busy === 'ask' ? 'AI:n skriver' : 'Föreslå med AI'}
             </Button>
             {busy === 'ask' && (
               <span role="status" className="text-sm">

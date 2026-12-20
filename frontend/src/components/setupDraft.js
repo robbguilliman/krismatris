@@ -163,7 +163,15 @@ export const toAiDraft = (draft) => ({
 
 // Skissen från AI:n, men bara där utkastet fortfarande är tomt. Spelledaren kan ha skrivit mer
 // medan AI:n svarade. Ger ändringarna, och namnen på det som fylldes i.
-export function fillDraft(draft, sketch, maps) {
+// Till steg 3: samma skiss, men bara aktörerna används.
+export const onlyActors = (sketch) => ({
+  ...sketch,
+  title: '',
+  background: '',
+  question: '',
+})
+
+export function fillDraft(draft, sketch, maps, { withMap = true } = {}) {
   const changes = {}
   const filled = []
   for (const [field, name] of [
@@ -177,7 +185,7 @@ export function fillDraft(draft, sketch, maps) {
     }
   }
   const map = maps.find((template) => template.id === sketch.map_template) ?? null
-  if (!draft.mapChosen) {
+  if (withMap && !draft.mapChosen) {
     Object.assign(changes, { map, zones: zonesOf(map), mapChosen: true })
     filled.push(map ? `karta (${map.name})` : 'ingen karta')
   }
@@ -195,6 +203,74 @@ export function fillDraft(draft, sketch, maps) {
   if (changed('name')) filled.push('aktörer')
   if (changed('goal') || changed('secret_goal')) filled.push('mål')
   return { changes: { ...changes, actorCount: count, actors }, filled }
+}
+
+// Om någon aktör saknar något, eller om antalet inte är valt.
+export const canSuggestActors = (draft) =>
+  !draft.actorCount ||
+  chosenActors(draft).some((actor) =>
+    [actor.name, actor.goal, actor.secret_goal].some((text) => !text.trim()),
+  )
+
+// Vad "Föreslå med AI" i steg 4 behåller och skapar, och vad som är tomt men hör till andra steg.
+// Följer build_details i backend.
+export function planDetails(draft) {
+  const actors = chosenActors(draft)
+  const zones = usedZones(draft)
+  const ownZones = draft.map && !draft.map.fixed ? zones : []
+  const silent = ownZones.filter((zone) => !zone.supports).map((zone) => zone.name)
+  const withCards = actors.filter((actor) => actor.capabilities.length > 0)
+  const cardless = actors.filter((actor) => actor.capabilities.length === 0)
+  const names = (list) => list.map((actor) => actor.name.trim()).join(', ')
+  const lacking = (field) => actors.some((actor) => !actor[field].trim())
+  return {
+    kept: [
+      `Aktörer: ${names(actors)}`,
+      draft.map ? `Karta: ${draft.map.name}` : 'Ingen karta, så inga zoner eller markörer skapas',
+      ownZones.length > 0 && `Zoner: ${ownZones.map((zone) => zone.name).join(', ')}`,
+      ...withCards.map((actor) => `Förmågekort: ${actor.name.trim()}, ${actor.capabilities.length} st`),
+    ].filter(Boolean),
+    created: [
+      silent.length > 0 && `Vad zonerna stöder: ${silent.join(', ')}`,
+      cardless.length > 0 && `Förmågekort till ${names(cardless)}`,
+      'Händelsekort',
+      'Indikatorer',
+      'Startfakta',
+      draft.map && 'Markörer på kartan',
+      'Underlag och kriterier till AI-rådgivaren',
+    ].filter(Boolean),
+    missing: [
+      !draft.background.trim() && 'bakgrund (steg 1)',
+      !draft.question.trim() && 'analysfråga (steg 1)',
+      lacking('goal') && 'mål (steg 3)',
+      lacking('secret_goal') && 'dolda mål (steg 3)',
+    ].filter(Boolean),
+  }
+}
+
+// Om det finns något kvar på kartan som AI:n kan föreslå. Samma regel som is_map_complete i backend.
+export const canSuggestMap = ({ map, mapChosen, zones }) =>
+  !mapChosen ||
+  (map !== null &&
+    zones.some((zone) => zone.name.trim() && !(isOwnZone(zone) && zone.supports.trim())))
+
+// Kartan och zonerna från AI:n, men bara där utkastet fortfarande är orört. En borttagen zon kommer
+// inte tillbaka. Ger null om spelledaren bytte karta medan AI:n svarade.
+export function fillMap(draft, suggestion, maps) {
+  const map = draft.mapChosen
+    ? draft.map
+    : maps.find((template) => template.id === suggestion.map_template)
+  if (map?.id !== suggestion.map_template) return null
+  const zones = (draft.mapChosen ? draft.zones : zonesOf(map)).map((zone) => {
+    const made = suggestion.zones.find(({ slot }) => slot === zone.slot)
+    if (!made || !zone.name.trim()) return zone
+    return {
+      ...zone,
+      name: isOwnZone(zone) ? zone.name : made.name,
+      supports: zone.supports.trim() ? zone.supports : made.supports,
+    }
+  })
+  return { map, zones, mapChosen: true }
 }
 
 // Det som skickas till backend när spelet startas.

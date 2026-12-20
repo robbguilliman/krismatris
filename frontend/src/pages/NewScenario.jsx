@@ -7,10 +7,12 @@ import {
   fillSketch,
   getAiSetup,
   getMapTemplates,
+  suggestMap,
 } from '../api.js'
 import Button from '../components/Button.jsx'
 import ModePicker from '../components/ModePicker.jsx'
 import ConfirmButton from '../components/ConfirmButton.jsx'
+import DetailsPlan from '../components/DetailsPlan.jsx'
 import DetailsReview from '../components/DetailsReview.jsx'
 import MapPicker from '../components/MapPicker.jsx'
 import SectionTitle from '../components/SectionTitle.jsx'
@@ -22,9 +24,14 @@ import TextField from '../components/TextField.jsx'
 import ZoneFields from '../components/ZoneFields.jsx'
 import {
   SETUP_STEPS,
+  canSuggestActors,
+  canSuggestMap,
+  capitalize,
   fillDraft,
+  fillMap,
   firstOpenStep,
   newDraft,
+  onlyActors,
   problemIn,
   toAiDraft,
   toScenario,
@@ -46,7 +53,8 @@ function NewScenario({ wantedStep }) {
   const [error, setError] = useState(null)
   const formRef = useRef(null)
   const [aiSetup, setAiSetup] = useState(null) // modeller och priser, null = inte hämtat
-  const [filled, setFilled] = useState(null) // det som AI:n fyllde i senast
+  const [filled, setFilled] = useState(null) // { step, names }, det som AI:n fyllde i senast
+  const [mapNote, setMapNote] = useState(null) // vad AI:n senast föreslog för kartan
   const [reviewing, setReviewing] = useState(false) // AI:ns detaljer granskas
 
   const loadAi = async () => setAiSetup(await getAiSetup())
@@ -88,7 +96,7 @@ function NewScenario({ wantedStep }) {
     return () => window.removeEventListener('beforeunload', warn)
   }, [])
 
-  // Båda ger kostnaden, som visas vid knappen. Har utkastet kastats under tiden är det null.
+  // Alla ger kostnaden, som visas vid knappen. Har utkastet kastats under tiden är det null.
   async function handleFill() {
     setFilled(null)
     try {
@@ -96,11 +104,50 @@ function NewScenario({ wantedStep }) {
       if (keptDraft) {
         const result = fillDraft(keptDraft, sketch, maps)
         change(result.changes)
-        setFilled(result.filled)
+        setFilled({ step: 1, names: result.filled })
       }
       return sketch.cost
     } finally {
       loadAi().catch(() => {}) // även ett misslyckat svar kan ha kostat något
+    }
+  }
+
+  async function handleSuggestActors() {
+    setFilled(null)
+    try {
+      const sketch = await fillSketch(toAiDraft(draft))
+      if (keptDraft) {
+        const result = fillDraft(keptDraft, onlyActors(sketch), maps, { withMap: false })
+        change(result.changes)
+        setFilled({ step: 3, names: result.filled })
+      }
+      return sketch.cost
+    } finally {
+      loadAi().catch(() => {})
+    }
+  }
+
+  async function handleSuggestMap() {
+    setMapNote(null)
+    try {
+      const suggestion = await suggestMap(toAiDraft(draft))
+      if (keptDraft) {
+        const changes = fillMap(keptDraft, suggestion, maps)
+        if (changes) change(changes)
+        setMapNote(
+          !changes
+            ? 'Ni bytte karta medan AI:n svarade, så förslaget användes inte.'
+            : [
+                suggestion.reason && `${capitalize(changes.map.name)}: ${suggestion.reason}`,
+                changes.zones.length > 0 && 'Läs igenom zonerna nedanför och ändra det som inte stämmer.',
+              ]
+                .filter(Boolean)
+                .join(' '),
+        )
+      }
+      return suggestion.cost
+    } finally {
+      loadAi().catch(() => {})
     }
   }
 
@@ -125,6 +172,7 @@ function NewScenario({ wantedStep }) {
   function handleMap(id) {
     const map = maps.find((template) => template.id === id) ?? null
     change({ map, zones: zonesOf(map), mapChosen: true })
+    setMapNote(null)
   }
 
   async function handleSubmit(event) {
@@ -187,9 +235,8 @@ function NewScenario({ wantedStep }) {
             <>
               <SetupAi
                 {...aiFields}
-                title="Låt AI:n fylla i resten (valfritt)"
+                title="Scenariot med AI (valfritt)"
                 kind="sketch"
-                label="Fyll i resten"
                 wait="Det tar 10 till 20 sekunder."
                 onAsk={handleFill}
                 disabled={
@@ -210,10 +257,10 @@ function NewScenario({ wantedStep }) {
                   maxLength={2000}
                   multiline
                 />
-                {filled && (
+                {filled?.step === 1 && (
                   <p role="status" className="border border-accent bg-accent/10 p-3">
-                    {filled.length > 0
-                      ? `AI:n har fyllt i ${filled.join(', ')}. Läs igenom varje steg och ändra det som inte stämmer.`
+                    {filled.names.length > 0
+                      ? `AI:n har fyllt i ${filled.names.join(', ')}. Läs igenom varje steg och ändra det som inte stämmer.`
                       : 'Allt var redan ifyllt.'}
                   </p>
                 )}
@@ -246,7 +293,41 @@ function NewScenario({ wantedStep }) {
           )}
           {step === 2 && (
             <>
-              <MapPicker maps={maps} value={draft.map?.id ?? null} onChange={handleMap} />
+              <SetupAi
+                {...aiFields}
+                title="Karta och zoner med AI (valfritt)"
+                kind="map"
+                wait="Det tar 10 till 20 sekunder."
+                onAsk={handleSuggestMap}
+                disabled={maps.length === 0 || !canSuggestMap(draft)}
+              >
+                <p className="text-sm">
+                  AI:n läser det ni skrev i steg 1 och föreslår en karta, vad zonerna heter och vilka
+                  argument de stöder. Har ni redan valt karta fyller den bara i zonerna. Det ni själva
+                  har valt eller skrivit ändras aldrig.
+                </p>
+                {mapNote && (
+                  <p role="status" className="border border-accent bg-accent/10 p-3 wrap-anywhere">
+                    {mapNote}
+                  </p>
+                )}
+                {!canSuggestMap(draft) && (
+                  <p className="text-sm text-muted">
+                    {draft.zones.length > 0
+                      ? 'Alla zoner är ifyllda.'
+                      : 'Den här kartan har inga zoner att fylla i.'}
+                  </p>
+                )}
+              </SetupAi>
+              {/* undefined = inget är valt, så att ingen karta inte ser ut som ett val. */}
+              <MapPicker
+                maps={maps}
+                value={draft.mapChosen ? (draft.map?.id ?? null) : undefined}
+                onChange={handleMap}
+              />
+              {!draft.mapChosen && (
+                <p className="text-sm text-muted">Väljer ni inget spelar ni utan karta i appen.</p>
+              )}
               {draft.map?.fixed && (
                 <p className="text-sm text-muted">
                   Platserna heter A1 till H6, så att ni kan säga var något är. Ni bestämmer själva
@@ -258,24 +339,50 @@ function NewScenario({ wantedStep }) {
               )}
             </>
           )}
-          {step === 3 && <SetupActors draft={draft} onChange={change} />}
+          {step === 3 && (
+            <>
+              <SetupAi
+                {...aiFields}
+                title="Aktörerna med AI (valfritt)"
+                kind="sketch"
+                wait="Det tar 10 till 20 sekunder."
+                onAsk={handleSuggestActors}
+                disabled={!canSuggestActors(draft)}
+              >
+                <p className="text-sm">
+                  AI:n fyller i de namn, mål och dolda mål som är tomma. Har ni inte valt antal
+                  aktörer föreslår den det också. Det ni själva har skrivit ändras aldrig.
+                </p>
+                {filled?.step === 3 && (
+                  <p role="status" className="border border-accent bg-accent/10 p-3">
+                    {filled.names.length > 0
+                      ? `AI:n har fyllt i ${filled.names.join(' och ')}. Läs igenom och ändra det som inte stämmer.`
+                      : 'Allt var redan ifyllt.'}
+                  </p>
+                )}
+                {!canSuggestActors(draft) && (
+                  <p className="text-sm text-muted">Alla aktörer är ifyllda.</p>
+                )}
+              </SetupAi>
+              <SetupActors draft={draft} onChange={change} />
+            </>
+          )}
           {step === LAST_STEP && (
             <>
               <SetupReview draft={draft} />
               <ModePicker value={draft.mode} onChange={(mode) => change({ mode })} />
               <SetupAi
                 {...aiFields}
-                title="Skapa detaljerna med AI (valfritt)"
+                title="Detaljerna med AI (valfritt)"
                 kind="details"
-                label={draft.details ? 'Skapa nya detaljer' : 'Skapa detaljerna'}
                 wait="Det tar ungefär en halv minut. Stanna kvar på sidan."
                 onAsk={handleDetails}
               >
                 <p className="text-sm">
-                  AI:n skapar händelsekort, förmågekort, indikatorer, startfakta, namn på zonerna,
-                  markörer och underlag till AI-rådgivaren. Egna förmågekort och zoner behålls. Ni
-                  granskar allt innan det sparas som en mall.
+                  AI:n lägger till det som saknas. Ni granskar allt innan det sparas som en mall.
+                  {draft.details && ' Ett nytt klick ersätter det senaste förslaget.'}
                 </p>
+                <DetailsPlan draft={draft} />
                 {draft.details && (
                   <div className="flex flex-wrap items-center gap-3">
                     <Button secondary type="button" onClick={() => showDetails(true)}>

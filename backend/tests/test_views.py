@@ -61,6 +61,7 @@ from routers.ai import (
     create_details,
     draft_action_narrative,
     fill_sketch,
+    suggest_map,
     update_ai,
     update_ai_settings,
     update_analysis,
@@ -356,6 +357,7 @@ def test_every_change_raises_the_revision(monkeypatch: pytest.MonkeyPatch) -> No
         advise_action,
         draft_action_narrative,
         fill_sketch,  # inget scenario finns än
+        suggest_map,
         create_details,
     }
     changing = {
