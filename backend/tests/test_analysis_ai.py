@@ -353,7 +353,8 @@ def test_the_game_data_never_changes(asked: list[Question]) -> None:
     for data in (report, after):
         data["scenario"].pop("revision", None)
     assert after == report
-    assert gm("GET", DECK + "?include=data,ai")["slides"][: len(deck["slides"])] == deck["slides"]
+    both = gm("GET", DECK + "?include=data,ai")["slides"]
+    assert [slide for slide in both if slide["source"] == "data"] == deck["slides"]
 
 
 def test_only_approved_parts_are_presented(asked: list[Question]) -> None:
@@ -389,7 +390,7 @@ def test_every_format_has_the_analysis(asked: list[Question]) -> None:
     assert len(presentation.slides) == len(deck)
     xml = presentation.part.blob.decode()
     assert xml.index('name="Speldata"') < xml.index('name="AI-analys"')
-    assert xml.count("p14:section ") == 2
+    assert xml.count("p14:section ") == 3  # speldata, analysen och sedan avslutningen
     text = raw_request("GET", DECK + ".md?include=data,ai", GM)[1].decode()
     headings = [line for line in text.splitlines() if line.startswith("## ")]
     assert headings == [f"## {slide['title']}" for slide in deck]

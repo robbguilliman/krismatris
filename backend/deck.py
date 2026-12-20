@@ -1,19 +1,24 @@
 """Bildleken: efterhandsanalysen som bilder. Presentationen, PDF:en, PowerPoint och Markdown ritas alla
 från samma lek, så innehållet skiljer sig aldrig mellan formaten.
 
-AI-analysen är en egen del som läggs till efter speldatan och aldrig blandas med den.
+Ordningen följer frågorna i en AAR: vad ville vi (spelarna), vad hände (speldatan), varför (AI-analysen)
+och vad gör vi nu (slutsatser, lärdomar och åtgärder). Varje bild är märkt med sin källa, och speldatans
+bilder ändras aldrig av de andra källorna.
 
 Leken bygger på rapporten, som redan döljer det som inte är avslöjat. Det som är avslaget i läget saknas
 i rapporten och ger därför inga bilder. Det som inte får plats på en bild står i bildens anteckningar.
 Ingen databas.
 """
 
+import re
 import textwrap
 from typing import NamedTuple
 
-from features import MODE_NAMES
+from features import MODE_NAMES, is_on
+from game_logic import success_chance
 from models import (
     Action,
+    ActionItem,
     ActorResult,
     AdvisorAgreement,
     AnalysisPart,
@@ -22,9 +27,11 @@ from models import (
     ChartSeries,
     Deck,
     ListBlock,
+    Reflection,
     Report,
     ReportTurn,
     Slide,
+    SlideSource,
     TableBlock,
     TextBlock,
 )
@@ -40,9 +47,18 @@ av förloppet."""
 # Etiketten och sidfoten som visar varifrån en bild kommer. Etiketten är också avsnittet i PowerPoint.
 DATA_LABEL = "Speldata"
 DATA_FOOTER = "Källa: spelets logg"
+ACTION_FOOTER = "Källa: spelledarens åtgärdslista"
+PLAYERS_LABEL = "Spelarna"
+PLAYERS_FOOTER = "Källa: spelarnas svar efter spelet"
 AI_LABEL = "AI-analys"
 AI_FOOTER = "AI-utkast, granskat av spelledaren. Modell: {model}"
 AI_CELL_LIMIT = 600  # ett påstående ska få plats utan att kapas
+AI_ORIGIN = "förslag från AI-analysen, godkänt av spelledaren"  # åtgärder som bygger på AI:n
+NO_ANSWER = "Inget svar"
+
+# Ett utfall gick mot oddsen om en trolig handling misslyckades eller en otrolig lyckades.
+LIKELY = 0.72
+UNLIKELY = 0.42
 
 INTERVENTION_NAMES = {
     "justering": "Justering",
@@ -63,6 +79,7 @@ CELL_LIMIT = 220  # tecken i en ruta. Hela texten står i anteckningarna
 SLIDE_WIDTH = 1160  # innanför marginalerna
 TABLE_HEIGHT = 480  # utan rubrikraden
 EXTRA_HEIGHT = 80  # texten under en tabell
+LEAD_HEIGHT = 50  # raden över en tabell
 TABLE_LINE = 29
 TABLE_CHAR = 10.5
 ROW_PADDING = 16
@@ -78,23 +95,39 @@ class Row(NamedTuple):
     note: str = ""
 
 
-def build_deck(report: Report, method_note: str, agreement: AdvisorAgreement) -> Deck:
-    """Alla bilder med speldata, i den ordning de visas."""
+def build_deck(
+    report: Report,
+    method_note: str,
+    agreement: AdvisorAgreement,
+    sources: tuple[SlideSource, ...] = ("data",),
+    analysis: list[AnalysisPart] | None = None,
+) -> Deck:
+    """Bilderna från de valda källorna, i den ordning de visas. Titeln och metoden är alltid med."""
     method = method_note.strip() or DEFAULT_METHOD
-    slides = [
-        title_slide(report),
-        *text_slides("scenario", "Scenario", report.scenario.background),
-        *actor_slides(report),
-        *turn_slides(report),
-        *turning_point_slides(report),
-        *goal_slides(report),
-        *indicator_slides(report),
-        *intervention_slides(report),
-        *number_slides(report, agreement),
-        *text_slides("conclusions", "Slutsatser", report.scenario.conclusions),
-        *insight_slides(report),
-        *text_slides("method", "Metod och begränsningar", method),
-    ]
+    has_data = "data" in sources
+    slides = [title_slide(report)]
+    if has_data:
+        slides += text_slides("scenario", "Scenario", report.scenario.background)
+        slides += actor_slides(report)
+    if "players" in sources:
+        slides += player_slides(report)
+    if has_data:
+        slides += [
+            *turn_slides(report),
+            *turning_point_slides(report),
+            *goal_slides(report),
+            *indicator_slides(report),
+            *intervention_slides(report),
+            *number_slides(report, agreement),
+            *odds_slides(report),
+        ]
+    if "ai" in sources:
+        slides += ai_slides(analysis or [], sources.index("ai") + 1)
+    if has_data:
+        slides += text_slides("conclusions", "Slutsatser", report.scenario.conclusions)
+        slides += insight_slides(report)
+        slides += action_item_slides(report)
+    slides += text_slides("method", "Metod och begränsningar", method)
     return Deck(title=report.scenario.title, method_note=method, slides=slides)
 
 
@@ -300,31 +333,136 @@ def insight_slides(report: Report) -> list[Slide]:
     return table_slides("insights", "Lärdomar under spelet", columns, [8, 14, 78], rows)
 
 
+def odds_slides(report: Report) -> list[Slide]:
+    """Handlingar där tärningen gick emot det troliga. Framtvingade utfall räknas inte."""
+    if not is_on(report.scenario.mode, "odds"):
+        return []
+    title = "Gick mot oddsen"
+    rolled = [
+        action
+        for action in all_actions(report)
+        if action.success is not None and action.roll is not None and not action.forced_outcome
+    ]
+    against = [action for action in rolled if went_against_odds(action)]
+    lead = f"{len(against)} av {len(rolled)} utfall gick mot oddsen."
+    if not against:
+        none = TextBlock(text="Inget utfall som avgjordes med tärning gick mot oddsen.")
+        return [make_slide("odds", title, [TextBlock(text=lead), none])]
+    rows = []
+    for action in against:
+        actor = actor_of(action, report)
+        chance = f"{round(100 * success_chance(action.modifier or 0))} %"
+        cells = [str(action.turn), actor.name, action.description, chance, describe_outcome(action)]
+        rows.append(Row(cells, actor.color))
+    columns = ["Drag", "Aktör", "Handling", "Chans att lyckas", "Slag och utfall"]
+    extra = [
+        "Minst 72 % chans men misslyckades, eller högst 42 % chans men lyckades. "
+        "Utfall som spelledaren bestämde utan tärning räknas inte."
+    ]
+    widths = [8, 21, 33, 16, 22]
+    return table_slides("odds", title, columns, widths, rows, color_column=1, extra=extra, lead=lead)
+
+
+def went_against_odds(action: Action) -> bool:
+    chance = success_chance(action.modifier or 0)
+    return chance <= UNLIKELY if action.success else chance >= LIKELY
+
+
+def action_item_slides(report: Report) -> list[Slide]:
+    rows = [
+        Row([item.priority.capitalize(), item.text, item.owner_role, describe_basis(item)])
+        for item in report.action_items
+    ]
+    columns = ["Prioritet", "Åtgärd", "Ansvarig roll", "Bygger på"]
+    slides = table_slides("action_items", "Åtgärder", columns, [12, 32, 25, 31], rows, limit=None)
+    return [slide.model_copy(update={"footer": ACTION_FOOTER}) for slide in slides]
+
+
+def describe_basis(item: ActionItem) -> str:
+    """Lärdomen, dragen och ursprunget på var sin rad."""
+    # AI:ns rader slutar med en hänvisning till drag. Dragen får en egen rad här i stället.
+    lesson = re.sub(r"\s*\([^()]*\bdrag\s+\d[^()]*\)\.?$", "", item.lesson, flags=re.IGNORECASE)
+    parts = [shorten(lesson, CELL_LIMIT)] if lesson else []
+    if item.turns:
+        parts.append(f"Drag {', '.join(str(turn) for turn in item.turns)}")
+    if item.from_ai:
+        parts.append(AI_ORIGIN[0].upper() + AI_ORIGIN[1:])
+    return "\n".join(parts) or "–"
+
+
+# --- Spelarnas svar ---
+
+
+def player_slides(report: Report) -> list[Slide]:
+    """Spelarnas egna ord, per roll. De kapas aldrig."""
+    answers = {item.actor_id: item for item in report.reflections if not item.excluded}
+    slides = []
+    for actor in report.actors:
+        if actor.id in answers:
+            slides += answer_slides(actor, answers[actor.id])
+    slides += belief_slides(report, answers)
+    marks = {"source": "players", "label": PLAYERS_LABEL, "footer": PLAYERS_FOOTER}
+    return [slide.model_copy(update=marks) for slide in slides]
+
+
+def answer_slides(actor: ActorResult, answer: Reflection) -> list[Slide]:
+    rows = [
+        Row(["Vad ville vi uppnå?", answer.intent or NO_ANSWER]),
+        Row(["Vad överraskade oss?", answer.surprise or NO_ANSWER]),
+    ]
+    title = f"Med egna ord: {actor.name}"
+    return table_slides("reflection", title, ["Fråga", "Svar"], [28, 72], rows, limit=None)
+
+
+def belief_slides(report: Report, answers: dict[int, Reflection]) -> list[Slide]:
+    """Vad de andra trodde att en aktör ville, bredvid det verkliga dolda målet."""
+    if not any(answer.beliefs for answer in answers.values()):
+        return []
+    widths = [20, 48, 32]
+    rows = []
+    for target in report.actors:
+        beliefs = [
+            f"{actor.name}: {belief.text}"
+            for actor in report.actors
+            if actor.id in answers
+            for belief in answers[actor.id].beliefs
+            if belief.actor_id == target.id
+        ] or [NO_ANSWER]
+        # Svar som inte får plats på en bild fortsätter på nästa rad, som hamnar på nästa bild.
+        cells = [target.name, beliefs[0], target.secret_goal or "Inget dolt mål"]
+        for belief in beliefs[1:]:
+            longer = [cells[0], f"{cells[1]}\n{belief}", cells[2]]
+            if row_height(longer, widths) > TABLE_HEIGHT:
+                rows.append(Row(cells, target.color))
+                cells = [f"{target.name} (forts.)", belief, cells[2]]
+            else:
+                cells = longer
+        rows.append(Row(cells, target.color))
+    columns = ["Aktör", "Vad de andra trodde att aktören ville", "Aktörens dolda mål"]
+    title = "Vad trodde de om varandra?"
+    return table_slides("beliefs", title, columns, widths, rows, limit=None)
+
+
 # --- AI-analysen ---
 
 
-def add_analysis(deck: Deck, parts: list[AnalysisPart], only_ai: bool) -> Deck:
-    """Leken med de godkända delarna av AI-analysen. only_ai ger bara dem, med titel och metod."""
+def ai_slides(parts: list[AnalysisPart], number: int) -> list[Slide]:
+    """De godkända delarna av AI-analysen. number är delens plats bland de valda källorna."""
     approved = [part for part in parts if part.status == "godkänd"]
-    slides = [divider_slide(parts, approved, only_ai)]
+    slides = [divider_slide(parts, approved, number)]
     for part in approved:
         slides += analysis_slides(part)
-    if only_ai:
-        method = [slide for slide in deck.slides if slide.kind == "method"]
-        slides = [deck.slides[0], *slides, *method]
-    else:
-        slides = [*deck.slides, *slides]
-    return deck.model_copy(update={"slides": slides})
+    return slides
 
 
-def divider_slide(parts: list[AnalysisPart], approved: list[AnalysisPart], only_ai: bool) -> Slide:
+def divider_slide(parts: list[AnalysisPart], approved: list[AnalysisPart], number: int) -> Slide:
     lines = [
         "Texterna i den här delen är skrivna av en AI. Den har läst spelets logg och spelledarens "
         "underlag, inget annat.",
         f"Bara det som spelledaren har granskat och godkänt visas: {len(approved)} av {len(parts)} delar.",
         "Inom parentes står draget och aktören som ett påstående bygger på. AI:n kan ha fel.",
     ]
-    title = AI_LABEL if only_ai else f"Del 2: {AI_LABEL}"
+    title = AI_LABEL if number == 1 else f"Del {number}: {AI_LABEL}"
     slide = make_slide("divider", title, [TextBlock(text=line) for line in lines])
     return mark_as_ai(slide, approved[0])
 
@@ -442,7 +580,8 @@ def row_height(cells: list[str], widths: list[int]) -> int:
     lines = []
     for text, width in zip(cells, widths, strict=True):
         characters = max(1, int((SLIDE_WIDTH * width / 100 - 24) / TABLE_CHAR))
-        lines.append(len(textwrap.wrap(text, characters)) or 1)
+        wrapped = [len(textwrap.wrap(line, characters)) or 1 for line in text.split("\n")]
+        lines.append(sum(wrapped))
     return max(lines) * TABLE_LINE + ROW_PADDING
 
 
@@ -454,16 +593,18 @@ def table_slides(
     rows: list[Row],
     color_column: int = 0,
     extra: list[str] | None = None,
-    limit: int = CELL_LIMIT,
+    limit: int | None = CELL_LIMIT,
+    lead: str = "",
 ) -> list[Slide]:
     """En tabell på så många bilder som behövs. Inga rader ger ingen bild. color_column är kolumnen
-    med aktörens namn, extra är rader under tabellen på den sista bilden och
-    limit är högsta antalet tecken i en ruta."""
-    room = TABLE_HEIGHT - (EXTRA_HEIGHT if extra else 0)
+    med aktörens namn, extra är rader under tabellen på den sista bilden,
+    limit är högsta antalet tecken i en ruta (None = kapa aldrig) och lead är en rad över tabellen på
+    den första bilden."""
+    room = TABLE_HEIGHT - (EXTRA_HEIGHT if extra else 0) - (LEAD_HEIGHT if lead else 0)
     pages: list[list[Row]] = []
     used = 0
     for row in rows:
-        short = [shorten(cell, limit) for cell in row.cells]
+        short = row.cells if limit is None else [shorten(cell, limit) for cell in row.cells]
         note = row.note
         if not note and any(cut.endswith("…") for cut in short):
             full = zip(columns, row.cells, strict=True)
@@ -485,6 +626,8 @@ def table_slides(
         )
         notes = "\n\n".join(row.note for row in page if row.note)
         slides.append(make_slide(kind, numbered(title, number, len(pages)), [table], notes))
+    if slides and lead:
+        slides[0].blocks.insert(0, TextBlock(text=lead))
     if slides and extra:
         slides[-1].blocks.append(ListBlock(items=extra))
     return slides

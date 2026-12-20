@@ -2,7 +2,14 @@
 
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, Field, StringConstraints, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 
 from db import MAX_CAPABILITY_NAME
 from ai_cost import DEFAULT_MODEL, AiKind, ModelChoice
@@ -639,6 +646,93 @@ class GmNote(BaseModel):
     created_at: str
 
 
+# Radbrytningar blir mellanslag när svaret sparas, så att bilderna visar det exakt som det är sparat.
+ReflectionText = Annotated[
+    str, AfterValidator(lambda text: " ".join(text.split())), StringConstraints(max_length=300)
+]
+
+
+class Belief(BaseModel):
+    """Vad en aktör trodde att en annan aktör ville."""
+
+    actor_id: int
+    text: ReflectionText
+
+
+class ReflectionFields(BaseModel):
+    """Spelarnas svar efter spelet, per aktör."""
+
+    intent: ReflectionText = ""
+    beliefs: list[Belief] = []
+    surprise: ReflectionText = ""
+
+    @model_validator(mode="after")
+    def check_answer(self) -> Self:
+        if not (self.intent or self.surprise or any(belief.text for belief in self.beliefs)):
+            raise ValueError("Svara på minst en fråga")
+        return self
+
+
+class Reflection(BaseModel):
+    """Ett sparat svar."""
+
+    id: int
+    scenario_id: int
+    actor_id: int
+    intent: str
+    beliefs: list[Belief]
+    surprise: str
+    excluded: bool  # visas inte i presentationen
+    updated_at: str
+
+
+class ReflectionUpdate(BaseModel):
+    """Det enda spelledaren kan ändra. Texten är spelarnas, och andra fält ger 422."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    excluded: bool
+
+
+class ReflectionStatus(BaseModel):
+    """Vem som har svarat, och spelarens eget svar. Spelledaren får aldrig texterna här."""
+
+    expected: list[int]  # aktörerna som ska svara, tom för en spelare
+    answered: list[int]
+    own: Reflection | None
+
+
+Priority = Literal["hög", "medel", "låg"]
+
+
+class ActionItemFields(BaseModel):
+    text: Annotated[RequiredText, StringConstraints(max_length=200)]
+    owner_role: Annotated[RequiredText, StringConstraints(max_length=60)]
+    priority: Priority = "medel"
+    turns: list[int] | None = None  # None = dragen i lärdomen
+
+
+class ActionItemCreate(ActionItemFields):
+    """Bygger på en insikt, på en rad i en godkänd del av AI-analysen, eller på ingenting."""
+
+    insight_id: int | None = None
+    analysis_id: int | None = None
+    lesson: str = ""  # raden i AI-analysen
+
+
+class ActionItem(BaseModel):
+    id: int
+    scenario_id: int
+    text: str
+    owner_role: str
+    priority: Priority
+    insight_id: int | None
+    lesson: str  # tom = bygger inte på någon lärdom
+    from_ai: bool
+    turns: list[int]
+    created_at: str
+
+
 class FactFields(BaseModel):
     """Något som har blivit sant i spelet. Draget sätts av servern."""
 
@@ -784,11 +878,13 @@ class Report(BaseModel):
     facts: list[Fact]  # alla, även startläget
     indicators: list[IndicatorResult]
     interventions: list[Intervention]
+    reflections: list[Reflection]  # tom tills målen är avslöjade
+    action_items: list[ActionItem]  # tom för alla utom spelledaren
 
 
 # --- Bildleken, se deck.py ---
 
-SlideSource = Literal["data", "ai"]  # varifrån innehållet kommer
+SlideSource = Literal["data", "players", "ai"]  # varifrån innehållet kommer
 
 
 class TextBlock(BaseModel):

@@ -1,9 +1,12 @@
+import ActionItemButton from './ActionItemButton.jsx'
+import Feature from './Feature.jsx'
 import SectionTitle from './SectionTitle.jsx'
 import { INSIGHT_KINDS } from './insightKinds.js'
 import { showAction } from './showAction.js'
 
-// Spelets insikter, per typ och sedan per drag. turns kommer från rapporten.
-function InsightReport({ turns, actors }) {
+// Spelets insikter, per typ och sedan per drag. turns och items (åtgärderna) kommer från rapporten.
+// onAddItem får fälten till en ny åtgärd.
+function InsightReport({ turns, actors, items, onAddItem }) {
   const actions = turns.flatMap((turn) => turn.actions)
   const kinds = INSIGHT_KINDS.map((kind) => ({
     ...kind,
@@ -45,6 +48,14 @@ function InsightReport({ turns, actors }) {
                           {actionLabel(insight.action_id)}
                         </button>
                       )}
+                      <Feature name="action_items">
+                        <div>
+                          <ActionItemButton
+                            saved={items.filter((item) => item.insight_id === insight.id).length}
+                            onSave={(fields) => onAddItem({ ...fields, insight_id: insight.id })}
+                          />
+                        </div>
+                      </Feature>
                     </li>
                   ))}
                 </ul>

@@ -280,20 +280,46 @@ startar ni en ny omgång i stället.
 
 # Efter spelet
 
-## 6. Avsluta och analysera
+## 6. Avslutningen
 
 Öppna **Inställningar** och **Visa efterhandsanalys (AAR)**. Räkna med att samtalet här tar tid, det är spelets
 egentliga resultat.
 
-1. **Avslöja dolda mål** och bedöm varje mål: uppnått, delvis eller inte uppnått.
-2. **Gå igenom dragen.** Sidan visar alla handlingar, slag, kort, förflyttningar, ingrepp och hur indikatorerna ändrades.
-3. **Diskutera:** Vilka argument höll? Vilken händelse ställde till mest problem? Vad hade kunnat förberedas före krisen?
-4. **Skriv slutsatserna** och spara dem, så att de kommer med i presentationen.
-5. **Avsluta omgång.** Den flyttas till Avslutade omgångar på startsidan och går att öppna igen.
+Rutan **Avslutningen** överst på sidan har stegen i ordning:
+
+1. **Avsluta omgång.** Den flyttas till Avslutade omgångar på startsidan och går att öppna igen.
+2. **Spelarna svarar** på tre frågor på sin egen skärm: vad de ville, vad de trodde om de andra och vad som överraskade.
+   Ni ser hur många som har svarat och vilka ni väntar på, men inte vad de skriver. En aktör som ni styr får inga frågor.
+3. **Avslöja dolda mål.** Då låses svaren och visas för alla. Saknas något svar får ni en varning, men det går att
+   avslöja ändå. Har scenariot inga dolda mål heter knappen **Lås svaren**.
+4. **Gå igenom och presentera:**
+   - Bedöm varje mål: uppnått, delvis eller inte uppnått.
+   - Jämför **Spelarnas svar** med målen. Vem läste de andra rätt?
+   - Gå igenom dragen. Vilka argument höll? Vad hade kunnat förberedas före krisen?
+   - Skriv slutsatserna och spara dem, så att de kommer med i presentationen.
+
+**Uteslut** tar bort en aktörs svar ur presentationen. Svaret finns kvar, och ni kan aldrig ändra det en spelare har skrivit.
 
 ![Utfall per aktör: lyckade och misslyckade handlingar, det dolda målet och om det uppnåddes](screenshots/aar.png)
 
+### Åtgärder
+
+Klicka på **Gör till åtgärd** vid en insikt eller en godkänd lärdom från AI:n, eller på **Ny åtgärd** för en egen. Skriv vad
+som ska göras, vilken prioritet det har och vilken **roll eller funktion** som ansvarar, till exempel Svenska Kraftnät. Skriv
+aldrig ett personnamn. Liknar det ett namn varnar formuläret, men det stoppar er inte. E-postadresser och
+telefonnummer går inte att spara.
+
+**Ladda ner listan (CSV)** ger en fil som öppnas i Excel.
+
 ### Visa och spara
+
+Kryssa i vad som ska med. Varje bild visar sin källa.
+
+| Källa | Innehåll |
+|---|---|
+| **Speldata** | Spelets logg, slutsatserna och åtgärderna |
+| **Spelarna** | Vad varje aktör ville och vad de trodde om varandra, bredvid de dolda målen. Går att välja när svaren är låsta |
+| **AI-analys** | De delar som ni har godkänt, se [AI-analysen](#ai-analysen) |
 
 | Knapp | Ger |
 |---|---|
@@ -304,8 +330,10 @@ egentliga resultat.
 
 - **Vändpunkter** är appens urval: handlingar som avgjordes utan tärning, sedan de med störst plus eller minus. Prata om
   ni håller med.
+- **Gick mot oddsen** visar handlingar som misslyckades fast chansen var minst 72 %, eller lyckades fast den var högst 42 %.
+  Dra inga slutsatser av hur just de gick, där avgjorde slumpen.
 - **Metod och begränsningar** säger vad spelet inte visar. Ni kan ändra texten.
-- **Personnamn:** skriver någon ett namn i en handling syns det på bilden.
+- **Personnamn:** skriver någon ett namn i en handling eller ett svar syns det på bilden.
 
 **Ta bort** på startsidan raderar en omgång för gott. Mallen finns kvar.
 

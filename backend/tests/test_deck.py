@@ -109,6 +109,7 @@ def test_full_mode_has_every_slide_in_order() -> None:
         "indicator_changes",
         "interventions",
         "numbers",
+        "odds",
         "conclusions",
         "insights",
         "method",

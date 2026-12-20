@@ -271,6 +271,32 @@ CREATE TABLE IF NOT EXISTS ai_usage (
     created_at         TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP  -- UTC
 );
 
+-- Spelarnas svar efter spelet.
+CREATE TABLE IF NOT EXISTS reflections (
+    id          INTEGER PRIMARY KEY,
+    scenario_id INTEGER NOT NULL REFERENCES scenarios(id),
+    actor_id    INTEGER NOT NULL UNIQUE REFERENCES actors(id),  -- högst ett svar per aktör
+    intent      TEXT NOT NULL,  -- vad ville vi uppnå
+    beliefs     TEXT NOT NULL,  -- JSON: [{"actor_id": 2, "text": "..."}], vad vi trodde om de andra
+    surprise    TEXT NOT NULL,  -- vad som överraskade oss
+    excluded    INTEGER NOT NULL DEFAULT 0,  -- 1 = spelledaren visar inte svaret i presentationen
+    updated_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP  -- UTC
+);
+
+-- Åtgärdslistan. lesson är lärdomens text när åtgärden skapades.
+CREATE TABLE IF NOT EXISTS action_items (
+    id          INTEGER PRIMARY KEY,
+    scenario_id INTEGER NOT NULL REFERENCES scenarios(id),
+    text        TEXT NOT NULL,
+    owner_role  TEXT NOT NULL,  -- en roll eller funktion, aldrig ett namn
+    priority    TEXT NOT NULL CHECK (priority IN ('hög', 'medel', 'låg')),
+    insight_id  INTEGER REFERENCES insights(id) ON DELETE SET NULL,
+    lesson      TEXT NOT NULL DEFAULT '',
+    from_ai     INTEGER NOT NULL DEFAULT 0,  -- 1 = lärdomen kommer från AI-analysen
+    turns       TEXT NOT NULL,  -- JSON-lista med dragen som åtgärden bygger på
+    created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP  -- UTC
+);
+
 -- AI-analysen efter spelet, en rad per del. Den är aldrig en del av speldatan eller rapporten.
 CREATE TABLE IF NOT EXISTS ai_analyses (
     id          INTEGER PRIMARY KEY,
@@ -716,6 +742,8 @@ def reset_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
     )
     connection.execute("DELETE FROM gm_interventions WHERE scenario_id = ?", (scenario_id,))
     connection.execute("DELETE FROM moves WHERE scenario_id = ?", (scenario_id,))
+    connection.execute("DELETE FROM reflections WHERE scenario_id = ?", (scenario_id,))
+    connection.execute("DELETE FROM action_items WHERE scenario_id = ?", (scenario_id,))
     connection.execute("DELETE FROM insights WHERE scenario_id = ?", (scenario_id,))
     # Anteckningarna behålls, men dragen de skrevs i finns inte längre.
     connection.execute("UPDATE gm_notes SET turn = NULL WHERE scenario_id = ?", (scenario_id,))

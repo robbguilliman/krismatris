@@ -1,6 +1,18 @@
 """API-adresserna, en fil per område. En ny router läggs till i ROUTERS."""
 
-from routers import actions, actors, ai, cards, deck, gm, packages, scenarios, situation, templates
+from routers import (
+    actions,
+    actors,
+    ai,
+    cards,
+    debrief,
+    deck,
+    gm,
+    packages,
+    scenarios,
+    situation,
+    templates,
+)
 from routers import map as game_map  # map är en inbyggd funktion i Python
 
 ROUTERS = [
@@ -15,4 +27,5 @@ ROUTERS = [
     game_map.router,
     ai.router,
     deck.router,
+    debrief.router,
 ]

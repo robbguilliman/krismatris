@@ -12,6 +12,7 @@ from models import (
     Assessment,
     AnalysisPart,
     Action,
+    ActionItem,
     Actor,
     Capability,
     Card,
@@ -24,6 +25,7 @@ from models import (
     Intervention,
     Move,
     PlayerCounter,
+    Reflection,
     Template,
     Token,
     TurnValue,
@@ -195,6 +197,42 @@ def fetch_note(connection: sqlite3.Connection, note_id: int) -> sqlite3.Row:
     if row is None:
         raise HTTPException(status_code=404, detail="Anteckningen finns inte")
     return row
+
+
+def build_reflection(row: sqlite3.Row) -> Reflection:
+    return Reflection(**dict(row) | {"beliefs": json.loads(row["beliefs"])})
+
+
+def visible_reflections(
+    connection: sqlite3.Connection, scenario_id: int, role: Role, goals_revealed: bool
+) -> list[Reflection]:
+    """Svaren visas först när målen är avslöjade, även för spelledaren, som ofta visar analysen på
+    projektorn. Bara spelledaren ser de uteslutna."""
+    if not goals_revealed:
+        return []
+    rows = connection.execute(
+        "SELECT * FROM reflections WHERE scenario_id = ? ORDER BY actor_id", (scenario_id,)
+    )
+    reflections = [build_reflection(row) for row in rows]
+    return [item for item in reflections if role.name == "gm" or not item.excluded]
+
+
+def build_action_item(row: sqlite3.Row) -> ActionItem:
+    return ActionItem(**dict(row) | {"turns": json.loads(row["turns"])})
+
+
+def fetch_action_items(connection: sqlite3.Connection, scenario_id: int) -> list[ActionItem]:
+    """Åtgärderna, den viktigaste först. En ändrad insikt syns med sin nya text."""
+    rows = connection.execute(
+        """SELECT action_items.*, insights.text AS insight
+           FROM action_items LEFT JOIN insights ON insights.id = action_items.insight_id
+           WHERE action_items.scenario_id = ?
+           ORDER BY CASE priority WHEN 'hög' THEN 1 WHEN 'medel' THEN 2 ELSE 3 END,
+                    action_items.id""",
+        (scenario_id,),
+    ).fetchall()
+    items = [(build_action_item(row), row["insight"]) for row in rows]
+    return [item.model_copy(update={"lesson": insight or item.lesson}) for item, insight in items]
 
 
 def fetch_facts(connection: sqlite3.Connection, scenario_id: int) -> list[sqlite3.Row]:

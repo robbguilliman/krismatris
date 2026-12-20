@@ -132,6 +132,15 @@ export const createCounter = (actionId, text) =>
 
 export const deleteOwnCounter = (id) => sendAsPlayer(`/counters/${id}`, 'DELETE')
 
+// Vem som har svarat efter spelet, och spelarens eget svar. Spelledarvyn frågar ofta, så anropet öppnar
+// aldrig dialogen för koden.
+export const getReflections = (scenarioId) =>
+  sendAsPlayer(`/scenarios/${scenarioId}/reflections`, 'GET')
+
+// fields = { intent, beliefs: [{ actor_id, text }], surprise }
+export const saveReflection = (scenarioId, actorId, fields) =>
+  sendAsPlayer(`/scenarios/${scenarioId}/reflections/${actorId}`, 'PUT', fields)
+
 // Bara ett nummer som ökar när något har ändrats.
 export const getRevision = (id) => send(`/scenarios/${id}/revision`, 'GET')
 
@@ -323,6 +332,19 @@ export const updateScenario = (scenarioId, changes) =>
   request(`/scenarios/${scenarioId}`, 'PATCH', changes)
 
 export const getReport = (scenarioId) => requestAsGm(`/scenarios/${scenarioId}/report`)
+
+export const excludeReflection = (id, excluded) =>
+  request(`/reflections/${id}`, 'PATCH', { excluded })
+
+// item = { text, owner_role, priority, turns } och kanske insight_id, eller analysis_id och lesson.
+export const createActionItem = (scenarioId, item) =>
+  request(`/scenarios/${scenarioId}/action-items`, 'POST', item)
+export const updateActionItem = (id, item) => request(`/action-items/${id}`, 'PATCH', item)
+export const deleteActionItem = (id) => request(`/action-items/${id}`, 'DELETE')
+export const getActionItemsFile = (scenarioId) =>
+  requestWithCode(`/scenarios/${scenarioId}/action-items.csv`, 'GET', undefined, (response) =>
+    response.blob(),
+  )
 
 // Efterhandsanalysen som bilder. include är källorna som ska med, ending är 'pptx' eller 'md'.
 export const getDeck = (scenarioId, include = 'data') =>

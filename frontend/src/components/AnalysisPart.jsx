@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { updateAnalysis } from '../api.js'
+import ActionItemButton from './ActionItemButton.jsx'
 import Button from './Button.jsx'
+import Feature from './Feature.jsx'
 import TextField from './TextField.jsx'
 
 const LINK = 'text-sm text-accent underline underline-offset-4 disabled:text-muted'
@@ -12,8 +14,9 @@ const STATES = {
   struken: { text: 'Struken', mark: '×', look: 'border-red-400 text-red-400' },
 }
 
-// En del av AI-analysen. onChanged hämtar delarna på nytt efter en ändring.
-function AnalysisPart({ part, onChanged }) {
+// En del av AI-analysen. onChanged hämtar delarna på nytt efter en ändring. items är åtgärderna och
+// onAddItem sparar en ny, som bygger på en godkänd lärdom.
+function AnalysisPart({ part, items, onChanged, onAddItem }) {
   const [draft, setDraft] = useState(null) // texten som ändras, null = ändrar inte
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -51,7 +54,22 @@ function AnalysisPart({ part, onChanged }) {
 
       {draft === null && (
         <>
-          {!isStruck && <PartText text={part.text} />}
+          {!isStruck && (
+            <PartText text={part.text}>
+              {part.part === 'lärdomar' &&
+                part.status === 'godkänd' &&
+                ((lesson) => (
+                  <Feature name="action_items">
+                    <div className="pb-2 pl-5">
+                      <ActionItemButton
+                        saved={items.filter((item) => item.from_ai && item.lesson === lesson).length}
+                        onSave={(fields) => onAddItem({ ...fields, analysis_id: part.id, lesson })}
+                      />
+                    </div>
+                  </Feature>
+                ))}
+            </PartText>
+          )}
           <div className="flex flex-wrap items-center gap-4">
             {part.status === 'utkast' && (
               <Button
@@ -114,16 +132,18 @@ function AnalysisPart({ part, onChanged }) {
   )
 }
 
-// Texten med rubriker och punkter. Servern läser samma format i read_claims (deck.py).
-function PartText({ text }) {
+// Texten med rubriker och punkter. Servern läser samma format i read_claims (deck.py). children är en
+// valfri funktion som får en punkt och ger det som ska stå under den.
+function PartText({ text, children }) {
   const lines = text.split('\n').filter((line) => line.trim())
   return (
     <div className="space-y-1">
       {lines.map((line, index) =>
         line.startsWith('- ') ? (
-          <p key={index} className="pl-5 -indent-4 wrap-anywhere">
-            •&ensp;{line.slice(2)}
-          </p>
+          <div key={index}>
+            <p className="pl-5 -indent-4 wrap-anywhere">•&ensp;{line.slice(2)}</p>
+            {children && children(line.slice(2).trim())}
+          </div>
         ) : (
           <h4 key={index} className="pt-2 font-mono text-sm font-bold text-accent">
             {line}

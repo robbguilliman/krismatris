@@ -17,6 +17,7 @@ from deck_export import block_to_markdown
 from models import ActorResult, AnalysisPartKind, Deck, Report, Slide, TableBlock
 
 MAX_GAME_TOKENS = 12_000  # längre spel än så kortas, så att priset inte växer utan gräns
+NOT_FOR_AI = ("odds", "action_items")  # bilder som AI:n inte läser
 MIN_QUOTE = 12  # tecken. Kortare citat kan finnas i underlaget av en slump
 
 NO_MATERIAL = "Inget regelunderlag i scenariot"
@@ -123,7 +124,7 @@ def build_material(deck: Deck, background: str, criteria: str) -> str:
 
 def describe_deck(deck: Deck) -> str:
     """Bilderna som text. Blir de för långa utelämnas argumenten, och sedan de äldsta dragen."""
-    slides = [without_reasons(slide) for slide in deck.slides]
+    slides = [without_reasons(slide) for slide in deck.slides if slide.kind not in NOT_FOR_AI]
     text = join_slides(slides, with_notes=True)
     if count_tokens(text) <= MAX_GAME_TOKENS:
         return text

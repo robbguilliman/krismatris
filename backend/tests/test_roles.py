@@ -16,6 +16,7 @@ from roles import PUBLIC, Role, get_role
 from routers import ROUTERS
 from routers.actions import create_action, create_counter, delete_counter, update_action
 from routers.actors import create_actor
+from routers.debrief import get_reflections, save_reflection
 from routers.gm import get_me
 from routers.scenarios import (
     create_scenario,
@@ -96,6 +97,8 @@ def test_every_endpoint_is_locked_or_open_on_purpose() -> None:
         update_action,
         create_counter,
         delete_counter,
+        get_reflections,
+        save_reflection,
     }
     unlocked = {}
     for router in ROUTERS:

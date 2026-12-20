@@ -59,9 +59,19 @@ def play_to(stage: str) -> None:
     if stage == "revealed":
         gm("POST", "/api/scenarios/1/reveal-goals")
         return
-    if stage == "notes":  # insikt 1, anteckning 1, faktum 4 och ändring 1
+    if stage == "ended":  # avslutad, men målen är inte avslöjade
+        gm("PATCH", "/api/scenarios/1", {"status": "finished"})
+        return
+    if stage == "answered":  # svar 1 från aktör 1, och målen är avslöjade
+        play_to("ended")
+        path = "/api/scenarios/1/reflections/1"
+        assert request("PUT", path, player_codes()[0], {"intent": "X"})[0] == 200
+        gm("POST", "/api/scenarios/1/reveal-goals")
+        return
+    if stage == "notes":  # insikt 1, anteckning 1, faktum 4, ändring 1 och åtgärd 1
         gm("POST", "/api/scenarios/1/insights", {"kind": "risk", "text": "Hemlig insikt"})
         gm("POST", "/api/scenarios/1/notes", {"text": "Hemlig anteckning"})
+        gm("POST", "/api/scenarios/1/action-items", {"text": "X", "owner_role": "Y"})
         gm("POST", "/api/scenarios/1/facts", {"text": "Nytt"})
         gm("POST", "/api/indicators/1/changes", {"delta": 1, "reason": "Därför"})
         return
@@ -113,6 +123,8 @@ IDS = {
     "token_id": 1,
     "counter_id": 1,
     "part_id": 1,
+    "reflection_id": 1,
+    "item_id": 1,
     "capability_id": 1,
 }
 OWN = {"scenario_id": 2}  # det egna scenariot har plats för fler aktörer och indikatorer
@@ -164,6 +176,10 @@ GM_WRITES = [
     ("PATCH", SCENARIO + "/ai", "start", {"model": "haiku"}, {}),
     ("POST", ACTION + "/advice", "laid", {}, {}),
     ("POST", SCENARIO + "/ai-analysis", "finished", {}, {}),
+    ("PATCH", "/api/reflections/{reflection_id}", "answered", {"excluded": True}, {}),
+    ("POST", SCENARIO + "/action-items", "start", {"text": "X", "owner_role": "Y"}, {}),
+    ("PATCH", "/api/action-items/{item_id}", "notes", {"text": "X", "owner_role": "Y"}, {}),
+    ("DELETE", "/api/action-items/{item_id}", "notes", {}, {}),
     ("PATCH", "/api/ai-analyses/{part_id}", "analysed", {"status": "godkänd"}, {}),
     ("POST", ACTION + "/narrative-draft", "decided", {}, {}),
     ("POST", ACTION + "/adjudicate", "laid", {}, {}),
@@ -198,7 +214,11 @@ PLAYER_WRITES = [
     ("DELETE", "/api/counters/{counter_id}", "counter", {}, {}),
 ]
 # Spelledaren skriver motargument i handlingens eget fält.
-PLAYERS_ONLY = [("POST", ACTION + "/counters", "laid", {"text": "X"}, {"action_id": 2})]
+# Svaren efter spelet är spelarnas egna.
+PLAYERS_ONLY = [
+    ("POST", ACTION + "/counters", "laid", {"text": "X"}, {"action_id": 2}),
+    ("PUT", SCENARIO + "/reflections/{actor_id}", "ended", {"intent": "X"}, {}),
+]
 
 
 @pytest.mark.parametrize(
@@ -212,7 +232,7 @@ def test_writing(method: str, template: str, stage: str, body: dict, ids: dict) 
     path = template.format(**IDS | {"card_id": drawn[0]["id"] if drawn else 0} | ids)
     allowed = {(write[0], write[1]) for write in PLAYER_WRITES + PLAYERS_ONLY}
     player_may = (method, template) in allowed
-    gm_may = (method, template) != PLAYERS_ONLY[0][:2]
+    gm_may = (method, template) not in {(write[0], write[1]) for write in PLAYERS_ONLY}
     before = gm("GET", "/api/scenarios/1")
 
     assert request(method, path, None, body)[0] == 403

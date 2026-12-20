@@ -22,6 +22,7 @@ import OwnMap from '../components/OwnMap.jsx'
 import OtherActor from '../components/OtherActor.jsx'
 import OwnAction from '../components/OwnAction.jsx'
 import Question from '../components/Question.jsx'
+import ReflectionForm from '../components/ReflectionForm.jsx'
 import SecretGoal from '../components/SecretGoal.jsx'
 import SectionTitle from '../components/SectionTitle.jsx'
 import SoundToggle from '../components/SoundToggle.jsx'
@@ -86,6 +87,7 @@ function PlayerGame({ actorId, scenarioId }) {
   const turnActions = scenario.actions.filter((action) => action.turn === turn)
   const actionsOf = (actor) => turnActions.filter((action) => action.actor_id === actor.id)
   const revealed = isRevealed(scenario)
+  const finished = scenario.status === 'finished'
   const ownActions = actionsOf(me)
   const places = scenario.tokens
     .filter((token) => token.actor_id === actorId)
@@ -97,7 +99,7 @@ function PlayerGame({ actorId, scenarioId }) {
   const on = (id) => tabClass(tab, id)
   const hasZones = scenario.zones.length > 0
   const tabs = [
-    { id: 'nu', label: 'Nu', content: `${turn} ${revealed} ${turnEvents.length}` },
+    { id: 'nu', label: 'Nu', content: `${turn} ${revealed} ${turnEvents.length} ${finished}` },
     {
       id: 'laget',
       label: 'Läget',
@@ -147,6 +149,17 @@ function PlayerGame({ actorId, scenarioId }) {
           )}
         </header>
 
+        {finished && (
+          <Feature name="reflections">
+            <section className={on('nu')}>
+              <SectionTitle>Efter spelet</SectionTitle>
+              <div className="panel p-4">
+                <ReflectionForm scenario={scenario} me={me} others={others} />
+              </div>
+            </section>
+          </Feature>
+        )}
+
         {scenario.question && (
           <div className={on('laget')}>
             <Question text={scenario.question}>
@@ -189,7 +202,8 @@ function PlayerGame({ actorId, scenarioId }) {
                     till en.
                   </p>
                 )}
-                {ownActions.length === 0 && !revealed && (
+                {ownActions.length === 0 && !revealed && finished && <p>Omgången är avslutad.</p>}
+                {ownActions.length === 0 && !revealed && !finished && (
                   <ActionForm
                     key={turn} // nytt drag ger ett tomt formulär
                     places={places}

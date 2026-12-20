@@ -12,6 +12,8 @@ import db
 from fake_ai import fake_claude
 from models import (
     ActionCreate,
+    ActionItemCreate,
+    ActionItemFields,
     ActionUpdate,
     ActorCreate,
     ActorUpdate,
@@ -30,6 +32,8 @@ from models import (
     InsightUpdate,
     Motivation,
     PlayerCounterCreate,
+    ReflectionFields,
+    ReflectionUpdate,
     ScenarioCreate,
     ScenarioDetail,
     ScenarioUpdate,
@@ -65,6 +69,13 @@ from routers.cards import (
     draw_card,
     restore_capability_use,
     return_card,
+)
+from routers.debrief import (
+    create_action_item,
+    delete_action_item,
+    exclude_reflection,
+    save_reflection,
+    update_action_item,
 )
 from routers.gm import reveal_actions, reveal_goals, switch_to_full_mode
 from routers.map import confirm_token, create_token, hide_token, update_token
@@ -253,6 +264,8 @@ def test_every_change_raises_the_revision(monkeypatch: pytest.MonkeyPatch) -> No
     objection = PlayerCounterCreate(text="Nej")
     player = Role("player", actor_id=1, scenario_id=1)
     why = Motivation(reason="Felklick")
+    reflection = ReflectionFields(intent="X")
+    item = ActionItemFields(text="X", owner_role="Y")
     step = IndicatorChangeCreate(delta=1, reason="Därför")
     drone = TokenCreate(label="Ny", x=5, y=5, reason="Därför")
     event = GmEventCreate(text="Något händer", reason="Därför")
@@ -304,7 +317,17 @@ def test_every_change_raises_the_revision(monkeypatch: pytest.MonkeyPatch) -> No
         (create_indicator_change, 1, lambda: create_indicator_change(1, step)),
         (delete_indicator_change, 1, lambda: delete_indicator_change(1)),
         (next_turn, 1, finish_turn),
+        (update_scenario, 1, lambda: update_scenario(1, finished)),
+        (save_reflection, 1, lambda: save_reflection(1, 1, reflection, player)),
         (reveal_goals, 1, lambda: reveal_goals(1)),
+        (exclude_reflection, 1, lambda: exclude_reflection(1, ReflectionUpdate(excluded=True))),
+        (
+            create_action_item,
+            1,
+            lambda: create_action_item(1, ActionItemCreate(text="X", owner_role="Y")),
+        ),
+        (update_action_item, 1, lambda: update_action_item(1, item)),
+        (delete_action_item, 1, lambda: delete_action_item(1)),
         (
             update_actor,
             1,

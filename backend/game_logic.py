@@ -54,6 +54,14 @@ def roll_2d6(rng: random.Random | None = None) -> int:
     return rng.randint(1, 6) + rng.randint(1, 6)
 
 
+def success_chance(modifier: int) -> float:
+    """Sannolikheten att 2T6 + modifierare blir minst 7. Räknar alla 36 utfall av två tärningar."""
+    wins = sum(
+        adjudicate(first + second, modifier) for first in range(1, 7) for second in range(1, 7)
+    )
+    return wins / 36
+
+
 def adjudicate(roll: int, modifier: int) -> bool:
     """Avgör en handling: lyckas om slag + modifierare är minst 7."""
     return roll + modifier >= SUCCESS_THRESHOLD

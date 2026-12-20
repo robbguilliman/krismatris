@@ -94,12 +94,23 @@ pytest
    underlag, allt skickat som data och inte i uppdraget. Svaret sparas i `ai_analyses` och skickas bara med
    AI-statusen, som är för spelledaren. `build_parts` tar bort påståenden vars drag inte finns, och märker
    regler som inte är citerade ur underlaget. Bara delar med status `godkänd` läggs till i leken
-   (`add_analysis`), och en ändrad text måste godkännas igen. `scenarios.ai_summary` är äldre förslag som
+   (`ai_slides`), och en ändrad text måste godkännas igen. `scenarios.ai_summary` är äldre förslag som
    bara går att läsa.
 15. **Alla bilder kommer från samma lek.** `build_deck` i `deck.py` gör rapporten till en `Deck`, och
    presentationen, PDF:en, PowerPoint och Markdown ritar bara den. Nytt innehåll läggs i `deck.py`, aldrig i
    ett av formaten. Handlingar som inte är avslöjade kommer aldrig med. Varje bild har en källa (`source`)
    med etikett och sidfot. Utseendet per källa finns i `deckSources.jsx` och `STYLES` i `deck_export.py`.
+   Källorna är `data`, `players` och `ai`, och `include` i adressen väljer dem. Ordningen följer frågorna i en
+   AAR: vad ville vi, vad hände, varför, vad gör vi nu. En källas bilder ändras aldrig av de andra källorna.
+16. **Spelarnas svar är deras egna.** Tabellen `reflections` har högst ett svar per aktör. Det går att skriva från
+   att omgången är avslutad tills målen avslöjas, sedan svarar servern 409. Före avslöjandet får spelledaren bara
+   veta vilka som har svarat (`ReflectionStatus`), och rapporten innehåller inga svar för någon roll
+   (`visible_reflections`). Spelledaren kan utesluta ett svar men aldrig ändra det. Svaren kapas aldrig på
+   bilderna. AI-analysen läser varken svaren, åtgärderna eller bilden om oddsen (`NOT_FOR_AI`).
+17. **En åtgärd bygger på en lärdom som finns.** Servern hämtar lärdomens text och drag (`find_lesson`), och en
+   lärdom från AI:n måste vara godkänd. Texten sparas i `action_items.lesson`, så att åtgärden går att förstå även om
+   insikten tas bort. Ansvarig är en roll: formuläret varnar för namn, servern nekar bara e-post och
+   telefonnummer.
 
 ## Lägen
 
@@ -173,7 +184,7 @@ Komponenterna ligger i `frontend/src/components/`, sidorna i `frontend/src/pages
 | Del | Router | Frontend |
 |---|---|---|
 | Scenario, drag, rapport | `scenarios.py` | `ScenarioView`, `StepPath`, `ActorList`, `ToolList`, `ToolDialog`, `SituationSummary`, `TurnSummary`, `GmMenu`, `Report`, `TurnStepper` |
-| Mallar, omgångar | `templates.py` | `TemplateCard`, `PlayIntro`, `FinishRun`, `ScenarioCard` |
+| Mallar, omgångar | `templates.py` | `TemplateCard`, `PlayIntro`, `ScenarioCard` |
 | Import och export | `packages.py`, `package_map.py` | `ImportScenario`, `ImportReview`, `ScenarioReview` (delas med Nytt scenario), `ImportChecklist`, `AiInstruction`, `ExportScenario` |
 | AI-hjälp i Nytt scenario | `ai.py` (med `scenario_ai.py`) | `SetupAi`, `DetailsReview` |
 | Lägen | `gm.py` | `Feature`, `SwitchMode`, `ModePicker`, `TurnLine` |
@@ -186,6 +197,7 @@ Komponenterna ligger i `frontend/src/components/`, sidorna i `frontend/src/pages
 | Ingrepp | `rules.py`, `actions.py`, `cards.py` | `OverrideDialog`, `GmDecision`, `InterventionReport` |
 | Improvisera | `cards.py`, `packages.py`, `map.py`, `actors.py`, `situation.py` (händelser) | `Improvise` och `Improvise*`, `PlacePicker`, `GmEvents` |
 | AI | `ai.py` (med `ai_advisor.py`, `ai_cost.py`, `ai_log.py`) | `AiAdvice`, `Narrative`, `AiPanel`, `AiMaterial`, `AiPrice` |
+| Spelarnas svar, åtgärder | `debrief.py` | `Closing`, `ReflectionForm`, `ReflectionReport`, `ActionItemList`, `ActionItemButton` |
 | AI-analys efter spelet | `ai.py` (med `analysis_ai.py`) | `AnalysisPanel`, `AnalysisPart`, `LessonsPanel` (äldre förslag) |
 | Presentation | `deck.py` | `DeckPanel`, `Presentation`, `DeckSlide`, `DeckChart`, `PrintDeck`, `MethodNote` |
 

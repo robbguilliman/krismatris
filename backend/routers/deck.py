@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Response
 
 from ai_log import count_run_agreement
 from db import open_db
-from deck import add_analysis, build_deck
+from deck import build_deck
 from deck_export import to_markdown, to_pptx
 from models import Deck
 from queries import fetch_analysis, fetch_scenario
@@ -15,23 +15,29 @@ from routers.scenarios import get_report
 
 router = APIRouter()
 
-Include = Literal["data", "data,ai", "ai"]  # källorna som ska med i leken
+# Källorna som ska med i leken, i den ordning de visas.
+Include = Literal[
+    "data", "players", "ai", "data,players", "data,ai", "players,ai", "data,players,ai"
+]
 PPTX_TYPE = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
 
 
 @router.get("/api/scenarios/{scenario_id}/deck", dependencies=GM_ONLY)
 def get_deck(scenario_id: int, include: Include = "data") -> Deck:
-    """Bilderna, med samma filter som rapporten. Av AI-analysen kommer bara godkända delar med."""
+    """Bilderna, med samma filter som rapporten. Av AI-analysen kommer bara godkända delar med, och av
+    spelarnas svar bara de som inte är uteslutna."""
+    sources = tuple(include.split(","))
     report = get_report(scenario_id, GM)
     with open_db() as connection:
         note = fetch_scenario(connection, scenario_id)["method_note"]
-        deck = build_deck(report, note, count_run_agreement(connection, scenario_id))
-        if include == "data":
-            return deck
+        agreement = count_run_agreement(connection, scenario_id)
         parts = fetch_analysis(connection, scenario_id)
-    if not any(part.status == "godkänd" for part in parts):
+    if "ai" in sources and not any(part.status == "godkänd" for part in parts):
         raise HTTPException(status_code=400, detail="Godkänn minst en del av AI-analysen först")
-    return add_analysis(deck, parts, only_ai=include == "ai")
+    if "players" in sources and all(answer.excluded for answer in report.reflections):
+        detail = "Spelarnas svar går att visa när målen är avslöjade och någon har svarat"
+        raise HTTPException(status_code=400, detail=detail)
+    return build_deck(report, note, agreement, sources, parts)
 
 
 @router.get("/api/scenarios/{scenario_id}/deck.pptx", dependencies=GM_ONLY)
