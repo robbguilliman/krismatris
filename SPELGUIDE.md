@@ -46,7 +46,22 @@ Koden står efter `GM_CODE=` i filen `backend/.env`. Appen frågar efter den fö
 1. Anslut projektorn och **utöka** skrivbordet (Windows + P, "Utöka"). Speglar ni skärmen ser alla er vy.
 2. Klicka **Visa projektorn** i spelet och dra fönstret till projektorn. F11 ger helskärm.
 
-Projektorn har inga knappar och följer med av sig själv inom några sekunder.
+Projektorn har inga knappar utom för ljudet, och följer med av sig själv inom några sekunder.
+
+### Ljudet
+
+Ljuden hörs från projektorn: när ett kort dras, när alla har lämnat in, när handlingarna visas, när siffran visas före egna
+tärningar, vid slag och utfall, när en markör flyttas, vid ingrepp och när ett nytt drag börjar. Inget ljud säger något som
+inte också syns.
+
+1. Klicka **Klicka för ljud** i projektorns nedre högra hörn. Webbläsaren kräver det, även när sidan har laddats om.
+2. Ställ in **Volym** på samma ställe. Den finns också under **Inställningar** i er vy.
+
+**Byta enhet:** kryssa i **Spela ljud här** under **Inställningar**. Då hörs ljuden från er vy, och projektorn på samma dator
+tystnar. Står projektorn på en annan dator stänger ni av ljudet där med **Ljud på**. Ha bara ett projektorfönster öppet,
+annars hörs ljuden dubbelt.
+
+Spelarnas mobiler ger bara ett svagt ljud när den egna handlingen är inlämnad. Det stängs av på fliken **Mitt**.
 
 ### Spelarnas mobiler
 
@@ -361,4 +376,4 @@ Avsluta omgången och avslöja de dolda målen först. Prata helst igenom spelet
 - Allt sparas i `backend/wargame.db` på spelledarens dator. Stoppa backend och kopiera filen om ni vill ha en säkerhetskopia.
 - Projektorn går att öppna från en annan dator: `http://<spelledarens adress>:5173/#/scenarios/1/projektor`. Siffran är
   omgångens nummer, samma som i er adressrad.
-- Ljudet för tärningar och kort stängs av under **Inställningar** i spelet, eller uppe till höger på startsidan.
+- Ljudet stängs av under **Inställningar** i spelet, eller uppe till höger på startsidan. Hörs inget: se [Ljudet](#ljudet).

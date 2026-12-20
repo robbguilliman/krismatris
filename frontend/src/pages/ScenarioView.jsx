@@ -78,6 +78,8 @@ import {
   openActors,
   reachedStep,
 } from '../components/gmStep.js'
+import { useRoomSound } from '../components/roomSound.js'
+import { GM_VIEW } from '../components/soundSettings.js'
 import { withLabels } from '../components/moveLabels.js'
 import {
   COUNTER,
@@ -106,6 +108,7 @@ const STEP_HEADINGS = {
 
 function ScenarioView({ scenarioId }) {
   const { scenario, error, setError, gone, runAndReload } = useGmScenario(scenarioId)
+  useRoomSound(scenario, GM_VIEW)
   const ai = useAiStatus(scenarioId, gone ? undefined : scenario?.revision)
   const [resets, setResets] = useState(0) // ingår i key, så att allt börjar om tomt
   const [doneShifts, setDoneShifts] = useState([]) // ändringar vars förslag är hanterade

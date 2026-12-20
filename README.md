@@ -165,6 +165,7 @@ Hur ni ansluter projektor och mobiler står i [guiden](SPELGUIDE.md#1-förbered-
 | [SPELGUIDE.md](SPELGUIDE.md) | Hur leder man spelet med appen? |
 | [KOSTNADER.md](KOSTNADER.md) | Vad kostar AI:n? |
 | [ARKITEKTUR.md](ARKITEKTUR.md) | Hur är koden byggd? |
+| [LJUD.md](LJUD.md) | Varifrån kommer ljuden? |
 
 Byggd med React, FastAPI och SQLite. Spelen sparas bara på spelledarens dator. Använder ni AI:n skickas
 texterna om spelet till Anthropic.

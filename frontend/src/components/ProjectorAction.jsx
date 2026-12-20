@@ -77,7 +77,7 @@ function ProjectorAction({
       {intervened && <InterventionNote />}
       {decided && (
         <div ref={outcome}>
-          <Outcome action={action} animate={animate} silent onSettled={handleSettled} />
+          <Outcome action={action} animate={animate} onSettled={handleSettled} />
         </div>
       )}
       {decided && action.narrative && (!animate || settled) && (

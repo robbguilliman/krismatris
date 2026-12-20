@@ -2,7 +2,6 @@ import { useState } from 'react'
 import Button from './Button.jsx'
 import EventCard from './EventCard.jsx'
 import SectionTitle from './SectionTitle.jsx'
-import { playCard } from './sounds.js'
 
 // Kortleken. cards är korten som har dragits i det aktuella draget.
 // turnOpen är false när draget har börjat avgöras. Då är leken låst till nästa drag,
@@ -13,7 +12,7 @@ function EventDeck({ cards, actors, cardsLeft, turnOpen, onDraw, onReturn }) {
 
   async function handleDraw() {
     setDrawing(true)
-    if (await onDraw()) playCard()
+    await onDraw()
     setDrawing(false)
   }
 

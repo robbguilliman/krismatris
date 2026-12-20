@@ -24,16 +24,19 @@ import OwnAction from '../components/OwnAction.jsx'
 import Question from '../components/Question.jsx'
 import SecretGoal from '../components/SecretGoal.jsx'
 import SectionTitle from '../components/SectionTitle.jsx'
+import SoundToggle from '../components/SoundToggle.jsx'
 import TabBar from '../components/TabBar.jsx'
 import Timeline from '../components/Timeline.jsx'
 import TurnStepper from '../components/TurnStepper.jsx'
 import { isRevealed, phaseOf, playerTask } from '../components/turnPhase.js'
+import { playDrop } from '../components/sounds.js'
 import { tabClass } from '../components/viewTabs.js'
 import { zoneAt } from '../components/zoneAt.js'
 import { withLabels } from '../components/moveLabels.js'
 import { ModeContext } from '../features.js'
 import { usePolledScenario } from '../usePolledScenario.js'
 
+const QUIET = 0.4 // del av den vanliga volymen
 // På en smal skärm löses kolumnerna upp (contents). Då visas en flik i taget, och order-* ger
 // ordningen på fliken Nu.
 const COLUMN = 'min-w-0 max-lg:contents lg:flex lg:flex-col lg:gap-6'
@@ -60,6 +63,14 @@ function PlayerGame({ actorId, scenarioId }) {
       await refresh() // läget kan ha ändrats, till exempel om handlingen nyss avslöjades
       return false
     }
+  }
+
+  async function handleSubmit(fields) {
+    const saved = await save('action', () =>
+      createOwnAction(scenarioId, { actor_id: actorId, ...fields }),
+    )
+    if (saved) playDrop(QUIET) // spelarvyns enda ljud, resten hörs från projektorn
+    return saved
   }
 
   if (gone) return <MissingRun />
@@ -185,11 +196,7 @@ function PlayerGame({ actorId, scenarioId }) {
                     facts={scenario.facts.filter((fact) => fact.revoked_turn === null)}
                     hand={me.capabilities.filter((card) => card.in_hand && card.uses_left !== 0)}
                     submitLabel="Lämna in handlingen"
-                    onSave={(fields) =>
-                      save('action', () =>
-                        createOwnAction(scenarioId, { actor_id: actorId, ...fields }),
-                      )
-                    }
+                    onSave={handleSubmit}
                   />
                 )}
                 {errorAt('action')}
@@ -227,6 +234,9 @@ function PlayerGame({ actorId, scenarioId }) {
               {!me.secret_goal && <p className="text-muted">Du har inget dolt mål.</p>}
               {me.secret_goal && !scenario.goals_revealed && <SecretGoal goal={me.secret_goal} />}
               {me.secret_goal && scenario.goals_revealed && <GoalResult actor={me} />}
+              <div className="mt-4">
+                <SoundToggle />
+              </div>
             </section>
 
             {me.capabilities.length > 0 && (

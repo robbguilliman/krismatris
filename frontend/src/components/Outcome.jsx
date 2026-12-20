@@ -2,9 +2,7 @@ import { useEffect, useState } from 'react'
 import Dice from './Dice.jsx'
 import { formatModifier } from './cardEffect.js'
 import { describeModifier, totalModifier } from './modifier.js'
-import { playDice, playOutcome } from './sounds.js'
-
-const ROLL_TIME = 1000 // millisekunder
+import { ROLL_TIME } from './roomSound.js'
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -13,9 +11,9 @@ const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)'
 // Slog gruppen egna tärningar rullar inga digitala, de skulle visa något annat än bordet.
 // animate är true när handlingen avgjordes alldeles nyss: tärningarna rullar först,
 // sedan visas summan och stämpeln slår ned.
-// silent stänger av ljudet, för projektorvyn. Spelledarvyn spelar det redan.
+// Ljudet spelas av useRoomSound, inte här.
 // onSettled(true) anropas när utfallet syns. Den måste vara samma funktion varje gång.
-function Outcome({ action, animate = false, silent = false, onSettled }) {
+function Outcome({ action, animate = false, onSettled }) {
   const noDice = action.forced_outcome !== null
   const showDice = !noDice && !action.own_dice
   const [rolling, setRolling] = useState(animate && showDice && !reducedMotion())
@@ -26,16 +24,14 @@ function Outcome({ action, animate = false, silent = false, onSettled }) {
     const timers = [
       setTimeout(() => {
         onSettled(false) // ett återöppnat avgörande kan redan ha visat ett utfall
-        if (!silent && showDice) playDice()
       }, 0),
       setTimeout(() => {
         setRolling(false)
         onSettled(true)
-        if (!silent) playOutcome(action.success)
       }, rollTime),
     ]
     return () => timers.forEach(clearTimeout) // om kortet försvinner innan tärningarna stannat
-  }, [animate, silent, showDice, action.success, onSettled])
+  }, [animate, showDice, onSettled])
 
   const total = action.roll + action.modifier
   // Äldre handlingar kan ha en förmåga i stället för förmågekort.

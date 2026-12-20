@@ -3,14 +3,16 @@ import Button from './Button.jsx'
 import ExportScenario from './ExportScenario.jsx'
 import Popover from './Popover.jsx'
 import ResetScenario from './ResetScenario.jsx'
-import SoundToggle from './SoundToggle.jsx'
+import SoundControls from './SoundControls.jsx'
 import SwitchMode from './SwitchMode.jsx'
+import { GM_VIEW, PROJECTOR, setSoundPlace, useSoundPlace } from './soundSettings.js'
 import { canSwitchToFull, modeName } from '../features.js'
 
 // Det som spelledaren sällan ändrar under ett drag. onTool(id) öppnar en ruta, se ToolDialog.
 // loadPackage hämtar filen till exporten.
 function GmMenu({ scenario, onTool, onSwitchMode, loadPackage, onReset }) {
   const [open, setOpen] = useState(false)
+  const soundHere = useSoundPlace() === GM_VIEW
 
   function openTool(id) {
     setOpen(false)
@@ -41,7 +43,19 @@ function GmMenu({ scenario, onTool, onSwitchMode, loadPackage, onReset }) {
         </Button>
         <p className="text-sm text-muted">Ni spelar i {modeName(scenario.mode).toLowerCase()}.</p>
         {canSwitchToFull(scenario) && <SwitchMode onSwitch={onSwitchMode} />}
-        <SoundToggle />
+        <SoundControls />
+        <label className="flex items-start gap-3">
+          <input
+            type="checkbox"
+            checked={soundHere}
+            onChange={(event) => setSoundPlace(event.target.checked ? GM_VIEW : PROJECTOR)}
+            className="mt-1 size-4 accent-accent"
+          />
+          <span>
+            Spela ljud här
+            <span className="block text-sm text-muted">Annars spelas ljuden från projektorn.</span>
+          </span>
+        </label>
         <ExportScenario load={loadPackage} />
         <ResetScenario
           backToBasic={scenario.mode !== scenario.start_mode}
