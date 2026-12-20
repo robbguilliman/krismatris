@@ -32,7 +32,7 @@ Mer behövs inte. Ni kan skriva in allas handlingar själva, utan spelarlänkar.
 | Publik | ingen kod | startsidan och projektorn |
 
 Koderna finns för att ingen ska öppna fel vy av misstag. Trafiken är inte krypterad, så använd ett nätverk ni
-litar på.
+litar på. Mer står i [SÄKERHET.md](SÄKERHET.md).
 
 ### Spelledarkoden
 
@@ -40,7 +40,7 @@ Startfilen skapar koden och loggar in er, så ni behöver normalt aldrig skriva 
 
 Koden står efter `GM_CODE=` i filen `backend/.env`. Ni behöver den om ni öppnar er vy i en annan webbläsare.
 
-- **Ändra koden:** skriv en ny i filen och spara. Använd a–z, siffror och bindestreck.
+- **Ändra koden:** skriv en ny i filen och spara. Använd minst 12 tecken: a–z, siffror och bindestreck.
 - **Logga in igen:** stäng det svarta fönstret och dubbelklicka på startfilen.
 
 ### Projektorn
@@ -348,14 +348,17 @@ Kryssa i vad som ska med. Varje bild visar sin källa.
 
 Hela spelet fungerar utan AI. AI:n avgör aldrig något och ser aldrig de dolda målen under spelet.
 
-**Slå på den:** klistra in en API-nyckel från [Claude Console](https://platform.claude.com) efter
-`ANTHROPIC_API_KEY=` i `backend/.env`. Välj sedan modell under **Inställningar**, **AI och kostnad**. **Ingen AI** döljer
-knapparna.
+**Slå på den:** klicka på **AI-inställningar** längst ned på startsidan och klistra in en API-nyckel från
+[Claude Console](https://platform.claude.com). Det går bara på datorn som kör appen. Välj sedan modell i spelet, under
+**Inställningar**, **AI och kostnad**.
+
+**Stäng av den:** **Ingen AI** döljer knapparna i omgången. Kryssa ur **Tillåt AI i appen** så gäller det alla omgångar. Utan
+nyckel är AI:n av.
 
 **Vad den kostar:** bara när ni klickar på en AI-knapp. Priset står bredvid. När månadens tak är nått, 50 kr om ni inte
 ändrar det, svarar AI:n inte och spelet fortsätter som vanligt. Se [KOSTNADER.md](KOSTNADER.md).
 
-**Skriv inga känsliga uppgifter.** Texterna skickas till Anthropic.
+**Skriv inga känsliga uppgifter.** Texterna skickas till Anthropic, se [SÄKERHET.md](SÄKERHET.md).
 
 | När | Vad AI:n gör | Vad ni gör |
 |---|---|---|
@@ -390,7 +393,7 @@ Avsluta omgången och avslöja de dolda målen först. Prata helst igenom spelet
 | "Windows skyddade datorn" | Klicka **Mer information** och **Kör ändå**. Windows varnar för nedladdade startfiler som det inte känner igen |
 | "Python saknas på den här datorn" | Installera Python från python.org och kryssa i **Add python.exe to PATH** |
 | "Filerna saknas" | Startfilen kördes inne i zip-filen. Högerklicka på zip-filen och välj **Extrahera alla** |
-| "Paketen gick inte att installera" | Datorn har en annan version än Python 3.14 och saknar internet. Anslut den, eller installera 3.14 |
+| "Paketen gick inte att installera" | Datorn har en annan version än Python 3.14 eller 3.15 och saknar internet. Anslut den, eller installera 3.15 |
 | "Appen får inte skriva i sin mapp" | Flytta mappen till Dokument |
 | Webbläsaren öppnas inte | Öppna adressen som står i det svarta fönstret |
 | Appen öppnades två gånger | Stäng det ena svarta fönstret. Båda använder samma sparade spel |
@@ -409,6 +412,7 @@ Avsluta omgången och avslöja de dolda målen först. Prata helst igenom spelet
 | Fortfarande stopp | Kontrollera att wifi-nätet är inställt som **Privat** i Windows |
 | Fel adress i länken | Välj en annan adress under **Bjud in spelare** och skanna eller kopiera igen |
 | Inget hjälper på ett gäst- eller skolnät | Nätet kan blockera trafik mellan enheter. Dela ett nät från en mobil och anslut alla till det |
+| "För många felaktiga koder" | Enheten är spärrad i tio minuter. Det svarta fönstret visar vilken. Bråttom: stäng fönstret och starta appen igen |
 | "Länken gäller inte" | Hela länken kom inte med. Kopiera den på nytt |
 | "Omgången finns inte längre" | Omgången är borttagen. Starta en ny och skicka nya länkar |
 

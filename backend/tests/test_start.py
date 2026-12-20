@@ -192,6 +192,40 @@ def test_a_secret_in_git_stops_the_build(tmp_path: Path, name: str) -> None:
         bygg_release.pick_files(tmp_path, [name])
 
 
+def test_the_zip_has_packages_for_both_python_versions(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Låtsas hämta paketen, packar zip-filen och läser vad som ligger i den."""
+    requirements = (ROOT / "backend" / "requirements.txt").read_text(encoding="utf-8")
+    compiled = ("jiter", "lxml", "pillow", "pydantic_core")  # har en fil per Python-version
+    (tmp_path / "backend").mkdir()
+    (tmp_path / "backend" / "requirements.txt").write_text(requirements, encoding="utf-8")
+
+    def download(command: list[str], check: bool) -> None:
+        tag = "cp" + command[command.index("--python-version") + 1].replace(".", "")
+        (tmp_path / "wheelhouse").mkdir(exist_ok=True)
+        for package, version in re.findall(r"^([\w-]+)==(.+)$", requirements, re.MULTILINE):
+            ending = f"{tag}-{tag}-win_amd64" if package in compiled else "py3-none-any"
+            name = f"{package.replace('-', '_')}-{version}-{ending}.whl"
+            (tmp_path / "wheelhouse" / name).write_bytes(b"")
+
+    monkeypatch.setattr(bygg_release.subprocess, "run", download)
+    bygg_release.download_packages(tmp_path)
+    target = tmp_path / "krigsspelsledaren-1.0.zip"
+    bygg_release.write_zip(tmp_path, bygg_release.pick_files(tmp_path, []), target)
+    with zipfile.ZipFile(target) as archive:
+        names = [name.partition("/")[2] for name in archive.namelist()]
+    assert bygg_release.PYTHONS == ("3.14", "3.15")
+    assert bygg_release.missing_wheels(requirements, names) == []
+    without = [name for name in names if not ("pillow" in name and "cp315" in name)]
+    assert bygg_release.missing_wheels(requirements, without) == ["pillow 13.0.0 för Python 3.15"]
+
+
+def test_the_readme_names_the_offline_versions() -> None:
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert f"Python {' eller '.join(bygg_release.PYTHONS)}" in readme
+
+
 def test_every_listed_file_exists() -> None:
     assert [name for name in bygg_release.APP_FILES if not (ROOT / name).exists()] == []
 

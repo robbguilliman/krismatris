@@ -4,7 +4,7 @@ import json
 import sqlite3
 from collections.abc import Callable
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 from ai_advisor import (
@@ -17,7 +17,6 @@ from ai_advisor import (
     build_prompt,
     build_system,
     draft_narrative,
-    read_api_key,
 )
 from ai_cost import (
     MAX_HISTORY_TOKENS,
@@ -31,6 +30,15 @@ from ai_cost import (
     to_sek,
 )
 from ai_log import measured_cost, save_judgment, save_usage, spent_in_run, spent_this_month
+from ai_settings import (
+    AiSettings,
+    AiSettingsUpdate,
+    describe,
+    is_locked,
+    is_valid_key,
+    save,
+    why_off,
+)
 from analysis_ai import ask_analysis, bad_turns, build_parts, read_turns
 from db import mark_changed, open_db
 from features import is_on
@@ -61,7 +69,7 @@ from queries import (
     is_adjudicated,
     outcome_name,
 )
-from roles import GM, GM_ONLY
+from roles import GM, GM_ONLY, from_this_computer
 from routers.deck import get_deck
 from routers.scenarios import get_report
 from scenario_ai import (
@@ -169,10 +177,14 @@ def build_question(connection: sqlite3.Connection, action: sqlite3.Row, kind: Ai
 def require_ai(connection: sqlite3.Connection, scenario: sqlite3.Row) -> None:
     if scenario["ai_model"] == "none":
         raise HTTPException(status_code=400, detail="AI:n är avstängd i den här omgången")
-    require_budget(connection)
+    require_ai_on(connection)
 
 
-def require_budget(connection: sqlite3.Connection) -> None:
+def require_ai_on(connection: sqlite3.Connection) -> None:
+    """Nekar om AI:n är av i hela appen eller om månadstaket är nått. 409 och inte 403, för 403 får
+    webbläsaren att fråga efter spelledarkoden."""
+    if reason := why_off():
+        raise HTTPException(status_code=409, detail=reason)
     budget = read_budget()
     if spent_this_month(connection) >= budget:
         raise HTTPException(
@@ -347,7 +359,7 @@ def build_status(connection: sqlite3.Connection, scenario: sqlite3.Row) -> AiSta
         run_cost=spent_in_run(connection, scenario["id"]),
         month_cost=spent_this_month(connection),
         budget=read_budget(),
-        has_key=bool(read_api_key()),
+        off_reason=why_off(),
     )
 
 
@@ -372,6 +384,33 @@ def update_ai(scenario_id: int, update: AiUpdate) -> AiStatus:
         return build_status(connection, fetch_scenario(connection, scenario_id))
 
 
+# --- Hela appen ---
+
+
+@router.get("/api/settings/ai", dependencies=GM_ONLY)
+def get_ai_settings(request: Request) -> AiSettings:
+    """Är AI:n på, och finns det en nyckel? Nyckeln själv skickas aldrig."""
+    return describe(from_this_computer(request))
+
+
+@router.patch("/api/settings/ai", dependencies=GM_ONLY)
+def update_ai_settings(update: AiSettingsUpdate, request: Request) -> AiSettings:
+    """Slår på eller av AI:n, eller byter nyckel. Sparas i backend/.env."""
+    is_local = from_this_computer(request)
+    if is_locked():
+        raise HTTPException(status_code=409, detail="AI:n är låst av den som sköter datorn")
+    if update.api_key is not None:
+        if not is_local:
+            detail = "Nyckeln kan bara bytas på datorn som kör appen. Nätverket är inte krypterat"
+            raise HTTPException(status_code=409, detail=detail)
+        update.api_key = update.api_key.strip()
+        if update.api_key and not is_valid_key(update.api_key):
+            detail = "Det ser inte ut som en API-nyckel. Kopiera hela nyckeln, utan mellanslag"
+            raise HTTPException(status_code=400, detail=detail)
+    save(update)
+    return describe(is_local)
+
+
 # --- Nytt scenario ---
 
 
@@ -394,7 +433,7 @@ def get_ai_setup() -> AiSetup:
             models=build_options(connection, SETUP_KINDS),
             month_cost=spent_this_month(connection),
             budget=read_budget(),
-            has_key=bool(read_api_key()),
+            off_reason=why_off(),
         )
 
 
@@ -406,7 +445,7 @@ def fill_sketch(draft: ScenarioDraft) -> SketchAnswer:
     if is_complete(draft):
         raise HTTPException(status_code=400, detail="Allt är redan ifyllt")
     with open_db() as connection:
-        require_budget(connection)
+        require_ai_on(connection)
     sketch, usage = ask_and_log(None, "sketch", lambda: ask_sketch(draft))
     result = merge_sketch(draft, sketch)
     return SketchAnswer(**result.model_dump(), cost=to_sek(usage.cost))
@@ -420,7 +459,7 @@ def create_details(draft: ScenarioDraft) -> DetailsAnswer:
         build_details(draft, EMPTY_DETAILS)
         with open_db() as connection:
             require_own_title(connection, draft.title)
-            require_budget(connection)
+            require_ai_on(connection)
     except PackageError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     except BuiltInTemplateExists as error:

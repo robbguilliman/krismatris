@@ -62,6 +62,7 @@ from routers.ai import (
     draft_action_narrative,
     fill_sketch,
     update_ai,
+    update_ai_settings,
     update_analysis,
 )
 from routers.cards import (
@@ -346,6 +347,7 @@ def test_every_change_raises_the_revision(monkeypatch: pytest.MonkeyPatch) -> No
     unchanged = {
         create_scenario,
         create_qr,  # ritar bara
+        update_ai_settings,  # gäller hela appen, sparas i .env
         import_scenario,
         preview_import,  # sparar inget
         start_template,

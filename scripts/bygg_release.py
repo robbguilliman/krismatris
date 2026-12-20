@@ -8,6 +8,7 @@ varken databasen, .env eller egna anteckningar följa med.
 
 import argparse
 import hashlib
+import re
 import shutil
 import subprocess
 import sys
@@ -15,7 +16,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PYTHON = "3.14"  # versionen som startar utan internet, se wheelhouse/
+PYTHONS = ("3.14", "3.15")  # versionerna som startar utan internet. Ändras de ska README också ändras
 APP_FILES = (
     "starta.bat",
     "starta-med-spelare.bat",
@@ -24,6 +25,7 @@ APP_FILES = (
     "README.md",
     "SPELREGLER.md",
     "SPELGUIDE.md",
+    "SÄKERHET.md",
     "KOSTNADER.md",
     "LJUD.md",
     "LICENSE",
@@ -35,7 +37,8 @@ FORBIDDEN_ENDINGS = (".db", ".pyc")
 READ_ME_FIRST = """KRIGSSPELSLEDAREN
 
 1. Packa upp hela zip-filen, till exempel i Dokument.
-2. Installera Python från https://www.python.org/downloads/ om datorn saknar det.
+2. Installera Python från https://www.python.org/downloads/ om datorn saknar det. Med 3.14 eller 3.15
+   startar appen utan internet.
    Kryssa i "Add python.exe to PATH".
 3. Dubbelklicka på starta.bat. Webbläsaren öppnas och ni är inloggade som spelledare.
    Varnar Windows: klicka på Mer information och Kör ändå. Första starten tar ett par minuter.
@@ -123,10 +126,42 @@ def download_packages(root: Path) -> None:
     """Alla paket för Windows. Andra datorer hämtar sina från internet."""
     wheels = root / "wheelhouse"
     shutil.rmtree(wheels, ignore_errors=True)
-    command = [sys.executable, "-m", "pip", "download", "--quiet", "--only-binary=:all:"]
-    command += ["--platform", "win_amd64", "--python-version", PYTHON]
-    command += ["-r", str(root / "backend" / "requirements.txt"), "-d", str(wheels)]
-    subprocess.run(command, check=True)
+    requirements = root / "backend" / "requirements.txt"
+    for python in PYTHONS:  # paket som passar båda versionerna hämtas bara en gång
+        command = [sys.executable, "-m", "pip", "download", "--quiet", "--only-binary=:all:"]
+        command += ["--platform", "win_amd64", "--python-version", python]
+        command += ["-r", str(requirements), "-d", str(wheels)]
+        subprocess.run(command, check=True)
+
+
+def missing_wheels(requirements: str, names: list[str]) -> list[str]:
+    """Paketen som saknas för någon Python-version, till exempel "pillow 13.0.0 för Python 3.15".
+    names är filerna i zip-filen. Ett filnamn slutar på version, Python, abi och system."""
+    wheels = []
+    for name in names:
+        if name.startswith("wheelhouse/") and name.endswith(".whl"):
+            package, version, *_, python, _abi, system = Path(name).stem.split("-")
+            wheels.append((plain(package), version, python.split("."), system))
+    missing = []
+    for line in requirements.splitlines():
+        package, _, version = line.strip().partition("==")
+        if not version or line.startswith("#"):
+            continue
+        for python in PYTHONS:
+            fits = {"py3", "cp" + python.replace(".", "")}
+            if not any(
+                (package_found, version_found) == (plain(package), version)
+                and fits & set(tags)
+                and system in ("any", "win_amd64")
+                for package_found, version_found, tags, system in wheels
+            ):
+                missing.append(f"{package} {version} för Python {python}")
+    return missing
+
+
+def plain(package: str) -> str:
+    """python-pptx och python_pptx är samma paket."""
+    return re.sub(r"[-_.]+", "-", package).lower()
 
 
 def main() -> None:
@@ -146,7 +181,11 @@ def main() -> None:
     download_packages(ROOT)
     target = ROOT / "release" / f"krigsspelsledaren-{version}.zip"
     target.parent.mkdir(exist_ok=True)
-    write_zip(ROOT, pick_files(ROOT, tracked_files(ROOT)), target)
+    names = pick_files(ROOT, tracked_files(ROOT))
+    requirements = (ROOT / "backend" / "requirements.txt").read_text(encoding="utf-8")
+    if missing := missing_wheels(requirements, names):
+        raise SystemExit(f"Paket saknas i wheelhouse: {', '.join(missing)}")
+    write_zip(ROOT, names, target)
     checksum = write_checksum(target)
     print(f"Klart: {target} ({target.stat().st_size / 1e6:.0f} MB)\nSumma: {checksum}")
 

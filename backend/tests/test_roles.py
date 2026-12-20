@@ -12,7 +12,7 @@ import roles
 from api_client import player_codes, request
 from models import ActorCreate, ScenarioCreate
 from roles import GM as GM_ROLE
-from roles import PUBLIC, Role, get_role
+from roles import PUBLIC, Role, find_role
 from routers import ROUTERS
 from routers.actions import create_action, create_counter, delete_counter, update_action
 from routers.actors import create_actor
@@ -45,15 +45,15 @@ def seeded_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_role_follows_the_code() -> None:
-    assert get_role(GM) == Role("gm")
-    assert get_role(None) == get_role("") == Role("public")
-    assert get_role(player_codes()[1]) == Role("player", actor_id=2, scenario_id=1)
+    assert find_role(GM) == Role("gm")
+    assert find_role(None) == find_role("") == Role("public")
+    assert find_role(player_codes()[1]) == Role("player", actor_id=2, scenario_id=1)
 
 
 @pytest.mark.parametrize("code", ["fel", GM + "x", "åäö"])
 def test_wrong_code_gives_401(code: str) -> None:
     with pytest.raises(HTTPException) as error:
-        get_role(code)
+        find_role(code)
     assert error.value.status_code == 401
 
 
@@ -156,7 +156,7 @@ def test_random_code_is_printed_when_none_is_set(monkeypatch: pytest.MonkeyPatch
     assert GM not in roles.describe_gm_code()  # en egen kod skrivs aldrig ut
     monkeypatch.setattr(roles, "read_setting", lambda name: "")
     assert roles.RANDOM_GM_CODE in roles.describe_gm_code()
-    assert get_role(roles.RANDOM_GM_CODE) == Role("gm")
+    assert find_role(roles.RANDOM_GM_CODE) == Role("gm")
 
 
 def test_setting_is_read_from_the_file(tmp_path: Path) -> None:

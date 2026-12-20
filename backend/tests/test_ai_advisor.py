@@ -13,11 +13,6 @@ from fake_ai import fake_claude
 QUESTION = Question("claude-sonnet-5-5", "uppdrag", "underlag")
 
 
-@pytest.fixture(autouse=True)
-def no_key_in_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-
-
 @pytest.mark.parametrize(
     "content, expected",
     [
@@ -35,7 +30,7 @@ def test_read_api_key(tmp_path: Path, content: str, expected: str) -> None:
 
 def test_missing_key_gives_clear_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(ai_advisor, "read_api_key", lambda: "")
-    with pytest.raises(AdvisorError, match="backend/.env"):
+    with pytest.raises(AdvisorError, match="AI och kostnad"):
         ask_advisor(QUESTION)
 
 

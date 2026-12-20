@@ -18,11 +18,11 @@ function AnalysisPanel({ report, onAddItem }) {
   const isDone = analysis.length > 0
 
   let missing = null // det som måste göras före frågan
-  if (aiIsOff) missing = 'AI:n är avstängd i den här omgången. Välj en modell i rutan AI och kostnad i spelet.'
+  if (status.off_reason) missing = `${status.off_reason}. Det ändras i rutan AI och kostnad i spelet.`
+  else if (aiIsOff) missing = 'AI:n är avstängd i den här omgången. Välj en modell i rutan AI och kostnad i spelet.'
   else if (scenario.status !== 'finished') missing = 'Avsluta omgången först, under Avslutningen högst upp på sidan.'
   else if (report.has_secret_goals && !scenario.goals_revealed)
     missing = 'Avslöja de dolda målen först, under Avslutningen högst upp på sidan.'
-  else if (!status.has_key) missing = 'API-nyckel saknas i backend/.env.'
   const canAsk = !busy && !missing && !isBudgetSpent(status)
 
   async function ask() {

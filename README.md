@@ -122,8 +122,8 @@ exempelspelet.*
 Bara spelledarens dator behöver appen. Spelarna behöver en webbläsare.
 
 1. **Installera Python** från [python.org](https://www.python.org/downloads/) om datorn saknar det. Kryssa i
-   **Add python.exe to PATH**. Med Python 3.14 på Windows startar appen utan internet. Med 3.12 eller 3.13 behöver den
-   internet första gången.
+   **Add python.exe to PATH**. Med Python 3.14 eller 3.15 på Windows startar appen utan
+   internet. Med 3.12 eller 3.13 behöver den internet första gången.
 2. **Ladda ner** `krigsspelsledaren-<version>.zip` under
    [Releases](https://github.com/robbguilliman/krismatris/releases). Högerklicka på filen och välj **Extrahera alla**.
 3. **Dubbelklicka på en startfil:**
@@ -194,12 +194,13 @@ backend/.venv/Scripts/python scripts/bygg_release.py 1.0
 |---|---|
 | [SPELREGLER.md](SPELREGLER.md) | Hur spelar man? |
 | [SPELGUIDE.md](SPELGUIDE.md) | Hur leder man spelet med appen? |
+| [SÄKERHET.md](SÄKERHET.md) | Vad sparas, och vad lämnar datorn? |
 | [KOSTNADER.md](KOSTNADER.md) | Vad kostar AI:n? |
 | [ARKITEKTUR.md](ARKITEKTUR.md) | Hur är koden byggd? |
 | [LJUD.md](LJUD.md) | Varifrån kommer ljuden? |
 
 Byggd med React, FastAPI och SQLite. Spelen sparas bara på spelledarens dator. Använder ni AI:n skickas
-texterna om spelet till Anthropic.
+texterna om spelet till Anthropic. Appen är inte avsedd för säkerhetsskyddsklassificerade uppgifter.
 
 ## Bakgrund
 

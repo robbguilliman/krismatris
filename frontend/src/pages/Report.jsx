@@ -8,7 +8,7 @@ import {
   updateGoalResult,
   updateScenario,
 } from '../api.js'
-import { AiContext } from '../aiContext.js'
+import { AiContext, isAiOff } from '../aiContext.js'
 import ActionItemList from '../components/ActionItemList.jsx'
 import AnalysisPanel from '../components/AnalysisPanel.jsx'
 import Closing from '../components/Closing.jsx'
@@ -208,7 +208,7 @@ function Report({ scenarioId }) {
           </ConclusionsForm>
         </section>
 
-        {aiStatus && (aiStatus.model !== 'none' || aiStatus.analysis.length > 0) && (
+        {aiStatus && (!isAiOff(aiStatus) || aiStatus.analysis.length > 0) && (
           <section>
             <SectionTitle>AI-analys</SectionTitle>
             <AiContext value={{ status: aiStatus, refresh: refreshAi }}>

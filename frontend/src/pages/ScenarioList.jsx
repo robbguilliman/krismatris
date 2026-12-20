@@ -6,7 +6,9 @@ import {
   getTemplates,
   startTemplate,
 } from '../api.js'
+import AiSettings from '../components/AiSettings.jsx'
 import Briefing from '../components/Briefing.jsx'
+import Button from '../components/Button.jsx'
 import ImportScenario from '../components/ImportScenario.jsx'
 import ScenarioCard from '../components/ScenarioCard.jsx'
 import SectionTitle from '../components/SectionTitle.jsx'
@@ -21,6 +23,7 @@ function ScenarioList() {
   const [scenarios, setScenarios] = useState(null) // null = inte hämtat än
   const [templates, setTemplates] = useState(null)
   const [error, setError] = useState(null)
+  const [aiOpen, setAiOpen] = useState(false) // hämtas först vid klick, för det kräver spelledarkoden
   const [importCount, setImportCount] = useState(0) // antal klick på Importera, 0 = stängd
 
   useEffect(() => {
@@ -130,6 +133,17 @@ function ScenarioList() {
           </ul>
         </section>
       )}
+
+      <section className="space-y-4">
+        <Button secondary type="button" aria-expanded={aiOpen} onClick={() => setAiOpen(!aiOpen)}>
+          {aiOpen ? 'Stäng AI-inställningar' : 'AI-inställningar'}
+        </Button>
+        {aiOpen && (
+          <div className="panel p-5">
+            <AiSettings />
+          </div>
+        )}
+      </section>
 
       <footer className="flex flex-wrap justify-between gap-x-6 gap-y-2 border-t border-line pt-4 text-sm text-muted">
         <p>Började som en endags-hackathon · React, FastAPI och SQLite</p>

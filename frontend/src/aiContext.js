@@ -15,4 +15,8 @@ export function formatKr(kronor) {
   return `${kronor.toFixed(2).replace('.', ',')} kr`
 }
 
+// Sant när AI-knapparna ska döljas: omgången har valt Ingen AI, eller AI:n är av i hela appen.
+export const isAiOff = (status) =>
+  status !== null && (status.model === 'none' || status.off_reason !== null)
+
 export const isBudgetSpent = (status) => status !== null && status.month_cost >= status.budget

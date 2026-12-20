@@ -12,9 +12,9 @@ from pydantic import BaseModel, ValidationError
 
 from ai_cost import CACHED_KINDS, CALL_SIZES, AiKind, Usage, read_usage
 from features import MODE_NAMES, is_on, names_of_off
-from settings import ENV_PATH, read_setting
+from ai_settings import KEY_NAME, why_off
+from settings import read_setting
 
-KEY_NAME = "ANTHROPIC_API_KEY"
 NO_FALLBACK = {"claude-haiku-5-5"}  # modeller där API:et inte kan pröva en reservmodell
 
 SYSTEM_PROMPT = """\
@@ -111,7 +111,7 @@ class AdvisorError(Exception):
         self.usage = usage
 
 
-def read_api_key(path: Path = ENV_PATH) -> str:
+def read_api_key(path: Path | None = None) -> str:
     """Läser nyckeln ur .env. Den läses vid varje fråga, så servern behöver inte startas om."""
     return read_setting(KEY_NAME, path)
 
@@ -209,7 +209,9 @@ def ask_claude[Answer: BaseModel](
     """Skickar underlaget till Claude. Kastar AdvisorError om det inte går."""
     api_key = read_api_key()
     if not api_key:
-        raise AdvisorError("API-nyckel saknas. Lägg in den i backend/.env")
+        raise AdvisorError("API-nyckel saknas. Lägg in den under AI och kostnad")
+    if reason := why_off():  # en sista kontroll, även om adressen redan har nekat
+        raise AdvisorError(reason)
 
     # Om modellens säkerhetsfilter säger nej prövar API:et en annan modell, där det går.
     size = CALL_SIZES[kind]
@@ -240,7 +242,7 @@ def ask_claude[Answer: BaseModel](
             **fallback,
         )
     except anthropic.AuthenticationError as error:
-        raise AdvisorError("API-nyckeln godkändes inte. Kontrollera backend/.env") from error
+        raise AdvisorError("API-nyckeln godkändes inte. Byt den under AI och kostnad") from error
     except anthropic.RateLimitError as error:
         raise AdvisorError("För många frågor just nu. Vänta en stund") from error
     except anthropic.APIStatusError as error:
@@ -249,7 +251,7 @@ def ask_claude[Answer: BaseModel](
     except anthropic.APIConnectionError as error:
         raise AdvisorError("Ingen kontakt med Claude. Kontrollera nätverket") from error
     except UnicodeEncodeError as error:
-        raise AdvisorError("API-nyckeln har ogiltiga tecken. Kontrollera backend/.env") from error
+        raise AdvisorError("API-nyckeln har ogiltiga tecken. Byt den under AI och kostnad") from error
 
     # Härifrån har anropet kostat pengar, även om svaret inte går att använda.
     usage = read_usage(response, question.model)

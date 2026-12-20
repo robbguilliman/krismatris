@@ -333,7 +333,7 @@ class AiStatus(BaseModel):
     run_cost: float  # kronor
     month_cost: float
     budget: float
-    has_key: bool
+    off_reason: str | None  # varför AI:n är av i hela appen, None = den är på
 
 
 class AiSetup(BaseModel):
@@ -342,7 +342,7 @@ class AiSetup(BaseModel):
     models: list[AiModelOption]
     month_cost: float  # kronor
     budget: float
-    has_key: bool
+    off_reason: str | None  # varför AI:n är av i hela appen, None = den är på
 
 
 class Revision(BaseModel):

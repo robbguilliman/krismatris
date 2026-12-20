@@ -8,13 +8,15 @@ import socket
 from dataclasses import dataclass
 from typing import Annotated, Literal
 
-from fastapi import Depends, Header, HTTPException
+from fastapi import Depends, Header, HTTPException, Request
 
 from db import open_db
+from security import guard
 from settings import read_setting
 
 # Används bara när GM_CODE saknas i .env. Ny varje gång servern startar.
 RANDOM_GM_CODE = secrets.token_urlsafe(8)
+SHORT_CODE = 12  # kortare än så är lätt att gissa
 
 
 @dataclass(frozen=True)
@@ -37,16 +39,46 @@ def read_gm_code() -> str:
 
 def describe_gm_code() -> str:
     """Raden som skrivs ut i terminalen när servern startar."""
-    if read_setting("GM_CODE"):
-        return "Spelledarkod: den som står efter GM_CODE i backend/.env"
+    if code := read_setting("GM_CODE"):
+        text = "Spelledarkod: den som står efter GM_CODE i backend/.env"
+        if len(code) < SHORT_CODE:
+            text += f"\nKoden är kort. Byt till minst {SHORT_CODE} tecken om andra når ert nätverk."
+        return text
     return (
         f"Spelledarkod: {RANDOM_GM_CODE}\n"
         "Koden byts vid varje start. Skriv en egen efter GM_CODE= i backend/.env för att slippa."
     )
 
 
-def get_role(x_access_code: Annotated[str | None, Header()] = None) -> Role:
-    """FastAPI läser headern X-Access-Code och skickar in den här."""
+def get_role(request: Request, x_access_code: Annotated[str | None, Header()] = None) -> Role:
+    """FastAPI läser headern X-Access-Code och skickar in den här. Den som gissar koder spärras."""
+    if not x_access_code or from_this_computer(request):
+        return find_role(x_access_code)
+    device = request.client.host
+    if guard.is_blocked(device, x_access_code):
+        raise HTTPException(
+            status_code=429, detail="För många felaktiga koder. Vänta tio minuter och försök igen"
+        )
+    try:
+        role = find_role(x_access_code)
+    except HTTPException:
+        guard.add_wrong(device, x_access_code)
+        raise
+    guard.add_known(device, x_access_code)
+    return role
+
+
+def from_this_computer(request: Request) -> bool:
+    """Kommer anropet från datorn som kör appen? Ger aldrig en roll. Genom Vite-proxyn är svaret
+    alltid ja, så spärren gäller bara när appen körs med startfilerna."""
+    host = request.client.host if request.client else ""
+    # Öppnar spelledaren datorns nätverksadress på samma dator är avsändare och mottagare lika.
+    receiver = (request.scope.get("server") or ("",))[0]
+    return host in ("127.0.0.1", "::1", receiver)
+
+
+def find_role(x_access_code: str | None) -> Role:
+    """Rollen som koden ger. Fel kod ger 401."""
     if not x_access_code:
         return PUBLIC
     # compare_digest tar lika lång tid oavsett hur mycket av koden som är rätt.

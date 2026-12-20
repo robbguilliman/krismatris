@@ -1,5 +1,6 @@
 import { formatKr, isBudgetSpent, useAi } from '../aiContext.js'
 import AiMaterial from './AiMaterial.jsx'
+import AiSettings from './AiSettings.jsx'
 import SectionTitle from './SectionTitle.jsx'
 
 const NO_AI = { key: 'none', name: 'Ingen AI' }
@@ -13,7 +14,7 @@ const MODEL_TEXTS = {
 // Rutan där spelledaren väljer modell, ser kostnaden och ändrar AI:ns underlag.
 // onUpdate(ändringar) ger true om det sparades.
 function AiPanel({ onUpdate }) {
-  const { status } = useAi()
+  const { status, refresh } = useAi()
   if (!status) return null
 
   const chosen = status.models.find(({ key }) => key === status.model) ?? NO_AI
@@ -21,7 +22,7 @@ function AiPanel({ onUpdate }) {
 
   return (
     <section>
-      <SectionTitle>AI och kostnad: {chosen.name}</SectionTitle>
+      <SectionTitle>AI och kostnad: {status.off_reason ? 'av' : chosen.name}</SectionTitle>
       <div className="space-y-6">
         <div>
           <p>
@@ -32,14 +33,14 @@ function AiPanel({ onUpdate }) {
             {spent && 'Månadstaket är nått, så AI:n svarar inte. '}
             Taket ändras i backend/.env. Priserna är ungefärliga och räknar med 10 kr per dollar.
           </p>
-          {!status.has_key && (
-            <p className="text-sm text-red-400">
-              API-nyckel saknas i backend/.env, så AI:n kan inte svara. Allt annat fungerar.
-            </p>
-          )}
         </div>
 
-        <fieldset>
+        <section className="space-y-3">
+          <h3 className="font-mono text-accent">AI i hela appen</h3>
+          <AiSettings onChanged={refresh} />
+        </section>
+
+        {status.off_reason === null && <fieldset>
           <legend className="mb-2 font-mono text-accent">Modell</legend>
           <div className="space-y-2">
             {[NO_AI, ...status.models].map(({ key, name, prices }) => (
@@ -71,7 +72,7 @@ function AiPanel({ onUpdate }) {
               </label>
             ))}
           </div>
-        </fieldset>
+        </fieldset>}
 
         <section className="space-y-3">
           <h3 className="font-mono text-accent">AI-underlag</h3>

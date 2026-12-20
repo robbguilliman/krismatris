@@ -13,7 +13,7 @@ Hur koden i Krigsspelsledaren hänger ihop. Läs den innan du ändrar något. Va
 | AI | Claude via Anthropics Python-bibliotek | `backend/ai_*.py`, `scenario_ai.py` och `analysis_ai.py` |
 
 Under utveckling anropar webbläsaren `/api` på port 5173, och Vite skickar det vidare till backend på port 8000. Alla adresser
-finns på <http://localhost:8000/docs> när backend är igång.
+finns på <http://localhost:8000/docs> när backend är igång med `uvicorn`. Startfilerna stänger av den sidan.
 
 Hos en spelledare är appen ett enda program: `start.py` startar backend, som också visar den färdigbyggda webbsidan
 (`website.py`). Se [Startprogrammet och zip-filen](#startprogrammet-och-zip-filen).
@@ -150,7 +150,9 @@ Beroendena går åt ett håll: `routers` → `rules` och `templates` →
 | `scenario_ai.py` | AI-hjälpen i Nytt scenario: frågorna, och hur svaret sätts ihop med utkastet |
 | `features.py` | vilka funktioner som är på i varje läge, utan databas |
 | `game_logic.py`, `zones.py` | spelets räkneregler och kartmallarna, utan databas |
-| `roles.py`, `settings.py` | roller, koder och `.env` |
+| `roles.py`, `settings.py` | roller och koder, och läsa och skriva `.env` |
+| `security.py` | spärren mot gissade koder (`CodeGuard`) och säkerhetshuvudena på alla svar |
+| `ai_settings.py` | är AI:n på i hela appen: brytaren, låset och nyckeln |
 | `db.py` | tabeller, migrering, nollställning och `mark_changed` |
 | `analysis_ai.py` | AI-analysen efter spelet: frågan, och kontrollen av svaret |
 | `ai_advisor.py` | uppdraget till AI-rådgivaren, och anropen till Claude |
@@ -181,12 +183,28 @@ egna datorn.
 inte med när du ändrar i koden. Använd port 5173 under utveckling.
 
 **Ge ut en ny version:** committa, och kör `backend/.venv/Scripts/python scripts/bygg_release.py 1.1`. Skriptet bygger
-webbsidan, hämtar paketen för Windows och Python 3.14 och skriver zip-filen och dess kontrollsumma till `release/`.
+webbsidan, hämtar paketen för Windows och varje Python-version i `PYTHONS`, och skriver zip-filen och dess
+kontrollsumma till `release/`. Saknas ett paket för någon version stannar bygget.
 Det tar bara med filer som finns i git, så databasen, `.env` och egna anteckningar kan inte följa med. Ladda upp båda
 filerna under Releases.
 
 QR-koderna ritas på servern av `segno` (`POST /api/qr`). En spelarlänk är en nyckel, så den skickas aldrig till en
 extern tjänst.
+
+## Säkerheten
+
+Vad som sparas och skickas står i [SÄKERHET.md](SÄKERHET.md). Så är det byggt:
+
+- **Spärren** sitter i `get_role`. Den räknar olika koder, inte anrop, för en gammal flik frågar var tredje sekund. En kod som
+  har fungerat från enheten går förbi spärren, men ingen ny kod gör det, inte ens rätt kod. Anrop från datorn själv räknas
+  aldrig (`from_this_computer`). Genom Vite-proxyn ser alla anrop ut så, så spärren gäller bara med startfilerna.
+- **Adressen ger aldrig en roll.** Den avgör bara spärren och om API-nyckeln får sparas.
+- **AI:n i hela appen** kontrolleras av `require_ai_on` före varje anrop som kostar, och en gång till i `ask_claude`. Svaret är
+  409, för 403 öppnar frågan om spelledarkoden. `off_reason` säger varför, och frontend döljer knapparna med `isAiOff`.
+- **Nyckeln** går bara åt ett håll. `/api/settings/ai` svarar om den finns, aldrig vad den är.
+- **Innehållspolicyn** tillåter bara appens egna filer. Lägg därför aldrig till ett typsnitt, en bild eller ett skript från en
+  annan adress, och ingen kod direkt i `index.html`.
+- **Testerna** använder en egen `.env` med en påhittad nyckel (`conftest.py`), så de kan aldrig ändra din eller kosta pengar.
 
 ## Kartmallar
 

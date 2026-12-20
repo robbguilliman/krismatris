@@ -12,6 +12,7 @@ function SetupAi({ title, kind, label, wait, model, onModel, onAsk, onOpen, disa
   const [busy, setBusy] = useState(null) // 'open' hämtar priserna, 'ask' frågar AI:n
   const [paid, setPaid] = useState(null)
   const [error, setError] = useState(null)
+  const [opened, setOpened] = useState(false) // klickade på Visa modeller och priser
 
   async function run(what, work) {
     setBusy(what)
@@ -24,16 +25,23 @@ function SetupAi({ title, kind, label, wait, model, onModel, onAsk, onOpen, disa
     setBusy(null)
   }
 
+  if (status?.off_reason && !opened) return null
+
   return (
     <section className="space-y-3 border border-dashed border-accent/60 p-4">
       <h3 className="font-mono font-bold text-accent">{title}</h3>
       {children}
       {!status && (
-        <Button secondary type="button" disabled={busy !== null} onClick={() => run('open', onOpen)}>
+        <Button secondary type="button" disabled={busy !== null} onClick={() => run('open', async () => { setOpened(true); await onOpen() })}>
           Visa modeller och priser
         </Button>
       )}
-      {status && (
+      {status?.off_reason && (
+        <p className="text-sm text-muted">
+          {status.off_reason}. Det ändras under AI-inställningar längst ned på startsidan.
+        </p>
+      )}
+      {status && !status.off_reason && (
         <div className="space-y-2">
           <div className="max-w-xs">
             <SelectField
@@ -47,7 +55,7 @@ function SetupAi({ title, kind, label, wait, model, onModel, onAsk, onOpen, disa
             <Button
               secondary
               type="button"
-              disabled={busy !== null || disabled || !status.has_key || isBudgetSpent(status)}
+              disabled={busy !== null || disabled || isBudgetSpent(status)}
               onClick={() => run('ask', async () => setPaid(await onAsk()))}
             >
               {busy === 'ask' ? 'AI:n skriver' : label}
@@ -59,9 +67,6 @@ function SetupAi({ title, kind, label, wait, model, onModel, onAsk, onOpen, disa
             )}
           </div>
           <AiPrice kind={kind} paid={paid} />
-          {!status.has_key && (
-            <p className="text-sm text-muted">API-nyckel saknas i backend/.env.</p>
-          )}
         </div>
       )}
       {error && (
