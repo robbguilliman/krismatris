@@ -1,75 +1,77 @@
 # Krigsspelsledaren
 
-**En debatt med tärning.** En grupp spelar parterna i en påhittad kris. Alla argumenterar för sina
-handlingar, spelledaren bedömer argumenten och två tärningar avgör. Appen håller ordning på spelet och
-gör en efterhandsanalys av det som hände.
+**En debatt med tärning.** En grupp spelar parterna i en påhittad kris och argumenterar för sina handlingar.
+Spelledaren bedömer argumenten, två tärningar avgör, och appen gör en analys av det som hände.
 
-![Startsidan med knappar för att spela exemplet, göra ett nytt scenario eller importera ett, och mallarna](screenshots/startsida.png)
+![Spelledarens vy: fem steg överst, aktörerna till vänster, en lyckad handling i mitten, karta, fakta och indikatorer till höger och en huvudknapp längst ned](screenshots/spelledarvy.png)
 
-Det är inte ett spel man vinner. Målet är att svara på en **analysfråga**, till exempel hur en kommun
-klarar ett strömavbrott när falska rykten sprids samtidigt.
+Ingen vinner. Målet är att få svar på en **analysfråga**, till exempel hur en kommun klarar ett strömavbrott när
+falska rykten sprids samtidigt.
 
 **[Spelregler](SPELREGLER.md)** · **[Guide för spelledaren](SPELGUIDE.md)** · **[Kom igång](#kom-igång)**
 
-## Ett drag i bilder
+## Ett spel, tre skärmar
 
-Bilderna kommer från ett och samma påhittade spel, "Stormen över Västerö".
-
-### 1. Alla lägger sina handlingar i hemlighet
-
-Varje aktör skriver vad den gör och varför det borde lyckas, på en egen mobil eller dator. Projektorn visar
-bara vilka som är klara.
+Alla sitter i samma rum. Spelledarens dator kör appen.
 
 <table>
 <tr>
-<td width="36%"><img src="screenshots/mobil-handling.png" alt="Spelarens mobil: formulär med handling, önskat resultat och argument för"></td>
-<td width="64%"><img src="screenshots/projektor-vantar.png" alt="Projektorn: väntar på handlingar, 3 av 4. Tre aktörer är redo och Kraftbolaget väntar"></td>
+<td width="68%"><img src="screenshots/projektor.png" alt="Projektorn: stegen i draget, fakta, indikatorer, händelsekort och aktörernas handlingar med utfall"></td>
+<td width="32%"><img src="screenshots/mobil-handling.png" alt="Spelarens mobil: formulär med handling, önskat resultat och argument för"></td>
 </tr>
 <tr>
-<td align="center">Kraftbolagets mobil</td>
-<td align="center">Det gemensamma på projektorn</td>
+<td><b>Projektorn</b> visar det gemensamma läget för alla.</td>
+<td><b>Mobilen</b> är spelarens egen. Här skrivs handlingen i hemlighet.</td>
 </tr>
 </table>
 
-### 2. De andra säger emot
+**Spelledarens vy**, bilden högst upp, visar allt och styr spelet. Saknar någon en egen skärm skriver spelledaren in åt den.
 
-Spelledaren visar alla handlingar samtidigt. Sedan letar de andra efter svagheter. Det är här riskerna kommer fram.
+## Ett drag i fem steg
 
-<p align="center"><img src="screenshots/mobil-motargument.png" width="360" alt="Spelarens mobil: motspelarens handling och ett fält för motargument"></p>
+Huvudknappen längst ned till höger säger alltid vad som är nästa steg. Bilderna kommer från exemplet
+"Stormen över Västerö".
 
-### 3. Spelledaren bedömer och tärningarna slås
+### 1. Läget
 
-Starka argument ger +1 och starka motargument −1. **7 eller mer lyckas.** Uträkningen syns före slaget, och
-efteråt skriver spelledaren vad som hände.
+Spelledaren läser upp läget och kan dra ett händelsekort, som ändrar förutsättningarna.
 
-<table>
-<tr>
-<td width="46%"><img src="screenshots/avgorande.png" alt="Avgörandet: antal starka argument, förmågekort och uträkningen som visar vad tärningarna måste ge"></td>
-<td width="54%"><img src="screenshots/utfall.png" alt="Utfallet: slag 8 minus 1 för argument plus 1 för förmågekort blir 8, med stämpeln LYCKAD och en berättelse"></td>
-</tr>
-<tr>
-<td align="center">Före slaget</td>
-<td align="center">Efter slaget</td>
-</tr>
-</table>
+![Steg 1: händelsekortet Viralt filmklipp, kartan och knappen Till handlingarna](screenshots/steg1-laget.png)
 
-### 4. Kartan visar var alla är
+### 2. Handlingar
 
-Platsen är ett argument: ett reparationslag som redan står i Hamnen är mer övertygande än ett som är på väg. Klicka på en
-markör, så visar radarn vad som är nära.
+Alla skriver samtidigt vad de gör och varför det borde lyckas. Projektorn visar bara vilka som är klara. Sedan
+visas alla handlingar på en gång.
 
-<p align="center"><img src="screenshots/karta.png" width="720" alt="Kartan över Västerö med markörer i aktörernas färger och en radarring runt Reparationslag 2"></p>
+<p align="center"><img src="screenshots/projektor-vantar.png" width="640" alt="Projektorn väntar på handlingar, 3 av 4 är klara"></p>
 
-### 5. Utfallet blir det nya läget
+### 3. Motargument
 
-Nästa drag bygger på det som hände. Projektorn visar läget för alla i rummet.
+Nu letar de andra efter svagheter, högt i rummet eller på mobilen. Det är här riskerna kommer fram.
 
-![Projektorn i drag 2: stegen i draget, läget, indikatorerna, ett händelsekort, kartan och aktörernas handlingar med utfall](screenshots/projektor.png)
+![Steg 3: kommunens handling med argument för och motargument, och knappen Börja avgöra](screenshots/steg3-motargument.png)
 
-## Efter spelet
+### 4. Avgör
 
-Det här är spelets egentliga resultat. Allt har sparats under spelets gång, så ingen behöver föra protokoll. De dolda
-målen avslöjas, och gruppen bedömer om de nåddes.
+Starka argument ger +1 och starka motargument −1. **7 eller mer lyckas.** Summan syns innan någon slår. Slå i
+appen eller med egna tärningar på bordet.
+
+![Steg 4: antal starka argument, förmågekort och summan bredvid knappen Slå tärningarna](screenshots/steg4-avgor.png)
+
+Efter slaget berättar spelledaren vad som hände.
+
+<p align="center"><img src="screenshots/utfall.png" width="640" alt="Utfallet: slag 8 minus 1 för argument plus 1 för förmågekort blir 8, med stämpeln LYCKAD och en berättelse"></p>
+
+### 5. Klart
+
+Utfallet är det nya läget, och nästa drag bygger på det.
+
+![Steg 5: en sammanfattning av dragets handlingar, lyckade och misslyckade, och knappen Starta drag 2](screenshots/steg5-klart.png)
+
+## Efter spelet: analysen
+
+Det här är spelets egentliga resultat. Allt är redan sparat, så ingen behöver föra protokoll. De dolda målen
+avslöjas, och gruppen bedömer om de nåddes.
 
 ![Utfall per aktör: lyckade och misslyckade handlingar, det dolda målet och om det uppnåddes](screenshots/aar.png)
 
@@ -80,71 +82,38 @@ Analysen går att visa i helskärm och spara som **PDF, PowerPoint eller Markdow
 <td><img src="screenshots/presentation-indikatorer.png" alt="Bild ur presentationen: diagram över hur indikatorerna ändrades under spelet"></td>
 <td><img src="screenshots/presentation-vandpunkter.png" alt="Bild ur presentationen: tabell med spelets vändpunkter"></td>
 </tr>
-<tr>
-<td><img src="screenshots/presentation-ingrepp.png" alt="Bild ur presentationen: spelledarens ingrepp med motiveringar"></td>
-<td><img src="screenshots/presentation-ai.png" alt="Bild ur presentationen med egen färg och etiketten AI-analys: lärdomar med hänvisning till drag"></td>
-</tr>
 </table>
 
-## Börja enkelt, lägg till mer
+## Välj ett scenario eller gör ett eget
+
+Det finns sex färdiga scenarier. Egna gör ni i fyra steg i appen, eller importerar från en vanlig textfil.
+
+![Nytt scenario, steg 2: sju kartor att välja mellan, eller ingen karta](screenshots/nytt-scenario.png)
 
 | Grundläge | Fullt läge |
 |---|---|
 | Handlingar, motargument, tärning, dolda mål och karta | Dessutom händelsekort, förmågekort, fakta, indikatorer och insikter |
 | Går att förklara på en minut | För grupper som har spelat förut |
 
-Reglerna är desamma, och ni kan byta till fullt läge mitt i spelet. Spelledaren leds genom draget i fem steg, med en
-huvudknapp som alltid ligger på samma plats. Så här mycket visar grundläget för spelledaren:
-
-![Spelledarvyn i grundläge: stegen överst, aktörerna till vänster, handlingen i mitten och kartan till höger](screenshots/grundlage.png)
-
-Fullt läge, samma scenario:
-
-![Spelledarvyn i fullt läge: samma upplägg, och dessutom förmågekort, fakta och indikatorer](screenshots/spelledarvy.png)
-
-## Egna scenarier
-
-Det finns sex färdiga scenarier. Egna gör ni i fyra steg i appen, eller importerar från en vanlig textfil. Välj
-mellan sju kartor, eller använd en egen i rummet.
-
-![Nytt scenario, steg 2: sju kartor att välja mellan, eller ingen karta](screenshots/nytt-scenario.png)
+Bilderna ovan visar fullt läge. Reglerna är desamma, och ni kan byta till fullt läge mitt i spelet.
 
 ## Spelledaren har sista ordet
 
 Händer något som scenariot inte räknade med lägger spelledaren till det med **Ingrip**. Regler går att gå förbi,
-men varje ingrepp kräver en motivering som syns i efterhandsanalysen.
+men varje ingrepp kräver en motivering som syns i analysen.
 
-<p align="center"><img src="screenshots/ingrip.png" width="720" alt="Ingrip: en ny spelledarhändelse med text och motivering"></p>
+<p align="center"><img src="screenshots/ingrip.png" width="560" alt="Ingrip: en ny spelledarhändelse med text och motivering"></p>
 
 ## AI är valfritt
 
 Hela spelet fungerar utan AI. Den som vill kan låta Claude föreslå vilka argument som är starka, skriva utkast och
-göra en analys efteråt. **AI:n avgör aldrig något**, och inget ur analysen visas i presentationen förrän spelledaren
-har godkänt det.
+göra en analys efteråt. **AI:n avgör aldrig något.** Det kostar bara när spelledaren klickar på en AI-knapp, och
+priset står bredvid. Se [KOSTNADER.md](KOSTNADER.md).
 
-<p align="center"><img src="screenshots/ai-analys.png" width="760" alt="AI-analysen av Västerö kommun är ett utkast med hänvisningar till drag, och knapparna Godkänn, Ändra och Stryk"></p>
+<p align="center"><img src="screenshots/ai-analys.png" width="720" alt="AI-analysen är ett utkast med hänvisningar till drag, och knapparna Godkänn, Ändra och Stryk"></p>
 
-*Texten i bilden skrev Sonnet 5.5 om en tidigare version av samma exempelspel.*
-
-Det kostar bara när spelledaren klickar på en AI-knapp, och priset står bredvid. Se [KOSTNADER.md](KOSTNADER.md).
-
-## Bakgrund
-
-**Metoden.** Matrisspelet skapades av Chris Engle [1988](https://wargamingmiscellany.blogspot.com/2016/07/28-years-later-my-small-part-in-early.html).
-Appen bygger på hans upplägg och är inspirerad av [MaGCK](https://paxsims.wordpress.com/magck/), av Rex Brynen,
-Tom Fisher och Tom Mouat.
-
-**Ursprunget.** Appen började som ett bidrag till ett endagshackathon på Teknikhögskolan den 18 december 2026, med temat
-vibe engineering, tillsammans med Andreas ([physioulus](https://github.com/physioulus)). Den versionen finns kvar under taggen
-[hackathon-2026-12-18](https://github.com/robbguilliman/krismatris/tree/hackathon-2026-12-18).
-
-**Arbetssättet.** Appen är utvecklad med Claude Code som programmerare. robbguilliman har stått för idén, speldesignen, kraven
-i varje steg och granskningen av resultatet med tester och säkerhetskontroller.
-
-## Status
-
-Appen är en prototyp. Den har ännu inte provspelats i en hel omgång med en full grupp. Ett matrisspel visar hur
-argument och beslut samspelar, inte vad som kommer att hända.
+*Spelledaren godkänner, ändrar eller stryker varje del. Texten i bilden skrev Sonnet 5.5 om en tidigare version av
+exempelspelet.*
 
 ## Kom igång
 
@@ -183,8 +152,10 @@ npm run dev -- --host
 
 **4. Spela.** Öppna <http://localhost:5173> och klicka på **Spela exemplet: Stormen över Västerö**.
 
-Hur ni ansluter mobiler och projektor, och vad ni gör om något krånglar, står i
-[guiden](SPELGUIDE.md#1-förbered-rummet).
+![Startsidan med knappar för att spela exemplet, göra ett nytt scenario eller importera ett](screenshots/startsida.png)
+
+Hur ni ansluter projektor och mobiler står i [guiden](SPELGUIDE.md#1-förbered-rummet). Där står också vad ni gör
+[om något krånglar](SPELGUIDE.md#8-om-något-krånglar).
 
 ## Dokumenten
 
@@ -194,9 +165,24 @@ Hur ni ansluter mobiler och projektor, och vad ni gör om något krånglar, stå
 | [SPELGUIDE.md](SPELGUIDE.md) | Hur leder man spelet med appen? |
 | [KOSTNADER.md](KOSTNADER.md) | Vad kostar AI:n? |
 | [ARKITEKTUR.md](ARKITEKTUR.md) | Hur är koden byggd? |
-| [LICENSE](LICENSE) | Hur får koden användas? |
 
 Byggd med React, FastAPI och SQLite. Spelen sparas bara på spelledarens dator. Använder ni AI:n skickas
 texterna om spelet till Anthropic.
+
+## Bakgrund
+
+**Status.** Appen är en prototyp. Den har ännu inte provspelats i en hel omgång med en full grupp. Ett matrisspel visar
+hur argument och beslut samspelar, inte vad som kommer att hända.
+
+**Metoden.** Matrisspelet skapades av Chris Engle [1988](https://wargamingmiscellany.blogspot.com/2016/07/28-years-later-my-small-part-in-early.html).
+Appen bygger på hans upplägg och är inspirerad av [MaGCK](https://paxsims.wordpress.com/magck/), av Rex Brynen,
+Tom Fisher och Tom Mouat.
+
+**Ursprunget.** Appen började som ett bidrag till ett endagshackathon på Teknikhögskolan den 18 december 2026, med temat
+vibe engineering, tillsammans med Andreas ([physioulus](https://github.com/physioulus)). Den versionen finns kvar under taggen
+[hackathon-2026-12-18](https://github.com/robbguilliman/krismatris/tree/hackathon-2026-12-18).
+
+**Arbetssättet.** Appen är utvecklad med Claude Code som programmerare. robbguilliman har stått för idén, speldesignen, kraven
+i varje steg och granskningen av resultatet med tester och säkerhetskontroller.
 
 Licens: [MIT](LICENSE).
