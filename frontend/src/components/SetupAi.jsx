@@ -38,7 +38,7 @@ function SetupAi({ title, kind, label, wait, model, onModel, onAsk, onOpen, disa
       )}
       {status?.off_reason && (
         <p className="text-sm text-muted">
-          {status.off_reason}. Det ändras under AI-inställningar längst ned på startsidan.
+          {status.off_reason}. Det ändras under AI-inställningar längst upp på startsidan.
         </p>
       )}
       {status && !status.off_reason && (
