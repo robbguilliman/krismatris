@@ -6,6 +6,7 @@ import Crosshair from './components/Crosshair.jsx'
 import GmCodeDialog from './components/GmCodeDialog.jsx'
 import OverrideDialog from './components/OverrideDialog.jsx'
 import SoundToggle from './components/SoundToggle.jsx'
+import FirstGame from './pages/FirstGame.jsx' // agy
 import NewScenario from './pages/NewScenario.jsx'
 import Player from './pages/Player.jsx'
 import Presentation from './pages/Presentation.jsx'
@@ -83,13 +84,15 @@ function App() {
   }
 
   const setup = hash.match(/^#\/nytt(?:\/([1-5]))?$/)
+  const firstGame = hash === '#/forsta-spelet' // agy
 
   // Spelledarvyn fyller hela skärmen på en dator och har ett eget sidhuvud. Ljudet ligger under
   // Inställningar.
   const inGame = scenarioId && !subpage
 
   let page = <ScenarioList />
-  if (setup) page = <NewScenario wantedStep={Number(setup[1] ?? 1)} />
+  if (firstGame) page = <FirstGame /> // agy
+  else if (setup) page = <NewScenario wantedStep={Number(setup[1] ?? 1)} />
   else if (include)
     page = <Presentation key={scenarioId} scenarioId={scenarioId} include={include} />
   else if (subpage) page = <Report key={scenarioId} scenarioId={scenarioId} />
@@ -98,7 +101,7 @@ function App() {
   return (
     <div className={`p-6 text-ink ${inGame ? 'max-sm:p-3 lg:p-0' : ''}`}>
       <header
-        className={`mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line pb-4 ${
+        className={`no-print mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line pb-4 ${
           inGame ? 'lg:hidden' : ''
         }`}
       >

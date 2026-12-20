@@ -23,6 +23,8 @@ APP_FILES = (
     "starta.command",
     "starta-med-spelare.command",
     "README.md",
+    "FORSTA-SPELET.md",  # agy
+    "SPELARBLAD.md",  # agy
     "SPELREGLER.md",
     "SPELGUIDE.md",
     "SÄKERHET.md",

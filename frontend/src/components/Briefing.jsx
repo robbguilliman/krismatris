@@ -57,7 +57,11 @@ function Briefing({
           mall av er text, och visar en checklista över vad som behövs.
         </p>
         <p className="text-sm text-muted">
-          Människor bedömer. Appen räknar, slår tärningar och loggar.
+          Människor bedömer. Appen räknar, slår tärningar och loggar.{' '}
+          {/* agy */}
+          <a href="#/forsta-spelet" className="text-accent underline underline-offset-4 hover:text-ink">
+            Ditt första spel
+          </a>
         </p>
       </div>
       <div className="flex justify-center max-lg:hidden lg:w-72">

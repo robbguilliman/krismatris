@@ -18,6 +18,7 @@ from routers.actions import create_action, create_counter, delete_counter, updat
 from routers.actors import create_actor
 from routers.debrief import get_reflections, save_reflection
 from routers.gm import get_me
+from routers.guides import get_first_game_guide, get_player_sheet  # agy
 from routers.scenarios import (
     create_scenario,
     get_health,
@@ -96,6 +97,8 @@ def test_every_endpoint_is_locked_or_open_on_purpose() -> None:
         get_report,
         get_revision,
         get_me,
+        get_first_game_guide,  # agy
+        get_player_sheet,  # agy
     }
     player_endpoints = {
         create_action,

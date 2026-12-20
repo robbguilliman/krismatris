@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react' // agy: useCallback för utskrift av spelarblad
 import { AiContext } from '../aiContext.js'
 import {
   adjudicateAction,
@@ -18,6 +18,7 @@ import {
   deleteNote,
   drawCard,
   getPackage,
+  getPlayerSheet, // agy
   hideToken,
   lockAssessment,
   nextTurn,
@@ -62,6 +63,7 @@ import MainLine from '../components/MainLine.jsx'
 import Map from '../components/Map.jsx'
 import MissingRun from '../components/MissingRun.jsx'
 import OwnMap from '../components/OwnMap.jsx'
+import PrintSheet from '../components/PrintSheet.jsx' // agy
 import Question from '../components/Question.jsx'
 import SituationFacts from '../components/SituationFacts.jsx'
 import SituationSummary from '../components/SituationSummary.jsx'
@@ -126,6 +128,8 @@ function ScenarioView({ scenarioId }) {
   const [bigMap, setBigMap] = useState(false)
   const [slotElement, setSlotElement] = useState(null) // huvudknappens plats, se MainAction
   const [tab, setTab] = useState('draget') // fliken på en smal skärm
+  const [playerSheet, setPlayerSheet] = useState(null) // agy: spelarbladet som skrivs ut
+  const closePlayerSheet = useCallback(() => setPlayerSheet(null), []) // agy
   const workRef = useRef(null)
   const mapRef = useRef(null)
 
@@ -453,6 +457,15 @@ function ScenarioView({ scenarioId }) {
                 onTool={setTool}
                 onSwitchMode={(reason) => runAndReload(() => switchToFullMode(scenarioId, reason))}
                 loadPackage={() => getPackage(scenarioId)}
+                onPrintSheet={async () => {
+                  // agy
+                  setError(null)
+                  try {
+                    setPlayerSheet(await getPlayerSheet(scenarioId))
+                  } catch (err) {
+                    setError(err.message)
+                  }
+                }}
                 onReset={handleReset}
               />
             </div>
@@ -767,6 +780,8 @@ function ScenarioView({ scenarioId }) {
               />
             </ToolDialog>
           )}
+          {/* agy */}
+          {playerSheet && <PrintSheet sheet={playerSheet} onDone={closePlayerSheet} />}
         </main>
       </ModeContext>
     </AiContext>

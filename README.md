@@ -202,8 +202,11 @@ Anthropic. **Appen är inte avsedd för säkerhetsskyddsklassificerade uppgifter
 
 ## Dokumenten
 
+<!-- agy -->
 | Fil | Svarar på |
 |---|---|
+| [FORSTA-SPELET.md](FORSTA-SPELET.md) | Hur leder jag mitt första spel, steg för steg? |
+| [SPELARBLAD.md](SPELARBLAD.md) | Vad behöver spelarna veta på en A4-sida? |
 | [SPELREGLER.md](SPELREGLER.md) | Hur spelar man? |
 | [SPELGUIDE.md](SPELGUIDE.md) | Hur leder man spelet med appen? |
 | [SÄKERHET.md](SÄKERHET.md) | Vad sparas, och vad lämnar datorn? |
