@@ -17,6 +17,7 @@ from models import (
     Card,
     Fact,
     GmEvent,
+    GmNote,
     Indicator,
     IndicatorChange,
     Insight,
@@ -185,6 +186,14 @@ def fetch_insight(connection: sqlite3.Connection, insight_id: int) -> sqlite3.Ro
     row = connection.execute("SELECT * FROM insights WHERE id = ?", (insight_id,)).fetchone()
     if row is None:
         raise HTTPException(status_code=404, detail="Insikten finns inte")
+    return row
+
+
+def fetch_note(connection: sqlite3.Connection, note_id: int) -> sqlite3.Row:
+    """Hämtar en anteckning, eller svarar 404 om den inte finns."""
+    row = connection.execute("SELECT * FROM gm_notes WHERE id = ?", (note_id,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Anteckningen finns inte")
     return row
 
 
@@ -499,6 +508,18 @@ def visible_moves(
         for row in fetch_moves(connection, scenario_id)
         if row["token_id"] in shown_ids
     ]
+
+
+def visible_notes(
+    connection: sqlite3.Connection, scenario_id: int, role: Role
+) -> list[GmNote]:
+    """Anteckningarna är spelledarens egna, och finns i båda lägena."""
+    if role.name != "gm":
+        return []
+    rows = connection.execute(
+        "SELECT * FROM gm_notes WHERE scenario_id = ? ORDER BY id", (scenario_id,)
+    )
+    return [GmNote(**row) for row in rows]
 
 
 def visible_insights(

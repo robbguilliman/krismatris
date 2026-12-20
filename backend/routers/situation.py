@@ -1,4 +1,4 @@
-"""Läget: fakta, indikatorer, insikter och spelledarhändelser."""
+"""Läget: fakta, indikatorer, anteckningar, insikter och spelledarhändelser."""
 
 import json
 import sqlite3
@@ -13,12 +13,15 @@ from models import (
     FactRevoke,
     GmEvent,
     GmEventCreate,
+    GmNote,
+    GmNoteFields,
     Indicator,
     IndicatorChange,
     IndicatorChangeCreate,
     IndicatorCreate,
     Insight,
     InsightCreate,
+    InsightUpdate,
 )
 from queries import (
     build_indicators,
@@ -28,6 +31,7 @@ from queries import (
     fetch_indicator,
     fetch_indicator_change,
     fetch_insight,
+    fetch_note,
     fetch_scenario,
 )
 from roles import GM_ONLY
@@ -137,6 +141,20 @@ def create_insight(scenario_id: int, insight: InsightCreate) -> Insight:
         return Insight(**fetch_insight(connection, new_id))
 
 
+@router.patch("/api/insights/{insight_id}", dependencies=GM_ONLY)
+def update_insight(insight_id: int, update: InsightUpdate) -> Insight:
+    """Ändrar texten eller typen på en insikt."""
+    with open_db() as connection:
+        insight = fetch_insight(connection, insight_id)
+        require_feature(fetch_scenario(connection, insight["scenario_id"]), "insights")
+        connection.execute(
+            "UPDATE insights SET kind = ?, text = ? WHERE id = ?",
+            (update.kind, update.text, insight_id),
+        )
+        mark_changed(connection, insight["scenario_id"])
+        return Insight(**fetch_insight(connection, insight_id))
+
+
 @router.delete("/api/insights/{insight_id}", dependencies=GM_ONLY)
 def delete_insight(insight_id: int) -> Insight:
     """Tar bort en insikt och returnerar den."""
@@ -146,6 +164,39 @@ def delete_insight(insight_id: int) -> Insight:
         connection.execute("DELETE FROM insights WHERE id = ?", (insight_id,))
         mark_changed(connection, insight.scenario_id)
         return insight
+
+
+@router.post("/api/scenarios/{scenario_id}/notes", status_code=201, dependencies=GM_ONLY)
+def create_note(scenario_id: int, note: GmNoteFields) -> GmNote:
+    """Sparar en anteckning i det aktuella draget. Bara spelledaren ser den."""
+    with open_db() as connection:
+        scenario = fetch_scenario(connection, scenario_id)
+        new_id = connection.execute(
+            "INSERT INTO gm_notes (scenario_id, turn, text) VALUES (?, ?, ?)",
+            (scenario_id, scenario["current_turn"], note.text),
+        ).lastrowid
+        mark_changed(connection, scenario_id)
+        return GmNote(**fetch_note(connection, new_id))
+
+
+@router.patch("/api/notes/{note_id}", dependencies=GM_ONLY)
+def update_note(note_id: int, note: GmNoteFields) -> GmNote:
+    """Ändrar texten i en anteckning. Draget den skrevs i står kvar."""
+    with open_db() as connection:
+        scenario_id = fetch_note(connection, note_id)["scenario_id"]
+        connection.execute("UPDATE gm_notes SET text = ? WHERE id = ?", (note.text, note_id))
+        mark_changed(connection, scenario_id)
+        return GmNote(**fetch_note(connection, note_id))
+
+
+@router.delete("/api/notes/{note_id}", dependencies=GM_ONLY)
+def delete_note(note_id: int) -> GmNote:
+    """Tar bort en anteckning och returnerar den."""
+    with open_db() as connection:
+        note = GmNote(**fetch_note(connection, note_id))
+        connection.execute("DELETE FROM gm_notes WHERE id = ?", (note_id,))
+        mark_changed(connection, note.scenario_id)
+        return note
 
 
 @router.post("/api/scenarios/{scenario_id}/facts", status_code=201, dependencies=GM_ONLY)

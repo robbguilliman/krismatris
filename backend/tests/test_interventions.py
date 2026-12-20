@@ -328,7 +328,7 @@ def test_only_revocations_from_this_turn_are_undone() -> None:
 
 
 def test_report_shows_reasons_but_never_the_notes() -> None:
-    gm("PATCH", GAME, {"gm_notes": "Hemlig anteckning"})
+    gm("POST", GAME + "/notes", {"text": "Hemlig anteckning"})
     start_deciding()
     decide(1, gm_adjustment=1, decision_reason=WHY)
     for code in (None, player_codes()[0]):

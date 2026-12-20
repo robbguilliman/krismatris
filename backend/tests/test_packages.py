@@ -137,7 +137,8 @@ def play(scenario_id: int) -> None:
     gm("POST", f"/api/facts/{before['facts'][0]['id']}/revoke")
     change = {"delta": 2, "reason": "SPELAT ändring"}
     gm("POST", f"/api/indicators/{before['indicators'][0]['id']}/changes", change)
-    gm("PATCH", path, {"conclusions": "SPELAT slutsats", "gm_notes": "SPELAT anteckning"})
+    gm("PATCH", path, {"conclusions": "SPELAT slutsats"})
+    gm("POST", path + "/notes", {"text": "SPELAT anteckning"})
     gm("POST", path + "/reveal-goals")
     gm("PATCH", f"/api/actors/{before['actors'][0]['id']}", {"goal_result": "delvis"})
 

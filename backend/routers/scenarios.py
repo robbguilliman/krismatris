@@ -43,6 +43,7 @@ from queries import (
     visible_insights,
     visible_interventions,
     visible_moves,
+    visible_notes,
     visible_tokens,
 )
 from roles import GM, GM_ONLY, PUBLIC, CurrentRole, require_own_scenario
@@ -156,8 +157,6 @@ def get_scenario(scenario_id: int, role: CurrentRole) -> ScenarioDetail:
         # Scenariot hämtas först. Ändras något under tiden är revision för låg, aldrig för hög,
         # så projektorvyn hämtar en gång till i stället för att missa ändringen.
         scenario = dict(fetch_scenario(connection, scenario_id))
-        if role.name != "gm":
-            scenario["gm_notes"] = None
         mode = scenario["mode"]
         actors = build_actors(
             connection, scenario_id, role, bool(scenario["goals_revealed"]), mode
@@ -172,6 +171,7 @@ def get_scenario(scenario_id: int, role: CurrentRole) -> ScenarioDetail:
             ),
             tokens=tokens,
             moves=visible_moves(connection, scenario_id, tokens),
+            notes=visible_notes(connection, scenario_id, role),
             insights=visible_insights(connection, scenario_id, role, mode),
             facts=visible_facts(connection, scenario_id, mode),
             indicators=visible_indicators(connection, scenario_id, mode),
@@ -196,7 +196,7 @@ def get_revision(scenario_id: int) -> Revision:
 
 @router.patch("/api/scenarios/{scenario_id}", dependencies=GM_ONLY)
 def update_scenario(scenario_id: int, update: ScenarioUpdate) -> Scenario:
-    """Sparar slutsatser eller anteckningar, och avslutar eller öppnar omgången."""
+    """Sparar slutsatser och metodtext, och avslutar eller öppnar omgången."""
     with open_db() as connection:
         fetch_scenario(connection, scenario_id)
         # Kolumnnamnen kommer från ScenarioUpdate, aldrig direkt från användaren.

@@ -25,7 +25,9 @@ from models import (
     GmEventCreate,
     IndicatorChangeCreate,
     IndicatorCreate,
+    GmNoteFields,
     InsightCreate,
+    InsightUpdate,
     Motivation,
     PlayerCounterCreate,
     ScenarioCreate,
@@ -84,9 +86,13 @@ from routers.situation import (
     create_indicator,
     create_indicator_change,
     create_insight,
+    create_note,
     delete_fact,
     delete_indicator_change,
     delete_insight,
+    delete_note,
+    update_insight,
+    update_note,
     restore_fact,
     revoke_fact,
 )
@@ -122,7 +128,7 @@ def add_action(actor_id: int) -> int:
 
 
 def add_secrets() -> None:
-    update_scenario(1, ScenarioUpdate(gm_notes="Hemlig anteckning"))
+    create_note(1, GmNoteFields(text="Hemlig anteckning"))
     create_insight(1, InsightCreate(kind="risk", text="Hemlig insikt"))
 
 
@@ -133,7 +139,7 @@ def test_projector_never_gets_hidden_fields() -> None:
     assert all(actor.secret_goal is None for actor in projector().actors)
     full = get_scenario(1, GM)
     assert [actor.secret_goal for actor in full.actors] == SECRETS
-    assert (full.gm_notes, len(full.insights)) == ("Hemlig anteckning", 1)
+    assert (full.notes[0].text, len(full.insights)) == ("Hemlig anteckning", 1)
 
 
 def test_other_answers_do_not_leak_the_goals() -> None:
@@ -156,7 +162,7 @@ def test_reveal_shows_the_goals_and_reset_hides_them_again() -> None:
     assert reveal_goals(1).goals_revealed
     assert [actor.secret_goal for actor in projector().actors] == SECRETS
     assert projector().insights == []  # insikter och anteckningar visas aldrig
-    assert projector().gm_notes is None
+    assert projector().notes == []
     assert [actor.secret_goal for actor in get_report(1, GM).actors] == SECRETS
     update_actor(1, ActorUpdate(goal_result="delvis"))
     assert get_report(1, GM).actors[0].goal_result == "delvis"
@@ -165,7 +171,7 @@ def test_reveal_shows_the_goals_and_reset_hides_them_again() -> None:
     assert not get_scenario(1, GM).goals_revealed
     assert all(actor.secret_goal is None for actor in projector().actors)
     assert all(actor.goal_result is None for actor in get_scenario(1, GM).actors)
-    assert get_scenario(1, GM).gm_notes == "Hemlig anteckning"
+    assert [note.text for note in get_scenario(1, GM).notes] == ["Hemlig anteckning"]
 
 
 def test_goal_can_only_be_judged_when_revealed() -> None:
@@ -240,7 +246,8 @@ def test_every_change_raises_the_revision(monkeypatch: pytest.MonkeyPatch) -> No
     actor = ActorCreate(name="A", color="#ffffff")
     card = CapabilityCreate(name="Kort", kind="bonus", value=1)
     indicator = IndicatorCreate(name="I")
-    notes = ScenarioUpdate(gm_notes="X")
+    conclusions = ScenarioUpdate(conclusions="X")
+    note = GmNoteFields(text="X")
     counter = ActionUpdate(counter_arguments="Nej")
     insight = InsightCreate(kind="risk", text="X")
     objection = PlayerCounterCreate(text="Nej")
@@ -255,7 +262,10 @@ def test_every_change_raises_the_revision(monkeypatch: pytest.MonkeyPatch) -> No
         (create_capability, own, lambda: create_capability(own, 5, card)),
         (create_indicator, own, lambda: create_indicator(own, indicator)),
         (switch_to_full_mode, basic, lambda: switch_to_full_mode(basic, why)),
-        (update_scenario, 1, lambda: update_scenario(1, notes)),
+        (update_scenario, 1, lambda: update_scenario(1, conclusions)),
+        (create_note, 1, lambda: create_note(1, note)),
+        (update_note, 1, lambda: update_note(1, note)),
+        (delete_note, 1, lambda: delete_note(1)),
         (update_ai, 1, lambda: update_ai(1, AiUpdate(model="haiku"))),
         (draw_card, 1, lambda: draw_card(1)),
         (create_card, 1, lambda: create_card(1, CardCreate(title="Nytt", text="Text"))),
@@ -285,6 +295,7 @@ def test_every_change_raises_the_revision(monkeypatch: pytest.MonkeyPatch) -> No
         (create_token, 1, lambda: create_token(1, drone)),
         (create_event, 1, lambda: create_event(1, event)),
         (create_insight, 1, lambda: create_insight(1, insight)),
+        (update_insight, 1, lambda: update_insight(1, InsightUpdate(kind="risk", text="Y"))),
         (delete_insight, 1, lambda: delete_insight(1)),
         (create_fact, 1, lambda: create_fact(1, FactCreate(text="Nytt"))),
         (delete_fact, 1, lambda: delete_fact(4)),
@@ -367,5 +378,5 @@ def test_older_database_is_migrated() -> None:
     db.init_db()
     migrated = get_scenario(1, GM)
     assert [actor.secret_goal for actor in migrated.actors] == SECRETS
-    assert (migrated.gm_notes, migrated.goals_revealed, migrated.revision) == ("", False, 0)
+    assert (migrated.notes, migrated.goals_revealed, migrated.revision) == ([], False, 0)
     assert get_scenario(own, GM).actors[0].secret_goal == ""

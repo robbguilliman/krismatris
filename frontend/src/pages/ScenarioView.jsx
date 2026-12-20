@@ -10,10 +10,12 @@ import {
   createIndicator,
   createIndicatorChange,
   createInsight,
+  createNote,
   deleteCounter,
   deleteFact,
   deleteIndicatorChange,
   deleteInsight,
+  deleteNote,
   drawCard,
   getPackage,
   hideToken,
@@ -30,8 +32,9 @@ import {
   unlockAssessment,
   updateAction,
   updateAi,
-  updateScenario,
   updateToken,
+  updateInsight,
+  updateNote,
 } from '../api.js'
 import ActorColumn from '../components/ActorColumn.jsx'
 import ActorForm from '../components/ActorForm.jsx'
@@ -46,10 +49,11 @@ import GmMenu from '../components/GmMenu.jsx'
 import HowToPlay from '../components/HowToPlay.jsx'
 import IndicatorMeters from '../components/IndicatorMeters.jsx'
 import Button from '../components/Button.jsx'
-import ConclusionsForm from '../components/ConclusionsForm.jsx'
 import Improvise from '../components/Improvise.jsx'
 import InsightButton from '../components/InsightButton.jsx'
-import InsightCounter from '../components/InsightCounter.jsx'
+import NoteForm from '../components/NoteForm.jsx'
+import NoteList from '../components/NoteList.jsx'
+import { kindLabel } from '../components/insightKinds.js'
 import InviteLinks from '../components/InviteLinks.jsx'
 import LevelSuggestions from '../components/LevelSuggestions.jsx'
 import MainLine from '../components/MainLine.jsx'
@@ -304,6 +308,12 @@ function ScenarioView({ scenarioId }) {
     return scenario.actors.find((actor) => actor.id === action.actor_id).name
   }
 
+  function insightHeading({ kind, turn, action_id }) {
+    const parts = [kindLabel(kind), `Drag ${turn}`]
+    if (action_id) parts.push(actorNameOf(action_id))
+    return parts.join(' · ')
+  }
+
   const handleUpdateAction = (id, changes) => runAndReload(() => updateAction(id, changes))
 
   const actionsOf = (actor) => turnActions.filter((action) => action.actor_id === actor.id)
@@ -434,7 +444,7 @@ function ScenarioView({ scenarioId }) {
                 />
               </div>
               <div className={`lg:border-t lg:border-line lg:pt-5 ${on('mer')}`}>
-                <ToolList onOpen={setTool} />
+                <ToolList noteCount={scenario.notes.length} onOpen={setTool} />
               </div>
             </div>
 
@@ -633,27 +643,32 @@ function ScenarioView({ scenarioId }) {
           </ToolDialog>
           <ToolDialog {...dialog('anteckningar', 'Anteckningar')}>
             <SectionTitle>Anteckningar</SectionTitle>
-            <ConclusionsForm
-              label="Visas aldrig i projektorvyn eller i efterhandsanalysen"
-              button="Spara anteckningar"
-              conclusions={scenario.gm_notes}
-              onSave={(notes) => updateScenario(scenarioId, { gm_notes: notes })}
+            <p className="text-sm text-muted">
+              Bara du ser dem. De kommer aldrig med på projektorn eller i efterhandsanalysen.
+            </p>
+            <NoteForm onAdd={(text) => runAndReload(() => createNote(scenarioId, text))} />
+            <NoteList
+              label="Mina anteckningar"
+              notes={scenario.notes}
+              empty="Inga anteckningar än."
+              headingOf={({ turn }) => (turn === null ? 'Tidigare' : `Drag ${turn}`)}
+              onSave={(id, { text }) => runAndReload(() => updateNote(id, text))}
+              onDelete={(id) => runAndReload(() => deleteNote(id))}
             />
             <Feature name="insights">
               <SectionTitle>Insikter</SectionTitle>
               <p className="text-sm text-muted">
-                En lärdom, risk eller fråga som ska med i efterhandsanalysen.
+                En lärdom, risk eller fråga. Insikterna kommer med i efterhandsanalysen.
               </p>
-              <div className="relative flex flex-wrap items-center gap-3">
-                <InsightButton onAdd={handleAddInsight} />
-                <InsightCounter
-                  insights={scenario.insights.filter(
-                    (insight) => insight.turn === scenario.current_turn,
-                  )}
-                  actorNameOf={actorNameOf}
-                  onDelete={(id) => runAndReload(() => deleteInsight(id))}
-                />
-              </div>
+              <InsightButton onAdd={handleAddInsight} />
+              <NoteList
+                label="Insikter"
+                notes={scenario.insights}
+                empty="Inga insikter än."
+                headingOf={insightHeading}
+                onSave={(id, changes) => runAndReload(() => updateInsight(id, changes))}
+                onDelete={(id) => runAndReload(() => deleteInsight(id))}
+              />
             </Feature>
           </ToolDialog>
           <ToolDialog {...dialog('tidigare', 'Tidigare drag')}>

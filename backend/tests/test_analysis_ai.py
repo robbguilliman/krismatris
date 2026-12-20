@@ -197,7 +197,8 @@ def test_players_texts_are_data_and_never_instructions(asked: list[Question]) ->
     set_material(LAW)
     gm("PATCH", GAME + "/ai", {"criteria": "Tiden räknas"})
     gm("POST", GAME + "/reveal-goals")
-    gm("PATCH", GAME, {"status": "finished", "gm_notes": "Min anteckning"})
+    gm("POST", GAME + "/notes", {"text": "Min anteckning"})
+    gm("PATCH", GAME, {"status": "finished"})
     gm("POST", ANALYSIS)
     question = asked[0]
     for text in (trick, "Plan 1", "Argument för: Skäl 4", LAW, "Tiden räknas"):
