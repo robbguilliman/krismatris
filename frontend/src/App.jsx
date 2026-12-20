@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { saveGmCode } from './accessCode.js'
 import { setCodeQuestion, setReasonQuestion } from './api.js'
+import AiSettingsButton from './components/AiSettingsButton.jsx'
 import Crosshair from './components/Crosshair.jsx'
 import GmCodeDialog from './components/GmCodeDialog.jsx'
 import OverrideDialog from './components/OverrideDialog.jsx'
@@ -105,7 +106,12 @@ function App() {
           <Crosshair />
           Krigsspelsledaren
         </a>
-        {!inGame && <SoundToggle />}
+        {!inGame && (
+          <div className="flex flex-wrap items-center gap-3">
+            {!setup && !scenarioId && <AiSettingsButton />}
+            <SoundToggle />
+          </div>
+        )}
       </header>
       {page}
       {question && <GmCodeDialog onDone={handleCode} />}

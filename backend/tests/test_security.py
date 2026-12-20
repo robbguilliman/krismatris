@@ -144,6 +144,7 @@ def test_ai_off_stops_the_calls(
     for path, body in (
         (f"/api/actions/{action['id']}/advice", {}),
         ("/api/ai/sketch", {"model": "sonnet", "theme": "Strejk i en hamn"}),
+        ("/api/ai/map", {"model": "sonnet", "title": "Strejken"}),
     ):
         assert request("POST", path, GM, body) == (409, {"detail": reason}), path
     assert questions == []
@@ -155,7 +156,7 @@ def test_every_paid_endpoint_checks_the_switch() -> None:
     """Varje anrop går genom ask_and_log, och före det ska AI:n kontrolleras."""
     source = (Path(__file__).parents[1] / "routers" / "ai.py").read_text(encoding="utf-8")
     paid = [part for part in source.split("\n@router.") if " = ask_and_log(" in part]
-    assert len(paid) == 5
+    assert len(paid) == 6
     for part in paid:
         before = part.split(" = ask_and_log(")[0]
         assert any(f"{check}(" in before for check in ("build_question", "require_ai", "require_ai_on"))

@@ -271,6 +271,7 @@ export const updateAiSettings = (changes) => request('/settings/ai', 'PATCH', ch
 
 export const getAiSetup = () => request('/ai')
 export const fillSketch = (draft) => request('/ai/sketch', 'POST', draft)
+export const suggestMap = (draft) => request('/ai/map', 'POST', draft)
 export const createDetails = (draft) => request('/ai/details', 'POST', draft)
 
 // AI-rådgivarens förslag. Det påverkar inget slag.

@@ -89,9 +89,10 @@ pytest
    försvinner bedömningarna men inte kostnaden, så att månadstaket stämmer. `AdvisorStats` på mallens kort
    visar hur ofta spelledaren höll med (`count_agreement`), och hämtas först vid klick eftersom det kräver
    spelledarkoden.
-13. **AI-hjälpen i Nytt scenario skriver aldrig över spelledarens text.** `merge_sketch` och
-   `build_details` tar bara AI:ns text till det som är tomt, och `fillDraft` gör samma sak i
-   webbläsaren. Svaret har ett eget format utan valfria fält, för API:et tillåter högst 24. För långa
+13. **AI-hjälpen i Nytt scenario skriver aldrig över spelledarens text.** `merge_sketch`,
+   `suggest_zones` och `build_details` tar bara AI:ns text till det som är tomt, och `fillDraft` och
+   `fillMap` gör samma sak i webbläsaren. En zon som inte finns på kartan nekas,
+   och detaljerna i steg 4 byter aldrig namn på en zon. Svaret har ett eget format utan valfria fält, för API:et tillåter högst 24. För långa
    texter och fel namn rättas, sedan kontrollerar `ScenarioPackage` allt. Inget sparas före granskningen.
 14. **AI-analysen blandas aldrig med speldatan.** Den bygger på bildleken med speldata och spelledarens
    underlag, allt skickat som data och inte i uppdraget. Svaret sparas i `ai_analyses` och skickas bara med
@@ -248,7 +249,7 @@ Komponenterna ligger i `frontend/src/components/`, sidorna i `frontend/src/pages
 | Scenario, drag, rapport | `scenarios.py` | `ScenarioView`, `StepPath`, `ActorList`, `ToolList`, `ToolDialog`, `SituationSummary`, `TurnSummary`, `GmMenu`, `Report`, `TurnStepper` |
 | Mallar, omgångar | `templates.py` | `TemplateCard`, `PlayIntro`, `ScenarioCard` |
 | Import och export | `packages.py`, `package_map.py` | `ImportScenario`, `ImportReview`, `ScenarioReview` (delas med Nytt scenario), `ImportChecklist`, `AiInstruction`, `ExportScenario` |
-| AI-hjälp i Nytt scenario | `ai.py` (med `scenario_ai.py`) | `SetupAi`, `DetailsReview` |
+| AI-hjälp i Nytt scenario | `ai.py` (med `scenario_ai.py`) | `SetupAi`, `DetailsPlan`, `DetailsReview` |
 | Lägen | `gm.py` | `Feature`, `SwitchMode`, `ModePicker`, `TurnLine` |
 | Aktörer | `actors.py` | `ActorColumn`, `ActorForm` |
 | Handlingar, avgörande | `actions.py` | `ActionCard`, `ActionOutcome`, `AdjudicateForm`, `LockedRoll`, `AnnouncedNumber`, `Outcome`, `OwnAction` |

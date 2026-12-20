@@ -10,7 +10,7 @@ import ai_advisor
 from ai_advisor import AssessedArgument, Assessment, NarrativeDraft, Question, Reply
 from ai_cost import AiKind, Usage
 from analysis_ai import AnalysisAnswer
-from scenario_ai import EMPTY_DETAILS, Sketch
+from scenario_ai import EMPTY_DETAILS, MapAnswer, Sketch
 
 COST = 0.02  # dollar per anrop
 
@@ -44,6 +44,8 @@ def fake_claude(
             answer = AnalysisAnswer(actors=[], lessons=[], answer=[], uncertainties=["Vädret"])
         elif kind == "sketch":
             answer = Sketch(title="T", background="B", question="F?", map="ö", actors=[])
+        elif kind == "map":
+            answer = MapAnswer(map="ö", reason="R", zones=[])
         elif kind == "details":
             answer = EMPTY_DETAILS
         answer = (answers or {}).get(kind, answer)

@@ -6,9 +6,7 @@ import {
   getTemplates,
   startTemplate,
 } from '../api.js'
-import AiSettings from '../components/AiSettings.jsx'
 import Briefing from '../components/Briefing.jsx'
-import Button from '../components/Button.jsx'
 import ImportScenario from '../components/ImportScenario.jsx'
 import ScenarioCard from '../components/ScenarioCard.jsx'
 import SectionTitle from '../components/SectionTitle.jsx'
@@ -23,7 +21,7 @@ function ScenarioList() {
   const [scenarios, setScenarios] = useState(null) // null = inte hämtat än
   const [templates, setTemplates] = useState(null)
   const [error, setError] = useState(null)
-  const [aiOpen, setAiOpen] = useState(false) // hämtas först vid klick, för det kräver spelledarkoden
+  const [openKey, setOpenKey] = useState(null) // mallen som är utfälld, högst en
   const [importCount, setImportCount] = useState(0) // antal klick på Importera, 0 = stängd
 
   useEffect(() => {
@@ -94,7 +92,7 @@ function ScenarioList() {
         <SectionTitle>Mallar</SectionTitle>
         <p className="mb-4 text-muted">
           En mall är ett färdigt scenario som aldrig ändras när ni spelar. Varje start skapar ett nytt
-          spel från drag 1, en omgång.
+          spel från drag 1, en omgång. Klicka på en mall för att starta.
         </p>
         <dl className="mb-4 grid gap-x-8 gap-y-2 text-sm md:grid-cols-2">
           {MODES.map(({ id, name, text }) => (
@@ -108,7 +106,7 @@ function ScenarioList() {
           Reglerna är desamma. Ni kan byta från grundläge till fullt läge mitt i spelet.
         </p>
         {templates === null && !error && <p className="text-muted">Hämtar mallar</p>}
-        <ul className="grid items-start gap-4 lg:grid-cols-2">
+        <ul className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {templates?.map((template) => (
             <TemplateCard
               key={template.key}
@@ -116,6 +114,8 @@ function ScenarioList() {
               runCount={
                 scenarios.filter((scenario) => scenario.template_key === template.key).length
               }
+              open={openKey === template.key}
+              onToggle={() => setOpenKey(openKey === template.key ? null : template.key)}
               onStart={handleStart}
               onDelete={handleDelete}
             />
@@ -133,17 +133,6 @@ function ScenarioList() {
           </ul>
         </section>
       )}
-
-      <section className="space-y-4">
-        <Button secondary type="button" aria-expanded={aiOpen} onClick={() => setAiOpen(!aiOpen)}>
-          {aiOpen ? 'Stäng AI-inställningar' : 'AI-inställningar'}
-        </Button>
-        {aiOpen && (
-          <div className="panel p-5">
-            <AiSettings />
-          </div>
-        )}
-      </section>
 
       <footer className="flex flex-wrap justify-between gap-x-6 gap-y-2 border-t border-line pt-4 text-sm text-muted">
         <p>Började som en endags-hackathon · React, FastAPI och SQLite</p>

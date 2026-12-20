@@ -164,6 +164,7 @@ GM_WRITES = [
         {},
     ),
     ("POST", "/api/ai/sketch", "start", {"model": "haiku", "theme": "Strejk"}, {}),
+    ("POST", "/api/ai/map", "start", {"model": "haiku", "title": "Strejken"}, {}),
     (
         "POST",
         "/api/ai/details",

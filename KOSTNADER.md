@@ -43,8 +43,9 @@ som skickas in, och modellens tänkande räknas som svar.
 |---|---|---|---|---|
 | AI-råd om en handling | 80 öre | 40 öre | 20 öre | 1 öre |
 | Utkast till berättelse | 56 öre | 28 öre | 14 öre | under 1 öre |
-| Fyll i resten (skissen) | 76 öre | 38 öre | 19 öre | 1 öre |
-| Skapa detaljerna | 2,12 kr | 1,06 kr | 53 öre | 3 öre |
+| Nytt scenario, steg 1 och 3 (skissen) | 76 öre | 38 öre | 19 öre | 1 öre |
+| Nytt scenario, steg 2 (karta och zoner) | 64 öre | 32 öre | 16 öre | 1 öre |
+| Nytt scenario, steg 4 (detaljerna) | 2,12 kr | 1,06 kr | 53 öre | 3 öre |
 | Analys efter spelet | 2,56 kr | 1,28 kr | 64 öre | 3 öre |
 
 **Uppmätt 2026-12-19:** ett AI-råd om samma handling i Västerö, ett riktigt anrop per modell. Haiku 0,7 öre,
@@ -82,8 +83,9 @@ att den valda modellens säkerhetsfilter säger nej, kan ett klick med Opus bli 
 |---|---|---|---|---|
 | AI-råd om en handling | 3,50 kr | 1,75 kr | 87 öre | 4 öre |
 | Utkast till berättelse | 2,30 kr | 1,15 kr | 57 öre | 3 öre |
-| Fyll i resten (skissen) | 3,30 kr | 1,65 kr | 83 öre | 4 öre |
-| Skapa detaljerna | 8,90 kr | 4,45 kr | 2,23 kr | 11 öre |
+| Nytt scenario, steg 1 och 3 (skissen) | 3,30 kr | 1,65 kr | 83 öre | 4 öre |
+| Nytt scenario, steg 2 (karta och zoner) | 3,30 kr | 1,65 kr | 83 öre | 4 öre |
+| Nytt scenario, steg 4 (detaljerna) | 8,90 kr | 4,45 kr | 2,23 kr | 11 öre |
 | Analys efter spelet | 9,67 kr | 4,83 kr | 2,42 kr | 12 öre |
 
 ## Så håller vi nere kostnaden
@@ -103,8 +105,9 @@ att den valda modellens säkerhetsfilter säger nej, kan ett klick med Opus bli 
 |---|---|---|---|
 | AI-råd om en handling | 4000 | 1200 | 6000 |
 | Utkast till berättelse | 4000 | 600 | 3000 |
-| Fyll i resten (skissen) | 2000 | 1500 | 6000 |
-| Skapa detaljerna | 4000 | 4500 | 20000 |
+| Nytt scenario, steg 1 och 3 (skissen) | 2000 | 1500 | 6000 |
+| Nytt scenario, steg 2 (karta och zoner) | 2000 | 1200 | 6000 |
+| Nytt scenario, steg 4 (detaljerna) | 4000 | 4500 | 20000 |
 | Analys efter spelet | 7000 | 5000 | 20000 |
 
 Kostnad = tokens in × priset för text in + tokens i svaret × priset för svar. Exempel, ett AI-råd med

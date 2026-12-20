@@ -19,16 +19,19 @@ from scenario_ai import (
     Details,
     DetailToken,
     DetailZone,
+    MapAnswer,
     ScenarioDraft,
     Sketch,
     SketchActor,
     build_details,
     build_details_question,
+    build_map_question,
     build_sketch_question,
     clip,
 )
 from templates import BUILT_IN_DIR
 from vastero import start_vastero
+from zones import MAP_TEMPLATES
 
 GM = "spelledarens-kod"
 COLORS = ("#3b82f6", "#eab308", "#22c55e", "#ef4444")
@@ -63,7 +66,7 @@ DETAILS = Details(
     ],
     start_facts=["Hamnen är stängd", " "],
     tokens=[
-        DetailToken(label="Vakt", actor="Facket", zone="Skogen", hidden=False),
+        DetailToken(label="Vakt", actor="Facket", zone="inlandet", hidden=False),
         DetailToken(label="Spion", actor="Bolaget", zone="havet", hidden=True),
         DetailToken(label="Vrak", actor="neutral", zone="Månen", hidden=True),
     ],
@@ -158,6 +161,103 @@ def test_the_sketch_costs_nothing_when_it_is_pointless(monkeypatch: pytest.Monke
     assert questions == []
 
 
+# --- Kartan ---
+
+COAST = MapAnswer(
+    map="kust",
+    reason="Strejken gäller en hamn.",
+    zones=[
+        DetailZone(place="Hamnen", name="Oljehamnen", supports="bränsle"),
+        DetailZone(place="inlandet", name="Skogen", supports="skydd"),
+        DetailZone(place="norra kusten", name="Fyren", supports="sikt"),
+        DetailZone(place="södra kusten", name="Byn", supports="förtroende"),
+        DetailZone(place="havet", name="Farleden", supports="transporter"),
+    ],
+)
+
+
+def test_the_answer_can_name_every_map() -> None:
+    names = MapAnswer.model_json_schema()["properties"]["map"]["enum"]
+    assert names == [template.name for template in MAP_TEMPLATES.values()]
+
+
+def test_the_ai_picks_a_map_and_names_its_zones(monkeypatch: pytest.MonkeyPatch) -> None:
+    questions = fake_claude(monkeypatch, answers={"map": COAST})
+    actors = [actor(0, name="Facket", goal="Höja lönen", secret_goal="Bli chef")]
+    status, answer = ask("map", draft(actors=actors))
+    assert (status, answer["map_template"], answer["cost"]) == (200, "coast", COST * 10)
+    assert answer["reason"] == "Strejken gäller en hamn."
+    assert [(zone["slot"], zone["name"], zone["supports"]) for zone in answer["zones"]] == [
+        ("harbor", "Oljehamnen", "bränsle"),
+        ("inland", "Skogen", "skydd"),
+        ("north_coast", "Fyren", "sikt"),
+        ("south_coast", "Byn", "förtroende"),
+        ("sea", "Farleden", "transporter"),
+    ]
+    assert "Höja lönen" in questions[0].prompt
+    assert "Bli chef" not in questions[0].prompt  # alla ser zonerna
+
+
+def test_a_chosen_map_and_own_zones_are_kept(monkeypatch: pytest.MonkeyPatch) -> None:
+    # AI:n svarar med en annan karta, och vill byta namn på allt.
+    fake_claude(monkeypatch, answers={"map": COAST.model_copy(update={"map": "ö"})})
+    zones = [
+        {"slot": "harbor", "name": "Piren", "supports": "", "own": True},
+        {"slot": "inland", "name": "Inlandet", "supports": "jakt", "own": True},
+        {"slot": "sea", "name": "Havet"},
+    ]
+    status, answer = ask("map", ready(zones=zones))
+    assert (status, answer["map_template"], answer["reason"]) == (200, "coast", "")
+    assert [(zone["name"], zone["supports"]) for zone in answer["zones"]] == [
+        ("Piren", "bränsle"),
+        ("Inlandet", "jakt"),
+        ("Farleden", "transporter"),
+    ]  # de borttagna zonerna kommer inte tillbaka
+
+
+@pytest.mark.parametrize("own", [True, False])
+def test_zones_from_the_map_step_survive_the_details(
+    monkeypatch: pytest.MonkeyPatch, own: bool
+) -> None:
+    fake_claude(monkeypatch, answers={"map": COAST, "details": DETAILS})
+    zones = [zone | {"own": own} for zone in ask("map", draft())[1]["zones"]]
+    other = [item.model_copy(update={"name": "Nytt", "supports": "nytt"}) for item in DETAILS.zones]
+    fake_claude(monkeypatch, answers={"details": DETAILS.model_copy(update={"zones": other})})
+    package = ask("details", ready(zones=zones))[1]["preview"]["package"]
+    assert [(zone["name"], zone["supports"]) for zone in package["zones"]] == [
+        (zone["name"], zone["supports"]) for zone in zones
+    ]
+
+
+@pytest.mark.parametrize("chosen", [True, False])
+def test_a_zone_that_is_not_on_the_map_is_refused(
+    monkeypatch: pytest.MonkeyPatch, chosen: bool
+) -> None:
+    zones = [*COAST.zones, DetailZone(place="bron", name="Bron", supports="trafik")]
+    fake_claude(monkeypatch, answers={"map": COAST.model_copy(update={"zones": zones})})
+    status, answer = ask("map", ready() if chosen else draft())
+    assert (status, "bron finns inte på kartan kust" in answer["detail"]) == (503, True)
+    assert request("GET", "/api/ai", GM)[1]["month_cost"] == COST * 10  # svaret kostade ändå
+
+
+@pytest.mark.parametrize("name", ["tomt rutnät", "tomt hexagonnät"])
+def test_empty_grids_get_no_zones(monkeypatch: pytest.MonkeyPatch, name: str) -> None:
+    fake_claude(monkeypatch, answers={"map": MapAnswer(map=name, reason="Avstånd", zones=[])})
+    status, answer = ask("map", draft())
+    assert (status, answer["zones"], answer["reason"]) == (200, [], "Avstånd")
+
+
+def test_the_map_costs_nothing_when_it_is_pointless(monkeypatch: pytest.MonkeyPatch) -> None:
+    questions = fake_claude(monkeypatch, answers={"map": COAST})
+    done = [{"slot": "harbor", "name": "Piren", "supports": "olja", "own": True}]
+    assert ask("map", {"model": "haiku"})[0] == 400  # inget skrivet
+    assert ask("map", ready(zones=done))[0] == 400
+    assert ask("map", ready(map_template="blank", zones=[]))[0] == 400
+    assert ask("map", ready(map_template=None, zones=[]))[0] == 422  # vald utan karta
+    assert ask("map", ready(zones=[{"slot": "nope", "name": "X"}]))[0] == 422
+    assert questions == []
+
+
 # --- Detaljerna ---
 
 
@@ -192,15 +292,15 @@ def test_answers_are_kept_within_the_limits() -> None:
 def test_tokens_follow_the_zones() -> None:
     tokens = [(item.label, item.actor, item.zone, item.confirmed) for item in build().tokens]
     assert tokens == [
-        ("Vakt", "Facket", "Skogen", True),
-        ("Spion", "Bolaget", "Farleden", False),  # AI:n skrev platsens namn
+        ("Vakt", "Facket", "Inlandet", True),
+        ("Spion", "Bolaget", "Havet", False),
         ("Vrak", None, None, True),  # zonen fanns inte, och neutrala är aldrig dolda
     ]
     actors = [actor(0, name="Facket", start="harbor"), actor(1, name="Bolaget")]
     package = build(DETAILS.model_copy(update={"tokens": DETAILS.tokens[:1]}), actors=actors)
     assert [(item.label, item.zone) for item in package.tokens] == [
-        ("Vakt", "Oljehamnen"),  # spelledaren har valt var aktören börjar
-        ("Bolaget", "Skogen"),
+        ("Vakt", "Hamnen"),  # spelledaren har valt var aktören börjar
+        ("Bolaget", "Inlandet"),
     ]
 
 
@@ -215,7 +315,7 @@ def test_own_zones_and_cards_are_kept() -> None:
     assert [(zone.name, zone.supports) for zone in package.zones] == [
         ("Piren", "bränsle"),
         ("Skogen", "jakt"),
-        ("Farleden", "transporter"),
+        ("Havet", "transporter"),  # detaljerna byter aldrig namn på en zon
     ]
     assert [item.name for item in package.actors[0].capabilities] == ["Eget"]
 
@@ -238,12 +338,25 @@ def test_a_bad_draft_costs_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
     assert questions == []
 
 
+def test_the_details_only_ask_for_what_zones_lack() -> None:
+    zones = [
+        {"slot": "harbor", "name": "Piren", "supports": "olja"},
+        {"slot": "inland", "name": "Inlandet"},
+        {"slot": "sea", "name": "Havet", "supports": "fiske"},
+    ]
+    prompt = build_details_question(ScenarioDraft(**ready(zones=zones))).prompt
+    assert "Namn: Piren (bestämt). Stöder: olja" in prompt
+    assert "Namn: Inlandet (bestämt). Stöder: (tomt)" in prompt
+    assert prompt.count("Stöder: (tomt)") == 1
+
+
 # --- Uppdraget, priset och rollerna ---
 
 
 def test_the_rules_are_in_every_question() -> None:
     body = ScenarioDraft(**ready())
-    for question in (build_sketch_question(body), build_details_question(body)):
+    builders = (build_sketch_question, build_map_question, build_details_question)
+    for question in (build(body) for build in builders):
         assert "inga verkliga personer" in question.system
         assert "beslutsnivå" in question.system
         assert "Det strejkas" in question.prompt and "Det strejkas" not in question.system
@@ -264,8 +377,8 @@ def test_the_budget_also_stops_new_scenarios(monkeypatch: pytest.MonkeyPatch) ->
     assert ask("sketch", draft())[0] == 200
     setup = request("GET", "/api/ai", GM)[1]
     assert (setup["month_cost"], setup["budget"]) == (60, 50)
-    assert setup["models"][1]["prices"].keys() == {"sketch", "details"}
-    for step, body in (("sketch", draft()), ("details", ready())):
+    assert setup["models"][1]["prices"].keys() == {"sketch", "map", "details"}
+    for step, body in (("sketch", draft()), ("map", draft()), ("details", ready())):
         status, answer = ask(step, body)
         assert (status, "Månadstaket" in answer["detail"]) == (400, True)
     assert len(questions) == 1
@@ -277,6 +390,7 @@ def test_only_the_gm_can_ask(monkeypatch: pytest.MonkeyPatch) -> None:
     for code in (None, player_codes()[0]):
         assert request("GET", "/api/ai", code)[0] == 403
         assert ask("sketch", draft(), code)[0] == 403
+        assert ask("map", draft(), code)[0] == 403
         assert ask("details", ready(), code)[0] == 403
     assert questions == []
 
