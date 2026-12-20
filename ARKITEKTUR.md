@@ -199,3 +199,18 @@ plats med `MainAction`.
 
 Alla anrop till backend går genom `frontend/src/api.js`. Projektorn och spelarvyn frågar efter
 ändringar var tredje sekund med `usePolledScenario.js`.
+
+## Ljuden
+
+| Fil | Gör |
+|---|---|
+| `sounds.js` | En funktion per ljud (`playDice`, `playReveal` ...). `SOUNDS` kopplar varje ljud till sin fil i `public/sounds/` och till ett syntetiskt reservljud |
+| `roomSound.js` | `soundFor(before, after)` jämför två lägen och väljer högst ett ljud. `useRoomSound` spelar det |
+| `soundSettings.js` | Av eller på (`ljud`), volym (`ljudvolym`) och vilken vy som spelar (`ljudplats`), i `localStorage` |
+
+- **Rummets ljud spelas bara av `useRoomSound`**, i projektorn eller i spelledarvyn. Komponenterna spelar aldrig själva, så att
+  ljudet inte hörs dubbelt. Ett nytt ljud läggs i `SOUNDS` och i `soundFor`.
+- Det första läget ger inget ljud, och därför är en omladdning tyst.
+- Dolda markörer ger aldrig ljud, inte heller när spelledarvyn spelar.
+- Filerna hämtas vid första klicket på sidan och sparas i minnet. Går en fil inte att hämta eller läsa används reservljudet.
+- Filernas ursprung och licens står i [LJUD.md](LJUD.md). `test_sounds.py` kontrollerar filer, licens och storlek.

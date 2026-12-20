@@ -58,7 +58,7 @@ function App() {
   const [, scenarioId, subpage, include] =
     hash.match(/^#\/scenarios\/(\d+)(\/report|\/projektor|\/presentation\/([a-z,]+))?$/) ?? []
 
-  // Projektorvyn har varken sidhuvud eller knappar.
+  // Projektorvyn har inget sidhuvud, och bara ljudets knappar.
   if (subpage === '/projektor') return <Projector key={scenarioId} scenarioId={scenarioId} />
 
   // Spelarvyn har inget sidhuvud, för det leder till spelledarens sidor.

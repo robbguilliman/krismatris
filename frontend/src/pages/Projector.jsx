@@ -10,6 +10,7 @@ import IndicatorMeters from '../components/IndicatorMeters.jsx'
 import Map from '../components/Map.jsx'
 import MissingRun from '../components/MissingRun.jsx'
 import ProjectorAction from '../components/ProjectorAction.jsx'
+import ProjectorSound from '../components/ProjectorSound.jsx'
 import SectionTitle from '../components/SectionTitle.jsx'
 import SituationBar from '../components/SituationBar.jsx'
 import StatusLamp from '../components/StatusLamp.jsx'
@@ -17,12 +18,15 @@ import Timeline from '../components/Timeline.jsx'
 import TurnStepper from '../components/TurnStepper.jsx'
 import { countReady, isRevealed, phaseOf } from '../components/turnPhase.js'
 import { ModeContext } from '../features.js'
+import { useRoomSound } from '../components/roomSound.js'
+import { PROJECTOR } from '../components/soundSettings.js'
 import { withLabels } from '../components/moveLabels.js'
 import { usePolledScenario } from '../usePolledScenario.js'
 
 // Det gemensamma läget för den delade skärmen. Bara läsning: spelledaren styr allt i sin vy.
 function Projector({ scenarioId }) {
   const { scenario, news, error, gone } = usePolledScenario(scenarioId, getProjectorScenario)
+  useRoomSound(scenario, PROJECTOR)
 
   useEffect(() => {
     document.documentElement.classList.add('projector') // större text, se index.css
@@ -50,7 +54,7 @@ function Projector({ scenarioId }) {
 
   return (
     <ModeContext value={scenario.mode}>
-      <main className="space-y-6 p-6 text-ink">
+      <main className="space-y-6 p-6 pb-24 text-ink">
         {/* Bakgrunden utelämnas, så att läget får plats. */}
         <SituationBar label={`DRAG ${turn}`} scenario={{ ...scenario, background: '' }}>
           {error && (
@@ -163,6 +167,7 @@ function Projector({ scenarioId }) {
             indicators={scenario.indicators}
           />
         </Feature>
+        <ProjectorSound />
       </main>
     </ModeContext>
   )

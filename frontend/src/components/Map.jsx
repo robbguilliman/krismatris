@@ -6,7 +6,6 @@ import ZoneList from './ZoneList.jsx'
 import { useFeature } from '../features.js'
 import { MAP_DRAWINGS } from './mapDrawings.js'
 import { nearbyTokens } from './nearby.js'
-import { playDrop } from './sounds.js'
 import { zoneAt } from './zoneAt.js'
 
 // Vad som står under kartan, beroende på om markörerna får flyttas.
@@ -77,17 +76,13 @@ function Map({
     : 'syns bara för dig.'
   const activeZone = drag ? zoneAt(zones, drag) : undefined
 
-  async function moveToken(id, position) {
-    if (await onMoveToken(id, position)) playDrop()
-  }
-
   function handleMapClick(event) {
     if (!selected) {
       setRadarId(null) // ett klick på tom karta stänger av radarn
       return
     }
     const map = mapRef.current.getBoundingClientRect()
-    moveToken(selected.id, {
+    onMoveToken(selected.id, {
       x: toPercent(event.clientX - map.left, map.width),
       y: toPercent(event.clientY - map.top, map.height),
     })
@@ -130,7 +125,7 @@ function Map({
     const dropped = { id, ...position }
     setDrag(dropped)
     onSelect(null)
-    await moveToken(id, position)
+    await onMoveToken(id, position)
     // Visa det sparade läget, om inte en ny markör redan har börjat dras.
     setDrag((current) => (current === dropped ? null : current))
   }

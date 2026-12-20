@@ -1,19 +1,18 @@
-import { useState } from 'react'
 import Button from './Button.jsx'
-import { isSoundOn, playDrop, setSoundOn } from './sounds.js'
+import { playDrop } from './sounds.js'
+import { setSoundOn, useSoundOn } from './soundSettings.js'
 
 // Valet sparas i webbläsaren, så att det gäller även nästa gång.
 function SoundToggle() {
-  const [on, setOn] = useState(isSoundOn)
+  const on = useSoundOn()
 
   function handleClick() {
     setSoundOn(!on)
-    setOn(!on)
     playDrop() // hörs bara när ljudet just slogs på
   }
 
   return (
-    <Button secondary onClick={handleClick}>
+    <Button secondary type="button" onClick={handleClick}>
       Ljud {on ? 'på' : 'av'}
     </Button>
   )
