@@ -89,11 +89,9 @@ pytest
    försvinner bedömningarna men inte kostnaden, så att månadstaket stämmer. `AdvisorStats` på mallens kort
    visar hur ofta spelledaren höll med (`count_agreement`), och hämtas först vid klick eftersom det kräver
    spelledarkoden.
-13. **AI-hjälpen i Nytt scenario skriver aldrig över spelledarens text.** `merge_sketch`,
-   `suggest_zones` och `build_details` tar bara AI:ns text till det som är tomt, och `fillDraft` och
-   `fillMap` gör samma sak i webbläsaren. En zon som inte finns på kartan nekas,
-   och detaljerna i steg 4 byter aldrig namn på en zon. Svaret har ett eget format utan valfria fält, för API:et tillåter högst 24. För långa
-   texter och fel namn rättas, sedan kontrollerar `ScenarioPackage` allt. Inget sparas före granskningen.
+13. **AI-hjälpen i Nytt scenario fyller bara i det som är tomt.** Det spelledaren har skrivit eller valt ändras
+   aldrig, i något steg. Steg 4 skapar inte om karta och zoner som redan finns. Inget sparas före granskningen. Se
+   [AI-hjälpen i Nytt scenario](#ai-hjälpen-i-nytt-scenario).
 14. **AI-analysen blandas aldrig med speldatan.** Den bygger på bildleken med speldata och spelledarens
    underlag, allt skickat som data och inte i uppdraget. Svaret sparas i `ai_analyses` och skickas bara med
    AI-statusen, som är för spelledaren. `build_parts` tar bort påståenden vars drag inte finns, och märker
@@ -239,6 +237,56 @@ grupper med en egen karta i rummet. Zonerna finns kvar, och `OwnMap` visar plats
 En ny karta: 1) lägg till den i `MAP_TEMPLATES`, 2) rita en SVG och lägg den i `mapDrawings.js`,
 3) beskriv platserna i `underlag.txt` och `ai-instruktion.txt`, 4) lägg ett exempelscenario i
 `backend/scenarios/`. `test_maps.py` kontrollerar platserna och exemplen.
+
+## AI-hjälpen i Nytt scenario
+
+Varje steg har samma knapp, **Föreslå med AI** (`SetupAi`). Den fyller bara i det som är tomt:
+
+| Steg | Adress | Fyller i | Sätts ihop av |
+|---|---|---|---|
+| 1 Scenario | `/api/ai/sketch` | Titel, bakgrund och analysfråga, och även karta och aktörer om de är tomma | `merge_sketch`, `fillDraft` |
+| 2 Karta | `/api/ai/map` | Kartan om ingen är vald, och vad zonerna heter och stöder | `suggest_zones`, `fillMap` |
+| 3 Aktörer | `/api/ai/sketch` | Antal, namn, mål och dolda mål. Resten av svaret används inte (`onlyActors`) | `merge_sketch`, `fillDraft` |
+| 4 Granska och starta | `/api/ai/details` | Kort, indikatorer, startfakta, markörer, AI-underlag och det som zonerna saknar | `build_details` |
+
+- **Kontrollen görs två gånger.** Servern sätter ihop svaret med utkastet. I steg 1 till 3 gör webbläsaren det en gång till mot
+  utkastet som det ser ut då, för spelledaren kan ha skrivit mer medan AI:n svarade.
+- **Steg 4 utgår från kartan och zonerna som finns.** Ingen zon byter namn (`keep_names`), och en borttagen zon kommer inte
+  tillbaka. Bara ett tomt "stöder argument om" fylls i. En aktör som redan har förmågekort får inga nya.
+- **Steg 4 visar före klicket** vad som finns och vad som skapas (`DetailsPlan`, `planDetails`). Tom bakgrund, analysfråga eller
+  tomma mål skapas inte där, utan listan säger vilket steg de hör till. Ändras `build_details` ska `planDetails` också ändras.
+- **Inget val är inte samma sak som ingen karta.** `mapChosen` är falskt tills spelledaren eller AI:n har valt. Har
+  spelledaren valt att spela utan karta föreslår AI:n ingen.
+- **I steg 2 nekas hela förslaget** om en zon inte finns på kartan (503). Anropet har ändå kostat. I steg 1 och 4 rättas för långa
+  texter och fel namn i stället, och sedan kontrollerar `ScenarioPackage` allt.
+- **Alla ser zonerna.** Därför skickas inga dolda mål med i steg 2, och uppdraget i steg 4 förbjuder texter som antyder dem.
+- **Utkastet och förslaget är två olika saker.** Utkastet (`setupDraft.js`) är det som steg 1 till 4 ändrar. Förslaget från steg 4
+  är ett helt `ScenarioPackage` i `draft.details`. Ändringar i utkastet efteråt följer inte med dit, och ett nytt klick
+  ersätter förslaget. Båda finns bara i webbläsaren och försvinner om sidan laddas om.
+- **Att göra om något som redan är ifyllt** är en annan sak än Föreslå med AI. Det kräver en egen knapp med ett annat namn, så att
+  det syns att text ersätts.
+- **Formatet som AI:n svarar i** saknar valfria fält, för API:et tillåter högst 24. Därför är det skilt från `ScenarioPackage`.
+
+**En ny fråga till AI:n** behöver: en sort i `AiKind` och `CALL_SIZES` (och `SETUP_KINDS` om den hör till Nytt scenario), rader i
+KOSTNADER.md och SÄKERHET.md, `require_ai_on` före och `ask_and_log` runt anropet, och ett svar i `tests/fake_ai.py`. Kontrollera
+utkastet innan något kostar. Adressen läggs till i `test_permissions.py` och `test_views.py`, och antalet betalda adresser i
+`test_security.py`. Alla anrop går till Claude. Förbered inte för andra leverantörer eller lokala modeller, det är
+vilande tills någon behöver det.
+
+## Egna och inbyggda mallar
+
+- **Inbyggda mallar** läses in från `backend/scenarios/` vid varje start, så en ändring i databasen skrivs över.
+- **Egna mallar** sparas av `save_template`. Den skriver aldrig över en mall: samma titel ger en ny nyckel med ett nummer.
+  En egen mall får inte heta som en inbyggd (`require_own_title`, 409), och det prövas redan i förhandsvisningen.
+- **Nyckeln (`key`)** binder mallen till sina omgångar och till statistiken om AI-rådgivaren. Den ska vara densamma även om
+  titeln ändras.
+- **En omgång är en kopia.** Det som händer med mallen efteråt påverkar den inte.
+- **Paketet innehåller dolda mål.** Det skickas bara från adresser med `GM_ONLY`. Listan med mallar är öppen för alla och
+  innehåller aldrig paketet.
+- **Mallkorten** (`TemplateCard`) visar kartan, titeln och analysfrågan. Knapparna ligger i delen som fälls ut, och högst ett
+  kort är öppet.
+- **Granskningen delas.** `ImportReview` och `ScenarioReview` används både vid import och efter steg 4 (`DetailsReview`).
+  Ändringar där syns på båda ställena.
 
 ## Var varje del finns
 
