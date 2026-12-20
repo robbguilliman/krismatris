@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { isBudgetSpent, useAi } from '../aiContext.js'
 import { getNarrativeDraft } from '../api.js'
 import AiPrice from './AiPrice.jsx'
 import Button from './Button.jsx'
+import MainAction from './MainAction.jsx'
 import TextField from './TextField.jsx'
 
 // Berättelsen om vad som hände. Den kan skrivas och ändras även efter avgörandet.
@@ -14,6 +15,7 @@ function Narrative({ actionId, narrative, onSave }) {
   const [drafting, setDrafting] = useState(false)
   const [error, setError] = useState(null)
   const [paid, setPaid] = useState(null) // vad det senaste utkastet kostade, i kronor
+  const formId = useId()
   const { status, refresh } = useAi()
   const usesAi = status?.model !== 'none'
 
@@ -56,7 +58,7 @@ function Narrative({ actionId, narrative, onSave }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-2">
+    <form id={formId} onSubmit={handleSubmit} className="space-y-2">
       <TextField label="Vad hände?" value={text} onChange={setText} multiline required />
       {text === '' && usesAi && (
         <div className="space-y-2">
@@ -71,7 +73,14 @@ function Narrative({ actionId, narrative, onSave }) {
       )}
       {text !== '' && paid !== null && <AiPrice kind="narrative" paid={paid} />}
       {error && <p className="text-sm text-red-400">{error}</p>}
-      <Button disabled={saving}>Spara berättelse</Button>
+      <MainAction
+        form={formId}
+        disabled={saving}
+        status="Berätta vad som hände."
+        hint="Texten visas på projektorn och i efterhandsanalysen."
+      >
+        Spara berättelse
+      </MainAction>
     </form>
   )
 }

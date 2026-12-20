@@ -3,35 +3,29 @@ import Button from './Button.jsx'
 import { FEATURES, modeName } from '../features.js'
 import { STEP_NAMES } from './turnPhase.js'
 
-// Hela grundläget. Ska gå att läsa upp på en minut.
-const BASIC_STEPS = [
-  ['Handling', 'Alla skriver vad de gör och varför det borde lyckas. Ingen ser de andras än.'],
-  ['Visa', 'När alla är klara visar spelledaren alla handlingar samtidigt.'],
-  ['Motargument', 'De andra säger vad som talar emot varje handling.'],
-  ['Tärning', 'Starka argument ger +1, starka motargument −1. Två tärningar slås. 7 eller mer lyckas.'],
-  ['Berättelse', 'Spelledaren berättar vad som hände. Sedan börjar nästa drag.'],
+// Texterna har samma ordning som STEP_NAMES. Grundläget ska gå att läsa upp på en minut.
+const BASIC_STEP_TEXTS = [
+  'Spelledaren läser upp läget.',
+  'Alla skriver vad de gör och varför det borde lyckas. Ingen ser de andras. När alla är klara visas de samtidigt.',
+  'De andra säger vad som talar emot varje handling.',
+  'Starka argument ger +1, starka motargument −1. Två tärningar slås. 7 eller mer lyckas. Spelledaren berättar vad som hände.',
+  'Utfallet blir det nya läget. Sedan börjar nästa drag.',
 ]
 
-// En text per steg, i samma ordning som STEP_NAMES.
 const STEP_TEXTS = [
-  'Spelledaren kan dra ett händelsekort. Det ändrar förutsättningarna i draget.',
-  'Varje aktör skriver vad den gör och varför det borde lyckas.',
-  'När alla har lämnat in visar spelledaren handlingarna för alla samtidigt.',
+  'Läs upp läget. Dra ett händelsekort om ni vill, det ändrar förutsättningarna i draget.',
+  'Varje aktör skriver vad den gör och varför det borde lyckas. När alla är klara visar du handlingarna för alla samtidigt.',
   'Övriga säger vad som talar emot. Skriv in det som motargument.',
-  'Spelledaren räknar starka argument, +1 för och −1 mot. Två tärningar slås. 7 eller mer lyckas.',
-  'Skriv vad som hände. Flytta markörerna och justera indikatorerna som påverkades.',
-  'Gå vidare när alla är klara. Utfallet blir det nya läget.',
+  'Räkna starka argument, +1 för och −1 mot. Två tärningar slås. 7 eller mer lyckas. Skriv vad som hände och ändra kartan och läget.',
+  'Se vad som hände i draget. Utfallet blir det nya läget i nästa drag.',
 ]
 
-// Samma steg, skrivna till spelaren.
 const PLAYER_STEP_TEXTS = [
   'Läs läget. Spelledaren kan dra ett händelsekort som ändrar förutsättningarna i draget.',
-  'Skriv vad ni gör, vad ni vill uppnå och varför det borde lyckas. Klicka sedan på Lämna in handlingen.',
-  'När alla har lämnat in visar spelledaren handlingarna för alla samtidigt.',
+  'Skriv vad ni gör, vad ni vill uppnå och varför det borde lyckas. Klicka på Lämna in handlingen. När alla är klara visar spelledaren handlingarna samtidigt.',
   'Läs de andras handlingar. Skriv vad som talar emot dem.',
-  'Spelledaren räknar starka argument, +1 för och −1 mot. Två tärningar slås. 7 eller mer lyckas.',
-  'Spelledaren berättar vad som hände, flyttar markörer och justerar indikatorer.',
-  'Spelledaren går vidare när alla är klara. Utfallet blir det nya läget.',
+  'Spelledaren räknar starka argument, +1 för och −1 mot. Två tärningar slås. 7 eller mer lyckas. Sedan berättar spelledaren vad som hände.',
+  'Utfallet blir det nya läget. Spelledaren startar nästa drag.',
 ]
 
 // Förklaringar som visas när man klickar på namnet. Texten kan skilja sig för spelaren.
@@ -54,7 +48,7 @@ const TOPICS = [
   },
   {
     name: 'Två skärmar',
-    text: 'Öppna projektorvy visar det gemensamma läget i ett eget fönster. Dra det till projektorn och behåll den här vyn för dig själv. Projektorn visar inte dolda mål förrän de avslöjas i efterhandsanalysen, och handlingarna syns först när du avslöjar dem.',
+    text: 'Visa projektorn öppnar det gemensamma läget i ett eget fönster. Dra det till projektorn och behåll den här vyn för dig själv. Projektorn visar inte dolda mål förrän de avslöjas i efterhandsanalysen, och handlingarna syns först när du visar dem för alla.',
   },
   {
     name: 'Dolda markörer',
@@ -111,14 +105,13 @@ const PLAYER_TOPICS = [
 const isWide = () => window.matchMedia('(min-width: 64rem)').matches
 
 // Kort genomgång, så att gruppen kan börja utan regelgenomgång. Öppen när spelet är nytt.
-// forPlayer ger texterna för spelarvyn. mode är omgångens läge, se features.js.
-function HowToPlay({ startOpen, mode, forPlayer = false }) {
-  const [open, setOpen] = useState(() => startOpen && isWide())
+// forPlayer ger texterna för spelarvyn. inDialog är true i spelledarens ruta, där allt är öppet. mode är omgångens läge, se features.js.
+function HowToPlay({ startOpen, mode, forPlayer = false, inDialog = false }) {
+  const [open, setOpen] = useState(() => inDialog || (startOpen && isWide()))
   const [topic, setTopic] = useState(null) // namnet på den öppna förklaringen
-  const stepTexts = forPlayer ? PLAYER_STEP_TEXTS : STEP_TEXTS
-  const steps = {
-    grund: BASIC_STEPS,
-    full: STEP_NAMES.map((name, index) => [name, stepTexts[index]]),
+  const stepTexts = {
+    grund: BASIC_STEP_TEXTS,
+    full: forPlayer ? PLAYER_STEP_TEXTS : STEP_TEXTS,
   }[mode]
   const topics = (forPlayer ? PLAYER_TOPICS : TOPICS).filter(
     ({ feature }) => !feature || FEATURES[feature].includes(mode),
@@ -134,15 +127,13 @@ function HowToPlay({ startOpen, mode, forPlayer = false }) {
       <summary className="cursor-pointer font-mono text-lg font-bold text-accent">
         Så spelar ni: {modeName(mode).toLowerCase()}
       </summary>
-      <ol
-        className={`mt-4 grid gap-4 sm:grid-cols-2 ${steps.length === 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}
-      >
-        {steps.map(([name, text], index) => (
+      <ol className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(13rem,100%),1fr))] gap-4">
+        {STEP_NAMES.map((name, index) => (
           <li key={name}>
             <h3 className="font-mono font-bold">
               {index + 1}. {name}
             </h3>
-            <p className="mt-1 text-sm text-muted">{text}</p>
+            <p className="mt-1 text-sm text-muted">{stepTexts[index]}</p>
           </li>
         ))}
       </ol>

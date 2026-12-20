@@ -1,0 +1,27 @@
+const TOOLS = [
+  ['ingrip', 'Ingrip', 'Något oväntat händer'],
+  ['anteckningar', 'Anteckningar', 'Syns bara för dig'],
+  ['tidigare', 'Tidigare drag', 'Vad har hänt?'],
+  ['hjalp', 'Så spelar ni', 'Regler och hjälp'],
+]
+
+// Det som kan behövas när som helst. Knapparna finns alltid på samma plats.
+function ToolList({ onOpen }) {
+  return (
+    <div role="group" aria-label="Verktyg" className="grid gap-2">
+      {TOOLS.map(([id, name, text]) => (
+        <button
+          key={id}
+          type="button"
+          onClick={() => onOpen(id)}
+          className="border border-line px-3 py-1.5 text-left font-mono text-sm leading-tight hover:border-accent"
+        >
+          <span className="block font-bold text-accent">{name}</span>
+          <span className="text-xs text-muted">{text}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export default ToolList

@@ -6,6 +6,7 @@ import ImproviseCard from './ImproviseCard.jsx'
 import ImproviseEvent from './ImproviseEvent.jsx'
 import ImproviseToken from './ImproviseToken.jsx'
 import ReasonField from './ReasonField.jsx'
+import SectionTitle from './SectionTitle.jsx'
 import { useFeature } from '../features.js'
 import { ACTOR_COLORS } from './setupDraft.js'
 import { isRevealed } from './turnPhase.js'
@@ -134,9 +135,9 @@ function Improvise({ scenario, turnOpen, onSave }) {
   }
 
   return (
-    <details className="panel px-6 py-4">
-      <summary className="cursor-pointer font-mono text-lg font-bold text-accent">Ingrip</summary>
-      <div className="mt-4 max-w-3xl space-y-4">
+    <section>
+      <SectionTitle>Ingrip</SectionTitle>
+      <div className="max-w-3xl space-y-4">
         <p className="text-sm text-muted">
           Lägg till något mitt i spelet. Det hör bara till den här omgången och försvinner vid en
           nollställning. Mallen ändras inte.
@@ -161,7 +162,7 @@ function Improvise({ scenario, turnOpen, onSave }) {
             <ReasonField value={reason} onChange={setReason} />
             {failed && (
               <p role="alert" className="text-red-400">
-                Det gick inte att spara. Felet står överst på sidan.
+                Det gick inte att spara. Felet står överst i rutan.
               </p>
             )}
             <Button disabled={saving || chosen.ready === false || !reason.trim()}>
@@ -170,7 +171,7 @@ function Improvise({ scenario, turnOpen, onSave }) {
           </form>
         )}
       </div>
-    </details>
+    </section>
   )
 }
 

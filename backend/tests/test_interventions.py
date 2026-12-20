@@ -153,7 +153,7 @@ def test_decide_before_the_reveal() -> None:
     path = "/api/actions/1/adjudicate"
     status, answer = request("POST", path, GM)
     assert status == 409
-    assert "Handling saknas" in answer["detail"] and "Avslöja" in answer["detail"]
+    assert "Handling saknas" in answer["detail"] and "Visa handlingarna" in answer["detail"]
     assert decide(1, **FORCE)["roll"] == 6
     assert kinds() == ["regel"]
 

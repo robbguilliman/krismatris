@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import Button from './Button.jsx'
 import Feature from './Feature.jsx'
 import FactPicker from './FactPicker.jsx'
+import MainAction from './MainAction.jsx'
 import TextField from './TextField.jsx'
 import WishPicker from './WishPicker.jsx'
 import { useFeature } from '../features.js'
@@ -20,6 +21,7 @@ const EMPTY_ACTION = {
 // onSave sparar och ger tillbaka true om det gick bra. onCancel är valfri.
 // places är aktörens markörer med zon. De kan läggas in som argument med ett klick.
 // facts är de fakta som gäller och som argumenten kan bygga på.
+// status och hint visas bredvid knappen i spelledarvyn, se MainAction.
 // hand finns bara i spelarvyn: förmågekorten som spelaren kan önska använda.
 function ActionForm({
   action = EMPTY_ACTION,
@@ -27,6 +29,8 @@ function ActionForm({
   facts,
   hand,
   submitLabel = 'Spara handling',
+  status,
+  hint,
   onSave,
   onCancel,
 }) {
@@ -40,6 +44,7 @@ function ActionForm({
   const validIds = factIds.filter((id) => facts.some((fact) => fact.id === id))
   const [wishedIds, setWishedIds] = useState(action.chosen_capability_ids)
   const [saving, setSaving] = useState(false)
+  const formId = useId()
   const asksResult = useFeature('desired_result')
 
   const setField = (name) => (value) => setFields((current) => ({ ...current, [name]: value }))
@@ -64,7 +69,7 @@ function ActionForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3">
+    <form id={formId} onSubmit={handleSubmit} className="space-y-3">
       <p className="text-sm text-muted">
         Vad gör ni? {asksResult && 'Vad vill ni uppnå? '}Varför borde det lyckas?
       </p>
@@ -114,7 +119,9 @@ function ActionForm({
         <WishPicker cards={hand} chosenIds={wishedIds} onChange={setWishedIds} />
       )}
       <div className="flex items-center gap-3">
-        <Button disabled={saving}>{submitLabel}</Button>
+        <MainAction form={formId} disabled={saving} status={status} hint={hint}>
+          {submitLabel}
+        </MainAction>
         {onCancel && (
           <Button secondary type="button" onClick={onCancel}>
             Avbryt

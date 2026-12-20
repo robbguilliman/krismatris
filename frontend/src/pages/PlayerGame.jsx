@@ -174,7 +174,7 @@ function PlayerGame({ actorId, scenarioId }) {
                 ))}
                 {ownActions.length === 0 && revealed && (
                   <p>
-                    Spelledaren har avslöjat handlingarna utan din. Be spelledaren om du vill lägga
+                    Spelledaren har visat handlingarna utan din. Be spelledaren om du vill lägga
                     till en.
                   </p>
                 )}
@@ -199,7 +199,7 @@ function PlayerGame({ actorId, scenarioId }) {
             <section className={`max-lg:order-2 ${revealed ? on('nu') : 'max-lg:hidden'}`}>
               <SectionTitle>De andras handlingar</SectionTitle>
               {!revealed && (
-                <p className="mb-3 text-muted">Visas när spelledaren avslöjar dem.</p>
+                <p className="mb-3 text-muted">Visas när spelledaren visar alla samtidigt.</p>
               )}
               {errorAt('counter')}
               <div className="space-y-4">

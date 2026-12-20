@@ -4,12 +4,14 @@ const NEUTRAL_COLOR = '#e8f2f7'
 
 // En markör. x och y är procent av kartans storlek och pekar på symbolens mitt.
 // near är true när markören ligger inom radarns räckvidd. Då lyses namnet upp.
+// small ger mindre text på en bred skärm, där spelledarens karta är liten.
 // own är true för spelarens egna markörer i spelarvyn.
 // En obekräftad markör har streckad ram. Servern skickar den bara till dem som får se den.
 // locked är true när markören inte får flyttas. Då går den bara att klicka på.
 // clickThrough släpper igenom klick till kartan, så att en annan markör kan ställas här.
 function Token({
   token,
+  small = false,
   actor,
   selected,
   near,
@@ -37,7 +39,7 @@ function Token({
   return (
     <Tag
       {...controls}
-      className={`absolute flex items-center gap-2 font-mono text-sm font-bold whitespace-nowrap select-none ${
+      className={`absolute flex items-center gap-2 font-mono text-sm font-bold whitespace-nowrap select-none ${small ? 'lg:gap-0 lg:text-xs' : ''} ${
         dragging ? 'z-10 cursor-grabbing' : 'transition-[left,top] duration-500'
       } ${onSelect && !locked ? 'touch-none' : ''} ${
         !dragging && onSelect ? (locked ? 'cursor-pointer' : 'cursor-grab') : ''

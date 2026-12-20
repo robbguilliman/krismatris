@@ -93,7 +93,7 @@ def test_reveal_waits_for_everyone() -> None:
 def test_nothing_is_decided_before_the_reveal() -> None:
     lay_actions(1, 2, 3, 4)
     status, answer = request("POST", "/api/actions/1/adjudicate", GM)
-    assert (status, answer["detail"]) == (409, "Avslöja handlingarna innan ni avgör dem")
+    assert (status, answer["detail"]) == (409, "Visa handlingarna för alla innan ni avgör dem")
     assert gm("GET", "/api/scenarios/1")["actions"][0]["roll"] is None
     reveal()
     gm("POST", "/api/actions/1/adjudicate")

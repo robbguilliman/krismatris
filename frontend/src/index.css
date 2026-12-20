@@ -52,7 +52,7 @@ html {
 
 /* Lätta att träffa med fingret. Markörerna på kartan (absolute) har sin egen storlek. */
 @layer base {
-  @media (width < 48rem) {
+  @media (width < 64rem) {
     button:not(.absolute),
     select,
     input:not([type="checkbox"], [type="radio"]) {

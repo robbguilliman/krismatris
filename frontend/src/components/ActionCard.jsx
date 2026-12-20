@@ -19,6 +19,7 @@ const HALF = 'min-w-0 flex-1 basis-72 space-y-3 empty:hidden'
 // moves är förflyttningarna som följde av handlingen.
 // moving finns bara i det aktuella draget: markörerna som kan flyttas, se MoveToken.
 // facts är alla fakta och indicators alla indikatorer i scenariot.
+// hideDecision döljer bedömningen medan gruppen går igenom motargumenten. Det ifyllda finns kvar.
 // tools är det som går att göra med kortet. Det som saknas visas inte:
 //   onUpdate, onAddInsight     i alla drag. Utan dem går kortet bara att läsa, som i rapporten
 //   onAdjudicate, onReopen     bara i det aktuella draget, liksom resten
@@ -35,6 +36,7 @@ function ActionCard({
   places,
   facts,
   indicators,
+  hideDecision = false,
   tools = NO_TOOLS,
 }) {
   const { onUpdate, onAdjudicate, onReopen, onAddInsight, onDeleteCounter } = tools
@@ -134,15 +136,17 @@ function ActionCard({
         </div>
       )}
       {!adjudicated && onAdjudicate && (canAdjudicate || early || action.announced) && (
-        <AdjudicateForm
-          action={action}
-          hand={capabilities.filter((card) => card.in_hand)}
-          wishedIds={action.chosen_capability_ids}
-          cardEffect={cardEffect}
-          onAdjudicate={(strong) => onAdjudicate(action.id, strong)}
-          onLock={(strong) => tools.onLock(action.id, strong)}
-          onUnlock={() => tools.onUnlock(action.id)}
-        />
+        <div hidden={hideDecision}>
+          <AdjudicateForm
+            action={action}
+            hand={capabilities.filter((card) => card.in_hand)}
+            wishedIds={action.chosen_capability_ids}
+            cardEffect={cardEffect}
+            onAdjudicate={(strong) => onAdjudicate(action.id, strong)}
+            onLock={(strong) => tools.onLock(action.id, strong)}
+            onUnlock={() => tools.onUnlock(action.id)}
+          />
+        </div>
       )}
       {adjudicated && (
         <ActionOutcome

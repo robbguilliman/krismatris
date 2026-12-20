@@ -1,5 +1,6 @@
 import { formatKr, isBudgetSpent, useAi } from '../aiContext.js'
 import AiMaterial from './AiMaterial.jsx'
+import SectionTitle from './SectionTitle.jsx'
 
 const NO_AI = { key: 'none', name: 'Ingen AI' }
 const MODEL_TEXTS = {
@@ -19,11 +20,9 @@ function AiPanel({ onUpdate }) {
   const spent = isBudgetSpent(status)
 
   return (
-    <details className="panel px-6 py-4">
-      <summary className="cursor-pointer font-mono text-lg font-bold text-accent">
-        AI och kostnad: {chosen.name}
-      </summary>
-      <div className="mt-4 space-y-6">
+    <section>
+      <SectionTitle>AI och kostnad: {chosen.name}</SectionTitle>
+      <div className="space-y-6">
         <div>
           <p>
             Den här omgången: <strong>{formatKr(status.run_cost)}</strong>. Den här månaden:{' '}
@@ -83,7 +82,7 @@ function AiPanel({ onUpdate }) {
           />
         </section>
       </div>
-    </details>
+    </section>
   )
 }
 

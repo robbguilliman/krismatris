@@ -164,7 +164,7 @@ def require_counters_open(
     if is_adjudicated(action):
         raise HTTPException(status_code=400, detail="Handlingen är redan avgjord")
     if action["turn"] != scenario["current_turn"] or not is_revealed(scenario):
-        raise HTTPException(status_code=400, detail="Handlingen är inte avslöjad än")
+        raise HTTPException(status_code=400, detail="Handlingen visas inte för alla än")
 
 
 def require_gm_fields(role: Role, fields: Set[str]) -> None:
@@ -212,7 +212,7 @@ def require_not_revealed(scenario: sqlite3.Row, role: Role) -> None:
     if role.name != "gm" and is_revealed(scenario):
         raise HTTPException(
             status_code=400,
-            detail="Handlingarna är avslöjade. Be spelledaren om något måste rättas",
+            detail="Handlingarna är visade för alla. Be spelledaren om något måste rättas",
         )
 
 
@@ -240,7 +240,7 @@ def require_move_action(decided_ids: set[int], action_id: int | None) -> None:
 def require_revealed(scenario: sqlite3.Row) -> None:
     """Alla ska ha fått se handlingen, och kunnat invända, innan den avgörs."""
     if not is_revealed(scenario):
-        raise BrokenRule("Avslöja handlingarna innan ni avgör dem")
+        raise BrokenRule("Visa handlingarna för alla innan ni avgör dem")
 
 
 def require_all_actors_ready(
