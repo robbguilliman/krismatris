@@ -27,9 +27,6 @@ function GmMenu({ scenario, onTool, onSwitchMode, loadPackage, onReset }) {
   return (
     <Popover label="Inställningar" align="right" open={open} onOpenChange={setOpen}>
       <div className="flex flex-col items-start gap-3">
-        <Button secondary type="button" onClick={() => openTool('bjudin')}>
-          Bjud in spelare
-        </Button>
         <Button secondary type="button" onClick={() => openTool('ai')}>
           AI och kostnad
         </Button>

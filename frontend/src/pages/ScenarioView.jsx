@@ -515,14 +515,10 @@ function ScenarioView({ scenarioId }) {
                     />
                   )}
                   {scenario.current_turn === 1 && (
-                    <div className="flex flex-wrap items-center gap-3">
-                      <Button secondary type="button" onClick={() => setTool('bjudin')}>
-                        Bjud in spelare
-                      </Button>
-                      <p className="min-w-0 flex-1 basis-60 text-sm text-muted">
-                        Om spelarna ska skriva sina handlingar på egna mobiler eller datorer.
-                      </p>
-                    </div>
+                    <p className="text-sm text-muted">
+                      Ska spelarna skriva på egna mobiler eller datorer? Öppna <strong>Bjud in spelare</strong>{' '}
+                      bland verktygen.
+                    </p>
                   )}
                 </section>
 

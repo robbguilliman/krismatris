@@ -57,8 +57,7 @@ function Projector({ scenarioId }) {
   return (
     <ModeContext value={scenario.mode}>
       <main className="space-y-6 p-6 pb-24 text-ink">
-        {/* Bakgrunden utelämnas, så att läget får plats. */}
-        <SituationBar label={`DRAG ${turn}`} scenario={{ ...scenario, background: '' }}>
+        <SituationBar label={`DRAG ${turn}`} scenario={scenario} foldBackground>
           {error && (
             <p className="text-sm text-muted">Ingen kontakt med servern. Visar det senaste läget.</p>
           )}

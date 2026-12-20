@@ -70,7 +70,7 @@ Spelarnas mobiler ger bara ett svagt ljud när den egna handlingen är inlämnad
 1. Anslut alla enheter till samma wifi.
 2. Starta appen med **`starta-med-spelare`**. Med `starta` når bara er egen dator den.
 3. Frågar Windows om Python får använda nätverket, välj **Tillåt** för privata nätverk.
-4. Klicka **Bjud in spelare** i spelets första steg, eller under **Inställningar**.
+4. Klicka **Bjud in spelare** bland verktygen till vänster. Den finns där under hela spelet.
 5. Klicka **Visa QR-kod** vid en aktör och låt spelaren skanna den med mobilens kamera. Eller klicka **Kopiera länk** och
    skicka länken.
 6. Be spelaren kontrollera att rätt aktör står överst.
@@ -153,7 +153,7 @@ markörer och sparade förflyttningar finns inte, så skriv flyttarna i berätte
 | Var | Vad |
 |---|---|
 | **Överst** | de fem stegen i draget. Klicka på ett klart steg för att titta tillbaka |
-| **Till vänster** | aktörerna, och under dem **Ingrip**, **Anteckningar**, **Tidigare drag** och **Så spelar ni** |
+| **Till vänster** | aktörerna, och under dem **Bjud in spelare**, **Ingrip**, **Anteckningar**, **Tidigare drag** och **Så spelar ni** |
 | **I mitten** | det som ska göras nu |
 | **Till höger** | kartan, och i fullt läge även fakta och indikatorer |
 | **Längst ned** | **huvudknappen**. Bredvid finns ibland en länk för att gå vidare i förtid |
