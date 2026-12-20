@@ -188,6 +188,20 @@ kontrollsumma till `release/`. Saknas ett paket för någon version stannar bygg
 Det tar bara med filer som finns i git, så databasen, `.env` och egna anteckningar kan inte följa med. Ladda upp båda
 filerna under Releases.
 
+### Kontrollen på GitHub
+
+`.github/workflows/kontroll.yml` körs vid varje push och pull request. Den får bara läsa koden, behöver inga hemligheter och
+anropar aldrig AI:n. Resultatet syns under **Actions** och som ett märke överst i README.
+
+| Jobb | Vad det gör | Om det blir rött |
+|---|---|---|
+| Tester | `pytest` på Windows med Python 3.14 och 3.15 | Läs vilket test som föll, och kör det lokalt |
+| Webbsidan och zip-filen | `npm ci`, lint, bygge och `bygg_release.py` | Kör `npm run lint` och `npm run build` i `frontend` |
+| Starta zip-filen utan internet | `prova_zip.py` packar upp och kör `starta.bat` utan internet, på båda versionerna | Texten från det svarta fönstret står sist i loggen |
+| Kända sårbarheter | `pip-audit` och `npm audit` | Uppdatera paketet som nämns, och kör testerna. Det kan hända utan att koden har ändrats |
+
+Ändras `PYTHONS` i `bygg_release.py` ska versionerna i kontrollfilen också ändras.
+
 QR-koderna ritas på servern av `segno` (`POST /api/qr`). En spelarlänk är en nyckel, så den skickas aldrig till en
 extern tjänst.
 

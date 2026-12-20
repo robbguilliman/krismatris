@@ -226,6 +226,12 @@ def test_the_readme_names_the_offline_versions() -> None:
     assert f"Python {' eller '.join(bygg_release.PYTHONS)}" in readme
 
 
+def test_github_tries_the_same_python_versions() -> None:
+    workflow = (ROOT / ".github" / "workflows" / "kontroll.yml").read_text(encoding="utf-8")
+    versions = ", ".join(f'"{python}"' for python in bygg_release.PYTHONS)
+    assert workflow.count(f"python: [{versions}]") == 2  # testerna och startprovet
+
+
 def test_every_listed_file_exists() -> None:
     assert [name for name in bygg_release.APP_FILES if not (ROOT / name).exists()] == []
 

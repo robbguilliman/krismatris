@@ -88,7 +88,7 @@ cd frontend
 npm audit
 ```
 
-Den 20 december 2026 fanns inga kända sårbarheter.
+Samma kontroll körs på GitHub vid varje push. Den 20 december 2026 fanns inga kända sårbarheter.
 
 ## Rapportera en sårbarhet
 

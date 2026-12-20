@@ -1,0 +1,118 @@
+# Kontrollerar varje push och pull request. Behöver inga hemligheter, och testerna anropar aldrig AI:n.
+# Vad jobben gör och vad man gör när ett blir rött står i ARKITEKTUR.md.
+name: Kontroll
+
+on:
+  push:
+  pull_request:
+
+# Bara läsa koden, aldrig ändra något i repot.
+permissions:
+  contents: read
+
+# En ny push på samma gren avbryter den förra kontrollen.
+concurrency:
+  group: kontroll-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Varje action är låst till en exakt version (commit), så att ingen kan byta innehållet i efterhand.
+jobs:
+  tester:
+    name: Tester, Python ${{ matrix.python }}
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.14", "3.15"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: python -m pip install -r requirements-dev.txt
+        working-directory: backend
+      - run: python -m pytest -q
+        working-directory: backend
+        env:
+          PYTHONUTF8: "1"
+
+  webbsidan:
+    name: Webbsidan och zip-filen
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run lint
+        working-directory: frontend
+      - name: Bygg webbsidan och zip-filen
+        run: python scripts/bygg_release.py kontroll
+        env:
+          PYTHONUTF8: "1"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zip-fil
+          path: release/
+          retention-days: 3
+          if-no-files-found: error
+
+  start:
+    name: Starta zip-filen utan internet, Python ${{ matrix.python }}
+    needs: webbsidan
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.14", "3.15"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: zip-fil
+          path: release
+      - run: python scripts/prova_zip.py release/krigsspelsledaren-kontroll.zip ${{ matrix.python }}
+        env:
+          PYTHONUTF8: "1"
+
+  sarbarheter:
+    name: Kända sårbarheter
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - run: python -m pip install pip-audit==2.10.1
+      - run: pip-audit -r backend/requirements.txt --no-deps --disable-pip
+      - name: npm audit
+        if: always() # visa även webbsidans paket när Python-paketen har en brist
+        run: npm audit --omit=dev
+        working-directory: frontend

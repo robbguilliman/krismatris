@@ -1,5 +1,7 @@
 # Krigsspelsledaren
 
+[![Kontroll](https://github.com/robbguilliman/krismatris/actions/workflows/kontroll.yml/badge.svg?branch=main)](https://github.com/robbguilliman/krismatris/actions/workflows/kontroll.yml)
+
 **En debatt med tärning.** En grupp spelar parterna i en påhittad kris och argumenterar för sina handlingar.
 Spelledaren bedömer argumenten, två tärningar avgör, och appen gör en analys av det som hände.
 
@@ -126,6 +128,7 @@ Bara spelledarens dator behöver appen. Spelarna behöver en webbläsare.
    internet. Med 3.12 eller 3.13 behöver den internet första gången.
 2. **Ladda ner** `krigsspelsledaren-<version>.zip` under
    [Releases](https://github.com/robbguilliman/krismatris/releases). Högerklicka på filen och välj **Extrahera alla**.
+   Vill ni kontrollera att filen är äkta, [jämför kontrollsumman](SÄKERHET.md#kontrollera-nedladdningen) först.
 3. **Dubbelklicka på en startfil:**
 
    | Fil | När |
