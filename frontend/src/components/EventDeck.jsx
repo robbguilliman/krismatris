@@ -23,6 +23,7 @@ function EventDeck({ cards, actors, cardsLeft, turnOpen, onDraw, onReturn }) {
       <div className="panel flex flex-wrap items-center gap-6 px-6 py-5">
         <div className="space-y-2">
           <Button
+            secondary
             disabled={drawing || cardsLeft === 0}
             blocked={!turnOpen && cardsLeft > 0}
             onClick={handleDraw}

@@ -264,7 +264,7 @@ def test_player_cannot_change_after_the_reveal() -> None:
         assert request("PUT", path, code, {"description": "Ny"})[0] == 200
     gm("POST", "/api/scenarios/1/reveal-actions")
     status, answer = request("PUT", "/api/actions/1", codes[0], {"description": "Nyare"})
-    assert (status, "avslöjade" in answer["detail"]) == (400, True)
+    assert (status, "visade för alla" in answer["detail"]) == (400, True)
     assert request("POST", "/api/scenarios/1/actions", codes[0], action_of(1))[0] == 400
     gm("PUT", "/api/actions/1", {"description": "Rättad"})  # spelledaren kan fortfarande rätta
 

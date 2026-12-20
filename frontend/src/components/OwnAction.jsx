@@ -6,7 +6,7 @@ import PlayerCounters from './PlayerCounters.jsx'
 import ProjectorAction from './ProjectorAction.jsx'
 
 // Spelarens egen handling och hur långt den har kommit:
-// Inlämnad -> Avslöjad -> LYCKAD eller MISSLYCKAD.
+// Inlämnad -> Visad -> LYCKAD eller MISSLYCKAD.
 // revealed är true när spelledaren har avslöjat handlingarna. Då går den inte att ändra.
 // Spelledaren kan också avgöra den före avslöjandet.
 function OwnAction({ action, revealed, animate, places, facts, cards, onSave }) {
@@ -19,7 +19,7 @@ function OwnAction({ action, revealed, animate, places, facts, cards, onSave }) 
 
   const steps = [
     { name: 'Inlämnad', reached: true },
-    { name: 'Avslöjad', reached: revealed || decided },
+    { name: 'Visad', reached: revealed || decided },
     { name: showOutcome ? outcome : 'Avgjord', reached: showOutcome },
   ]
   const wished = cards.filter((card) => action.chosen_capability_ids.includes(card.id))
@@ -82,7 +82,7 @@ function OwnAction({ action, revealed, animate, places, facts, cards, onSave }) 
                 Ändra handlingen
               </Button>
               <p className="text-sm text-muted">
-                Går att ändra tills spelledaren avslöjar handlingarna.
+                Går att ändra tills spelledaren visar handlingarna.
               </p>
             </>
           )}

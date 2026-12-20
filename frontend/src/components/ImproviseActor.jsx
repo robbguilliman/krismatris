@@ -9,7 +9,7 @@ function ImproviseActor({ fields, revealed, onChange }) {
       <p className="text-sm text-muted">
         Du styr aktören och lägger dess handlingar. Den får ingen spelarlänk.
         {revealed
-          ? ' Draget är redan avslöjat, så aktören är med från nästa drag.'
+          ? ' Handlingarna är redan visade, så aktören är med från nästa drag.'
           : ' Den ska lägga en handling redan i det här draget.'}
       </p>
       <TextField label="Namn" value={fields.name} onChange={set('name')} maxLength={60} required />

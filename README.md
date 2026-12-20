@@ -93,13 +93,14 @@ Analysen går att visa i helskärm och spara som **PDF, PowerPoint eller Markdow
 | Handlingar, motargument, tärning, dolda mål och karta | Dessutom händelsekort, förmågekort, fakta, indikatorer och insikter |
 | Går att förklara på en minut | För grupper som har spelat förut |
 
-Reglerna är desamma, och ni kan byta till fullt läge mitt i spelet. Så här mycket visar grundläget för spelledaren:
+Reglerna är desamma, och ni kan byta till fullt läge mitt i spelet. Spelledaren leds genom draget i fem steg, med en
+huvudknapp som alltid ligger på samma plats. Så här mycket visar grundläget för spelledaren:
 
-![Spelledarvyn i grundläge: en rad om draget, en aktör i taget till vänster och kartan till höger](screenshots/grundlage.png)
+![Spelledarvyn i grundläge: stegen överst, aktörerna till vänster, handlingen i mitten och kartan till höger](screenshots/grundlage.png)
 
 Fullt läge, samma scenario:
 
-![Spelledarvyn i fullt läge: sju steg, en aktör i taget till vänster, och karta, händelsekort, indikatorer och läget till höger](screenshots/spelledarvy.png)
+![Spelledarvyn i fullt läge: samma upplägg, och dessutom förmågekort, fakta och indikatorer](screenshots/spelledarvy.png)
 
 ## Egna scenarier
 
@@ -113,7 +114,7 @@ mellan sju kartor, eller använd en egen i rummet.
 Händer något som scenariot inte räknade med lägger spelledaren till det med **Ingrip**. Regler går att gå förbi,
 men varje ingrepp kräver en motivering som syns i efterhandsanalysen.
 
-<p align="center"><img src="screenshots/ingrip.png" width="720" alt="Rutan Ingrip: en ny spelledarhändelse med text och motivering"></p>
+<p align="center"><img src="screenshots/ingrip.png" width="720" alt="Ingrip: en ny spelledarhändelse med text och motivering"></p>
 
 ## AI är valfritt
 

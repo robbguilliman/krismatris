@@ -111,7 +111,7 @@ function Projector({ scenarioId }) {
                   <p className="mb-4 font-mono text-xl font-bold text-accent" aria-live="polite">
                     {readyCount < scenario.actors.length || readyCount === 0
                       ? `Väntar på handlingar (${readyCount} av ${scenario.actors.length})`
-                      : 'Alla har lämnat in. Väntar på avslöjandet.'}
+                      : 'Alla har lämnat in. Snart visas handlingarna.'}
                   </p>
                 </Feature>
               )}

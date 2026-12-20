@@ -172,7 +172,7 @@ Komponenterna ligger i `frontend/src/components/`, sidorna i `frontend/src/pages
 
 | Del | Router | Frontend |
 |---|---|---|
-| Scenario, drag, rapport | `scenarios.py` | `ScenarioView`, `ActorStage`, `GmMenu`, `Report`, `TurnStepper`, `TurnStatus` |
+| Scenario, drag, rapport | `scenarios.py` | `ScenarioView`, `StepPath`, `ActorList`, `ToolList`, `ToolDialog`, `SituationSummary`, `TurnSummary`, `GmMenu`, `Report`, `TurnStepper` |
 | Mallar, omgångar | `templates.py` | `TemplateCard`, `PlayIntro`, `FinishRun`, `ScenarioCard` |
 | Import och export | `packages.py`, `package_map.py` | `ImportScenario`, `ImportReview`, `ScenarioReview` (delas med Nytt scenario), `ImportChecklist`, `AiInstruction`, `ExportScenario` |
 | AI-hjälp i Nytt scenario | `ai.py` (med `scenario_ai.py`) | `SetupAi`, `DetailsReview` |
@@ -182,7 +182,7 @@ Komponenterna ligger i `frontend/src/components/`, sidorna i `frontend/src/pages
 | Karta | `map.py` | `Map`, `MapSheet`, `IslandSvg` och de andra kartorna, `Token`, `MoveToken` |
 | Kort | `cards.py`, `packages.py` (nytt händelsekort) | `EventDeck`, `CapabilityHand`, `CapabilityPicker` |
 | Fakta, indikatorer, insikter | `situation.py` | `SituationFacts`, `IndicatorMeters`, `InsightButton` |
-| Roller, inbjudningar, avslöja | `gm.py` | `GmCodeDialog`, `InvitePlayers`, `RevealActions` |
+| Roller, inbjudningar, avslöja | `gm.py` | `GmCodeDialog`, `InviteLinks`, `ScenarioView` (visa handlingarna) |
 | Ingrepp | `rules.py`, `actions.py`, `cards.py` | `OverrideDialog`, `GmDecision`, `InterventionReport` |
 | Improvisera | `cards.py`, `packages.py`, `map.py`, `actors.py`, `situation.py` (händelser) | `Improvise` och `Improvise*`, `PlacePicker`, `GmEvents` |
 | AI | `ai.py` (med `ai_advisor.py`, `ai_cost.py`, `ai_log.py`) | `AiAdvice`, `Narrative`, `AiPanel`, `AiMaterial`, `AiPrice` |
@@ -190,7 +190,12 @@ Komponenterna ligger i `frontend/src/components/`, sidorna i `frontend/src/pages
 | Presentation | `deck.py` | `DeckPanel`, `Presentation`, `DeckSlide`, `DeckChart`, `PrintDeck`, `MethodNote` |
 
 På skärmar smalare än 1024 pixlar visar spelledarvyn och spelarvyn en flik i taget (`TabBar`, `viewTabs.js`). Det som hör till
-andra flikar döljs men tas inte bort, så att halvskriven text finns kvar. Samma sak gäller aktörerna i `ActorStage`.
+andra flikar döljs men tas inte bort, så att halvskriven text finns kvar. Samma sak gäller
+aktörerna och verktygen (`ToolDialog`) i spelledarvyn.
+
+`turnPhase.js` räknar ut steget i draget för alla tre vyerna. I spelledarvyn lägger `gmStep.js` till det steg spelledaren själv har gått
+fram till, och bestämmer vad huvudknappen gör (`mainChoice`). Ett formulär som gäller just nu lägger sin egen knapp på huvudknappens
+plats med `MainAction`.
 
 Alla anrop till backend går genom `frontend/src/api.js`. Projektorn och spelarvyn frågar efter
 ändringar var tredje sekund med `usePolledScenario.js`.

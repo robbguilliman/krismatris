@@ -1,13 +1,15 @@
-import { useState } from 'react'
+import { useContext, useId, useState } from 'react'
 import AiAdvice from './AiAdvice.jsx'
-import Button from './Button.jsx'
 import CapabilityPicker from './CapabilityPicker.jsx'
 import DicePicker from './DicePicker.jsx'
 import GmDecision from './GmDecision.jsx'
 import LockedRoll from './LockedRoll.jsx'
+import MainAction from './MainAction.jsx'
 import TextField from './TextField.jsx'
+import { formatModifier } from './cardEffect.js'
 import { useOwnDice } from './diceChoice.js'
 import { decisionFields, readDecision } from './gmDecision.js'
+import { MainSlot } from './mainSlot.js'
 import {
   describeModifier,
   pickCapabilities,
@@ -56,6 +58,9 @@ function AdjudicateForm({
   const [adviceReason, setAdviceReason] = useState('')
   const [saving, setSaving] = useState(false)
 
+  const formId = useId()
+  const inBar = useContext(MainSlot) !== null // summan visas då bredvid huvudknappen
+
   const argument = Number(pro) - Number(counter)
   const { adjustment, outcome } = decision
   // Frågan kommer först när spelledaren har fyllt i något, annars syns den direkt efter förslaget.
@@ -98,8 +103,17 @@ function AdjudicateForm({
     return <LockedRoll announced={action.announced} onRoll={onAdjudicate} onUnlock={onUnlock} />
   }
 
+  const sum = outcome ? '' : describeModifier(argument, cardEffect, pick.counted, adjustment)
+  const need = outcome
+    ? `Inget slag görs. Handlingen blir ${outcome === 'success' ? 'lyckad' : 'misslyckad'}.`
+    : `${formatModifier(total)} på slaget. Ni behöver ${SUCCESS_THRESHOLD - total} eller mer.`
+
   return (
-    <form onSubmit={handleSubmit} className="max-w-2xl space-y-2 border-t border-line pt-3">
+    <form
+      id={formId}
+      onSubmit={handleSubmit}
+      className="max-w-2xl space-y-2 border-t border-line pt-3"
+    >
       <p className="text-sm text-muted">
         Före slaget: räkna de starka argumenten och skriv antalen här. Ett starkt argument
         är konkret, relevant för läget och realistiskt.
@@ -129,18 +143,12 @@ function AdjudicateForm({
         />
       )}
       <GmDecision value={decision} onChange={setDecision} />
-      <p className="border border-line bg-night p-2 font-mono text-sm" aria-live="polite">
-        {outcome ? (
-          <strong>
-            Inget slag görs. Handlingen blir {outcome === 'success' ? 'lyckad' : 'misslyckad'}.
-          </strong>
-        ) : (
-          <>
-            {describeModifier(argument, cardEffect, pick.counted, adjustment)} →{' '}
-            <strong>ni behöver {SUCCESS_THRESHOLD - total} eller mer på tärningarna</strong>
-          </>
-        )}
-      </p>
+      {!inBar && (
+        <p className="border border-line bg-night p-2 font-mono text-sm" aria-live="polite">
+          {sum && `${sum} → `}
+          <strong>{need}</strong>
+        </p>
+      )}
       <p className="text-sm text-muted">
         Två tärningar slås. Starka argument ger +1, starka motargument −1. 7 eller mer lyckas.
         Summan av plus och minus stannar mellan −3 och +3.
@@ -151,9 +159,9 @@ function AdjudicateForm({
           Visa siffran för alla, slå tärningarna vid bordet och skriv in summan.
         </p>
       )}
-      <Button disabled={saving}>
-        {outcome ? 'Avgör utan tärning' : ownDice ? 'Visa siffran' : 'Avgör'}
-      </Button>
+      <MainAction form={formId} disabled={saving} status={need} hint={sum}>
+        {outcome ? 'Avgör utan tärning' : ownDice ? 'Visa siffran' : 'Slå tärningarna'}
+      </MainAction>
     </form>
   )
 }

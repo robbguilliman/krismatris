@@ -30,6 +30,7 @@ const toPercent = (pixels, size) =>
 // Utan onMoveToken går kartan bara att läsa. ownActorId ramar in spelarens egna markörer.
 // mapTemplate är scenariots karta, till exempel "island". Zonernas ytor kommer från backend.
 // zoneHelp förklarar zonerna: vid hovring och i en lista under kartan.
+// compact är den lilla kartan i spelledarvyn: på en bred skärm döljs förklaringarna under den.
 // onConfirmToken(id, confirmed) bekräftar eller döljer den markör som senast klickades på.
 function Map({
   tokens,
@@ -37,6 +38,7 @@ function Map({
   zones,
   mapTemplate,
   zoneHelp = false,
+  compact = false,
   moveRule,
   selection = null,
   ownActorId,
@@ -54,6 +56,7 @@ function Map({
   const selectedId = selection?.tokenId ?? null
   const selected = tokens.find((token) => token.id === selectedId)
   const locked = moveRule === 'locked'
+  const onlyBig = compact ? 'lg:hidden' : ''
 
   // Markören valdes på ett handlingskort: visa kartan om den ligger utanför skärmen.
   useEffect(() => {
@@ -168,6 +171,7 @@ function Map({
           <Token
             key={token.id}
             token={token}
+            small={compact}
             actor={actors.find((actor) => actor.id === token.actor_id)}
             selected={token.id === selectedId}
             near={near.includes(token)}
@@ -188,7 +192,7 @@ function Map({
         ))}
       </div>
       {onMoveToken && (
-        <div className="border-t border-line px-4 py-2">
+        <div className={`border-t border-line px-4 py-2 ${onlyBig}`}>
           <p>
             <strong className="font-mono text-accent">Kartan:</strong>{' '}
             {MOVE_ADVICE[moveRule]}
@@ -201,20 +205,20 @@ function Map({
           )}
         </div>
       )}
-      {onMoveToken && (!locked || selected) && (
-        <p className={`border-t border-line px-4 py-2 ${selected ? 'text-accent' : 'text-muted'}`}>
+      {onMoveToken && (selected || !locked) && (
+        <p className={`border-t border-line px-4 py-2 ${selected ? 'text-accent' : `text-muted ${onlyBig}`}`}>
           {selected
             ? `Klicka på kartan där ${selected.label} ska stå. Klicka på markören igen för att avbryta.`
             : 'Dra en markör för att flytta den, eller klicka på den och sedan på kartan.'}
         </p>
       )}
       {onMoveToken && !showsRadar && !radarToken && (
-        <p className={`px-4 pb-2 ${locked ? 'border-t border-line pt-2' : ''}`}>
+        <p className={`px-4 pb-2 ${onlyBig} ${locked ? 'border-t border-line pt-2' : ''}`}>
           Klicka på en markör för att bekräfta den eller dölja den.
         </p>
       )}
       {onMoveToken && showsRadar && (
-        <p className={`px-4 pb-2 ${locked ? 'border-t border-line pt-2' : ''}`}>
+        <p className={`px-4 pb-2 ${radarToken ? '' : onlyBig} ${locked ? 'border-t border-line pt-2' : ''}`}>
           {!radarToken && 'Radarn visar vem som är nära. Klicka på en markör för att söka runt den, bekräfta den eller dölja den.'}
           {radarToken && (
             <>
@@ -251,7 +255,11 @@ function Map({
           )}
         </div>
       )}
-      {zoneHelp && <ZoneList zones={zones} active={activeZone} />}
+      {zoneHelp && (
+        <div className={onlyBig}>
+          <ZoneList zones={zones} active={activeZone} />
+        </div>
+      )}
     </div>
   )
 }

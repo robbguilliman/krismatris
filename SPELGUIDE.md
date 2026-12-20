@@ -13,9 +13,8 @@ hur appen installeras står i [README](README.md#kom-igång).
 8. [AI-hjälpen (valfri)](#8-ai-hjälpen-valfri)
 9. [Om något krånglar](#9-om-något-krånglar)
 
-**Kort version:** starta appen, öppna projektorvyn, skicka spelarna sina länkar, låt alla lägga handlingar, klicka
-**Avslöja handlingar**, avgör en i taget och gå till nästa drag. Följ raden **Steg i draget**, den säger vad som
-ska göras nu.
+**Kort version:** starta appen, visa projektorn, skicka spelarna sina länkar och klicka på **huvudknappen** längst ned till höger. Den
+säger alltid vad som är nästa steg.
 
 ## 1. Förbered rummet
 
@@ -41,7 +40,7 @@ Koden står efter `GM_CODE=` i filen `backend/.env`. Appen frågar efter den fö
 ### Projektorn
 
 1. Anslut projektorn och **utöka** skrivbordet (Windows + P, "Utöka"). Speglar ni skärmen ser alla spelledarvyn.
-2. Klicka **Öppna projektorvy** i spelet och dra fönstret till projektorn. F11 ger helskärm.
+2. Klicka **Visa projektorn** i spelet och dra fönstret till projektorn. F11 ger helskärm.
 
 Projektorvyn har inga knappar och följer med av sig själv inom några sekunder.
 
@@ -50,7 +49,7 @@ Projektorvyn har inga knappar och följer med av sig själv inom några sekunder
 1. Anslut alla enheter till samma wifi.
 2. Starta frontend **med `--host`**: `npm run dev -- --host`. Annars svarar appen bara på er egen dator.
 3. Frågar Windows om Node.js får använda nätverket, välj **Tillåt** för privata nätverk.
-4. Öppna **Bjud in spelare** i spelet, klicka **Kopiera länk** vid en aktör och skicka länken till den spelaren.
+4. Klicka **Bjud in spelare** i spelets första steg, eller under **Inställningar**. Klicka **Kopiera länk** vid en aktör och skicka länken till den spelaren.
 5. Spelaren öppnar länken och kontrollerar att rätt aktör visas överst.
 
 På mobilen har spelaren fyra flikar längst ned. En prick betyder att något nytt har hänt där.
@@ -103,7 +102,7 @@ rutnät. **Spänning vid Norrvallsgränsen** är större och gjord för fullt l�
 
 Granskningen visar dolda mål och markörer, så visa den inte på projektorn.
 
-**Dela ett scenario:** **Exportera mall** på startsidan eller **Exportera scenario** under **Meny** i spelet sparar startläget som en fil att importera
+**Dela ett scenario:** **Exportera mall** på startsidan eller **Exportera scenario** under **Inställningar** i spelet sparar startläget som en fil att importera
 igen. Det ni har spelat följer inte med. Filen innehåller dolda mål, så ge den inte till spelarna.
 
 **Det här får plats:**
@@ -125,44 +124,58 @@ Välj läge på mallen:
 - **Spela grundläge:** handlingar, motargument, tärning, dolda mål och karta. Välj det första gången.
 - **Spela fullt läge:** dessutom händelsekort, förmågekort, fakta, indikatorer och insikter.
 
-Ni kan byta mitt i spelet med **Meny**, **Byt till fullt läge**, men inte gå tillbaka.
+Ni kan byta mitt i spelet med **Inställningar**, **Byt till fullt läge**, men inte gå tillbaka.
 
 **Har ni en egen karta i rummet** kryssar ni i **Vi har en egen karta** innan ni startar. Appen visar då bara
 platserna. Radar, dolda markörer och sparade förflyttningar finns inte, så skriv flyttarna i berättelsen.
 
 **Ställ upp kartan** innan första handlingen är sparad. Till dess får allt flyttas fritt.
 
-**Presentera för gruppen:** läs bakgrunden och analysfrågan, och gå igenom **Så spelar ni** överst på sidan. Säg hur många
+**Presentera för gruppen:** läs bakgrunden och analysfrågan, och gå igenom **Så spelar ni**, knappen till vänster. Säg hur många
 drag ni tänker spela, och hur lång tid ni sparar till analysen.
 
 ## 4. Led ett drag
 
-Till vänster visas en aktör i taget. Byt i raden med namnen, eller klicka **Nästa** under handlingen för att komma till
-nästa som är kvar. Det ni har börjat skriva finns kvar när ni byter. Till höger finns kartan, korten och läget.
+![Spelledarvyn: stegen överst, aktörerna och verktygen till vänster, handlingen i mitten, karta och läge till höger och huvudknappen längst ned](screenshots/spelledarvy.png)
 
-### Samla in handlingarna
+| Var | Vad |
+|---|---|
+| Överst | de fem stegen i draget. Klicka på ett klart steg för att titta tillbaka |
+| Till vänster | aktörerna, och under dem **Ingrip**, **Anteckningar**, **Tidigare drag** och **Så spelar ni** |
+| I mitten | det som ska göras nu |
+| Till höger | kartan, fakta och indikatorer. **Förstora** gör kartan större |
+| Längst ned | **huvudknappen**, som tar er vidare. Bredvid finns ibland en länk för att gå vidare i förtid |
+
+Det ni har börjat skriva finns kvar när ni byter aktör eller öppnar ett verktyg. Projektorn och spelarna ser samma fem steg.
+
+### 1. Läget
+
+Läs upp läget för gruppen. I fullt läge kan ni dra ett händelsekort. Klicka **Till handlingarna**.
+
+### 2. Handlingar
 
 Spelarna lämnar in från sina egna skärmar, eller så skriver ni in åt dem. På projektorn står bara vilka som är klara.
 
-Klicka **Avslöja handlingar** när alla har lagt sina. Det går inte att ångra, så knappen frågar en gång till. Saknas
-någon kan ni avslöja ändå med en motivering. Draget väntar då inte på den aktören.
+Klicka **Visa handlingarna för alla** när alla har lagt sina. Det går inte att ångra: handlingarna visas på projektorn, och
+spelarna kan inte längre ändra dem. Saknas någon kan ni välja **Visa handlingarna ändå** och skriva varför. Draget väntar då
+inte på den aktören.
 
-### Gå igenom motargumenten
+### 3. Motargument
 
 1. Låt aktören läsa upp sin handling och varför den borde lyckas.
 2. Fråga de andra vad som talar emot.
 3. Skriv in det med **Lägg till motargument**. Spelarna kan också skriva själva, med **Skriv motargument**. Det ser
    bara ni och den som skrev tills handlingen är avgjord.
 
-Gå igenom alla handlingar innan ni avgör den första.
+Gå igenom alla handlingar innan ni avgör den första. Klicka sedan **Börja avgöra**.
 
-### Avgör en handling i taget
+### 4. Avgör en handling i taget
 
 1. Räkna de starka argumenten på varje sida och skriv antalen. Säg högt varför, så att gruppen kan följa er.
 2. Välj förmågekort som passar. Kort som spelaren har önskat är märkta **Önskas**.
-3. Läs uträkningen. Den visar vad tärningarna måste ge.
+3. Läs uträkningen bredvid huvudknappen. Den visar vad tärningarna måste ge.
 4. Välj vem som slår. Valet ligger kvar till nästa handling.
-   - **Digitala tärningar:** klicka **Avgör**, så slår appen.
+   - **Digitala tärningar:** klicka **Slå tärningarna**, så slår appen.
    - **Egna tärningar:** klicka **Visa siffran**. Alla ser vad som läggs till slaget och vad ni behöver. Slå två tärningar
      på bordet, skriv in summan och klicka **Spara slaget**.
 
@@ -173,30 +186,32 @@ bedömningen**.
 
 Ett förmågekort är avstängt när det inte kan ändra summan, så att det inte förbrukas i onödan.
 
-### Berätta och flytta
+När handlingen är avgjord, gör det här innan ni går till nästa:
 
-- **Berättelse:** skriv vad utfallet innebar. "Misslyckad" säger inget om följderna.
-- **Flytta markör:** klicka på knappen på den avgjorda handlingen, välj markör och klicka på kartan. Ni kan också dra
+- **Berättelse:** skriv vad utfallet innebar. "Misslyckad" säger inget om följderna. **Hoppa över berättelsen** går också, och
+  ni kan skriva den i sista steget.
+- **Flytta markör:** klicka på knappen på den avgjorda handlingen, välj markör och klicka på kartan, som förstoras av sig själv. Ni kan också dra
   markören. Det finns ingen gräns för hur långt, men en orimlig flytt är ett bra motargument.
 
 Markörerna är låsta tills en handling i draget är avgjord, och låses igen i nästa drag. Rätta därför fel innan ni går vidare.
 
-### Nästa drag
+### 5. Klart
 
-Klicka **Nästa drag** när allt är avgjort. Går ni vidare med oavgjorda handlingar får de stämpeln **UTGICK** och räknas varken
-som lyckade eller misslyckade.
+Här står allt som hände i draget. Skriv berättelser som saknas och klicka **Starta drag 2**. Går ni vidare med oavgjorda
+handlingar får de stämpeln **UTGICK** och räknas varken som lyckade eller misslyckade.
 
 ## 5. Verktygen i fullt läge
 
 ### Händelsekort
 
-Klicka **Dra kort** i början av draget. Kortet går att lägga tillbaka tills den första handlingen är avgjord, sedan är
+Klicka **Dra kort** i steget Läget. Kortet går att lägga tillbaka tills den första handlingen är avgjord, sedan är
 leken låst till nästa drag.
 
-### Fakta: rutan Läget
+### Fakta
 
+Fakta står under **Läget** till höger.
 När en handling lyckas, öppna **Vad blev sant?** på kortet och skriv det, till exempel "Hamnen har el". Stämmer ett
-äldre faktum inte längre upphäver ni det på samma ställe. **Lägg till faktum** är för sådant som inte kommer från en handling.
+äldre faktum inte längre upphäver ni det på samma ställe. Kom det från något annat än en handling klickar ni **Ändra** vid Läget och **Lägg till faktum**.
 
 **Så blir ett faktum +1:**
 
@@ -208,7 +223,7 @@ Ett argument som bygger på två fakta är fortfarande ett argument, alltså hö
 ### Indikatorer
 
 Efter ett avgörande öppnar ni **Påverkan på läget**, väljer −2 till +2 och skriver varför. Även en misslyckad
-handling kan påverka. Kom ändringen av något annat, till exempel ett händelsekort, använder ni **Justera**.
+handling kan påverka. Kom ändringen av något annat, till exempel ett händelsekort, klickar ni **Ändra** vid Indikatorer och **Justera**.
 
 | Värde | 0–3 | 4–6 | 7–10 |
 |---|---|---|---|
@@ -228,7 +243,7 @@ Kedjan är: handling → indikator → faktum → argument → slag.
 
 ### Insikter
 
-**Markera insikt** (glödlampan) sparar en insikt, risk eller fråga medan ni spelar. De samlas i efterhandsanalysen.
+**Markera insikt** (glödlampan) sparar en insikt, risk eller fråga medan ni spelar. Knappen finns på handlingarna och under **Anteckningar**. De samlas i efterhandsanalysen.
 Bara ni ser dem under spelet.
 
 ## 6. När något oväntat händer
@@ -246,7 +261,7 @@ alla ser i efterhandsanalysen. Skriv därför inget hemligt. Projektorn visar ba
 | Göra om ett avgörande | **Återöppna avgörande** på handlingen, i samma drag. Ta först bort fakta och indikatorändringar som följde av den |
 | Ge tillbaka ett förmågekort | Klicka på det använda kortet hos aktören |
 
-**Lägga till något nytt: rutan Ingrip**
+**Lägga till något nytt: knappen Ingrip till vänster**
 
 | Val | Vad som händer |
 |---|---|
@@ -262,13 +277,13 @@ Det ni lägger till hör bara till den här omgången. Mallen ändras aldrig.
 **Det här går inte att gå förbi:** en tom kortlek, en annan aktörs kort, en fjärde indikator, värden utanför
 mätarnas skala och avgöranden från tidigare drag. Rätta ett äldre drag med en spelledarhändelse.
 
-**Börja om:** **Nollställ scenariot** under **Meny** tar er till drag 1. Handlingar, insikter, slutsatser och allt från Ingrip
+**Börja om:** **Nollställ scenariot** under **Inställningar** tar er till drag 1. Handlingar, insikter, slutsatser och allt från Ingrip
 tas bort, och det går inte att ångra. Spelarnas länkar och era anteckningar finns kvar. Vill ni behålla spelet startar ni en ny
 omgång i stället.
 
 ## 7. Avsluta och analysera
 
-Öppna **Meny** och **Visa efterhandsanalys (AAR)**. Räkna med att samtalet här tar tid, det är spelets egentliga resultat.
+Öppna **Inställningar** och **Visa efterhandsanalys (AAR)**. Räkna med att samtalet här tar tid, det är spelets egentliga resultat.
 
 1. **Avslöja dolda mål** och bedöm varje mål: uppnått, delvis eller inte uppnått.
 2. **Gå igenom dragen.** Sidan visar alla handlingar, slag, kort, förflyttningar, ingrepp och hur indikatorerna ändrades.
@@ -302,7 +317,7 @@ omgång i stället.
 Hela spelet fungerar utan AI. AI:n avgör aldrig något och ser aldrig de dolda målen under spelet.
 
 **Slå på den:** klistra in en API-nyckel från [Claude Console](https://platform.claude.com) efter
-`ANTHROPIC_API_KEY=` i `backend/.env`. Välj sedan modell i rutan **AI och kostnad**. **Ingen AI** döljer knapparna.
+`ANTHROPIC_API_KEY=` i `backend/.env`. Välj sedan modell under **Inställningar**, **AI och kostnad**. **Ingen AI** döljer knapparna.
 
 **Vad den kostar:** bara när ni klickar på en AI-knapp. Priset står bredvid. När månadens tak är nått, 50 kr om ni inte
 ändrar det, svarar AI:n inte och spelet fortsätter som vanligt. Se [KOSTNADER.md](KOSTNADER.md).
@@ -318,7 +333,7 @@ Hela spelet fungerar utan AI. AI:n avgör aldrig något och ser aldrig de dolda 
 
 ### AI-underlaget
 
-I rutan **AI och kostnad** kan ni skriva vad AI:n behöver veta om platsen och resurserna, och vad som är ett
+Under **AI och kostnad** kan ni skriva vad AI:n behöver veta om platsen och resurserna, och vad som är ett
 starkt argument i ert scenario. Håll det till en sida, för varje klick betalar för texten. Skriv inga dolda mål där.
 
 ### AI-analysen
@@ -366,4 +381,4 @@ som har rätt. Är ni sällan överens hjälper det ofta att skriva tydligare kr
 - Allt sparas i `backend/wargame.db` på spelledarens dator. Kopiera filen om ni vill ha en säkerhetskopia, när backend är stoppad.
 - Projektorvyn går att öppna från en annan dator: `http://<spelledarens adress>:5173/#/scenarios/1/projektor`. Siffran är
   omgångens nummer, samma som i er adressrad.
-- Ljudet för tärningar och kort stängs av under **Meny** i spelet, eller uppe till höger på startsidan.
+- Ljudet för tärningar och kort stängs av under **Inställningar** i spelet, eller uppe till höger på startsidan.

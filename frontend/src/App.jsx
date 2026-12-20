@@ -73,7 +73,9 @@ function App() {
 
   const setup = hash.match(/^#\/nytt(?:\/([1-4]))?$/)
 
-  const inGame = scenarioId && !subpage // där ligger ljudet under Meny
+  // Spelledarvyn fyller hela skärmen på en dator och har ett eget sidhuvud. Ljudet ligger under
+  // Inställningar.
+  const inGame = scenarioId && !subpage
 
   let page = <ScenarioList />
   if (setup) page = <NewScenario wantedStep={Number(setup[1] ?? 1)} />
@@ -83,8 +85,12 @@ function App() {
   else if (scenarioId) page = <ScenarioView key={scenarioId} scenarioId={scenarioId} />
 
   return (
-    <div className="p-6 text-ink">
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line pb-4">
+    <div className={`p-6 text-ink ${inGame ? 'max-sm:p-3 lg:p-0' : ''}`}>
+      <header
+        className={`mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line pb-4 ${
+          inGame ? 'lg:hidden' : ''
+        }`}
+      >
         <a href="#/" className="inline-flex items-center gap-3 font-mono text-lg font-bold tracking-widest uppercase max-sm:text-sm max-sm:tracking-normal">
           <Crosshair />
           Krigsspelsledaren

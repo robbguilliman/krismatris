@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import AnnouncedNumber from './AnnouncedNumber.jsx'
 import Button from './Button.jsx'
 import DicePicker from './DicePicker.jsx'
+import MainAction from './MainAction.jsx'
+import { formatModifier } from './cardEffect.js'
 import { useOwnDice } from './diceChoice.js'
 import { SUCCESS_THRESHOLD } from './modifier.js'
 
@@ -11,6 +13,7 @@ const isPossible = (roll) => Number.isInteger(roll) && roll >= 2 && roll <= 12
 // onRoll(fält) avgör handlingen, onUnlock() gör det möjligt att ändra bedömningen igen.
 function LockedRoll({ announced, onRoll, onUnlock }) {
   const own = useOwnDice()
+  const formId = useId()
   const [text, setText] = useState('')
   const [saving, setSaving] = useState(false)
   const roll = Number(text)
@@ -28,7 +31,7 @@ function LockedRoll({ announced, onRoll, onUnlock }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-2xl space-y-3 border-t border-line pt-3">
+    <form id={formId} onSubmit={handleSubmit} className="max-w-2xl space-y-3 border-t border-line pt-3">
       <AnnouncedNumber announced={announced} />
       <p className="text-sm text-muted">
         Siffran syns nu för alla, och bedömningen är låst.
@@ -57,7 +60,14 @@ function LockedRoll({ announced, onRoll, onUnlock }) {
         </p>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <Button disabled={saving}>{own ? 'Spara slaget' : 'Avgör'}</Button>
+        <MainAction
+          form={formId}
+          disabled={saving}
+          status={`${formatModifier(announced.total)} på slaget. Ni behöver ${SUCCESS_THRESHOLD - announced.total} eller mer.`}
+          hint={own ? 'Slå två tärningar och skriv in summan.' : 'Siffran syns för alla.'}
+        >
+          {own ? 'Spara slaget' : 'Slå tärningarna'}
+        </MainAction>
         <Button secondary type="button" disabled={saving} onClick={() => run(onUnlock)}>
           Ändra bedömningen
         </Button>

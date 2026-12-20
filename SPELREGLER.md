@@ -29,11 +29,11 @@ Ett spel består av flera drag. Spelledaren bestämmer hur många, och säger de
 
 | Steg | Vad ni gör |
 |---|---|
-| **1. Handling** | Alla aktörer skriver samtidigt vad de gör och **varför det borde lyckas**. Ingen ser de andras. |
-| **2. Visa** | När alla är klara visar spelledaren alla handlingar på en gång. Nu går de inte att ändra. |
+| **1. Läget** | Spelledaren läser upp läget. |
+| **2. Handlingar** | Alla aktörer skriver samtidigt vad de gör och **varför det borde lyckas**. Ingen ser de andras. När alla är klara visas de på en gång, och går inte längre att ändra. |
 | **3. Motargument** | Gå igenom handlingarna en i taget. De andra säger vad som talar emot. |
-| **4. Tärning** | Spelledaren räknar starka argument och slår två tärningar för varje handling. |
-| **5. Berättelse** | Spelledaren berättar vad som hände. Det är läget när nästa drag börjar. |
+| **4. Avgör** | Spelledaren räknar starka argument och två tärningar slås för varje handling. Sedan berättar spelledaren vad som hände. |
+| **5. Klart** | Utfallet är det nya läget när nästa drag börjar. |
 
 **Varför hemligt?** I verkligheten agerar parterna samtidigt. Ingen ska kunna vänta och anpassa sig.
 
@@ -97,7 +97,7 @@ Reglerna ovan gäller fortfarande. Fullt läge lägger till fem saker.
 
 ## Händelsekort
 
-Spelledaren kan dra ett kort i början av draget: något oväntat händer. Vissa kort ändrar bara läget. Andra ger
+Spelledaren kan dra ett kort i steget Läget: något oväntat händer. Vissa kort ändrar bara läget. Andra ger
 plus eller minus på dragets slag, för en aktör eller för alla.
 
 ## Förmågekort
