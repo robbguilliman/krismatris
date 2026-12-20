@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS scenarios (
     current_turn INTEGER NOT NULL DEFAULT 1,
     status       TEXT NOT NULL DEFAULT 'active',  -- 'finished' = omgången är avslutad
     conclusions  TEXT NOT NULL DEFAULT '',
-    gm_notes     TEXT NOT NULL DEFAULT '',  -- spelledarens anteckningar, aldrig på projektorn
+    gm_notes     TEXT NOT NULL DEFAULT '',  -- äldre anteckningar, flyttas till tabellen gm_notes vid start
     goals_revealed INTEGER NOT NULL DEFAULT 0,  -- 1 = de dolda målen är avslöjade
     revealed_turn INTEGER NOT NULL DEFAULT 0,  -- senaste draget med avslöjade handlingar
     revision     INTEGER NOT NULL DEFAULT 0,  -- ökar vid varje ändring (se mark_changed)
@@ -213,6 +213,16 @@ CREATE TABLE IF NOT EXISTS insights (
     created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP  -- UTC
 );
 
+-- Spelledarens egna anteckningar, en rad per anteckning. turn NULL = skriven före en nollställning,
+-- eller i en äldre version av appen.
+CREATE TABLE IF NOT EXISTS gm_notes (
+    id          INTEGER PRIMARY KEY,
+    scenario_id INTEGER NOT NULL REFERENCES scenarios(id),
+    turn        INTEGER,
+    text        TEXT NOT NULL,
+    created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP  -- UTC
+);
+
 -- Lägesfakta: det som är sant i spelet. created_turn 0 = startläget.
 -- source_action_id NULL = startfaktum eller lagt av spelledaren. revoked_turn NULL = gäller.
 CREATE TABLE IF NOT EXISTS facts (
@@ -348,6 +358,7 @@ def init_db() -> None:
             hide_start_tokens(connection)
         fill_modifier_parts(connection)
         migrate_abilities(connection)
+        move_old_notes(connection)
         # Spel från tiden före scenariopaketen: bara exempelscenariot hade markörer. Nyare
         # scenarier kompletteras aldrig, för där är det som saknas borttaget med flit.
         if "map_template" in added["scenarios"]:
@@ -570,6 +581,15 @@ def migrate_abilities(connection: sqlite3.Connection) -> None:
         )
 
 
+def move_old_notes(connection: sqlite3.Connection) -> None:
+    """Gör det gamla anteckningsfältet till en egen anteckning, och tömmer fältet."""
+    connection.execute(
+        """INSERT INTO gm_notes (scenario_id, text)
+           SELECT id, TRIM(gm_notes) FROM scenarios WHERE TRIM(gm_notes) <> ''"""
+    )
+    connection.execute("UPDATE scenarios SET gm_notes = '' WHERE gm_notes <> ''")
+
+
 def insert_start_facts(
     connection: sqlite3.Connection, scenario_id: int, texts: list[str]
 ) -> None:
@@ -697,6 +717,8 @@ def reset_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
     connection.execute("DELETE FROM gm_interventions WHERE scenario_id = ?", (scenario_id,))
     connection.execute("DELETE FROM moves WHERE scenario_id = ?", (scenario_id,))
     connection.execute("DELETE FROM insights WHERE scenario_id = ?", (scenario_id,))
+    # Anteckningarna behålls, men dragen de skrevs i finns inte längre.
+    connection.execute("UPDATE gm_notes SET turn = NULL WHERE scenario_id = ?", (scenario_id,))
     connection.execute(
         """DELETE FROM indicator_changes
            WHERE indicator_id IN (SELECT id FROM indicators WHERE scenario_id = ?)""",
@@ -758,6 +780,7 @@ def delete_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
         "UPDATE ai_usage SET scenario_id = NULL WHERE scenario_id = ?", (scenario_id,)
     )
     # Ordningen spelar roll: det som pekar på en aktör måste tas bort före aktörerna.
-    for table in ("facts", "indicators", "cards", "tokens", "zones", "capabilities", "actors"):
+    tables = ("gm_notes", "facts", "indicators", "cards", "tokens", "zones", "capabilities", "actors")
+    for table in tables:
         connection.execute(f"DELETE FROM {table} WHERE scenario_id = ?", (scenario_id,))
     connection.execute("DELETE FROM scenarios WHERE id = ?", (scenario_id,))

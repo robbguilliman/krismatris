@@ -1,10 +1,9 @@
 import { useRef, useState } from 'react'
 import Button from './Button.jsx'
+import KindPicker from './KindPicker.jsx'
 import Popover from './Popover.jsx'
 import { BulbIcon } from './icons.jsx'
-import { INSIGHT_KINDS } from './insightKinds.js'
-
-const MAX_TEXT = 200 // samma gräns som i backend
+import { MAX_INSIGHT } from './insightKinds.js'
 
 // Fångar en lärdom medan spelet pågår. Utan actionId gäller den hela draget.
 // onAdd(insight) returnerar true om insikten sparades.
@@ -40,26 +39,13 @@ function InsightButton({ actionId = null, onAdd }) {
       }
     >
       <form onSubmit={handleSubmit} className="space-y-3">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Typ">
-          {INSIGHT_KINDS.map(({ value, label }) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={value === kind}
-              onClick={() => {
-                setKind(value)
-                inputRef.current.focus()
-              }}
-              className={`border-2 px-3 py-1 ${
-                value === kind
-                  ? 'border-accent bg-accent font-bold text-night'
-                  : 'border-line bg-night hover:border-accent'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <KindPicker
+          value={kind}
+          onPick={(value) => {
+            setKind(value)
+            inputRef.current.focus()
+          }}
+        />
         <label className="block">
           <span className="text-sm text-muted">
             {actionId ? 'Vad lär vi oss av handlingen?' : 'Vad lär vi oss av draget?'}
@@ -68,7 +54,7 @@ function InsightButton({ actionId = null, onAdd }) {
             ref={inputRef}
             autoFocus
             required
-            maxLength={MAX_TEXT}
+            maxLength={MAX_INSIGHT}
             value={text}
             onChange={(event) => setText(event.target.value)}
             className="mt-1 block w-full border border-line bg-night px-3 py-2"
@@ -77,7 +63,7 @@ function InsightButton({ actionId = null, onAdd }) {
         <div className="flex items-center justify-between gap-3">
           <Button disabled={saving}>Spara</Button>
           <span className="font-mono text-sm text-muted">
-            {text.length}/{MAX_TEXT}
+            {text.length}/{MAX_INSIGHT}
           </span>
         </div>
       </form>

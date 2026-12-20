@@ -271,7 +271,19 @@ export const returnCard = (cardId) => request(`/cards/${cardId}/return`, 'POST')
 export const createInsight = (scenarioId, insight) =>
   request(`/scenarios/${scenarioId}/insights`, 'POST', insight)
 
+// changes = { kind, text }
+export const updateInsight = (insightId, changes) =>
+  request(`/insights/${insightId}`, 'PATCH', changes)
+
 export const deleteInsight = (insightId) => request(`/insights/${insightId}`, 'DELETE')
+
+// Spelledarens egna anteckningar. Servern skickar dem bara till spelledaren.
+export const createNote = (scenarioId, text) =>
+  request(`/scenarios/${scenarioId}/notes`, 'POST', { text })
+
+export const updateNote = (noteId, text) => request(`/notes/${noteId}`, 'PATCH', { text })
+
+export const deleteNote = (noteId) => request(`/notes/${noteId}`, 'DELETE')
 
 // fact = { text, source_action_id }. source_action_id är null när spelledaren lägger till det.
 export const createFact = (scenarioId, fact) =>

@@ -181,7 +181,7 @@ Komponenterna ligger i `frontend/src/components/`, sidorna i `frontend/src/pages
 | Handlingar, avgörande | `actions.py` | `ActionCard`, `ActionOutcome`, `AdjudicateForm`, `LockedRoll`, `AnnouncedNumber`, `Outcome`, `OwnAction` |
 | Karta | `map.py` | `Map`, `MapSheet`, `IslandSvg` och de andra kartorna, `Token`, `MoveToken` |
 | Kort | `cards.py`, `packages.py` (nytt händelsekort) | `EventDeck`, `CapabilityHand`, `CapabilityPicker` |
-| Fakta, indikatorer, insikter | `situation.py` | `SituationFacts`, `IndicatorMeters`, `InsightButton` |
+| Fakta, indikatorer, insikter, anteckningar | `situation.py` | `SituationFacts`, `IndicatorMeters`, `InsightButton`, `NoteForm`, `NoteList` |
 | Roller, inbjudningar, avslöja | `gm.py` | `GmCodeDialog`, `InviteLinks`, `ScenarioView` (visa handlingarna) |
 | Ingrepp | `rules.py`, `actions.py`, `cards.py` | `OverrideDialog`, `GmDecision`, `InterventionReport` |
 | Improvisera | `cards.py`, `packages.py`, `map.py`, `actors.py`, `situation.py` (händelser) | `Improvise` och `Improvise*`, `PlacePicker`, `GmEvents` |

@@ -234,7 +234,7 @@ def test_only_the_gm_gets_the_deck() -> None:
 
 def test_no_codes_or_notes_in_any_export() -> None:
     play_turn()
-    gm("PATCH", GAME, {"gm_notes": "Min anteckning"})
+    gm("POST", GAME + "/notes", {"text": "Min anteckning"})
     texts = [raw(DECK).decode(), raw(DECK + ".md").decode(), pptx_text()]
     for text in texts:
         assert "Plan 1" in text

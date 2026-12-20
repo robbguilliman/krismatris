@@ -225,7 +225,6 @@ class ScenarioUpdate(BaseModel):
     """Skicka bara de fält som ska ändras."""
 
     conclusions: str = ""
-    gm_notes: str = ""
     method_note: Annotated[str, StringConstraints(max_length=3_000)] = ""  # tom = standardtexten
     status: ScenarioStatus = "active"
 
@@ -617,6 +616,29 @@ class Insight(InsightCreate):
     created_at: str
 
 
+class InsightUpdate(BaseModel):
+    """En ändrad lärdom. Draget och handlingen ändras aldrig."""
+
+    kind: Literal["insikt", "risk", "fråga"]
+    text: Annotated[RequiredText, StringConstraints(max_length=200)]
+
+
+class GmNoteFields(BaseModel):
+    """Spelledarens egen anteckning. Draget sätts av servern."""
+
+    text: Annotated[RequiredText, StringConstraints(max_length=20_000)]
+
+
+class GmNote(BaseModel):
+    """En sparad anteckning."""
+
+    id: int
+    scenario_id: int
+    turn: int | None  # None = från före en nollställning eller en äldre version
+    text: str
+    created_at: str
+
+
 class FactFields(BaseModel):
     """Något som har blivit sant i spelet. Draget sätts av servern."""
 
@@ -717,11 +739,11 @@ class IndicatorResult(Indicator):
 class ScenarioDetail(Scenario):
     """Ett scenario med allt som spelvyn behöver. Det som rollen inte får se saknas."""
 
-    gm_notes: str | None  # None för alla utom spelledaren
     actors: list[Actor]
     actions: list[Action]
     tokens: list[Token]
     moves: list[Move]
+    notes: list[GmNote]  # tom för alla utom spelledaren
     insights: list[Insight]
     facts: list[Fact]  # även upphävda
     indicators: list[Indicator]

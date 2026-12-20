@@ -2,7 +2,7 @@ import { useState } from 'react'
 import Button from './Button.jsx'
 import TextField from './TextField.jsx'
 
-// Ett stort textfält med egen spara-knapp, för slutsatser och anteckningar.
+// Ett stort textfält med egen spara-knapp, för slutsatserna.
 // children är en valfri funktion som ritar förslag ovanför fältet. Den får texten och en funktion som
 // lägger till en rad i fältet. Raden sparas först med knappen.
 // onSave sparar texten och kastar ett fel om det inte gick.

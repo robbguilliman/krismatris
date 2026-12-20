@@ -6,7 +6,8 @@ const TOOLS = [
 ]
 
 // Det som kan behövas när som helst. Knapparna finns alltid på samma plats.
-function ToolList({ onOpen }) {
+// noteCount är antalet sparade anteckningar.
+function ToolList({ noteCount, onOpen }) {
   return (
     <div role="group" aria-label="Verktyg" className="grid gap-2">
       {TOOLS.map(([id, name, text]) => (
@@ -16,7 +17,10 @@ function ToolList({ onOpen }) {
           onClick={() => onOpen(id)}
           className="border border-line px-3 py-1.5 text-left font-mono text-sm leading-tight hover:border-accent"
         >
-          <span className="block font-bold text-accent">{name}</span>
+          <span className="block font-bold text-accent">
+            {name}
+            {id === 'anteckningar' && noteCount > 0 && ` (${noteCount})`}
+          </span>
           <span className="text-xs text-muted">{text}</span>
         </button>
       ))}

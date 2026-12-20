@@ -223,8 +223,11 @@ aktören som äger den. Klicka på den och välj **Bekräfta position** när de 
 
 <p align="center"><img src="screenshots/karta.png" width="600" alt="Kartan med en radarring runt Reparationslag 2. Falska konton är en dold markör med streckad ram"></p>
 
+**Anteckningar.** Skriv det ni vill minnas och klicka på **Spara anteckning**. Varje anteckning hamnar i listan under, med
+den nyaste först. Där går den att ändra och ta bort. Bara ni ser anteckningarna, och de kommer aldrig med i analysen.
+
 **Insikter.** **Markera insikt** sparar en lärdom, risk eller fråga till analysen. Knappen finns på handlingarna och under
-**Anteckningar**. Bara ni ser insikterna under spelet.
+**Anteckningar**, där alla insikter från spelet också går att ändra. Bara ni ser dem under spelet.
 
 ## 5. När något oväntat händer
 

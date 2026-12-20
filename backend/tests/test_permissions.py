@@ -59,8 +59,9 @@ def play_to(stage: str) -> None:
     if stage == "revealed":
         gm("POST", "/api/scenarios/1/reveal-goals")
         return
-    if stage == "notes":  # handling 1, insikt 1, faktum 4 och ändring 1
+    if stage == "notes":  # insikt 1, anteckning 1, faktum 4 och ändring 1
         gm("POST", "/api/scenarios/1/insights", {"kind": "risk", "text": "Hemlig insikt"})
+        gm("POST", "/api/scenarios/1/notes", {"text": "Hemlig anteckning"})
         gm("POST", "/api/scenarios/1/facts", {"text": "Nytt"})
         gm("POST", "/api/indicators/1/changes", {"delta": 1, "reason": "Därför"})
         return
@@ -105,6 +106,7 @@ IDS = {
     "actor_id": 1,
     "action_id": 1,
     "insight_id": 1,
+    "note_id": 1,
     "fact_id": 4,
     "indicator_id": 1,
     "change_id": 1,
@@ -172,7 +174,11 @@ GM_WRITES = [
     ("POST", "/api/facts/{fact_id}/restore", "undone", {}, {"fact_id": 1}),
     ("POST", SCENARIO + "/next-turn", "done", {}, {}),
     ("POST", SCENARIO + "/insights", "start", {"kind": "risk", "text": "X"}, {}),
+    ("PATCH", "/api/insights/{insight_id}", "notes", {"kind": "fråga", "text": "Y"}, {}),
     ("DELETE", "/api/insights/{insight_id}", "notes", {}, {}),
+    ("POST", SCENARIO + "/notes", "start", {"text": "X"}, {}),
+    ("PATCH", "/api/notes/{note_id}", "notes", {"text": "Y"}, {}),
+    ("DELETE", "/api/notes/{note_id}", "notes", {}, {}),
     ("POST", SCENARIO + "/facts", "start", {"text": "X"}, {}),
     ("POST", "/api/facts/{fact_id}/revoke", "notes", {}, {}),
     ("DELETE", "/api/facts/{fact_id}", "notes", {}, {}),
@@ -317,7 +323,6 @@ def test_advisor_does_not_get_the_chosen_cards() -> None:
 @pytest.mark.parametrize("path", ["/api/scenarios/1", "/api/scenarios/1/report"])
 def test_reading_hides_what_the_role_may_not_see(path: str) -> None:
     play_to("notes")
-    gm("PATCH", "/api/scenarios/1", {"gm_notes": "Hemlig anteckning"})
     lay_actions((1, 2))
     hidden = ["Hemlig anteckning", "Hemlig insikt"]
     code = player_codes()[0]
