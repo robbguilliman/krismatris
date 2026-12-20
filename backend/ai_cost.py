@@ -9,10 +9,12 @@ from typing import Any, Literal, NamedTuple
 from settings import read_setting
 
 ModelChoice = Literal["none", "haiku", "sonnet", "opus"]
-AiKind = Literal["advice", "narrative", "analysis", "sketch", "map", "details"]
+AiKind = Literal[
+    "advice", "narrative", "analysis", "sketch", "map", "actors", "details", "part"
+]
 RUN_KINDS: tuple[AiKind, ...] = ("advice", "narrative", "analysis")  # frågorna i en omgång
 CACHED_KINDS: tuple[AiKind, ...] = ("advice", "narrative")  # frågas flera gånger i rad
-SETUP_KINDS: tuple[AiKind, ...] = ("sketch", "map", "details")  # frågorna i Nytt scenario
+SETUP_KINDS: tuple[AiKind, ...] = ("sketch", "map", "actors", "details", "part")  # Nytt scenario
 
 DEFAULT_MODEL: ModelChoice = "sonnet"
 SEK_PER_USD = 10  # ungefärlig kurs, bara för att visa priset i kronor
@@ -77,13 +79,19 @@ CALL_SIZES: dict[AiKind, CallSize] = {
         input=7_000, output=5_000, max_input=16_000, max_output=20_000, timeout=400
     ),
     "sketch": CallSize(
-        input=2_000, output=1_500, max_input=9_000, max_output=6_000, timeout=180
+        input=1_500, output=900, max_input=9_000, max_output=6_000, timeout=180
     ),
     "map": CallSize(
         input=2_000, output=1_200, max_input=9_000, max_output=6_000, timeout=180
     ),
+    "actors": CallSize(
+        input=2_000, output=2_000, max_input=9_000, max_output=10_000, timeout=250
+    ),
     "details": CallSize(
-        input=4_000, output=4_500, max_input=9_000, max_output=20_000, timeout=500
+        input=4_000, output=4_000, max_input=20_000, max_output=20_000, timeout=500
+    ),
+    "part": CallSize(  # en av delarna i steg 4
+        input=3_000, output=1_200, max_input=20_000, max_output=8_000, timeout=250
     ),
 }
 

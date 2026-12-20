@@ -52,8 +52,7 @@ from models import (
     AnalysisUpdate,
     Lessons,
 )
-from package_map import build_preview
-from packages import PackageError, PackagePreview
+from packages import PackageError, ScenarioPackage
 from queries import (
     fetch_action,
     fetch_actions,
@@ -74,21 +73,27 @@ from routers.deck import get_deck
 from routers.scenarios import get_report
 from scenario_ai import (
     EMPTY_DETAILS,
+    DetailPart,
+    DetailsDraft,
     MapSuggestion,
     ScenarioDraft,
+    SketchDraft,
     SketchResult,
     ask_details,
     ask_map,
     ask_sketch,
     build_details,
     build_map_question,
+    build_sketch_question,
+    details_kind,
     has_content,
-    is_complete,
     is_map_complete,
+    is_sketch_complete,
     merge_sketch,
+    missing_parts,
+    sketch_kind,
     suggest_zones,
 )
-from templates import BuiltInTemplateExists, require_own_title
 from zones import zone_name
 
 router = APIRouter()
@@ -428,9 +433,10 @@ class MapSuggestionAnswer(MapSuggestion):
 
 
 class DetailsAnswer(BaseModel):
-    """Hela scenariot, att granska innan det sparas som mall."""
+    """Hela scenariot som ett paket, och delarna i det som AI:n har skapat."""
 
-    preview: PackagePreview
+    package: ScenarioPackage
+    created: list[DetailPart]
     cost: float
 
 
@@ -447,17 +453,20 @@ def get_ai_setup() -> AiSetup:
 
 
 @router.post("/api/ai/sketch", dependencies=GM_ONLY)
-def fill_sketch(draft: ScenarioDraft) -> SketchAnswer:
-    """Fyller i det som är tomt i ett utkast. Det som är skrivet ändras aldrig. Sparar inget."""
+def fill_sketch(draft: SketchDraft) -> SketchAnswer:
+    """Fyller i det som är tomt i steg 1 eller 3. Det som är skrivet ändras aldrig. Sparar inget."""
     if not has_content(draft):
         raise HTTPException(status_code=400, detail="Skriv ett tema först, gärna bara en mening")
-    if is_complete(draft):
+    if is_sketch_complete(draft):
         raise HTTPException(status_code=400, detail="Allt är redan ifyllt")
+    try:
+        build_sketch_question(draft)  # fel i utkastet ska synas innan något kostar pengar
+    except PackageError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
     with open_db() as connection:
         require_ai_on(connection)
-    sketch, usage = ask_and_log(None, "sketch", lambda: ask_sketch(draft))
-    result = merge_sketch(draft, sketch)
-    return SketchAnswer(**result.model_dump(), cost=to_sek(usage.cost))
+    answer, usage = ask_and_log(None, sketch_kind(draft), lambda: ask_sketch(draft))
+    return SketchAnswer(**merge_sketch(draft, answer).model_dump(), cost=to_sek(usage.cost))
 
 
 @router.post("/api/ai/map", dependencies=GM_ONLY)
@@ -485,22 +494,22 @@ def suggest_map(draft: ScenarioDraft) -> MapSuggestionAnswer:
 
 
 @router.post("/api/ai/details", dependencies=GM_ONLY)
-def create_details(draft: ScenarioDraft) -> DetailsAnswer:
-    """Skapar kort, fakta, indikatorer, zoner och markörer till ett utkast. Sparar inget."""
+def create_details(draft: DetailsDraft) -> DetailsAnswer:
+    """Skapar delarna i steg 4 som är tomma. De andra ändras aldrig. Sparar inget."""
+    wanted = missing_parts(draft)
+    if not wanted:
+        raise HTTPException(status_code=400, detail="Allt är redan ifyllt")
     # Allt som kan vara fel i utkastet kontrolleras först, innan något kostar pengar.
     try:
         build_details(draft, EMPTY_DETAILS)
-        with open_db() as connection:
-            require_own_title(connection, draft.title)
-            require_ai_on(connection)
     except PackageError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
-    except BuiltInTemplateExists as error:
-        raise HTTPException(status_code=409, detail=str(error)) from error
-    details, usage = ask_and_log(None, "details", lambda: ask_details(draft))
+    with open_db() as connection:
+        require_ai_on(connection)
+    details, usage = ask_and_log(None, details_kind(draft), lambda: ask_details(draft))
     try:
         package = build_details(draft, details)
     except PackageError as error:
         detail = f"AI:ns svar gick inte att använda. Försök igen.\n{error}"
         raise HTTPException(status_code=503, detail=detail) from error
-    return DetailsAnswer(preview=build_preview(package), cost=to_sek(usage.cost))
+    return DetailsAnswer(package=package, created=wanted, cost=to_sek(usage.cost))

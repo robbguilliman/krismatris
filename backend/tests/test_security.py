@@ -143,7 +143,7 @@ def test_ai_off_stops_the_calls(
     _, action = request("POST", "/api/scenarios/1/actions", GM, {"actor_id": 1, "description": "X"})
     for path, body in (
         (f"/api/actions/{action['id']}/advice", {}),
-        ("/api/ai/sketch", {"model": "sonnet", "theme": "Strejk i en hamn"}),
+        ("/api/ai/sketch", {"model": "sonnet", "theme": "Strejk i en hamn", "part": "scenario"}),
         ("/api/ai/map", {"model": "sonnet", "title": "Strejken"}),
     ):
         assert request("POST", path, GM, body) == (409, {"detail": reason}), path

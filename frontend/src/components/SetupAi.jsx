@@ -1,29 +1,27 @@
 import { useState } from 'react'
-import { isBudgetSpent, useAi } from '../aiContext.js'
-import AiPrice from './AiPrice.jsx'
+import { useAi } from '../aiContext.js'
+import AiButtons, { ModelSelect } from './AiButtons.jsx'
 import Button from './Button.jsx'
-import SelectField from './SelectField.jsx'
 
-// AI-knappen i Nytt scenario. Den är likadan i varje steg och fyller bara i det som är tomt,
-// med modellval, pris och väntetext. onAsk gör anropet och ger
-// kostnaden i kronor. children är det som ska stå ovanför knappen.
+// AI-rutan överst i steg 1 till 4 i Nytt scenario. children är det som ska stå ovanför knapparna, och
+// resten av fälten hör till AiButtons. note är vad AI:n gjorde senast.
 // onOpen hämtar priserna. Det kräver spelledarkoden, så det görs först när någon vill ha hjälp.
-function SetupAi({ title, kind, wait, model, onModel, onAsk, onOpen, disabled, children }) {
+function SetupAi({ title, note, onOpen, children, ...buttons }) {
   const { status } = useAi()
-  const [busy, setBusy] = useState(null) // 'open' hämtar priserna, 'ask' frågar AI:n
-  const [paid, setPaid] = useState(null)
+  const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [opened, setOpened] = useState(false) // klickade på Visa modeller och priser
 
-  async function run(what, work) {
-    setBusy(what)
+  async function open() {
+    setOpened(true)
+    setBusy(true)
     setError(null)
     try {
-      await work()
+      await onOpen()
     } catch (err) {
       setError(err.message)
     }
-    setBusy(null)
+    setBusy(false)
   }
 
   if (status?.off_reason && !opened) return null
@@ -32,8 +30,9 @@ function SetupAi({ title, kind, wait, model, onModel, onAsk, onOpen, disabled, c
     <section className="space-y-3 border border-dashed border-accent/60 p-4">
       <h3 className="font-mono font-bold text-accent">{title}</h3>
       {children}
+      <AiNote text={note} />
       {!status && (
-        <Button secondary type="button" disabled={busy !== null} onClick={() => run('open', async () => { setOpened(true); await onOpen() })}>
+        <Button secondary type="button" disabled={busy} onClick={open}>
           Visa modeller och priser
         </Button>
       )}
@@ -43,39 +42,24 @@ function SetupAi({ title, kind, wait, model, onModel, onAsk, onOpen, disabled, c
         </p>
       )}
       {status && !status.off_reason && (
-        <div className="space-y-2">
-          <div className="max-w-xs">
-            <SelectField
-              label="Modell"
-              value={model}
-              options={status.models.map(({ key, name }) => [key, name])}
-              onChange={onModel}
-            />
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              secondary
-              type="button"
-              disabled={busy !== null || disabled || isBudgetSpent(status)}
-              onClick={() => run('ask', async () => setPaid(await onAsk()))}
-            >
-              {busy === 'ask' ? 'AI:n skriver' : 'Föreslå med AI'}
-            </Button>
-            {busy === 'ask' && (
-              <span role="status" className="text-sm">
-                {wait}
-              </span>
-            )}
-          </div>
-          <AiPrice kind={kind} paid={paid} />
-        </div>
+        <ModelSelect model={buttons.model} onModel={buttons.onModel} />
       )}
+      <AiButtons {...buttons} />
       {error && (
         <p role="alert" className="text-sm wrap-anywhere whitespace-pre-line text-red-400">
           {error}
         </p>
       )}
     </section>
+  )
+}
+
+export function AiNote({ text }) {
+  if (!text) return null
+  return (
+    <p role="status" className="border border-accent bg-accent/10 p-3 wrap-anywhere">
+      {text}
+    </p>
   )
 }
 

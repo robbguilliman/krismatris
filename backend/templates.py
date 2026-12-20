@@ -90,7 +90,7 @@ def require_own_title(connection: sqlite3.Connection, title: str) -> None:
     for row in connection.execute("SELECT key, title FROM scenario_templates WHERE built_in = 1"):
         if key in (row["key"], make_key(row["title"])):
             raise BuiltInTemplateExists(
-                f"{row['title']} finns redan som inbyggd mall. Byt titel och importera igen."
+                f"{row['title']} finns redan som inbyggd mall. Byt titel och försök igen."
             )
 
 

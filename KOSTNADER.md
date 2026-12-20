@@ -43,14 +43,17 @@ som skickas in, och modellens tänkande räknas som svar.
 |---|---|---|---|---|
 | AI-råd om en handling | 80 öre | 40 öre | 20 öre | 1 öre |
 | Utkast till berättelse | 56 öre | 28 öre | 14 öre | under 1 öre |
-| Nytt scenario, steg 1 och 3 (skissen) | 76 öre | 38 öre | 19 öre | 1 öre |
-| Nytt scenario, steg 2 (karta och zoner) | 64 öre | 32 öre | 16 öre | 1 öre |
-| Nytt scenario, steg 4 (detaljerna) | 2,12 kr | 1,06 kr | 53 öre | 3 öre |
+| Nytt scenario, steg 1 (scenariot) | 48 öre | 24 öre | 12 öre | under 1 öre |
+| Nytt scenario, steg 2 (karta och zoner) | 64 öre | 32 öre | 16 öre | under 1 öre |
+| Nytt scenario, steg 3 (aktörer och förmågekort) | 96 öre | 48 öre | 24 öre | 1 öre |
+| Nytt scenario, steg 4 (alla detaljer) | 1,92 kr | 96 öre | 48 öre | 2 öre |
+| Nytt scenario, steg 4 (en del) | 72 öre | 36 öre | 18 öre | under 1 öre |
 | Analys efter spelet | 2,56 kr | 1,28 kr | 64 öre | 3 öre |
 
 **Uppmätt 2026-12-19:** ett AI-råd om samma handling i Västerö, ett riktigt anrop per modell. Haiku 0,7 öre,
 Sonnet 15 öre (14 öre i grundläge) och Opus 39 öre. Alla tre kom fram till samma antal starka argument.
-Ett nytt scenario från ett kort tema kostade 49 öre med Sonnet (11 + 38) och 5 öre med Haiku (1 + 4).
+Ett nytt scenario från ett kort tema kostade 49 öre med Sonnet, innan stegen delades upp. Efteråt, 2026-12-20, kostade aktörerna
+1,5 öre, alla detaljer 3 öre och en omgjord del 1 öre med Haiku.
 Analysen av ett kort spel med två drag kostade 56 öre med Sonnet och under 1 öre med Haiku. Längre spel kostar mer.
 
 ## Hela exempel
@@ -62,12 +65,14 @@ En omgång är här 3 drag med 4 aktörer: 12 AI-råd och 12 berättelser, ett k
 | Bara AI-råd, en omgång | 9,60 kr | 4,80 kr | 2,40 kr | 12 öre |
 | AI-råd och berättelser, en omgång | 16,32 kr | 8,16 kr | 4,08 kr | 20 öre |
 | Samma omgång med analys | 18,88 kr | 9,44 kr | 4,72 kr | 24 öre |
-| Ett nytt AI-scenario | 2,88 kr | 1,44 kr | 72 öre | 4 öre |
-| Allt: nytt scenario, en omgång och analys | 21,76 kr | 10,88 kr | 5,44 kr | 27 öre |
-| En månad: 4 omgångar med allt och 2 nya scenarier | 81,28 kr | 40,64 kr | 20,32 kr | 1,02 kr |
+| Ett nytt AI-scenario | 4,00 kr | 2,00 kr | 1,00 kr | 5 öre |
+| Allt: nytt scenario, en omgång och analys | 22,88 kr | 11,44 kr | 5,72 kr | 29 öre |
+| En månad: 4 omgångar med allt och 2 nya scenarier | 83,52 kr | 41,76 kr | 20,88 kr | 1,04 kr |
 
 **Blandat:** Sonnet till AI-råd och analys, Haiku till berättelser. En omgång kostar då ungefär
 3,12 kr.
+
+Ett nytt AI-scenario är ett klick i vart och ett av steg 1 till 4. Varje **Gör om med AI** kostar som ett klick till.
 
 Frågar ni AI:n igen om samma handling betalar ni en gång till. Fler drag och aktörer ökar kostnaden
 i samma takt.
@@ -83,9 +88,11 @@ att den valda modellens säkerhetsfilter säger nej, kan ett klick med Opus bli 
 |---|---|---|---|---|
 | AI-råd om en handling | 3,50 kr | 1,75 kr | 87 öre | 4 öre |
 | Utkast till berättelse | 2,30 kr | 1,15 kr | 57 öre | 3 öre |
-| Nytt scenario, steg 1 och 3 (skissen) | 3,30 kr | 1,65 kr | 83 öre | 4 öre |
+| Nytt scenario, steg 1 (scenariot) | 3,30 kr | 1,65 kr | 83 öre | 4 öre |
 | Nytt scenario, steg 2 (karta och zoner) | 3,30 kr | 1,65 kr | 83 öre | 4 öre |
-| Nytt scenario, steg 4 (detaljerna) | 8,90 kr | 4,45 kr | 2,23 kr | 11 öre |
+| Nytt scenario, steg 3 (aktörer och förmågekort) | 4,90 kr | 2,45 kr | 1,23 kr | 6 öre |
+| Nytt scenario, steg 4 (alla detaljer) | 10,00 kr | 5,00 kr | 2,50 kr | 13 öre |
+| Nytt scenario, steg 4 (en del) | 5,20 kr | 2,60 kr | 1,30 kr | 6 öre |
 | Analys efter spelet | 9,67 kr | 4,83 kr | 2,42 kr | 12 öre |
 
 ## Så håller vi nere kostnaden
@@ -105,9 +112,11 @@ att den valda modellens säkerhetsfilter säger nej, kan ett klick med Opus bli 
 |---|---|---|---|
 | AI-råd om en handling | 4000 | 1200 | 6000 |
 | Utkast till berättelse | 4000 | 600 | 3000 |
-| Nytt scenario, steg 1 och 3 (skissen) | 2000 | 1500 | 6000 |
+| Nytt scenario, steg 1 (scenariot) | 1500 | 900 | 6000 |
 | Nytt scenario, steg 2 (karta och zoner) | 2000 | 1200 | 6000 |
-| Nytt scenario, steg 4 (detaljerna) | 4000 | 4500 | 20000 |
+| Nytt scenario, steg 3 (aktörer och förmågekort) | 2000 | 2000 | 10000 |
+| Nytt scenario, steg 4 (alla detaljer) | 4000 | 4000 | 20000 |
+| Nytt scenario, steg 4 (en del) | 3000 | 1200 | 8000 |
 | Analys efter spelet | 7000 | 5000 | 20000 |
 
 Kostnad = tokens in × priset för text in + tokens i svaret × priset för svar. Exempel, ett AI-råd med

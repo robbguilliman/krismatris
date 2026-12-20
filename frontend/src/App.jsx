@@ -82,7 +82,7 @@ function App() {
     )
   }
 
-  const setup = hash.match(/^#\/nytt(?:\/([1-4]))?$/)
+  const setup = hash.match(/^#\/nytt(?:\/([1-5]))?$/)
 
   // Spelledarvyn fyller hela skärmen på en dator och har ett eget sidhuvud. Ljudet ligger under
   // Inställningar.

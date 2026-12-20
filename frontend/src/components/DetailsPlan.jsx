@@ -1,4 +1,4 @@
-import { planDetails } from './setupDraft.js'
+import { planDetails } from './setupSuggestions.js'
 
 function PlanList({ title, items, empty }) {
   return (
@@ -23,7 +23,7 @@ function DetailsPlan({ draft }) {
     <div className="space-y-3">
       <div className="grid gap-3 md:grid-cols-2">
         <PlanList title="Finns redan och ändras inte" items={kept} empty="Inget än" />
-        <PlanList title="Skapas av AI:n" items={created} />
+        <PlanList title="Skapas av AI:n" items={created} empty="Allt är ifyllt" />
       </div>
       {missing.length > 0 && (
         <p className="border border-line p-3 text-sm">

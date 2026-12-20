@@ -64,7 +64,7 @@ pytest
 3. **En omgång skapas bara med `create_scenario_from_package`**, via `start_run`. "Nytt
    scenario" går samma väg men utan mall, och skapas med alla aktörer på en gång. Sedan är aktörerna
    låsta. Med `force` improviseras en aktör som spelledaren styr (`gm_controlled`). Den har ingen
-   åtkomstkod (`NULL`) och finns aldrig bland inbjudningarna. Utkastet finns bara i webbläsaren (`setupDraft.js`) tills spelet startas. Det som händer i en omgång ändrar aldrig mallen.
+   åtkomstkod (`NULL`) och finns aldrig bland inbjudningarna. Utkastet finns bara i webbläsaren (`setupDraft.js`) tills spelet startas eller sparas som mall. Det som händer i en omgång ändrar aldrig mallen.
 4. **Varje svar filtreras efter roll på servern**, aldrig bara i frontend.
 5. **Varje spelregel som säger nej har en väg för spelledaren:** `force` + motivering, loggat i
    `gm_interventions`. Regeln kastar `BrokenRule` och prövas med `RuleCheck`. Det som är omöjligt,
@@ -89,8 +89,8 @@ pytest
    försvinner bedömningarna men inte kostnaden, så att månadstaket stämmer. `AdvisorStats` på mallens kort
    visar hur ofta spelledaren höll med (`count_agreement`), och hämtas först vid klick eftersom det kräver
    spelledarkoden.
-13. **AI-hjälpen i Nytt scenario fyller bara i det som är tomt.** Det spelledaren har skrivit eller valt ändras
-   aldrig, i något steg. Steg 4 skapar inte om karta och zoner som redan finns. Inget sparas före granskningen. Se
+13. **Föreslå med AI fyller bara i det som är tomt.** Det spelledaren har skrivit eller valt ändras aldrig. Det gör bara
+   **Gör om med AI**, som frågar först och går att ångra. Inget sparas före granskningen i sista steget. Se
    [AI-hjälpen i Nytt scenario](#ai-hjälpen-i-nytt-scenario).
 14. **AI-analysen blandas aldrig med speldatan.** Den bygger på bildleken med speldata och spelledarens
    underlag, allt skickat som data och inte i uppdraget. Svaret sparas i `ai_analyses` och skickas bara med
@@ -240,31 +240,36 @@ En ny karta: 1) lägg till den i `MAP_TEMPLATES`, 2) rita en SVG och lägg den i
 
 ## AI-hjälpen i Nytt scenario
 
-Varje steg har samma knapp, **Föreslå med AI** (`SetupAi`). Den fyller bara i det som är tomt:
+Steg 1 till 4 har samma två knappar (`SetupAi` och `AiButtons`), och i steg 4 har varje del dem också:
 
-| Steg | Adress | Fyller i | Sätts ihop av |
+- **Föreslå med AI** fyller bara i det som är tomt.
+- **Gör om med AI** ersätter det som finns. Den tar emot ett önskemål och frågar innan något ersätts.
+
+| Steg | Adress | Fyller i | Läggs in av |
 |---|---|---|---|
-| 1 Scenario | `/api/ai/sketch` | Titel, bakgrund och analysfråga, och även karta och aktörer om de är tomma | `merge_sketch`, `fillDraft` |
-| 2 Karta | `/api/ai/map` | Kartan om ingen är vald, och vad zonerna heter och stöder | `suggest_zones`, `fillMap` |
-| 3 Aktörer | `/api/ai/sketch` | Antal, namn, mål och dolda mål. Resten av svaret används inte (`onlyActors`) | `merge_sketch`, `fillDraft` |
-| 4 Granska och starta | `/api/ai/details` | Kort, indikatorer, startfakta, markörer, AI-underlag och det som zonerna saknar | `build_details` |
+| 1 Scenario | `/api/ai/sketch`, part `scenario` | Titel, bakgrund och analysfråga | `merge_sketch`, `takeScenario` |
+| 2 Karta | `/api/ai/map` | Kartan om ingen är vald, och vad zonerna heter och stöder | `suggest_zones`, `takeMap` |
+| 3 Aktörer | `/api/ai/sketch`, part `actors` | Antal, namn, mål, dolda mål och förmågekort | `merge_actors`, `takeActors` |
+| 4 Detaljer | `/api/ai/details`, med `parts` | Händelsekort, indikatorer, startfakta, markörer och AI-underlag, en del eller flera | `build_details`, `takeDetails` |
+| 5 Granska och starta | ingen | Bara läsning. Starta spelet eller spara som mall | |
 
-- **Kontrollen görs två gånger.** Servern sätter ihop svaret med utkastet. I steg 1 till 3 gör webbläsaren det en gång till mot
-  utkastet som det ser ut då, för spelledaren kan ha skrivit mer medan AI:n svarade.
-- **Steg 4 utgår från kartan och zonerna som finns.** Ingen zon byter namn (`keep_names`), och en borttagen zon kommer inte
-  tillbaka. Bara ett tomt "stöder argument om" fylls i. En aktör som redan har förmågekort får inga nya.
-- **Steg 4 visar före klicket** vad som finns och vad som skapas (`DetailsPlan`, `planDetails`). Tom bakgrund, analysfråga eller
-  tomma mål skapas inte där, utan listan säger vilket steg de hör till. Ändras `build_details` ska `planDetails` också ändras.
+- **Allt ligger i utkastet** (`setupDraft.js`), vare sig det är skrivet för hand eller av AI:n. `toPackage` gör det till ett
+  `ScenarioPackage`, och används både när spelet startar (`POST /api/scenarios`) och när det sparas som mall
+  (`POST /api/scenarios/import`). Lägg en ny del där, så kommer den med i båda.
+- **Kort och markörer pekar på aktörens plats i listan och på platsen på kartan**, aldrig på namn. Därför följer de med när
+  en aktör eller zon byter namn. En aktör utan egen markör får en med sitt namn (`placeTokens`).
+- **Att göra om** är samma fråga, men med fältet tömt och `redo` med det gamla förslaget och önskemålet. Servern behöver
+  därför inga egna regler för det. En karta som spelledaren själv har valt byts aldrig ut (`mapByAi`).
+- **Kontrollen görs två gånger.** Servern sätter ihop svaret med utkastet, och sedan jämför webbläsaren med utkastet som det
+  ser ut då (`take` i `setupSuggestions.js`). Det som spelledaren ändrade medan AI:n svarade vinner, även när något görs om.
+- **Ångra** (`setupHistory.js`) sparar utkastet före varje ändring, högst 30 steg. Allt som skrivs i samma fält är ett steg.
+- **Steg 4 visar före klicket** vad som finns och vad som skapas (`DetailsPlan`, `planDetails`). Det som hör till tidigare steg
+  skapas inte där, utan listan säger vilket steg det hör till.
 - **Inget val är inte samma sak som ingen karta.** `mapChosen` är falskt tills spelledaren eller AI:n har valt. Har
   spelledaren valt att spela utan karta föreslår AI:n ingen.
 - **I steg 2 nekas hela förslaget** om en zon inte finns på kartan (503). Anropet har ändå kostat. I steg 1 och 4 rättas för långa
   texter och fel namn i stället, och sedan kontrollerar `ScenarioPackage` allt.
 - **Alla ser zonerna.** Därför skickas inga dolda mål med i steg 2, och uppdraget i steg 4 förbjuder texter som antyder dem.
-- **Utkastet och förslaget är två olika saker.** Utkastet (`setupDraft.js`) är det som steg 1 till 4 ändrar. Förslaget från steg 4
-  är ett helt `ScenarioPackage` i `draft.details`. Ändringar i utkastet efteråt följer inte med dit, och ett nytt klick
-  ersätter förslaget. Båda finns bara i webbläsaren och försvinner om sidan laddas om.
-- **Att göra om något som redan är ifyllt** är en annan sak än Föreslå med AI. Det kräver en egen knapp med ett annat namn, så att
-  det syns att text ersätts.
 - **Formatet som AI:n svarar i** saknar valfria fält, för API:et tillåter högst 24. Därför är det skilt från `ScenarioPackage`.
 
 **En ny fråga till AI:n** behöver: en sort i `AiKind` och `CALL_SIZES` (och `SETUP_KINDS` om den hör till Nytt scenario), rader i
@@ -285,8 +290,8 @@ vilande tills någon behöver det.
   innehåller aldrig paketet.
 - **Mallkorten** (`TemplateCard`) visar kartan, titeln och analysfrågan. Knapparna ligger i delen som fälls ut, och högst ett
   kort är öppet.
-- **Granskningen delas.** `ImportReview` och `ScenarioReview` används både vid import och efter steg 4 (`DetailsReview`).
-  Ändringar där syns på båda ställena.
+- **Granskningen delas.** `ScenarioReview` och `MaterialReview` används både vid import (`ImportReview`) och i sista steget i
+  Nytt scenario (`SetupReview`). Ändringar där syns på båda ställena.
 
 ## Var varje del finns
 
@@ -296,8 +301,9 @@ Komponenterna ligger i `frontend/src/components/`, sidorna i `frontend/src/pages
 |---|---|---|
 | Scenario, drag, rapport | `scenarios.py` | `ScenarioView`, `StepPath`, `ActorList`, `ToolList`, `ToolDialog`, `SituationSummary`, `TurnSummary`, `GmMenu`, `Report`, `TurnStepper` |
 | Mallar, omgångar | `templates.py` | `TemplateCard`, `PlayIntro`, `ScenarioCard` |
-| Import och export | `packages.py`, `package_map.py` | `ImportScenario`, `ImportReview`, `ScenarioReview` (delas med Nytt scenario), `ImportChecklist`, `AiInstruction`, `ExportScenario` |
-| AI-hjälp i Nytt scenario | `ai.py` (med `scenario_ai.py`) | `SetupAi`, `DetailsPlan`, `DetailsReview` |
+| Import och export | `packages.py`, `package_map.py` | `ImportScenario`, `ImportReview`, `ScenarioReview` och `MaterialReview` (delas med Nytt scenario), `ImportChecklist`, `AiInstruction`, `ExportScenario` |
+| Nytt scenario | `scenarios.py` | `NewScenario`, `SetupActors`, `SetupDetails` (med `DetailRows`), `SetupReview`, `SavedTemplate` |
+| AI-hjälp i Nytt scenario | `ai.py` (med `scenario_ai.py`) | `SetupAi`, `AiButtons`, `DetailsPlan` |
 | Lägen | `gm.py` | `Feature`, `SwitchMode`, `ModePicker`, `TurnLine` |
 | Aktörer | `actors.py` | `ActorColumn`, `ActorForm` |
 | Handlingar, avgörande | `actions.py` | `ActionCard`, `ActionOutcome`, `AdjudicateForm`, `LockedRoll`, `AnnouncedNumber`, `Outcome`, `OwnAction` |

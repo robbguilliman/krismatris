@@ -33,8 +33,8 @@ Inget, så länge AI:n är av eller saknar nyckel. Annars skickas text när ni k
 
 | Knapp | Vad som skickas |
 |---|---|
-| Föreslå med AI i Nytt scenario, steg 1, 3 och 4 | Det ni har skrivit i Nytt scenario, även dolda mål |
-| Föreslå med AI i Nytt scenario, steg 2 | Det ni har skrivit i Nytt scenario, utom dolda mål |
+| Föreslå med AI och Gör om med AI i Nytt scenario, steg 1 och 2 | Det ni har skrivit i steg 1 till 3, utom dolda mål, och ert önskemål |
+| Samma knappar i steg 3 och 4 | Det ni har skrivit i Nytt scenario, även dolda mål, och ert önskemål |
 | Fråga AI-rådgivaren, Föreslå text med AI | Scenariot, handlingarna och argumenten, händelser, kort, synliga markörer, lägesfakta och ert AI-underlag |
 | Skapa AI-analys | Spelets logg med utfall och avslöjade mål, era slutsatser och insikter, och ert AI-underlag |
 
