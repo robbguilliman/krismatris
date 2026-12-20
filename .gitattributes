@@ -1,0 +1,3 @@
+# Windows läser startfilerna fel utan CRLF, och Mac läser sina fel med det.
+*.bat text eol=crlf
+*.command text eol=lf

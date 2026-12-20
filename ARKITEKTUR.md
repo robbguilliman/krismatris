@@ -12,8 +12,11 @@ Hur koden i Krigsspelsledaren hänger ihop. Läs den innan du ändrar något. Va
 | Databas | SQLite, utan ORM | `backend/wargame.db`, skapas vid start |
 | AI | Claude via Anthropics Python-bibliotek | `backend/ai_*.py`, `scenario_ai.py` och `analysis_ai.py` |
 
-Webbläsaren anropar `/api` på port 5173, och Vite skickar det vidare till backend på port 8000. Alla adresser
+Under utveckling anropar webbläsaren `/api` på port 5173, och Vite skickar det vidare till backend på port 8000. Alla adresser
 finns på <http://localhost:8000/docs> när backend är igång.
+
+Hos en spelledare är appen ett enda program: `start.py` startar backend, som också visar den färdigbyggda webbsidan
+(`website.py`). Se [Startprogrammet och zip-filen](#startprogrammet-och-zip-filen).
 
 Testerna körs i mappen `backend`, med den virtuella miljön aktiverad:
 
@@ -135,6 +138,8 @@ Beroendena går åt ett håll: `routers` → `rules` och `templates` →
 | Fil | Innehåll |
 |---|---|
 | `main.py` | appen, CORS och start |
+| `start.py` | startprogrammet bakom `starta.bat`: paket, spelledarkod, port och webbläsare |
+| `website.py` | visar `frontend/dist` från samma port som API:et |
 | `models.py` | Pydantic-modeller och gränsvärden |
 | `queries.py` | hämtar, bygger svar och filtrerar efter roll |
 | `rules.py` | regler som kan säga nej, och loggen över ingrepp |
@@ -157,6 +162,31 @@ Beroendena går åt ett håll: `routers` → `rules` och `templates` →
 | `deck_export.py` | ritar bilderna som PowerPoint och Markdown |
 
 En ny router läggs till i `ROUTERS` i `routers/__init__.py`. Testerna läser samma lista.
+
+## Startprogrammet och zip-filen
+
+`starta.bat` och `starta.command` kör `backend/start.py`. Med `--med-spelare` når hela nätverket appen, annars bara den
+egna datorn.
+
+1. **Första gången** skapas `backend/.venv` och paketen installeras, från `wheelhouse/` om den finns och annars från
+   internet. Det görs om när `requirements.txt` eller Python byts. Därför får filen bara importera standardbiblioteket
+   högst upp.
+2. **Spelledarkoden** skapas i `.env` om den saknas. Webbläsaren öppnas på `#/start/<kod>`, som sparar koden och tar bort
+   den ur adressfältet. Det efter `#` skickas aldrig till någon server och hamnar inte i någon logg.
+3. **Porten** är den första lediga från 8000 till 8010.
+4. `LOCAL_ONLY` säger till `/api/network` att spelarlänkarna inte fungerar, och då förklarar **Bjud in spelare** vad som
+   ska göras.
+
+`website.py` gör inget när `frontend/dist` saknas. Har du byggt den visar även `uvicorn` den på port 8000, men den följer
+inte med när du ändrar i koden. Använd port 5173 under utveckling.
+
+**Ge ut en ny version:** committa, och kör `backend/.venv/Scripts/python scripts/bygg_release.py 1.1`. Skriptet bygger
+webbsidan, hämtar paketen för Windows och Python 3.14 och skriver zip-filen och dess kontrollsumma till `release/`.
+Det tar bara med filer som finns i git, så databasen, `.env` och egna anteckningar kan inte följa med. Ladda upp båda
+filerna under Releases.
+
+QR-koderna ritas på servern av `segno` (`POST /api/qr`). En spelarlänk är en nyckel, så den skickas aldrig till en
+extern tjänst.
 
 ## Kartmallar
 

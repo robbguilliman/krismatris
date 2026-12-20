@@ -76,7 +76,12 @@ def test_invites_and_network_are_only_for_the_gm(monkeypatch: pytest.MonkeyPatch
     _, invites = request("GET", "/api/scenarios/1/invites", GM)
     assert [invite["path"] for invite in invites] == [f"/#/spela/{c}" for c in player_codes()]
     assert (invites[1]["name"], invites[1]["color"]) == ("Kraftbolaget", "#eab308")
-    assert request("GET", "/api/network", GM) == (200, {"addresses": ["192.168.1.20"]})
+    assert request("GET", "/api/network", GM) == (
+        200,
+        {"addresses": ["192.168.1.20"], "local_only": False},
+    )
+    monkeypatch.setenv("LOCAL_ONLY", "1")
+    assert request("GET", "/api/network", GM)[1]["local_only"] is True
     assert request("GET", "/api/scenarios/99/invites", GM)[0] == 404
 
 

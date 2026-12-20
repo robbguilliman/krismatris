@@ -104,6 +104,8 @@ export const getMe = (code) => send('/me', 'GET', undefined, code)
 
 // Spelarlänkarna och datorns adresser. Bara för spelledaren.
 export const getInvites = (scenarioId) => request(`/scenarios/${scenarioId}/invites`)
+// En QR-kod som { size, path }. Den ritas på datorn, ingen extern tjänst får länken.
+export const createQr = (text) => request('/qr', 'POST', { text })
 export const getNetwork = () => request('/network')
 
 export const getScenarios = () => request('/scenarios')

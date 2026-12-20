@@ -20,6 +20,7 @@ import ScenarioView from './pages/ScenarioView.jsx'
 //   #/scenarios/1/report  efterhandsanalysen för scenario 1
 //   #/scenarios/1/presentation/data  analysen som bilder i helskärm. Sist står källorna: data, players och ai, med komma mellan
 //   #/scenarios/1/projektor  det gemensamma läget, för den delade skärmen
+//   #/start/<kod>  öppnas av startprogrammet. Spelledarkoden sparas och adressen blir #/
 //   #/spela/<kod>  spelarlänken. Koden sparas och adressen blir #/spela
 function App() {
   const [hash, setHash] = useState(window.location.hash)
@@ -44,6 +45,13 @@ function App() {
     }
   }, [])
 
+  const startCode = hash.match(/^#\/start\/(.+)$/)?.[1]
+  useEffect(() => {
+    if (!startCode) return
+    saveGmCode(decodeURIComponent(startCode))
+    window.location.replace('#/') // koden ska inte stå kvar i adressfältet
+  }, [startCode])
+
   function handleCode(code) {
     if (code) saveGmCode(code)
     question.answer(code)
@@ -57,6 +65,8 @@ function App() {
 
   const [, scenarioId, subpage, include] =
     hash.match(/^#\/scenarios\/(\d+)(\/report|\/projektor|\/presentation\/([a-z,]+))?$/) ?? []
+
+  if (startCode) return null
 
   // Projektorvyn har inget sidhuvud, och bara ljudets knappar.
   if (subpage === '/projektor') return <Projector key={scenarioId} scenarioId={scenarioId} />

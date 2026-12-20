@@ -39,8 +39,12 @@ def raw_request(
     sent: list[dict] = []
     content = body if isinstance(body, str) else json.dumps(body or {})  # text skickas som den är
 
+    unread = [{"type": "http.request", "body": content.encode()}]
+
     async def receive() -> dict:
-        return {"type": "http.request", "body": content.encode()}
+        if not unread:
+            await asyncio.Event().wait()  # webbläsaren väntar på svaret och skickar inget mer
+        return unread.pop()
 
     async def send(message: dict) -> None:
         sent.append(message)

@@ -105,6 +105,18 @@ class Invite(BaseModel):
 
 class Network(BaseModel):
     addresses: list[str]
+    local_only: bool  # appen är startad så att bara den här datorn når den
+
+
+class QrRequest(BaseModel):
+    text: Annotated[RequiredText, StringConstraints(max_length=300)]
+
+
+class QrCode(BaseModel):
+    """En QR-kod som en SVG-bana. Varje ruta är 1 x 1, och kanten runt om är med i size."""
+
+    size: int
+    path: str
 
 
 class HealthResponse(BaseModel):

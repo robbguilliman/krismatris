@@ -10,6 +10,7 @@ from db import init_db, open_db
 from roles import describe_gm_code
 from routers import ROUTERS
 from templates import load_built_in_templates
+from website import serve_website
 
 
 @asynccontextmanager
@@ -34,3 +35,4 @@ app.add_middleware(
 
 for router in ROUTERS:
     app.include_router(router)
+serve_website(app)

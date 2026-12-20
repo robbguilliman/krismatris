@@ -77,7 +77,7 @@ from routers.debrief import (
     save_reflection,
     update_action_item,
 )
-from routers.gm import reveal_actions, reveal_goals, switch_to_full_mode
+from routers.gm import create_qr, reveal_actions, reveal_goals, switch_to_full_mode
 from routers.map import confirm_token, create_token, hide_token, update_token
 from routers.packages import create_card, import_scenario, preview_import
 from routers.scenarios import (
@@ -345,6 +345,7 @@ def test_every_change_raises_the_revision(monkeypatch: pytest.MonkeyPatch) -> No
 
     unchanged = {
         create_scenario,
+        create_qr,  # ritar bara
         import_scenario,
         preview_import,  # sparar inget
         start_template,
