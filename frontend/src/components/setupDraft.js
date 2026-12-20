@@ -8,7 +8,12 @@ const MIN_ZONES = 3 // samma gräns som i backend
 // Blå, gul, grön och röd, som aktörerna i exempelscenariot.
 export const ACTOR_COLORS = ['#3b82f6', '#eab308', '#22c55e', '#ef4444']
 
-export const SETUP_STEPS = ['Scenario', 'Karta', 'Aktörer', 'Granska och starta']
+export const MAX_CARDS = 15
+export const MAX_INDICATORS = 3
+export const MAX_FACTS = 6
+export const MAX_OWN_TOKENS = 16 // med en automatisk per aktör blir det högst 20, som i backend
+
+export const SETUP_STEPS = ['Scenario', 'Karta', 'Aktörer', 'Detaljer', 'Granska och starta']
 
 // start är platsen på kartan där aktören börjar, eller null för den föreslagna.
 export const newActor = (color) => ({
@@ -20,9 +25,21 @@ export const newActor = (color) => ({
   start: null,
 })
 
+// Raderna i steg 4. actor är aktörens plats i listan, så att ett namnbyte följer med. På ett kort är
+// null alla aktörer, och på en markör är null neutral. slot är platsen på kartan, null = utanför.
+export const newCard = () => ({ title: '', text: '', modifier: 0, actor: null })
+export const newIndicator = () => ({
+  name: '',
+  description: '',
+  start_value: 5,
+  higher_is_better: true,
+})
+export const newToken = () => ({ label: '', actor: null, slot: null, confirmed: true })
+
 // actorCount är null tills antalet är valt. Alla fyra aktörerna finns hela tiden, så att inget
 // försvinner om man minskar antalet och sedan ångrar sig.
 export const newDraft = () => ({
+  id: crypto.getRandomValues(new Uint32Array(1))[0], // så att ett sent AI-svar inte hamnar i ett annat utkast
   theme: '', // ämnet för AI:n, sparas inte
   aiModel: 'sonnet',
   title: '',
@@ -30,11 +47,17 @@ export const newDraft = () => ({
   question: '',
   map: null, // kartmallen från backend, null = ingen karta i appen
   mapChosen: false, // false = inget aktivt val, så AI:n får föreslå
+  mapByAi: false, // AI:n valde kartan, så då får den välja en annan när den gör om
   zones: [], // { slot, place, name, supports }, se ZoneFields
   actorCount: null,
   actors: ACTOR_COLORS.map(newActor),
   mode: 'full', // läget som spelet startar i, se features.js
-  details: null, // { preview, cost }, det som AI:n har skapat. Betalt, så det ska inte försvinna
+  cards: [], // se newCard
+  indicators: [], // se newIndicator
+  facts: [], // texter
+  tokens: [], // se newToken. En aktör utan egen markör får en, se placeTokens
+  aiBackground: '',
+  aiCriteria: '',
 })
 
 export const capitalize = (text) => text[0].toUpperCase() + text.slice(1)
@@ -76,21 +99,50 @@ export function startZone(actor, index, zones) {
 
 const round = (value) => Math.round(value * 10) / 10
 
-// En markör per aktör. Börjar flera i samma zon ställs de under varandra.
-export function placeActors(draft) {
+// Aktörerna som inte har en egen markör i steg 4. De får en med sitt namn.
+export const actorsWithoutToken = (draft) =>
+  chosenActors(draft).filter((_, index) => !draft.tokens.some((token) => token.actor === index))
+
+// Platsen där markören står. Finns platsen inte på kartan, till exempel efter ett kartbyte,
+// börjar den där aktören börjar. null = utanför zonerna.
+export function tokenSlot(token, draft) {
+  const zones = usedZones(draft)
+  if (zones.some((zone) => zone.slot === token.slot)) return token.slot
+  if (token.slot === null || token.actor === null) return null
+  return startZone(draft.actors[token.actor], token.actor, zones).slot
+}
+
+// Markörerna som spelet startar med, med plats i procent. Står flera i samma zon ställs de under
+// varandra. Tomt utan karta.
+export function placeTokens(draft) {
   const zones = usedZones(draft)
   if (zones.length === 0) return []
   const actors = chosenActors(draft)
-  const starts = actors.map((actor, index) => startZone(actor, index, zones))
-  return actors.map((actor, index) => {
-    const zone = starts[index]
-    const together = starts.filter((start) => start === zone).length
-    const before = starts.slice(0, index).filter((start) => start === zone).length
+  const own = draft.tokens
+    .filter((token) => token.label.trim() && (token.actor ?? 0) < actors.length)
+    .map((token) => ({ ...token, slot: tokenSlot(token, draft) }))
+  const automatic = actorsWithoutToken(draft).map((actor) => {
+    const index = actors.indexOf(actor)
+    return {
+      label: actor.name.trim().slice(0, 40), // samma gräns som i backend
+      actor: index,
+      slot: startZone(actor, index, zones).slot,
+      confirmed: true,
+    }
+  })
+  const tokens = [...own, ...automatic]
+  return tokens.map((token, index) => {
+    const isBeside = (other) => other.slot === token.slot
+    const before = tokens.slice(0, index).filter(isBeside).length
+    const zone = zones.find(({ slot }) => slot === token.slot)
+    // Utanför zonerna står de i kartans vänstra kant, som i package_text.py.
+    if (!zone) return { ...token, zone: null, x: 5, y: 93 - 8 * (before % 11) }
+    const together = tokens.filter(isBeside).length
     const height = zone.bottom - zone.top
     const top = height > 20 ? height * 0.2 : 0 // stora zoner har sitt namn överst
     return {
-      label: actor.name.trim().slice(0, 40), // samma gräns som i backend
-      zone,
+      ...token,
+      zone: zone.name,
       x: round((zone.left + zone.right) / 2),
       y: round(zone.top + top + ((height - top) * (before + 0.5)) / together),
     }
@@ -99,8 +151,44 @@ export function placeActors(draft) {
 
 const repeated = (names) => names.find((name, index) => names.indexOf(name) !== index)
 
-// Vad som saknas i steget (1 till 3), eller null när det är klart.
+// Det första som är fel i steg 4, som { part, text }, eller null. part är som DetailPart i backend.
+export function detailProblem(draft) {
+  const count = chosenActors(draft).length
+  const find = (part, rows, check) => {
+    const index = rows.findIndex((row) => check(row))
+    return index < 0 ? null : { part, text: check(rows[index], index + 1) }
+  }
+  const twice = (part, names, what) => {
+    const name = repeated(names)
+    return name ? { part, text: `${what} ${name} finns två gånger` } : null
+  }
+  const gone = (row) => row.actor !== null && row.actor >= count
+  return (
+    find('event_cards', draft.cards, (card, number) => {
+      if (!card.title.trim()) return `Händelsekort ${number} behöver en titel`
+      if (!card.text.trim()) return `Kortet ${card.title.trim()} behöver en text`
+      return gone(card) && `Kortet ${card.title.trim()} gäller en aktör som inte är med`
+    }) ??
+    find('indicators', draft.indicators, (item, number) => {
+      if (!item.name.trim()) return `Indikator ${number} behöver ett namn`
+      const start = Number(item.start_value)
+      const isValid = item.start_value !== '' && Number.isInteger(start) && start >= 0 && start <= 10
+      return !isValid && `Startvärdet för ${item.name.trim()} ska vara 0 till 10`
+    }) ??
+    twice('indicators', draft.indicators.map((item) => item.name.trim()), 'Indikatorn') ??
+    find('start_facts', draft.facts, (fact, number) => !fact.trim() && `Startfaktum ${number} är tomt`) ??
+    (draft.map &&
+      find('tokens', draft.tokens, (token, number) => {
+        if (!token.label.trim()) return `Markör ${number} behöver ett namn`
+        return gone(token) && `Markören ${token.label.trim()} hör till en aktör som inte är med`
+      })) ??
+    null
+  )
+}
+
+// Vad som saknas i steget (1 till 4), eller null när det är klart.
 export function problemIn(step, draft) {
+  if (step === 4) return detailProblem(draft)?.text ?? null
   if (step === 1) return draft.title.trim() ? null : 'Skriv en titel'
   if (step === 2) {
     if (!draft.map) return null
@@ -121,7 +209,7 @@ export function problemIn(step, draft) {
 
 // Det första steget som inte är klart, eller det sista om allt är klart.
 export const firstOpenStep = (draft) =>
-  [1, 2, 3].find((step) => problemIn(step, draft)) ?? SETUP_STEPS.length
+  [1, 2, 3, 4].find((step) => problemIn(step, draft)) ?? SETUP_STEPS.length
 
 // Antalet gånger gäller bara bonuskort. Privilegierade kort är obegränsade.
 export const toCapability = (card) => ({
@@ -129,170 +217,55 @@ export const toCapability = (card) => ({
   uses: card.kind === 'bonus' ? Number(card.uses) : null,
 })
 
-// En zon är spelledarens egen om namnet är ändrat eller om det står vad den stöder.
-const isOwnZone = ({ name, place, supports }) =>
-  name.trim() !== capitalize(place) || supports.trim() !== ''
-
-// Det som skickas till AI:n. Det som är tomt får den fylla i.
-export const toAiDraft = (draft) => ({
-  model: draft.aiModel,
-  theme: draft.theme,
-  title: draft.title,
-  background: draft.background,
-  question: draft.question,
-  mode: draft.mode,
-  map_template: draft.map?.id ?? null,
-  map_chosen: draft.mapChosen,
-  zones: draft.zones
-    .filter((zone) => zone.name.trim())
-    .map((zone) => ({
-      slot: zone.slot,
-      name: zone.name,
-      supports: zone.supports,
-      own: isOwnZone(zone),
-    })),
-  actors: chosenActors(draft).map((actor) => ({
-    name: actor.name,
-    goal: actor.goal,
-    secret_goal: actor.secret_goal,
-    color: actor.color,
-    capabilities: actor.capabilities.map(toCapability),
-    start: actor.start,
-  })),
-})
-
-// Skissen från AI:n, men bara där utkastet fortfarande är tomt. Spelledaren kan ha skrivit mer
-// medan AI:n svarade. Ger ändringarna, och namnen på det som fylldes i.
-// Till steg 3: samma skiss, men bara aktörerna används.
-export const onlyActors = (sketch) => ({
-  ...sketch,
-  title: '',
-  background: '',
-  question: '',
-})
-
-export function fillDraft(draft, sketch, maps, { withMap = true } = {}) {
-  const changes = {}
-  const filled = []
-  for (const [field, name] of [
-    ['title', 'titel'],
-    ['background', 'bakgrund'],
-    ['question', 'analysfråga'],
-  ]) {
-    if (!draft[field].trim() && sketch[field]) {
-      changes[field] = sketch[field]
-      filled.push(name)
-    }
-  }
-  const map = maps.find((template) => template.id === sketch.map_template) ?? null
-  if (withMap && !draft.mapChosen) {
-    Object.assign(changes, { map, zones: zonesOf(map), mapChosen: true })
-    filled.push(map ? `karta (${map.name})` : 'ingen karta')
-  }
-  const count = draft.actorCount ?? sketch.actors.length
-  const actors = draft.actors.map((actor, index) => {
-    const made = index < count ? sketch.actors[index] : null
-    if (!made) return actor
-    const merged = { ...actor }
-    for (const field of ['name', 'goal', 'secret_goal']) {
-      if (!actor[field].trim()) merged[field] = made[field]
-    }
-    return merged
-  })
-  const changed = (field) => actors.some((actor, i) => actor[field] !== draft.actors[i][field])
-  if (changed('name')) filled.push('aktörer')
-  if (changed('goal') || changed('secret_goal')) filled.push('mål')
-  return { changes: { ...changes, actorCount: count, actors }, filled }
-}
-
-// Om någon aktör saknar något, eller om antalet inte är valt.
-export const canSuggestActors = (draft) =>
-  !draft.actorCount ||
-  chosenActors(draft).some((actor) =>
-    [actor.name, actor.goal, actor.secret_goal].some((text) => !text.trim()),
-  )
-
-// Vad "Föreslå med AI" i steg 4 behåller och skapar, och vad som är tomt men hör till andra steg.
-// Följer build_details i backend.
-export function planDetails(draft) {
-  const actors = chosenActors(draft)
-  const zones = usedZones(draft)
-  const ownZones = draft.map && !draft.map.fixed ? zones : []
-  const silent = ownZones.filter((zone) => !zone.supports).map((zone) => zone.name)
-  const withCards = actors.filter((actor) => actor.capabilities.length > 0)
-  const cardless = actors.filter((actor) => actor.capabilities.length === 0)
-  const names = (list) => list.map((actor) => actor.name.trim()).join(', ')
-  const lacking = (field) => actors.some((actor) => !actor[field].trim())
-  return {
-    kept: [
-      `Aktörer: ${names(actors)}`,
-      draft.map ? `Karta: ${draft.map.name}` : 'Ingen karta, så inga zoner eller markörer skapas',
-      ownZones.length > 0 && `Zoner: ${ownZones.map((zone) => zone.name).join(', ')}`,
-      ...withCards.map((actor) => `Förmågekort: ${actor.name.trim()}, ${actor.capabilities.length} st`),
-    ].filter(Boolean),
-    created: [
-      silent.length > 0 && `Vad zonerna stöder: ${silent.join(', ')}`,
-      cardless.length > 0 && `Förmågekort till ${names(cardless)}`,
-      'Händelsekort',
-      'Indikatorer',
-      'Startfakta',
-      draft.map && 'Markörer på kartan',
-      'Underlag och kriterier till AI-rådgivaren',
-    ].filter(Boolean),
-    missing: [
-      !draft.background.trim() && 'bakgrund (steg 1)',
-      !draft.question.trim() && 'analysfråga (steg 1)',
-      lacking('goal') && 'mål (steg 3)',
-      lacking('secret_goal') && 'dolda mål (steg 3)',
-    ].filter(Boolean),
-  }
-}
-
-// Om det finns något kvar på kartan som AI:n kan föreslå. Samma regel som is_map_complete i backend.
-export const canSuggestMap = ({ map, mapChosen, zones }) =>
-  !mapChosen ||
-  (map !== null &&
-    zones.some((zone) => zone.name.trim() && !(isOwnZone(zone) && zone.supports.trim())))
-
-// Kartan och zonerna från AI:n, men bara där utkastet fortfarande är orört. En borttagen zon kommer
-// inte tillbaka. Ger null om spelledaren bytte karta medan AI:n svarade.
-export function fillMap(draft, suggestion, maps) {
-  const map = draft.mapChosen
-    ? draft.map
-    : maps.find((template) => template.id === suggestion.map_template)
-  if (map?.id !== suggestion.map_template) return null
-  const zones = (draft.mapChosen ? draft.zones : zonesOf(map)).map((zone) => {
-    const made = suggestion.zones.find(({ slot }) => slot === zone.slot)
-    if (!made || !zone.name.trim()) return zone
-    return {
-      ...zone,
-      name: isOwnZone(zone) ? zone.name : made.name,
-      supports: zone.supports.trim() ? zone.supports : made.supports,
-    }
-  })
-  return { map, zones, mapChosen: true }
-}
-
-// Det som skickas till backend när spelet startas.
-export function toScenario(draft) {
-  const places = placeActors(draft)
+// Hela scenariot i samma format som ScenarioPackage i backend. Det används både när spelet startar
+// och när det sparas som mall, så att båda alltid får med allt.
+export function toPackage(draft) {
+  const nameOf = (index) => (index === null ? null : draft.actors[index].name.trim())
   return {
     title: draft.title,
     background: draft.background,
     question: draft.question,
-    mode: draft.mode,
-    map_template: draft.map?.id ?? null,
+    default_mode: draft.mode,
+    ...(draft.map && { map_template: draft.map.id }), // utan karta finns inga markörer
     zones: draft.map?.fixed
       ? []
       : usedZones(draft).map(({ slot, name, supports }) => ({ slot, name, supports })),
-    actors: chosenActors(draft).map((actor, index) => ({
-      name: actor.name,
-      goal: actor.goal,
-      secret_goal: actor.secret_goal,
-      color: actor.color,
-      capabilities: actor.capabilities.map(toCapability),
-      x: places[index]?.x ?? null,
-      y: places[index]?.y ?? null,
+    actors: chosenActors(draft).map(({ name, goal, secret_goal, color, capabilities }) => ({
+      name,
+      goal,
+      secret_goal,
+      color,
+      capabilities: capabilities.map(toCapability),
     })),
+    event_cards: draft.cards.map((card) => ({ ...card, actor: nameOf(card.actor) })),
+    indicators: draft.indicators.map((item) => ({
+      ...item,
+      start_value: Number(item.start_value),
+    })),
+    start_facts: draft.facts,
+    tokens: placeTokens(draft).map(({ label, actor, zone, x, y, confirmed }) => ({
+      label,
+      actor: nameOf(actor),
+      zone,
+      x,
+      y,
+      confirmed,
+    })),
+    ai_background: draft.aiBackground,
+    ai_criteria: draft.aiCriteria,
   }
+}
+
+// Det som skickas till backend när spelet startas.
+export function toScenario(draft) {
+  const { default_mode: mode, map_template = null, tokens, ...content } = toPackage(draft)
+  return { ...content, mode, map_template, tokens: draft.map ? tokens : null }
+}
+
+// Steget där ett fel från servern hör hemma. Felet börjar med delens namn, se PART_NAMES i backend.
+export function stepOfError(message) {
+  if (/^(Händelsekort|Indikator|Startfakt|Markör|AI-)/.test(message)) return 4
+  if (/^Aktör/.test(message)) return 3
+  if (/^(Zon|Kart|Välj)/.test(message)) return 2
+  return /^(Titel|Bakgrund|Analysfråga)|inbyggd/.test(message) ? 1 : null
 }

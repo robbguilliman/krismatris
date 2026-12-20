@@ -4,7 +4,7 @@ import { SETUP_STEPS } from './setupDraft.js'
 function SetupSteps({ step, openStep }) {
   return (
     <nav aria-label="Förberedelser">
-      <ol className="grid grid-cols-2 gap-2 font-mono lg:grid-cols-4">
+      <ol className="grid grid-cols-2 gap-2 font-mono lg:grid-cols-5">
         {SETUP_STEPS.map((name, index) => {
           const number = index + 1
           const current = number === step

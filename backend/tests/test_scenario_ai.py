@@ -13,16 +13,19 @@ from fake_ai import COST, fake_claude, fake_client
 from package_text import parse_text, write_text
 from packages import ScenarioPackage, parse_package
 from scenario_ai import (
-    DetailCapability,
     DetailCard,
     DetailIndicator,
     Details,
+    DetailsDraft,
     DetailToken,
     DetailZone,
     MapAnswer,
+    NewActor,
+    NewActors,
+    NewCapability,
     ScenarioDraft,
     Sketch,
-    SketchActor,
+    SketchDraft,
     build_details,
     build_details_question,
     build_map_question,
@@ -35,28 +38,26 @@ from zones import MAP_TEMPLATES
 
 GM = "spelledarens-kod"
 COLORS = ("#3b82f6", "#eab308", "#22c55e", "#ef4444")
+PARTS = ["event_cards", "indicators", "start_facts", "tokens", "ai_material"]
 
-SKETCH = Sketch(
-    title="AI-titel",
-    background="AI-bakgrund",
-    question="AI-fråga?",
-    map="kust",
+SKETCH = Sketch(title="AI-titel", background="AI-bakgrund", question="AI-fråga?")
+CARDS = [
+    NewCapability(name="Strejkvakt", used_when="På plats", plus=1, uses=0),
+    NewCapability(name="Kassa", used_when="Pengar", plus=9, uses=1),
+    NewCapability(name=" ", used_when="Tomt namn", plus=1, uses=1),
+]
+ACTORS = NewActors(
     actors=[
-        SketchActor(name=f"Part {number}", goal=f"Mål {number}", secret_goal=f"Dolt {number}")
+        NewActor(
+            name=f"Part {number}",
+            goal=f"Mål {number}",
+            secret_goal=f"Dolt {number}",
+            capabilities=CARDS,
+        )
         for number in (1, 2, 3)
-    ],
+    ]
 )
 DETAILS = Details(
-    zones=[
-        DetailZone(place="hamnen", name="Oljehamnen", supports="bränsle"),
-        DetailZone(place="inlandet", name="Skogen", supports="skydd"),
-        DetailZone(place="havet", name="Farleden", supports="transporter"),
-    ],
-    capabilities=[
-        DetailCapability(actor="facket", name="Strejkvakt", used_when="På plats", plus=1, uses=0),
-        DetailCapability(actor="Facket", name="Kassa", used_when="Pengar", plus=9, uses=1),
-        DetailCapability(actor="Bolaget", name="Jurister", used_when="Avtal", plus=1, uses=1),
-    ],
     event_cards=[
         DetailCard(title="Dimma", text="Inget syns.\nAlls.", modifier=-5, actor="alla"),
         DetailCard(title="Stöd", text="Hjälp kommer.", modifier=1, actor="bolaget"),
@@ -73,6 +74,14 @@ DETAILS = Details(
     assessment_background="Långt till fastlandet",
     assessment_criteria="Starkt när det räknar med tiden",
 )
+OWN_DETAILS = {
+    "event_cards": [{"title": "Egen storm", "text": "Det blåser.", "actor": "Facket"}],
+    "indicators": [{"name": "Egen mätare", "start_value": 3}],
+    "start_facts": ["Eget faktum"],
+    "tokens": [{"label": "Egen bil", "actor": None, "zone": "Hamnen"}],
+    "ai_background": "Eget underlag",
+    "ai_criteria": "Egna kriterier",
+}
 
 
 def actor(index: int, **fields: object) -> dict:
@@ -80,11 +89,11 @@ def actor(index: int, **fields: object) -> dict:
 
 
 def draft(**fields: object) -> dict:
-    return {"model": "sonnet", "theme": "Strejk i en hamn", **fields}
+    return {"model": "sonnet", "theme": "Strejk i en hamn", "part": "scenario", **fields}
 
 
 def ready(**fields: object) -> dict:
-    """Ett utkast som räcker för detaljerna."""
+    """Ett utkast som räcker för detaljerna. Alla delar får skapas."""
     zones = [
         {"slot": "harbor", "name": "Hamnen"},
         {"slot": "inland", "name": "Inlandet"},
@@ -98,12 +107,13 @@ def ready(**fields: object) -> dict:
         "map_chosen": True,
         "zones": zones,
         "actors": [actor(0, name="Facket", goal="Höja lönen"), actor(1, name="Bolaget")],
+        "parts": PARTS,
     }
     return draft(**content | fields)
 
 
 def build(details: Details = DETAILS, **fields: object) -> ScenarioPackage:
-    return build_details(ScenarioDraft(**ready(**fields)), details)
+    return build_details(DetailsDraft(**ready(**fields)), details)
 
 
 @pytest.fixture(autouse=True)
@@ -119,49 +129,80 @@ def ask(step: str, body: dict, code: str | None = GM) -> tuple[int, dict]:
     return request("POST", f"/api/ai/{step}", code, body)
 
 
-# --- Skissen ---
+# --- Steg 1: scenariot ---
 
 
 def test_a_theme_is_enough(monkeypatch: pytest.MonkeyPatch) -> None:
     questions = fake_claude(monkeypatch, answers={"sketch": SKETCH})
     status, answer = ask("sketch", draft())
-    assert (status, answer["title"], answer["map_template"]) == (200, "AI-titel", "coast")
-    assert [item["name"] for item in answer["actors"]] == ["Part 1", "Part 2", "Part 3"]
+    assert (status, answer["title"], answer["background"]) == (200, "AI-titel", "AI-bakgrund")
+    assert answer["actors"] == []  # de hör till steg 3
     assert answer["cost"] == COST * 10
     assert "Strejk i en hamn" in questions[0].prompt
     assert "Strejk i en hamn" not in questions[0].system  # underlaget är data, inte uppdraget
 
 
-def test_what_the_gm_wrote_is_never_changed(monkeypatch: pytest.MonkeyPatch) -> None:
-    fake_claude(monkeypatch, answers={"sketch": SKETCH})
-    own = [actor(0, name="Facket", secret_goal="Eget"), actor(1, goal="Tjäna pengar")]
-    body = draft(title="Min titel", question="Min fråga?", map_chosen=True, actors=own)
-    _, answer = ask("sketch", body)
+def test_the_scenario_keeps_what_the_gm_wrote(monkeypatch: pytest.MonkeyPatch) -> None:
+    questions = fake_claude(monkeypatch, answers={"sketch": SKETCH})
+    own = [actor(0, name="Facket", goal="Höja lönen", secret_goal="Bli chef")]
+    _, answer = ask("sketch", draft(title="Min titel", question="Min fråga?", actors=own))
     assert (answer["title"], answer["question"]) == ("Min titel", "Min fråga?")
     assert answer["background"] == "AI-bakgrund"
-    assert answer["map_template"] is None  # spelledaren har valt ingen karta
-    assert answer["actors"] == [
-        {"name": "Facket", "goal": "Mål 1", "secret_goal": "Eget"},
-        {"name": "Part 2", "goal": "Tjäna pengar", "secret_goal": "Dolt 2"},
+    assert answer["actors"][0]["secret_goal"] == "Bli chef"
+    assert "Höja lönen" in questions[0].prompt
+    assert "Bli chef" not in questions[0].prompt  # alla läser bakgrunden
+
+
+# --- Steg 3: aktörerna och deras förmågekort ---
+
+
+def test_the_actors_get_goals_and_cards(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_claude(monkeypatch, answers={"actors": ACTORS})
+    status, answer = ask("sketch", draft(part="actors"))
+    assert (status, answer["title"]) == (200, "")  # titeln hör till steg 1
+    assert [item["name"] for item in answer["actors"]] == ["Part 1", "Part 2", "Part 3"]
+    cards = answer["actors"][0]["capabilities"]
+    assert [(card["name"], card["kind"], card["value"], card["uses"]) for card in cards] == [
+        ("Strejkvakt", "privileged", 1, None),
+        ("Kassa", "bonus", 3, 1),
     ]
 
 
+def test_own_actors_and_cards_are_never_changed(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_claude(monkeypatch, answers={"actors": ACTORS})
+    card = {"name": "Eget", "kind": "bonus", "value": 2, "uses": 1}
+    own = [
+        actor(0, name="Facket", secret_goal="Eget mål", capabilities=[card]),
+        actor(1, goal="Tjäna pengar"),
+    ]
+    _, answer = ask("sketch", draft(part="actors", actors=own))
+    first, second = answer["actors"]  # två är valt, så den tredje används inte
+    assert (first["name"], first["goal"], first["secret_goal"]) == ("Facket", "Mål 1", "Eget mål")
+    assert [item["name"] for item in first["capabilities"]] == ["Eget"]
+    assert (second["name"], second["goal"]) == ("Part 2", "Tjäna pengar")
+    assert len(second["capabilities"]) == 2
+
+
 def test_new_actors_do_not_get_a_name_that_is_taken(monkeypatch: pytest.MonkeyPatch) -> None:
-    fake_claude(monkeypatch, answers={"sketch": SKETCH})
-    _, answer = ask("sketch", draft(actors=[actor(0), actor(1, name="Part 1")]))
+    fake_claude(monkeypatch, answers={"actors": ACTORS})
+    _, answer = ask("sketch", draft(part="actors", actors=[actor(0), actor(1, name="Part 1")]))
     assert [item["name"] for item in answer["actors"]] == ["", "Part 1"]
 
 
-def test_the_sketch_costs_nothing_when_it_is_pointless(monkeypatch: pytest.MonkeyPatch) -> None:
-    questions = fake_claude(monkeypatch, answers={"sketch": SKETCH})
-    assert ask("sketch", {"model": "haiku"})[0] == 400
-    full = [actor(i, name=f"A{i}", goal="X", secret_goal="Y") for i in (0, 1)]
-    status, answer = ask("sketch", ready(actors=full))
-    assert (status, answer["detail"]) == (400, "Allt är redan ifyllt")
+def test_a_sketch_costs_nothing_when_it_is_pointless(monkeypatch: pytest.MonkeyPatch) -> None:
+    questions = fake_claude(monkeypatch, answers={"sketch": SKETCH, "actors": ACTORS})
+    assert ask("sketch", {"model": "haiku", "part": "scenario"})[0] == 400
+    assert ask("sketch", ready())[1]["detail"] == "Allt är redan ifyllt"
+    card = {"name": "Eget", "kind": "bonus", "value": 2}
+    full = [
+        actor(i, name=f"A{i}", goal="X", secret_goal="Y", capabilities=[card]) for i in (0, 1)
+    ]
+    assert ask("sketch", ready(part="actors", actors=full))[0] == 400
+    assert ask("sketch", ready(part="actors", zones=[{"slot": "nope", "name": "X"}]))[0] == 422
     assert questions == []
 
 
-# --- Kartan ---
+# --- Steg 2: kartan ---
 
 COAST = MapAnswer(
     map="kust",
@@ -215,20 +256,6 @@ def test_a_chosen_map_and_own_zones_are_kept(monkeypatch: pytest.MonkeyPatch) ->
     ]  # de borttagna zonerna kommer inte tillbaka
 
 
-@pytest.mark.parametrize("own", [True, False])
-def test_zones_from_the_map_step_survive_the_details(
-    monkeypatch: pytest.MonkeyPatch, own: bool
-) -> None:
-    fake_claude(monkeypatch, answers={"map": COAST, "details": DETAILS})
-    zones = [zone | {"own": own} for zone in ask("map", draft())[1]["zones"]]
-    other = [item.model_copy(update={"name": "Nytt", "supports": "nytt"}) for item in DETAILS.zones]
-    fake_claude(monkeypatch, answers={"details": DETAILS.model_copy(update={"zones": other})})
-    package = ask("details", ready(zones=zones))[1]["preview"]["package"]
-    assert [(zone["name"], zone["supports"]) for zone in package["zones"]] == [
-        (zone["name"], zone["supports"]) for zone in zones
-    ]
-
-
 @pytest.mark.parametrize("chosen", [True, False])
 def test_a_zone_that_is_not_on_the_map_is_refused(
     monkeypatch: pytest.MonkeyPatch, chosen: bool
@@ -258,21 +285,18 @@ def test_the_map_costs_nothing_when_it_is_pointless(monkeypatch: pytest.MonkeyPa
     assert questions == []
 
 
-# --- Detaljerna ---
+# --- Steg 4: detaljerna ---
 
 
-def test_details_become_a_preview_that_can_be_saved(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_details_become_parts_that_can_be_saved(monkeypatch: pytest.MonkeyPatch) -> None:
     fake_claude(monkeypatch, answers={"details": DETAILS})
     status, answer = ask("details", ready(mode="grund"))
-    assert (status, answer["cost"]) == (200, COST * 10)
-    preview = answer["preview"]
-    assert preview["map_chosen"] is True
-    package = preview["package"]
+    assert (status, answer["cost"], answer["created"]) == (200, COST * 10, PARTS)
+    package = answer["package"]
     assert (package["title"], package["default_mode"]) == ("Strejken", "grund")
     assert package["ai_criteria"] == "Starkt när det räknar med tiden"
     assert len(request("GET", "/api/templates", GM)[1]) == 6  # inget är sparat
     assert request("POST", "/api/scenarios/import", GM, package)[0] == 201
-    assert parse_package(preview["text"].encode()).title == "Strejken"
 
 
 def test_answers_are_kept_within_the_limits() -> None:
@@ -282,11 +306,6 @@ def test_answers_are_kept_within_the_limits() -> None:
     assert [card.actor for card in package.event_cards] == [None, "Bolaget"]
     assert len(package.indicators[0].name) <= 30 and package.indicators[0].start_value == 10
     assert package.start_facts == ["Hamnen är stängd"]
-    cards = package.actors[0].capabilities
-    assert [(card.kind, card.value, card.uses) for card in cards] == [
-        ("privileged", 1, None),
-        ("bonus", 3, 1),
-    ]
 
 
 def test_tokens_follow_the_zones() -> None:
@@ -297,27 +316,47 @@ def test_tokens_follow_the_zones() -> None:
         ("Vrak", None, None, True),  # zonen fanns inte, och neutrala är aldrig dolda
     ]
     actors = [actor(0, name="Facket", start="harbor"), actor(1, name="Bolaget")]
-    package = build(DETAILS.model_copy(update={"tokens": DETAILS.tokens[:1]}), actors=actors)
-    assert [(item.label, item.zone) for item in package.tokens] == [
-        ("Vakt", "Hamnen"),  # spelledaren har valt var aktören börjar
-        ("Bolaget", "Inlandet"),
-    ]
+    package = build(actors=actors)
+    assert package.tokens[0].zone == "Hamnen"  # spelledaren har valt var aktören börjar
 
 
-def test_own_zones_and_cards_are_kept() -> None:
-    zones = [
-        {"slot": "harbor", "name": "Piren", "supports": "", "own": True},
-        {"slot": "inland", "name": "Skogen", "supports": "jakt", "own": True},
-        {"slot": "sea", "name": "Havet"},
+@pytest.mark.parametrize("part", PARTS)
+def test_only_the_part_that_was_asked_for_is_made(
+    monkeypatch: pytest.MonkeyPatch, part: str
+) -> None:
+    """AI:n svarar på allt, men bara den begärda delen används."""
+    questions = fake_claude(monkeypatch, answers={"part": DETAILS})
+    status, answer = ask("details", ready(parts=[part]))
+    assert (status, answer["created"]) == (200, [part])
+    fields = {"ai_material": "ai_background"}
+    filled = [item for item in PARTS if answer["package"][fields.get(item, item)]]
+    assert filled == [part]
+    assert f"## Delar att skapa\n{part}" in questions[0].prompt
+
+
+def test_own_details_are_never_changed(monkeypatch: pytest.MonkeyPatch) -> None:
+    questions = fake_claude(monkeypatch, answers={"part": DETAILS, "details": DETAILS})
+    assert ask("details", ready(**OWN_DETAILS))[0] == 400  # inget saknas
+    assert questions == []
+    body = ready(**OWN_DETAILS | {"indicators": [], "ai_criteria": ""})
+    status, answer = ask("details", body)
+    assert (status, answer["created"]) == (200, ["indicators", "ai_material"])
+    package = answer["package"]
+    assert package["event_cards"][0]["title"] == "Egen storm"
+    assert package["start_facts"] == ["Eget faktum"]
+    assert package["tokens"][0]["label"] == "Egen bil"
+    assert package["ai_background"] == "Eget underlag"
+    assert package["ai_criteria"] == "Starkt när det räknar med tiden"
+    assert "Egen storm" in questions[0].prompt  # så att det nya stämmer med det som finns
+
+
+def test_zones_from_the_map_step_survive_the_details(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_claude(monkeypatch, answers={"map": COAST, "details": DETAILS})
+    zones = ask("map", draft())[1]["zones"]
+    package = ask("details", ready(zones=zones))[1]["package"]
+    assert [(zone["name"], zone["supports"]) for zone in package["zones"]] == [
+        (zone["name"], zone["supports"]) for zone in zones
     ]
-    card = {"name": "Eget", "kind": "bonus", "value": 2, "uses": 1}
-    package = build(zones=zones, actors=[actor(0, name="Facket", capabilities=[card]), actor(1, name="B")])
-    assert [(zone.name, zone.supports) for zone in package.zones] == [
-        ("Piren", "bränsle"),
-        ("Skogen", "jakt"),
-        ("Havet", "transporter"),  # detaljerna byter aldrig namn på en zon
-    ]
-    assert [item.name for item in package.actors[0].capabilities] == ["Eget"]
 
 
 @pytest.mark.parametrize("map_template", [None, "blank", "hex"])
@@ -326,7 +365,7 @@ def test_maps_without_zones(map_template: str | None) -> None:
     details = DETAILS.model_copy(update={"tokens": tokens})
     package = build(details, map_template=map_template, zones=[])
     assert package.zones == []
-    assert [item.zone for item in package.tokens] == (["C4", "E2"] if map_template else [])
+    assert [item.zone for item in package.tokens] == (["C4"] if map_template else [])
 
 
 def test_a_bad_draft_costs_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -334,39 +373,62 @@ def test_a_bad_draft_costs_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
     assert ask("details", ready(title=""))[0] == 422
     assert ask("details", ready(actors=[actor(0, name="Ensam")]))[0] == 422
     assert ask("details", ready(zones=[{"slot": "nope", "name": "X"}]))[0] == 422
-    assert ask("details", ready(title="Stormen över Västerö"))[0] == 409
+    assert ask("details", ready(event_cards=[{"title": "X" * 61, "text": "Y"}]))[0] == 422
+    assert ask("details", ready(map_template=None, zones=[], parts=["tokens"]))[0] == 400
+    assert ask("details", ready(parts=["allt"]))[0] == 422
     assert questions == []
 
 
-def test_the_details_only_ask_for_what_zones_lack() -> None:
-    zones = [
-        {"slot": "harbor", "name": "Piren", "supports": "olja"},
-        {"slot": "inland", "name": "Inlandet"},
-        {"slot": "sea", "name": "Havet", "supports": "fiske"},
-    ]
-    prompt = build_details_question(ScenarioDraft(**ready(zones=zones))).prompt
-    assert "Namn: Piren (bestämt). Stöder: olja" in prompt
-    assert "Namn: Inlandet (bestämt). Stöder: (tomt)" in prompt
-    assert prompt.count("Stöder: (tomt)") == 1
+# --- Göra om ---
+
+
+def test_a_new_attempt_sees_the_old_one_and_the_wish(monkeypatch: pytest.MonkeyPatch) -> None:
+    questions = fake_claude(
+        monkeypatch, answers={"sketch": SKETCH, "map": COAST, "actors": ACTORS, "part": DETAILS}
+    )
+    redo = {"previous": "Gammal text", "comment": "Mer om sjukvården"}
+    for step, body in (
+        ("sketch", draft(redo=redo)),
+        ("map", draft(redo=redo)),
+        ("sketch", draft(part="actors", redo=redo)),
+        ("details", ready(parts=["indicators"], redo=redo)),
+    ):
+        assert ask(step, body)[0] == 200
+    for question in questions:
+        assert "## Förra förslaget\nGammal text" in question.prompt
+        assert "Mer om sjukvården" in question.prompt
+        assert "Mer om sjukvården" not in question.system  # kommentaren är data
+    ask("sketch", draft())
+    assert "Förra förslaget" not in questions[-1].prompt
+
+
+def test_a_wish_has_a_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    questions = fake_claude(monkeypatch)
+    assert ask("sketch", draft(redo={"comment": "x" * 301}))[0] == 422
+    assert questions == []
 
 
 # --- Uppdraget, priset och rollerna ---
 
 
 def test_the_rules_are_in_every_question() -> None:
-    body = ScenarioDraft(**ready())
-    builders = (build_sketch_question, build_map_question, build_details_question)
-    for question in (build(body) for build in builders):
+    questions = [
+        build_sketch_question(SketchDraft(**ready())),
+        build_sketch_question(SketchDraft(**ready(part="actors"))),
+        build_map_question(ScenarioDraft(**ready())),
+        build_details_question(DetailsDraft(**ready())),
+    ]
+    for question in questions:
         assert "inga verkliga personer" in question.system
         assert "beslutsnivå" in question.system
         assert "Det strejkas" in question.prompt and "Det strejkas" not in question.system
-    assert "precis 2" in build_sketch_question(body).system
-    assert "utan korten" in build_details_question(body).system
+    assert "precis 2" in questions[1].system
+    assert "utan korten" in questions[3].system
 
 
 def test_the_setup_is_not_cached_and_gets_more_time(monkeypatch: pytest.MonkeyPatch) -> None:
     sent = fake_client(monkeypatch, DETAILS.model_dump_json())
-    question = build_details_question(ScenarioDraft(**ready()))
+    question = build_details_question(DetailsDraft(**ready()))
     assert real_ask_claude("details", question, Details).answer == DETAILS
     assert "cache_control" not in sent[0]["system"][0]  # frågas bara en gång
     assert sent[0]["max_tokens"] == 20_000
@@ -377,8 +439,13 @@ def test_the_budget_also_stops_new_scenarios(monkeypatch: pytest.MonkeyPatch) ->
     assert ask("sketch", draft())[0] == 200
     setup = request("GET", "/api/ai", GM)[1]
     assert (setup["month_cost"], setup["budget"]) == (60, 50)
-    assert setup["models"][1]["prices"].keys() == {"sketch", "map", "details"}
-    for step, body in (("sketch", draft()), ("map", draft()), ("details", ready())):
+    assert setup["models"][1]["prices"].keys() == {"sketch", "map", "actors", "details", "part"}
+    for step, body in (
+        ("sketch", draft()),
+        ("sketch", draft(part="actors")),
+        ("map", draft()),
+        ("details", ready()),
+    ):
         status, answer = ask(step, body)
         assert (status, "Månadstaket" in answer["detail"]) == (400, True)
     assert len(questions) == 1

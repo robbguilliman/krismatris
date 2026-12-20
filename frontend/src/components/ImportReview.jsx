@@ -2,29 +2,16 @@ import { useEffect, useState } from 'react'
 import { getMapTemplates } from '../api.js'
 import Button from './Button.jsx'
 import MapPicker from './MapPicker.jsx'
+import MaterialReview from './MaterialReview.jsx'
 import ScenarioReview from './ScenarioReview.jsx'
 import SectionTitle from './SectionTitle.jsx'
 import { MODES } from '../features.js'
-import { formatModifier } from './cardEffect.js'
 import { fileName, saveFile } from './saveFile.js'
-
-const INTRO =
-  'Så har appen tolkat underlaget. Inget är sparat än. Stämmer något inte går ni tillbaka och ändrar texten.'
 
 // Hur appen har tolkat underlaget, innan något sparas. preview kommer från backend.
 // onPickMap(id) tolkar underlaget på en annan karta, null = ingen karta.
 // onSave sparar mallen, och onEdit går tillbaka till texten.
-function ImportReview({
-  preview,
-  busy,
-  error,
-  onPickMap,
-  onSave,
-  onEdit,
-  title = 'Granska före import',
-  intro = INTRO,
-  editLabel = 'Tillbaka till underlaget',
-}) {
+function ImportReview({ preview, busy, error, onPickMap, onSave, onEdit }) {
   const [maps, setMaps] = useState([])
   const [picking, setPicking] = useState(false)
   const [mapError, setMapError] = useState(null)
@@ -55,8 +42,11 @@ function ImportReview({
   return (
     <div className="space-y-6">
       <div>
-        <SectionTitle>{title}</SectionTitle>
-        <p className="max-w-3xl">{intro}</p>
+        <SectionTitle>Granska före import</SectionTitle>
+        <p className="max-w-3xl">
+          Så har appen tolkat underlaget. Inget är sparat än. Stämmer något inte går ni tillbaka och
+          ändrar texten.
+        </p>
       </div>
 
       <ScenarioReview
@@ -115,38 +105,7 @@ function ImportReview({
         <p className="text-sm text-muted">Ni kan välja det andra läget varje gång ni startar.</p>
       </section>
 
-      <section className="space-y-3">
-        <SectionTitle as="h3">Kort, indikatorer och fakta</SectionTitle>
-        <Part title="Händelsekort" items={content.event_cards}>
-          {(card) => (
-            <>
-              <strong>{card.title}</strong> {card.text}{' '}
-              {card.modifier !== 0 && (
-                <span className="font-mono text-accent">
-                  {card.actor ?? 'Alla aktörer'} {formatModifier(card.modifier)}
-                </span>
-              )}
-            </>
-          )}
-        </Part>
-        <Part title="Indikatorer" items={content.indicators}>
-          {(indicator) => (
-            <>
-              <strong>{indicator.name}</strong> börjar på {indicator.start_value} av{' '}
-              {indicator.max_value}. Högt värde är {indicator.higher_is_better ? 'bra' : 'dåligt'}.
-            </>
-          )}
-        </Part>
-        <Part title="Startfakta" items={content.start_facts}>
-          {(fact) => fact}
-        </Part>
-        <Part
-          title="AI-underlag och AI-kriterier"
-          items={[content.ai_background, content.ai_criteria].filter(Boolean)}
-        >
-          {(text) => <span className="whitespace-pre-line">{text}</span>}
-        </Part>
-      </section>
+      <MaterialReview content={content} />
 
       {error && (
         <div role="alert" className="border border-red-400 p-3 text-sm">
@@ -159,7 +118,7 @@ function ImportReview({
           Spara som mall
         </Button>
         <Button secondary type="button" disabled={busy} onClick={onEdit}>
-          {editLabel}
+          Tillbaka till underlaget
         </Button>
         <Button
           secondary
@@ -174,25 +133,6 @@ function ImportReview({
         Textfilen innehåller de dolda målen. Dela den inte med spelarna.
       </p>
     </div>
-  )
-}
-
-// En rad med antalet, som går att öppna. Är det tomt syns det direkt.
-function Part({ title, items, children }) {
-  if (items.length === 0) return <p className="text-muted">{title}: inga</p>
-  return (
-    <details className="border border-line px-4 py-2">
-      <summary className="cursor-pointer font-mono font-bold">
-        {title}: {items.length}
-      </summary>
-      <ul className="mt-2 space-y-1 text-sm">
-        {items.map((item, index) => (
-          <li key={index} className="wrap-anywhere">
-            {children(item)}
-          </li>
-        ))}
-      </ul>
-    </details>
   )
 }
 

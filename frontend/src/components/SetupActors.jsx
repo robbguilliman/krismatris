@@ -47,7 +47,10 @@ function SetupActors({ draft, onChange }) {
           >
             <h3 className="font-mono text-lg font-bold">Aktör {index + 1}</h3>
             <ActorFields actor={actor} onChange={(changed) => setActor(index, changed)} />
-            {zones.length > 0 && (
+            {zones.length > 0 && draft.tokens.some((token) => token.actor === index) && (
+              <p className="text-sm text-muted">Markörerna på kartan ändras i steg 4.</p>
+            )}
+            {zones.length > 0 && !draft.tokens.some((token) => token.actor === index) && (
               <label className="block">
                 <span className="text-sm text-muted">Börjar på kartan i</span>
                 <select

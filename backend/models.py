@@ -153,6 +153,13 @@ class ScenarioCreate(BaseModel):
     zones: list[ZoneCreate] = []
     mode: Mode = "full"
     actors: list[ActorSetup] = []  # tom = läggs till efteråt
+    # Detaljerna, i samma format som i ScenarioPackage, där de också kontrolleras.
+    event_cards: list[dict] = []
+    indicators: list[dict] = []
+    start_facts: list[str] = []
+    tokens: list[dict] | None = None  # None = en markör per aktör, om scenariot har en karta
+    ai_background: str = ""
+    ai_criteria: str = ""
 
 
 class Scenario(BaseModel):

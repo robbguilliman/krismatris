@@ -7,55 +7,81 @@ import {
   fillSketch,
   getAiSetup,
   getMapTemplates,
+  importScenario,
+  previewImport,
   suggestMap,
 } from '../api.js'
 import Button from '../components/Button.jsx'
-import ModePicker from '../components/ModePicker.jsx'
 import ConfirmButton from '../components/ConfirmButton.jsx'
 import DetailsPlan from '../components/DetailsPlan.jsx'
-import DetailsReview from '../components/DetailsReview.jsx'
 import MapPicker from '../components/MapPicker.jsx'
+import ModePicker from '../components/ModePicker.jsx'
+import SavedTemplate from '../components/SavedTemplate.jsx'
 import SectionTitle from '../components/SectionTitle.jsx'
 import SetupActors from '../components/SetupActors.jsx'
 import SetupAi from '../components/SetupAi.jsx'
+import SetupDetails from '../components/SetupDetails.jsx'
 import SetupReview from '../components/SetupReview.jsx'
 import SetupSteps from '../components/SetupSteps.jsx'
 import TextField from '../components/TextField.jsx'
 import ZoneFields from '../components/ZoneFields.jsx'
+import { fileName, saveFile } from '../components/saveFile.js'
 import {
   SETUP_STEPS,
-  canSuggestActors,
-  canSuggestMap,
   capitalize,
-  fillDraft,
-  fillMap,
+  detailProblem,
   firstOpenStep,
   newDraft,
-  onlyActors,
   problemIn,
-  toAiDraft,
+  stepOfError,
+  toPackage,
   toScenario,
   zonesOf,
 } from '../components/setupDraft.js'
+import { remember, undoLast } from '../components/setupHistory.js'
+import {
+  actorsRequest,
+  blankParts,
+  canRedoMap,
+  canSuggestActors,
+  canSuggestMap,
+  canSuggestScenario,
+  detailsRequest,
+  filledParts,
+  hasActors,
+  mapRequest,
+  scenarioRequest,
+  takeActors,
+  takeDetails,
+  takeMap,
+  takeScenario,
+} from '../components/setupSuggestions.js'
 
 const LAST_STEP = SETUP_STEPS.length
 
 // Finns kvar när man går till en annan sida och tillbaka, men inte när sidan laddas om.
 // null = inget är ifyllt.
 let keptDraft = null
+let keptHistory = [] // se setupHistory.js
 
-// Förberedelserna för ett nytt scenario, i fyra steg. Inget sparas förrän spelet startas.
-// wantedStep kommer från adressen, så att bakåtknappen går ett steg bakåt.
+function forgetDraft() {
+  keptDraft = null
+  keptHistory = []
+}
+
+// Förberedelserna för ett nytt scenario, i fem steg. Inget sparas förrän spelet startas eller
+// scenariot sparas som mall. wantedStep kommer från adressen, så att bakåtknappen går ett steg bakåt.
 function NewScenario({ wantedStep }) {
   const [draft, setDraft] = useState(() => keptDraft ?? newDraft())
+  const [lastChange, setLastChange] = useState(() => keptHistory.at(-1) ?? null) // går att ångra
   const [maps, setMaps] = useState([])
-  const [starting, setStarting] = useState(false)
+  const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
-  const formRef = useRef(null)
+  const [problem, setProblem] = useState(null) // { part, text }, det som stoppade steg 4
+  const [template, setTemplate] = useState(null) // mallen när den är sparad
   const [aiSetup, setAiSetup] = useState(null) // modeller och priser, null = inte hämtat
-  const [filled, setFilled] = useState(null) // { step, names }, det som AI:n fyllde i senast
-  const [mapNote, setMapNote] = useState(null) // vad AI:n senast föreslog för kartan
-  const [reviewing, setReviewing] = useState(false) // AI:ns detaljer granskas
+  const [notes, setNotes] = useState({}) // vad AI:n gjorde senast i varje steg och del
+  const formRef = useRef(null)
 
   const loadAi = async () => setAiSetup(await getAiSetup())
 
@@ -67,12 +93,27 @@ function NewScenario({ wantedStep }) {
   const openStep = firstOpenStep(draft)
   const step = Math.min(wantedStep, openStep)
 
-  function change(fields) {
-    // keptDraft är alltid det senaste, även när svaret från AI:n dröjer.
-    const next = { ...(keptDraft ?? draft), ...fields }
+  function show(next, history) {
     keptDraft = next
+    keptHistory = history
     setDraft(next)
+    setLastChange(history.at(-1) ?? null)
     setError(null)
+    setProblem(null)
+  }
+
+  function change(fields, byAi = false) {
+    // keptDraft är alltid det senaste, även när svaret från AI:n dröjer.
+    const before = keptDraft ?? draft
+    const next = { ...before, ...fields }
+    show(next, remember(keptHistory, before, next, byAi))
+  }
+
+  function handleUndo() {
+    const { step: changedStep } = keptHistory.at(-1)
+    show(undoLast(keptHistory, keptDraft), keptHistory.slice(0, -1))
+    setNotes({})
+    window.location.hash = `#/nytt/${changedStep}` // visar det som ändrades
   }
 
   useEffect(() => {
@@ -84,7 +125,7 @@ function NewScenario({ wantedStep }) {
   useEffect(() => {
     window.scrollTo(0, 0)
     // Utan att rulla, så att rutan för AI-hjälpen ovanför syns på en liten skärm.
-    if (step === 1) formRef.current.querySelector('input').focus({ preventScroll: true })
+    if (step === 1) formRef.current?.querySelector('input').focus({ preventScroll: true })
   }, [step])
 
   // Webbläsaren frågar innan sidan laddas om eller stängs.
@@ -96,129 +137,142 @@ function NewScenario({ wantedStep }) {
     return () => window.removeEventListener('beforeunload', warn)
   }, [])
 
-  // Alla ger kostnaden, som visas vid knappen. Har utkastet kastats under tiden är det null.
-  async function handleFill() {
-    setFilled(null)
+  // Frågar AI:n och lägger in svaret. key säger var texten om resultatet visas. takeAnswer ger
+  // { changes, filled } eller null, se setupSuggestions.js. Ger kostnaden, som visas vid knappen.
+  async function askAi(key, call, takeAnswer, describe) {
+    const before = keptDraft ?? draft
+    const setNote = (text) => setNotes((old) => ({ ...old, [key]: text }))
+    setNote(null)
     try {
-      const sketch = await fillSketch(toAiDraft(draft))
-      if (keptDraft) {
-        const result = fillDraft(keptDraft, sketch, maps)
-        change(result.changes)
-        setFilled({ step: 1, names: result.filled })
+      const answer = await call(before)
+      // Utkastet kan ha kastats medan AI:n svarade.
+      if (keptDraft?.id === before.id) {
+        const result = takeAnswer(keptDraft, before, answer)
+        if (result) change(result.changes, true)
+        setNote(describe(result, answer))
       }
-      return sketch.cost
+      return answer.cost
     } finally {
       loadAi().catch(() => {}) // även ett misslyckat svar kan ha kostat något
     }
   }
 
-  async function handleSuggestActors() {
-    setFilled(null)
-    try {
-      const sketch = await fillSketch(toAiDraft(draft))
-      if (keptDraft) {
-        const result = fillDraft(keptDraft, onlyActors(sketch), maps, { withMap: false })
-        change(result.changes)
-        setFilled({ step: 3, names: result.filled })
-      }
-      return sketch.cost
-    } finally {
-      loadAi().catch(() => {})
-    }
-  }
+  const describeFilled = ({ filled }) =>
+    filled.length > 0
+      ? `Skrivet av AI:n: ${filled.join(', ')}. Läs igenom och ändra det som inte stämmer.`
+      : 'Inget ändrades.'
 
-  async function handleSuggestMap() {
-    setMapNote(null)
-    try {
-      const suggestion = await suggestMap(toAiDraft(draft))
-      if (keptDraft) {
-        const changes = fillMap(keptDraft, suggestion, maps)
-        if (changes) change(changes)
-        setMapNote(
-          !changes
-            ? 'Ni bytte karta medan AI:n svarade, så förslaget användes inte.'
-            : [
-                suggestion.reason && `${capitalize(changes.map.name)}: ${suggestion.reason}`,
-                changes.zones.length > 0 && 'Läs igenom zonerna nedanför och ändra det som inte stämmer.',
-              ]
-                .filter(Boolean)
-                .join(' '),
-        )
-      }
-      return suggestion.cost
-    } finally {
-      loadAi().catch(() => {})
-    }
-  }
+  const askScenario = (redo) =>
+    askAi(
+      'scenario',
+      (before) => fillSketch(scenarioRequest(before, redo)),
+      (...drafts) => takeScenario(...drafts, redo),
+      describeFilled,
+    )
 
-  async function handleDetails() {
-    try {
-      const details = await createDetails(toAiDraft(draft))
-      if (keptDraft) {
-        change({ details })
-        showDetails(true)
-      }
-      return details.cost
-    } finally {
-      loadAi().catch(() => {})
-    }
-  }
+  const askActors = (redo) =>
+    askAi(
+      'actors',
+      (before) => fillSketch(actorsRequest(before, redo)),
+      (...drafts) => takeActors(...drafts, redo),
+      (result) =>
+        describeFilled(result) +
+        (redo && filledParts(keptDraft).length > 0
+          ? ' Texterna i steg 4 kan handla om de gamla aktörerna.'
+          : ''),
+    )
 
-  function showDetails(show) {
-    setReviewing(show)
-    window.scrollTo(0, 0)
-  }
+  const askMap = (redo) =>
+    askAi(
+      'map',
+      (before) => suggestMap(mapRequest(before, redo)),
+      (...drafts) => takeMap(...drafts, redo, maps),
+      (result, answer) => {
+        if (!result) return 'Ni ändrade kartan medan AI:n svarade, så förslaget användes inte.'
+        const { map, zones } = result.changes
+        return [
+          answer.reason && `${capitalize(map.name)}: ${answer.reason}`,
+          zones.length > 0 && 'Läs igenom zonerna nedanför och ändra det som inte stämmer.',
+        ]
+          .filter(Boolean)
+          .join(' ')
+      },
+    )
+
+  const askDetails = (key, parts, redo) =>
+    askAi(
+      key,
+      (before) => createDetails(detailsRequest(before, parts, redo)),
+      (...drafts) => takeDetails(...drafts, redo),
+      describeFilled,
+    )
 
   function handleMap(id) {
-    const map = maps.find((template) => template.id === id) ?? null
-    change({ map, zones: zonesOf(map), mapChosen: true })
-    setMapNote(null)
+    const map = maps.find((option) => option.id === id) ?? null
+    change({ map, zones: zonesOf(map), mapChosen: true, mapByAi: false })
+    setNotes((old) => ({ ...old, map: null }))
   }
 
-  async function handleSubmit(event) {
-    event.preventDefault() // hindrar webbläsaren från att ladda om sidan
+  async function run(work) {
+    setBusy(true)
     setError(null)
-    if (step < LAST_STEP) {
-      const problem = problemIn(step, draft)
-      if (problem) setError(problem)
-      else window.location.hash = `#/nytt/${step + 1}`
-      return
-    }
-    setStarting(true)
     try {
-      const scenario = await createScenario(toScenario(draft))
-      keptDraft = null
-      // Ersätter sidan i historiken, så att bakåtknappen inte leder till ett tomt formulär.
-      window.location.replace(`#/scenarios/${scenario.id}`)
+      await work()
     } catch (err) {
       setError(err.message)
-      setStarting(false)
     }
+    setBusy(false)
+  }
+
+  const asFile = () => new Blob([JSON.stringify(toPackage(draft))])
+
+  const handleSave = () =>
+    run(async () => {
+      setTemplate(await importScenario(asFile()))
+      forgetDraft() // nu finns allt i mallen
+      window.scrollTo(0, 0)
+    })
+
+  const handleDownload = () =>
+    run(async () => {
+      const { text } = await previewImport(asFile())
+      saveFile(fileName(draft.title, 'txt'), text, 'text/plain')
+    })
+
+  function handleSubmit(event) {
+    event.preventDefault() // hindrar webbläsaren från att ladda om sidan
+    if (step < LAST_STEP) {
+      const stopped = problemIn(step, draft)
+      setProblem(step === 4 ? detailProblem(draft) : null)
+      setError(stopped)
+      if (!stopped) window.location.hash = `#/nytt/${step + 1}`
+      return
+    }
+    run(async () => {
+      const scenario = await createScenario(toScenario(draft))
+      forgetDraft()
+      // Ersätter sidan i historiken, så att bakåtknappen inte leder till ett tomt formulär.
+      window.location.replace(`#/scenarios/${scenario.id}`)
+    })
   }
 
   function handleCancel() {
-    keptDraft = null
+    forgetDraft()
     window.location.hash = '#/'
   }
 
   const aiFields = {
     model: draft.aiModel,
     onModel: (aiModel) => change({ aiModel }),
-    onOpen: loadAi,
   }
+  const errorStep = step === LAST_STEP && error ? stepOfError(error) : null
 
-  if (reviewing && draft.details && step === LAST_STEP) {
+  if (template) {
     return (
       <main className="mx-auto max-w-6xl space-y-6">
         <h1 className="font-mono text-3xl font-bold">Nytt scenario</h1>
         <div className="panel p-6">
-          <DetailsReview
-            details={draft.details}
-            onSaved={() => {
-              keptDraft = null // nu finns allt i mallen
-            }}
-            onEdit={() => showDetails(false)}
-          />
+          <SavedTemplate template={template} />
         </div>
       </main>
     )
@@ -235,19 +289,29 @@ function NewScenario({ wantedStep }) {
             <>
               <SetupAi
                 {...aiFields}
+                onOpen={loadAi}
                 title="Scenariot med AI (valfritt)"
+                what="scenariot"
                 kind="sketch"
                 wait="Det tar 10 till 20 sekunder."
-                onAsk={handleFill}
-                disabled={
-                  maps.length === 0 ||
-                  ![draft.theme, draft.title, draft.background, draft.question].some((text) => text.trim())
+                note={notes.scenario}
+                onAsk={askScenario}
+                canSuggest={
+                  canSuggestScenario(draft) &&
+                  [draft.theme, draft.title, draft.background, draft.question].some((text) =>
+                    text.trim(),
+                  )
+                }
+                replaces={
+                  [draft.title, draft.background, draft.question].some((text) => text.trim())
+                    ? 'Titeln, bakgrunden och analysfrågan'
+                    : null
                 }
               >
                 <p className="text-sm">
-                  Skriv ett tema, eller fyll i det ni redan vet. AI:n fyller i det som är tomt: titel,
-                  bakgrund, analysfråga, karta, aktörer och mål. Det ni själva har skrivit ändras
-                  aldrig. Skriv inte in känsliga uppgifter, texten skickas till Anthropic.
+                  Skriv ett tema, eller fyll i det ni redan vet. AI:n fyller i det som är tomt av
+                  titel, bakgrund och analysfråga. Kartan, aktörerna och detaljerna får egna knappar
+                  i nästa steg. Skriv inte in känsliga uppgifter, texten skickas till Anthropic.
                 </p>
                 <TextField
                   label="Tema eller kort utkast"
@@ -257,13 +321,6 @@ function NewScenario({ wantedStep }) {
                   maxLength={2000}
                   multiline
                 />
-                {filled?.step === 1 && (
-                  <p role="status" className="border border-accent bg-accent/10 p-3">
-                    {filled.names.length > 0
-                      ? `AI:n har fyllt i ${filled.names.join(', ')}. Läs igenom varje steg och ändra det som inte stämmer.`
-                      : 'Allt var redan ifyllt.'}
-                  </p>
-                )}
               </SetupAi>
               <TextField
                 label="Titel"
@@ -295,22 +352,26 @@ function NewScenario({ wantedStep }) {
             <>
               <SetupAi
                 {...aiFields}
+                onOpen={loadAi}
                 title="Karta och zoner med AI (valfritt)"
+                what="kartan"
                 kind="map"
                 wait="Det tar 10 till 20 sekunder."
-                onAsk={handleSuggestMap}
-                disabled={maps.length === 0 || !canSuggestMap(draft)}
+                note={notes.map}
+                onAsk={askMap}
+                canSuggest={maps.length > 0 && canSuggestMap(draft)}
+                replaces={
+                  canRedoMap(draft)
+                    ? draft.mapByAi
+                      ? 'Kartan och zonerna'
+                      : 'Zonernas namn och vad de stöder'
+                    : null
+                }
               >
                 <p className="text-sm">
                   AI:n läser det ni skrev i steg 1 och föreslår en karta, vad zonerna heter och vilka
-                  argument de stöder. Har ni redan valt karta fyller den bara i zonerna. Det ni själva
-                  har valt eller skrivit ändras aldrig.
+                  argument de stöder. Har ni valt kartan själva byter den aldrig ut den.
                 </p>
-                {mapNote && (
-                  <p role="status" className="border border-accent bg-accent/10 p-3 wrap-anywhere">
-                    {mapNote}
-                  </p>
-                )}
                 {!canSuggestMap(draft) && (
                   <p className="text-sm text-muted">
                     {draft.zones.length > 0
@@ -343,23 +404,20 @@ function NewScenario({ wantedStep }) {
             <>
               <SetupAi
                 {...aiFields}
+                onOpen={loadAi}
                 title="Aktörerna med AI (valfritt)"
-                kind="sketch"
-                wait="Det tar 10 till 20 sekunder."
-                onAsk={handleSuggestActors}
-                disabled={!canSuggestActors(draft)}
+                what="aktörerna"
+                kind="actors"
+                wait="Det tar 10 till 30 sekunder."
+                note={notes.actors}
+                onAsk={askActors}
+                canSuggest={canSuggestActors(draft)}
+                replaces={hasActors(draft) ? 'Alla namn, mål, dolda mål och förmågekort' : null}
               >
                 <p className="text-sm">
-                  AI:n fyller i de namn, mål och dolda mål som är tomma. Har ni inte valt antal
-                  aktörer föreslår den det också. Det ni själva har skrivit ändras aldrig.
+                  AI:n fyller i de namn, mål, dolda mål och förmågekort som är tomma. Har ni inte valt
+                  antal aktörer föreslår den det också.
                 </p>
-                {filled?.step === 3 && (
-                  <p role="status" className="border border-accent bg-accent/10 p-3">
-                    {filled.names.length > 0
-                      ? `AI:n har fyllt i ${filled.names.join(' och ')}. Läs igenom och ändra det som inte stämmer.`
-                      : 'Allt var redan ifyllt.'}
-                  </p>
-                )}
                 {!canSuggestActors(draft) && (
                   <p className="text-sm text-muted">Alla aktörer är ifyllda.</p>
                 )}
@@ -367,43 +425,67 @@ function NewScenario({ wantedStep }) {
               <SetupActors draft={draft} onChange={change} />
             </>
           )}
+          {step === 4 && (
+            <>
+              <p className="max-w-3xl">
+                Allt här är valfritt. Det ni hoppar över går att lägga till när spelet har startat.
+              </p>
+              <SetupAi
+                {...aiFields}
+                onOpen={loadAi}
+                title="Alla detaljer med AI (valfritt)"
+                what="alla detaljer"
+                kind={blankParts(draft).length === 1 ? 'part' : 'details'}
+                redoKind={filledParts(draft).length === 1 ? 'part' : 'details'}
+                wait="Det tar ungefär en halv minut."
+                note={notes.details}
+                onAsk={(redo) =>
+                  askDetails('details', redo ? filledParts(draft) : blankParts(draft), redo)
+                }
+                canSuggest={blankParts(draft).length > 0}
+                replaces={filledParts(draft).length > 0 ? 'Alla detaljer som är ifyllda' : null}
+              >
+                <p className="text-sm">
+                  AI:n skapar delarna som är tomma. Vill ni bara ha en av dem använder ni knappen vid
+                  den delen.
+                </p>
+                <DetailsPlan draft={draft} />
+              </SetupAi>
+              <SetupDetails
+                draft={draft}
+                onChange={change}
+                notes={notes}
+                problem={problem}
+                onAsk={askDetails}
+                ai={aiFields}
+              />
+            </>
+          )}
           {step === LAST_STEP && (
             <>
               <SetupReview draft={draft} />
               <ModePicker value={draft.mode} onChange={(mode) => change({ mode })} />
-              <SetupAi
-                {...aiFields}
-                title="Detaljerna med AI (valfritt)"
-                kind="details"
-                wait="Det tar ungefär en halv minut. Stanna kvar på sidan."
-                onAsk={handleDetails}
-              >
+              {draft.mode === 'grund' && (
                 <p className="text-sm">
-                  AI:n lägger till det som saknas. Ni granskar allt innan det sparas som en mall.
-                  {draft.details && ' Ett nytt klick ersätter det senaste förslaget.'}
+                  I grundläget visas inte förmågekort, händelsekort, indikatorer och startfakta. De
+                  följer med och visas om ni byter till fullt läge.
                 </p>
-                <DetailsPlan draft={draft} />
-                {draft.details && (
-                  <div className="flex flex-wrap items-center gap-3">
-                    <Button secondary type="button" onClick={() => showDetails(true)}>
-                      Visa AI:ns senaste förslag
-                    </Button>
-                    <span className="text-sm text-muted">
-                      Det ni har ändrat i utkastet efteråt finns inte med där.
-                    </span>
-                  </div>
-                )}
-              </SetupAi>
+              )}
             </>
           )}
 
-          {error && (
+          {error && !problem && (
             <p role="alert" className="whitespace-pre-line text-red-400">
-              {error}
+              {error}{' '}
+              {errorStep && (
+                <a href={`#/nytt/${errorStep}`} className="text-accent underline underline-offset-4">
+                  Till steg {errorStep}
+                </a>
+              )}
             </p>
           )}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line pt-5">
-            <Button disabled={starting}>
+            <Button disabled={busy}>
               {step === LAST_STEP ? 'Starta spelet' : `Nästa: ${SETUP_STEPS[step]}`}
             </Button>
             {step > 1 && (
@@ -417,6 +499,21 @@ function NewScenario({ wantedStep }) {
                 Tillbaka
               </Button>
             )}
+            {step === LAST_STEP && (
+              <>
+                <Button secondary type="button" disabled={busy} onClick={handleSave}>
+                  Spara som mall
+                </Button>
+                <Button secondary type="button" disabled={busy} onClick={handleDownload}>
+                  Ladda ner som text
+                </Button>
+              </>
+            )}
+            {lastChange && (
+              <Button secondary type="button" disabled={busy} onClick={handleUndo}>
+                Ångra {lastChange.label}
+              </Button>
+            )}
             <div className="sm:ml-auto">
               <ConfirmButton
                 label="Avbryt"
@@ -428,8 +525,8 @@ function NewScenario({ wantedStep }) {
           </div>
           <p className="text-sm text-muted">
             {step === LAST_STEP
-              ? 'När spelet har startat går det inte att ändra scenariot, kartan eller aktörerna. Fakta och indikatorer lägger ni till i spelet.'
-              : 'Inget sparas förrän ni startar spelet. Laddar ni om sidan innan dess försvinner texten.'}
+              ? 'När spelet har startat går det inte att ändra scenariot, kartan eller aktörerna. En mall går att spela flera gånger. Textfilen innehåller de dolda målen, så dela den inte med spelarna.'
+              : 'Inget sparas förrän ni startar spelet eller sparar en mall i sista steget. Laddar ni om sidan innan dess försvinner texten.'}
           </p>
         </form>
       </main>
