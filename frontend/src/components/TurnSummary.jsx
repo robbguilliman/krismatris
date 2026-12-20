@@ -42,15 +42,6 @@ function TurnSummary({ scenario, turnActions, note, onWrite }) {
           )
         })}
       </ul>
-      <p className="text-sm text-muted">
-        Var det sista draget?{' '}
-        <a
-          href={`#/scenarios/${scenario.id}/report`}
-          className="font-mono text-accent underline underline-offset-4"
-        >
-          Gå till efterhandsanalysen
-        </a>
-      </p>
     </div>
   )
 }

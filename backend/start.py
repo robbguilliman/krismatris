@@ -17,7 +17,7 @@ import webbrowser
 from pathlib import Path
 from urllib.parse import quote
 
-from settings import ENV_PATH, read_setting
+from settings import read_setting, write_setting
 
 BACKEND = Path(__file__).resolve().parent
 ROOT = BACKEND.parent
@@ -88,18 +88,12 @@ def install_packages(python: Path) -> None:
         )
 
 
-def ensure_gm_code(path: Path = ENV_PATH) -> str:
+def ensure_gm_code(path: Path | None = None) -> str:
     """Koden ur .env. Saknas den skapas en stark kod som sparas där."""
     code = read_setting("GM_CODE", path)
-    if code:
-        return code
-    code = secrets.token_urlsafe(12)  # 16 tecken
-    source = path if path.exists() else path.with_name(".env.example")
-    lines = source.read_text(encoding="utf-8-sig").splitlines() if source.exists() else []
-    kept = [line for line in lines if line.partition("=")[0].strip() != "GM_CODE"]
-    place = next((n for n, line in enumerate(lines) if line.startswith("GM_CODE")), len(kept))
-    kept.insert(place, f"GM_CODE={code}")
-    path.write_text("\n".join(kept) + "\n", encoding="utf-8")
+    if not code:
+        code = secrets.token_urlsafe(12)  # 16 tecken
+        write_setting("GM_CODE", code, path)
     return code
 
 
@@ -145,6 +139,7 @@ def run_app(with_players: bool, open_browser: bool) -> None:
     port = find_port()
     # Läses av /api/network, så att appen inte visar spelarlänkar som ingen kan öppna.
     os.environ["LOCAL_ONLY"] = "" if with_players else "1"
+    os.environ["HIDE_DOCS"] = "1"  # sidan /docs är till för utvecklare
     print("\nKrigsspelsledaren startar. Webbläsaren öppnas av sig själv.")
     print(f"Adress på den här datorn: http://{THIS_COMPUTER}:{port}")
     if with_players:

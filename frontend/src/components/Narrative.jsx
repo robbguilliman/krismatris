@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { isBudgetSpent, useAi } from '../aiContext.js'
+import { isAiOff, isBudgetSpent, useAi } from '../aiContext.js'
 import { getNarrativeDraft } from '../api.js'
 import AiPrice from './AiPrice.jsx'
 import Button from './Button.jsx'
@@ -17,7 +17,7 @@ function Narrative({ actionId, narrative, onSave }) {
   const [paid, setPaid] = useState(null) // vad det senaste utkastet kostade, i kronor
   const formId = useId()
   const { status, refresh } = useAi()
-  const usesAi = status?.model !== 'none'
+  const usesAi = !isAiOff(status)
 
   // Utkastet hamnar i textrutan. Spelledaren läser, ändrar och sparar själv.
   async function handleDraft() {

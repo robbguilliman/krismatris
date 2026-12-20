@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { isBudgetSpent, useAi } from '../aiContext.js'
+import { isAiOff, isBudgetSpent, useAi } from '../aiContext.js'
 import { getAdvice } from '../api.js'
 import AiPrice from './AiPrice.jsx'
 import Button from './Button.jsx'
@@ -29,7 +29,7 @@ function AiAdvice({ actionId, advice, onAdvice, onUse }) {
     refresh() // även ett misslyckat svar kan ha kostat något
   }
 
-  if (status?.model === 'none') return null
+  if (isAiOff(status)) return null
 
   return (
     <div className="space-y-3">

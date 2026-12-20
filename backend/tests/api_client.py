@@ -14,17 +14,33 @@ def player_codes() -> list[str]:
 
 
 def request(
-    method: str, path: str, code: str | None = None, body: dict | str | None = None
+    method: str,
+    path: str,
+    code: str | None = None,
+    body: dict | str | None = None,
+    device: str = "127.0.0.1",
 ) -> tuple[int, dict | list]:
     """Skickar ett riktigt anrop genom appen, så att även reglerna vid adresserna testas."""
-    status, content = raw_request(method, path, code, body)
+    status, content = raw_request(method, path, code, body, device)
     return status, json.loads(content)
 
 
 def raw_request(
-    method: str, path: str, code: str | None = None, body: dict | str | None = None
+    method: str,
+    path: str,
+    code: str | None = None,
+    body: dict | str | None = None,
+    device: str = "127.0.0.1",
 ) -> tuple[int, bytes]:
     """Som request, men svaret tolkas inte. För filer."""
+    messages = send(method, path, code, body, device)
+    return messages[0]["status"], b"".join(message.get("body", b"") for message in messages)
+
+
+def send(
+    method: str, path: str, code: str | None, body: dict | str | None, device: str
+) -> list[dict]:
+    """Hela svaret, med huvudena i det första meddelandet. device är adressen det kommer från."""
     path, _, query = path.partition("?")
     headers = [(b"content-type", b"application/json")]
     if code is not None:
@@ -35,6 +51,8 @@ def raw_request(
         "path": path,
         "query_string": query.encode(),
         "headers": headers,
+        "client": (device, 50000),
+        "server": ("192.168.1.20", 8000),
     }
     sent: list[dict] = []
     content = body if isinstance(body, str) else json.dumps(body or {})  # text skickas som den är
@@ -46,9 +64,8 @@ def raw_request(
             await asyncio.Event().wait()  # webbläsaren väntar på svaret och skickar inget mer
         return unread.pop()
 
-    async def send(message: dict) -> None:
+    async def collect(message: dict) -> None:
         sent.append(message)
 
-    asyncio.run(main.app(scope, receive, send))
-    answer = b"".join(message.get("body", b"") for message in sent)
-    return sent[0]["status"], answer
+    asyncio.run(main.app(scope, receive, collect))
+    return sent

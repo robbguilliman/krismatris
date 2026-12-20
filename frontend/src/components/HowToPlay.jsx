@@ -74,7 +74,7 @@ const TOPICS = [
   },
   {
     name: 'Efter spelet',
-    text: 'Öppna efterhandsanalysen och avsluta omgången. Då får spelarna tre frågor på sin skärm. Avslöja målen när alla har svarat. Gör sedan lärdomarna till åtgärder och visa presentationen.',
+    text: 'Klicka på Avsluta spelet i steget Klart. Då får spelarna tre frågor på sin skärm. Avslöja målen när alla har svarat. Gör sedan lärdomarna till åtgärder och visa presentationen.',
   },
 ]
 

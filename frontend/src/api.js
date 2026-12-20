@@ -264,6 +264,11 @@ export const updateAnalysis = (partId, changes) =>
   request(`/ai-analyses/${partId}`, 'PATCH', changes)
 
 // AI-hjälpen i Nytt scenario: priserna, fylla i det tomma, och skapa kort och karta. Inget sparas.
+// AI:n i hela appen: { has_key, enabled, locked, off_reason, can_save_key }. Nyckeln skickas bara åt ett håll.
+export const getAiSettings = () => request('/settings/ai')
+// changes kan innehålla enabled och api_key (tom text tar bort nyckeln)
+export const updateAiSettings = (changes) => request('/settings/ai', 'PATCH', changes)
+
 export const getAiSetup = () => request('/ai')
 export const fillSketch = (draft) => request('/ai/sketch', 'POST', draft)
 export const createDetails = (draft) => request('/ai/details', 'POST', draft)

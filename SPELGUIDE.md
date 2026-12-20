@@ -32,7 +32,7 @@ Mer behövs inte. Ni kan skriva in allas handlingar själva, utan spelarlänkar.
 | Publik | ingen kod | startsidan och projektorn |
 
 Koderna finns för att ingen ska öppna fel vy av misstag. Trafiken är inte krypterad, så använd ett nätverk ni
-litar på.
+litar på. Mer står i [SÄKERHET.md](SÄKERHET.md).
 
 ### Spelledarkoden
 
@@ -40,7 +40,7 @@ Startfilen skapar koden och loggar in er, så ni behöver normalt aldrig skriva 
 
 Koden står efter `GM_CODE=` i filen `backend/.env`. Ni behöver den om ni öppnar er vy i en annan webbläsare.
 
-- **Ändra koden:** skriv en ny i filen och spara. Använd a–z, siffror och bindestreck.
+- **Ändra koden:** skriv en ny i filen och spara. Använd minst 12 tecken: a–z, siffror och bindestreck.
 - **Logga in igen:** stäng det svarta fönstret och dubbelklicka på startfilen.
 
 ### Projektorn
@@ -70,7 +70,7 @@ Spelarnas mobiler ger bara ett svagt ljud när den egna handlingen är inlämnad
 1. Anslut alla enheter till samma wifi.
 2. Starta appen med **`starta-med-spelare`**. Med `starta` når bara er egen dator den.
 3. Frågar Windows om Python får använda nätverket, välj **Tillåt** för privata nätverk.
-4. Klicka **Bjud in spelare** i spelets första steg, eller under **Inställningar**.
+4. Klicka **Bjud in spelare** bland verktygen till vänster. Den finns där under hela spelet.
 5. Klicka **Visa QR-kod** vid en aktör och låt spelaren skanna den med mobilens kamera. Eller klicka **Kopiera länk** och
    skicka länken.
 6. Be spelaren kontrollera att rätt aktör står överst.
@@ -153,7 +153,7 @@ markörer och sparade förflyttningar finns inte, så skriv flyttarna i berätte
 | Var | Vad |
 |---|---|
 | **Överst** | de fem stegen i draget. Klicka på ett klart steg för att titta tillbaka |
-| **Till vänster** | aktörerna, och under dem **Ingrip**, **Anteckningar**, **Tidigare drag** och **Så spelar ni** |
+| **Till vänster** | aktörerna, och under dem **Bjud in spelare**, **Ingrip**, **Anteckningar**, **Tidigare drag** och **Så spelar ni** |
 | **I mitten** | det som ska göras nu |
 | **Till höger** | kartan, och i fullt läge även fakta och indikatorer |
 | **Längst ned** | **huvudknappen**. Bredvid finns ibland en länk för att gå vidare i förtid |
@@ -216,9 +216,17 @@ Markörerna är låsta tills en handling i draget är avgjord, och låses igen i
 
 ![Steg 5: en sammanfattning av dragets handlingar, lyckade och misslyckade, och knappen Starta drag 2](screenshots/steg5-klart.png)
 
-Här står allt som hände i draget. Skriv berättelser som saknas och klicka **Starta drag 2**.
+Här står allt som hände i draget. Skriv berättelser som saknas och klicka **Starta drag 2**. Är ni färdiga med hela spelet klickar ni
+**Avsluta spelet** bredvid, se [Avslutningen](#6-avslutningen).
 
 Avslutar ni draget med oavgjorda handlingar får de stämpeln **UTGICK** och räknas varken som lyckade eller misslyckade.
+
+### Ta en paus
+
+Öppna **Tidigare drag** och klicka **Analysen hittills**. Där ser ni utfall per aktör, indikatorernas utveckling och insikterna så
+långt. Spelet avslutas inte, och dolda mål går inte att avslöja därifrån. **Tillbaka till spelet** finns överst.
+
+Ta pausen mellan dragen om ni visar sidan för gruppen. Mitt i ett drag syns även handlingar som ni inte har avslöjat än.
 
 ### Håll läget uppdaterat (fullt läge)
 
@@ -287,12 +295,16 @@ startar ni en ny omgång i stället.
 
 ## 6. Avslutningen
 
-Öppna **Inställningar** och **Visa efterhandsanalys (AAR)**. Räkna med att samtalet här tar tid, det är spelets
-egentliga resultat.
+Klicka **Avsluta spelet** i steget **Klart** och sedan **Ja, avsluta spelet**. Ni kommer direkt till efterhandsanalysen, och
+projektorn visar att spelet är slut. Räkna med att samtalet här tar tid, det är spelets egentliga resultat.
+
+Måste ni sluta mitt i ett drag finns **Avsluta spelet** också uppe till höger, i alla steg. Det som inte är avgjort ligger kvar, så
+ni kan öppna omgången igen och fortsätta.
 
 Rutan **Avslutningen** överst på sidan har stegen i ordning:
 
-1. **Avsluta omgång.** Den flyttas till Avslutade omgångar på startsidan och går att öppna igen.
+1. **Avsluta omgången.** Det är redan gjort om ni klickade på Avsluta spelet. Omgången ligger under Avslutade omgångar på
+   startsidan. **Öppna omgången igen** tar er tillbaka till spelet.
 2. **Spelarna svarar** på tre frågor på sin egen skärm: vad de ville, vad de trodde om de andra och vad som överraskade.
    Ni ser hur många som har svarat och vilka ni väntar på, men inte vad de skriver. En aktör som ni styr får inga frågor.
 3. **Avslöja dolda mål.** Då låses svaren och visas för alla. Saknas något svar får ni en varning, men det går att
@@ -348,14 +360,17 @@ Kryssa i vad som ska med. Varje bild visar sin källa.
 
 Hela spelet fungerar utan AI. AI:n avgör aldrig något och ser aldrig de dolda målen under spelet.
 
-**Slå på den:** klistra in en API-nyckel från [Claude Console](https://platform.claude.com) efter
-`ANTHROPIC_API_KEY=` i `backend/.env`. Välj sedan modell under **Inställningar**, **AI och kostnad**. **Ingen AI** döljer
-knapparna.
+**Slå på den:** klicka på **AI-inställningar** längst ned på startsidan och klistra in en API-nyckel från
+[Claude Console](https://platform.claude.com). Det går bara på datorn som kör appen. Välj sedan modell i spelet, under
+**Inställningar**, **AI och kostnad**.
+
+**Stäng av den:** **Ingen AI** döljer knapparna i omgången. Kryssa ur **Tillåt AI i appen** så gäller det alla omgångar. Utan
+nyckel är AI:n av.
 
 **Vad den kostar:** bara när ni klickar på en AI-knapp. Priset står bredvid. När månadens tak är nått, 50 kr om ni inte
 ändrar det, svarar AI:n inte och spelet fortsätter som vanligt. Se [KOSTNADER.md](KOSTNADER.md).
 
-**Skriv inga känsliga uppgifter.** Texterna skickas till Anthropic.
+**Skriv inga känsliga uppgifter.** Texterna skickas till Anthropic, se [SÄKERHET.md](SÄKERHET.md).
 
 | När | Vad AI:n gör | Vad ni gör |
 |---|---|---|
@@ -390,7 +405,7 @@ Avsluta omgången och avslöja de dolda målen först. Prata helst igenom spelet
 | "Windows skyddade datorn" | Klicka **Mer information** och **Kör ändå**. Windows varnar för nedladdade startfiler som det inte känner igen |
 | "Python saknas på den här datorn" | Installera Python från python.org och kryssa i **Add python.exe to PATH** |
 | "Filerna saknas" | Startfilen kördes inne i zip-filen. Högerklicka på zip-filen och välj **Extrahera alla** |
-| "Paketen gick inte att installera" | Datorn har en annan version än Python 3.14 och saknar internet. Anslut den, eller installera 3.14 |
+| "Paketen gick inte att installera" | Datorn har en annan version än Python 3.14 eller 3.15 och saknar internet. Anslut den, eller installera 3.15 |
 | "Appen får inte skriva i sin mapp" | Flytta mappen till Dokument |
 | Webbläsaren öppnas inte | Öppna adressen som står i det svarta fönstret |
 | Appen öppnades två gånger | Stäng det ena svarta fönstret. Båda använder samma sparade spel |
@@ -409,6 +424,7 @@ Avsluta omgången och avslöja de dolda målen först. Prata helst igenom spelet
 | Fortfarande stopp | Kontrollera att wifi-nätet är inställt som **Privat** i Windows |
 | Fel adress i länken | Välj en annan adress under **Bjud in spelare** och skanna eller kopiera igen |
 | Inget hjälper på ett gäst- eller skolnät | Nätet kan blockera trafik mellan enheter. Dela ett nät från en mobil och anslut alla till det |
+| "För många felaktiga koder" | Enheten är spärrad i tio minuter. Det svarta fönstret visar vilken. Bråttom: stäng fönstret och starta appen igen |
 | "Länken gäller inte" | Hela länken kom inte med. Kopiera den på nytt |
 | "Omgången finns inte längre" | Omgången är borttagen. Starta en ny och skicka nya länkar |
 

@@ -1,5 +1,8 @@
+import Background from './Background.jsx'
+
 // Lägesfältet överst: drag (eller annan etikett), titel, analysfråga och bakgrund.
-function SituationBar({ label, scenario, children }) {
+// foldBackground visar bakgrunden hopfälld, så att resten av sidan får plats.
+function SituationBar({ label, scenario, foldBackground = false, children }) {
   return (
     <section className="panel grid md:grid-cols-[auto_1fr]">
       <div className="flex items-center justify-center border-b border-line bg-accent/10 px-8 py-4 max-md:py-2 md:border-r md:border-b-0">
@@ -16,7 +19,8 @@ function SituationBar({ label, scenario, children }) {
             <p className="max-w-5xl text-xl">{scenario.question}</p>
           </div>
         )}
-        {scenario.background && (
+        {scenario.background && foldBackground && <Background text={scenario.background} />}
+        {scenario.background && !foldBackground && (
           <p className="max-w-5xl whitespace-pre-line text-muted">{scenario.background}</p>
         )}
       </div>

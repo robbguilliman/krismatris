@@ -1,4 +1,5 @@
 const TOOLS = [
+  ['bjudin', 'Bjud in spelare', 'Länkar och QR-koder'],
   ['ingrip', 'Ingrip', 'Något oväntat händer'],
   ['anteckningar', 'Anteckningar', 'Syns bara för dig'],
   ['tidigare', 'Tidigare drag', 'Vad har hänt?'],

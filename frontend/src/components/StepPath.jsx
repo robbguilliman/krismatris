@@ -38,7 +38,7 @@ function StepPath({ step, view = step, onView, large = false }) {
               {index > 0 && (
                 <span
                   aria-hidden="true"
-                  className={`mx-2 h-0.5 w-2 xl:w-7 ${number <= step ? 'bg-accent' : 'bg-line'}`}
+                  className={`h-0.5 ${large ? 'mx-2 w-2 xl:w-7' : 'mx-1 w-2 min-[90rem]:mx-2 min-[90rem]:w-7'} ${number <= step ? 'bg-accent' : 'bg-line'}`}
                 />
               )}
               {onView && (done || (current && view !== step)) ? (
