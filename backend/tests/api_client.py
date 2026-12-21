@@ -17,7 +17,7 @@ def request(
     method: str,
     path: str,
     code: str | None = None,
-    body: dict | str | None = None,
+    body: dict | str | bytes | None = None,
     device: str = "127.0.0.1",
 ) -> tuple[int, dict | list]:
     """Skickar ett riktigt anrop genom appen, så att även reglerna vid adresserna testas."""
@@ -29,7 +29,7 @@ def raw_request(
     method: str,
     path: str,
     code: str | None = None,
-    body: dict | str | None = None,
+    body: dict | str | bytes | None = None,
     device: str = "127.0.0.1",
 ) -> tuple[int, bytes]:
     """Som request, men svaret tolkas inte. För filer."""
@@ -38,7 +38,7 @@ def raw_request(
 
 
 def send(
-    method: str, path: str, code: str | None, body: dict | str | None, device: str
+    method: str, path: str, code: str | None, body: dict | str | bytes | None, device: str
 ) -> list[dict]:
     """Hela svaret, med huvudena i det första meddelandet. device är adressen det kommer från."""
     path, _, query = path.partition("?")
@@ -55,9 +55,12 @@ def send(
         "server": ("192.168.1.20", 8000),
     }
     sent: list[dict] = []
-    content = body if isinstance(body, str) else json.dumps(body or {})  # text skickas som den är
+    if isinstance(body, bytes):
+        raw = body
+    else:
+        raw = (body if isinstance(body, str) else json.dumps(body or {})).encode()
 
-    unread = [{"type": "http.request", "body": content.encode()}]
+    unread = [{"type": "http.request", "body": raw}]
 
     async def receive() -> dict:
         if not unread:

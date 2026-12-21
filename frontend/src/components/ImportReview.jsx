@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getMapTemplates } from '../api.js'
 import Button from './Button.jsx'
+import CustomMapUpload from './CustomMapUpload.jsx' // agy: egen kartbild vid import
 import MapPicker from './MapPicker.jsx'
 import MaterialReview from './MaterialReview.jsx'
 import ScenarioReview from './ScenarioReview.jsx'
@@ -11,7 +12,16 @@ import { fileName, saveFile } from './saveFile.js'
 // Hur appen har tolkat underlaget, innan något sparas. preview kommer från backend.
 // onPickMap(id) tolkar underlaget på en annan karta, null = ingen karta.
 // onSave sparar mallen, och onEdit går tillbaka till texten.
-function ImportReview({ preview, busy, error, onPickMap, onSave, onEdit }) {
+function ImportReview({
+  preview,
+  customMap = null,
+  busy,
+  error,
+  onPickMap,
+  onCustomMap,
+  onSave,
+  onEdit,
+}) {
   const [maps, setMaps] = useState([])
   const [picking, setPicking] = useState(false)
   const [mapError, setMapError] = useState(null)
@@ -29,9 +39,26 @@ function ImportReview({ preview, busy, error, onPickMap, onSave, onEdit }) {
   const suggested = maps.find((template) => template.id === preview.suggested_map)
   const colorOf = (name) => content.actors.find((actor) => actor.name === name)?.color
 
-  // undefined = inget val än, null = ingen karta
+  // undefined = inget val än, 'custom' = egen kartbild, null = ingen karta
   let chosenId
-  if (mapChosen) chosenId = hasMap ? content.map_template : null
+  if (customMap) chosenId = 'custom'
+  else if (mapChosen) chosenId = hasMap ? content.map_template : null
+  const needsCustomImage = Boolean(customMap && !customMap.imageId)
+  const shownTokens =
+    customMap?.imageId && customMap.overlay === 'none'
+      ? content.actors.map((actor, index) => ({
+          label: actor.name.slice(0, 40),
+          actor: actor.name,
+          x: 18 + index * 12,
+          y: index % 2 === 0 ? 32 : 64,
+          confirmed: true,
+          color: actor.color,
+        }))
+      : content.tokens.map((token, index) => ({
+          ...token,
+          ...places[index],
+          color: colorOf(token.actor),
+        }))
 
   const tokensOf = (name) =>
     content.tokens
@@ -51,21 +78,19 @@ function ImportReview({ preview, busy, error, onPickMap, onSave, onEdit }) {
 
       <ScenarioReview
         scenario={content}
-        map={mapChosen && !hasMap ? null : mapChosen && map}
-        zones={zones}
-        tokens={content.tokens.map((token, index) => ({
-          ...token,
-          ...places[index],
-          color: colorOf(token.actor),
-        }))}
+        map={customMap ? null : mapChosen && !hasMap ? null : mapChosen && map}
+        mapImageId={customMap?.imageId ?? null}
+        mapOverlay={customMap?.overlay ?? 'none'}
+        zones={customMap?.overlay === 'none' ? [] : zones}
+        tokens={shownTokens}
         actors={content.actors.map((actor) => ({
           ...actor,
           place:
-            mapChosen && tokensOf(actor.name) && `Markörer: ${tokensOf(actor.name)}`,
+            !customMap && mapChosen && tokensOf(actor.name) && `Markörer: ${tokensOf(actor.name)}`,
         }))}
         afterMap={
           <div className="space-y-3">
-            {!mapChosen && (
+            {!mapChosen && !customMap && (
               <div className="border border-accent bg-accent/10 p-4">
                 <p className="font-bold">Underlaget säger inte vilken karta ni vill ha. Välj en.</p>
                 {suggested && (
@@ -73,14 +98,14 @@ function ImportReview({ preview, busy, error, onPickMap, onSave, onEdit }) {
                 )}
               </div>
             )}
-            {preview.moved_zones.length > 0 && (
+            {preview.moved_zones.length > 0 && !customMap && (
               <p>
                 Dessa zoner fick en ny plats, eftersom kartan inte har den gamla:{' '}
                 <strong>{preview.moved_zones.join(', ')}</strong>.
               </p>
             )}
             {mapError && <p className="text-red-400">{mapError}</p>}
-            {mapChosen && (
+            {(mapChosen || customMap) && (
               <Button
                 secondary
                 type="button"
@@ -90,8 +115,18 @@ function ImportReview({ preview, busy, error, onPickMap, onSave, onEdit }) {
                 {picking ? 'Stäng kartvalet' : 'Byt karta'}
               </Button>
             )}
-            {(picking || !mapChosen) && (
-              <MapPicker maps={maps} value={chosenId} onChange={onPickMap} />
+            {(picking || !mapChosen || needsCustomImage) && (
+              <>
+                <MapPicker maps={maps} allowCustom value={chosenId} onChange={onPickMap} />
+                {customMap && onCustomMap && (
+                  <CustomMapUpload
+                    imageId={customMap.imageId}
+                    overlay={customMap.overlay}
+                    zones={customMap.overlay === 'none' ? [] : zones}
+                    onChange={onCustomMap}
+                  />
+                )}
+              </>
             )}
           </div>
         }
@@ -114,7 +149,7 @@ function ImportReview({ preview, busy, error, onPickMap, onSave, onEdit }) {
         </div>
       )}
       <div className="flex flex-wrap items-center gap-3 border-t border-line pt-5">
-        <Button type="button" disabled={busy || !mapChosen} onClick={onSave}>
+        <Button type="button" disabled={busy || (!mapChosen && !customMap) || needsCustomImage} onClick={onSave}>
           Spara som mall
         </Button>
         <Button secondary type="button" disabled={busy} onClick={onEdit}>
@@ -127,7 +162,8 @@ function ImportReview({ preview, busy, error, onPickMap, onSave, onEdit }) {
         >
           Ladda ner som text
         </Button>
-        {!mapChosen && <span className="text-sm text-muted">Välj karta först.</span>}
+        {!mapChosen && !customMap && <span className="text-sm text-muted">Välj karta först.</span>}
+        {needsCustomImage && <span className="text-sm text-muted">Ladda upp en egen kartbild först.</span>}
       </div>
       <p className="text-sm text-muted">
         Textfilen innehåller de dolda målen. Dela den inte med spelarna.

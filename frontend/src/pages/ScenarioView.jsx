@@ -44,6 +44,7 @@ import ActorList from '../components/ActorList.jsx'
 import AiPanel from '../components/AiPanel.jsx'
 import Background from '../components/Background.jsx'
 import Crosshair from '../components/Crosshair.jsx'
+import CustomMapUpload from '../components/CustomMapUpload.jsx' // agy: egen kartbild i omgången
 import DecisionTimer from '../components/DecisionTimer.jsx' // agy: mjuk beslutstimer
 import EventDeck from '../components/EventDeck.jsx'
 import FinishGame from '../components/FinishGame.jsx'
@@ -653,6 +654,8 @@ function ScenarioView({ scenarioId }) {
                       tokens={scenario.tokens}
                       zones={scenario.zones}
                       mapTemplate={scenario.map_template}
+                      mapImageId={scenario.map_image_id}
+                      mapOverlay={scenario.map_overlay}
                       zoneHelp
                       compact={!enlarged}
                       moveRule={moveRule}
@@ -795,6 +798,24 @@ function ScenarioView({ scenarioId }) {
           </ToolDialog>
           <ToolDialog {...dialog('ai', 'AI och kostnad')}>
             <AiPanel onUpdate={(changes) => runAndReload(() => updateAi(scenarioId, changes))} />
+          </ToolDialog>
+          <ToolDialog {...dialog('egen-karta', 'Egen kartbild')}>
+            <CustomMapUpload
+              imageId={scenario.map_image_id}
+              overlay={scenario.map_overlay || 'none'}
+              zones={scenario.zones}
+              canRemove
+              onChange={({ mapImageId, mapOverlay }) =>
+                runAndReload(() =>
+                  updateScenario(scenarioId, { map_image_id: mapImageId, map_overlay: mapOverlay }),
+                )
+              }
+              onRemove={() =>
+                runAndReload(() =>
+                  updateScenario(scenarioId, { map_image_id: null, map_overlay: 'none' }),
+                )
+              }
+            />
           </ToolDialog>
           {showsIndicators && (
             <ToolDialog {...dialog('indikatorer', 'Indikatorer')}>

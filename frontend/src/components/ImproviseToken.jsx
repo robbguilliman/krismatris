@@ -38,6 +38,8 @@ function ImproviseToken({ fields, scenario, onChange }) {
       </div>
       <PlacePicker
         mapTemplate={scenario.map_template}
+        mapImageId={scenario.map_image_id}
+        mapOverlay={scenario.map_overlay}
         zones={scenario.zones}
         tokens={scenario.tokens}
         actors={scenario.actors}

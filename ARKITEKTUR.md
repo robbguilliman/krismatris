@@ -231,9 +231,13 @@ och hovring.
 och scenariot anger inga zoner. Hexagonernas ytor går in i varandra. Därför väljer `zone_at` (och
 `zoneAt.js`) den zon vars mitt är närmast.
 
-`has_map` avgör om kartan visas: när scenariot har markörer, eller innan det finns aktörer. En ny
-aktör får en markör när kartan visas. Med `with_map: false` startar en omgång utan markörer, för
+`has_map` avgör om kartan visas: när scenariot har markörer, en egen kartbild (`map_image_id`), eller innan det finns aktörer. En ny
+aktör får en markör när kartan visas. Med `with_map: false` startar en omgång utan markörer och utan egen kartbild, för
 grupper med en egen karta i rummet. Zonerna finns kvar, och `OwnMap` visar platserna i stället.
+
+Egna kartbilder (`POST /api/map-images` för spelledaren, `GET /api/map-images/{id}` öppen för läsning) kontrolleras via
+filhuvud (*magic bytes*: bara PNG, JPG och WebP, max 5 MB, aldrig SVG) och lagras i `map_images` i SQLite. De ritas av
+`MapBackdrop.jsx` i sina riktiga proportioner med valfritt rutnät (`blank`), hexagonnät (`hex`) eller fri yta (`none`).
 
 En ny karta: 1) lägg till den i `MAP_TEMPLATES`, 2) rita en SVG och lägg den i `mapDrawings.js`,
 3) beskriv platserna i `underlag.txt` och `ai-instruktion.txt`, 4) lägg ett exempelscenario i

@@ -126,6 +126,15 @@ class HealthResponse(BaseModel):
 
 
 ScenarioStatus = Literal["active", "finished"]
+MapOverlay = Literal["none", "blank", "hex"]
+
+
+class MapImage(BaseModel):
+    """agy: En uppladdad egen kartbild (PNG, JPG eller WebP)."""
+
+    id: str
+    url: str
+    mime_type: str
 
 
 class ZoneCreate(BaseModel):
@@ -153,6 +162,8 @@ class ScenarioCreate(BaseModel):
     question: str = ""
     time_scale: str = ""  # agy: valfri tidsram för scenariot
     map_template: str | None = None  # None = ingen karta i appen
+    map_image_id: str | None = None  # agy: uppladdad egen kartbild
+    map_overlay: MapOverlay = "none"  # agy: rutnät/hexagonnät ovanpå egen bild
     zones: list[ZoneCreate] = []
     mode: Mode = "full"
     actors: list[ActorSetup] = []  # tom = läggs till efteråt
@@ -177,6 +188,8 @@ class Scenario(BaseModel):
     revealed_turn: int  # handlingarna är avslöjade till och med det här draget
     revision: int  # ökar vid varje ändring i scenariot
     map_template: str  # vilken karta som ritas, se MAP_TEMPLATES i zones.py
+    map_image_id: str | None = None  # agy: uppladdad egen kartbild
+    map_overlay: MapOverlay = "none"  # agy: rutnät/hexagonnät ovanpå egen bild
     mode: Mode  # vilka funktioner som är på, se features.py
     start_mode: Mode  # dit nollställningen går tillbaka
     time_scale: str = ""  # agy: valfri grundtidsram för scenariot
@@ -214,6 +227,8 @@ class Template(BaseModel):
     actors: list[ActorLabel]
     map_template: str
     map_name: str | None  # None = mallen saknar karta, eftersom den inte har några markörer
+    map_image_id: str | None = None  # agy: egen kartbild i mallen
+    map_overlay: MapOverlay = "none"
     zones: list[Zone]  # till bilden av kartan
 
 
@@ -271,6 +286,8 @@ class ScenarioUpdate(BaseModel):
     turn_label: Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)] | None = None
     timer_action: Literal["start", "pause", "resume", "clear"] | None = None
     timer_seconds: int | None = Field(default=None, ge=10, le=7_200)
+    map_image_id: str | None = None
+    map_overlay: MapOverlay | None = None
 
     @model_validator(mode="after")
     def check_timer(self) -> Self:

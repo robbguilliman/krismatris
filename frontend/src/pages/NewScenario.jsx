@@ -14,6 +14,7 @@ import {
 import AiSettings from '../components/AiSettings.jsx' // agy
 import Button from '../components/Button.jsx'
 import ConfirmButton from '../components/ConfirmButton.jsx'
+import CustomMapUpload from '../components/CustomMapUpload.jsx' // agy: egen kartbild
 import DetailsPlan from '../components/DetailsPlan.jsx'
 import MapPicker from '../components/MapPicker.jsx'
 import ModePicker from '../components/ModePicker.jsx'
@@ -38,6 +39,7 @@ import {
   stepOfError,
   toPackage,
   toScenario,
+  usedZones,
   zonesOf,
 } from '../components/setupDraft.js'
 import { remember, undoLast } from '../components/setupHistory.js'
@@ -211,9 +213,22 @@ function NewScenario({ wantedStep }) {
     )
 
   function handleMap(id) {
+    if (id === 'custom') {
+      const overlay = draft.mapOverlay || 'blank'
+      const map = overlay === 'none' ? null : (maps.find((option) => option.id === overlay) ?? null)
+      change({ customMap: true, map, zones: [], mapChosen: true, mapByAi: false })
+      setNotes((old) => ({ ...old, map: null }))
+      return
+    }
     const map = maps.find((option) => option.id === id) ?? null
-    change({ map, zones: zonesOf(map), mapChosen: true, mapByAi: false })
+    change({ customMap: false, map, zones: zonesOf(map), mapChosen: true, mapByAi: false })
     setNotes((old) => ({ ...old, map: null }))
+  }
+
+  function handleCustomMap({ mapImageId, mapOverlay }) {
+    const map =
+      mapOverlay === 'none' ? null : (maps.find((option) => option.id === mapOverlay) ?? null)
+    change({ customMap: true, mapImageId, mapOverlay, map, zones: [], mapChosen: true, mapByAi: false })
   }
 
   async function run(work) {
@@ -403,19 +418,28 @@ function NewScenario({ wantedStep }) {
               {/* undefined = inget är valt, så att ingen karta inte ser ut som ett val. */}
               <MapPicker
                 maps={maps}
-                value={draft.mapChosen ? (draft.map?.id ?? null) : undefined}
+                allowCustom
+                value={draft.customMap ? 'custom' : draft.mapChosen ? (draft.map?.id ?? null) : undefined}
                 onChange={handleMap}
               />
+              {draft.customMap && (
+                <CustomMapUpload
+                  imageId={draft.mapImageId}
+                  overlay={draft.mapOverlay}
+                  zones={usedZones(draft)}
+                  onChange={handleCustomMap}
+                />
+              )}
               {!draft.mapChosen && (
                 <p className="text-sm text-muted">Väljer ni inget spelar ni utan karta i appen.</p>
               )}
-              {draft.map?.fixed && (
+              {!draft.customMap && draft.map?.fixed && (
                 <p className="text-sm text-muted">
                   Platserna heter A1 till H6, så att ni kan säga var något är. Ni bestämmer själva
                   vad de betyder.
                 </p>
               )}
-              {draft.zones.length > 0 && (
+              {!draft.customMap && draft.zones.length > 0 && (
                 <ZoneFields zones={draft.zones} onChange={(zones) => change({ zones })} />
               )}
             </>

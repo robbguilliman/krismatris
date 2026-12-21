@@ -29,7 +29,7 @@ async function askOnce() {
 // read tolkar svaret, till exempel som en fil.
 async function send(path, method, body, code, read = (response) => response.json()) {
   const headers = {}
-  if (body) headers['Content-Type'] = 'application/json'
+  if (body && !(body instanceof Blob)) headers['Content-Type'] = 'application/json'
   if (code) headers['X-Access-Code'] = code
   const response = await fetch(`/api${path}`, {
     method,
@@ -180,6 +180,9 @@ export const getJudgments = (key) => request(`/templates/${key}/advisor-export`)
 
 // Kartorna som ett underlag kan välja mellan, med platserna på varje karta.
 export const getMapTemplates = () => request('/map-templates')
+
+// agy: Laddar upp en egen kartbild (PNG, JPG eller WebP, högst 5 MB).
+export const uploadMapImage = (file) => requestWithCode('/map-images', 'POST', file)
 
 // Hur ett underlag tolkas. Inget sparas. mapId byter karta, null = ingen karta i appen och
 // undefined = det som står i underlaget.

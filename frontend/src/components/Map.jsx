@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import Button from './Button.jsx'
+import MapBackdrop from './MapBackdrop.jsx' // agy: stöd för egen kartbild + inbyggda kartor
 import RadarRing from './RadarRing.jsx'
 import Token from './Token.jsx'
 import ZoneList from './ZoneList.jsx'
 import { useFeature } from '../features.js'
-import { MAP_DRAWINGS } from './mapDrawings.js'
 import { nearbyTokens } from './nearby.js'
 import { zoneAt } from './zoneAt.js'
 
@@ -36,6 +36,9 @@ function Map({
   actors,
   zones,
   mapTemplate,
+  mapImageId = null,
+  mapOverlay = 'none',
+  onImageRatio,
   zoneHelp = false,
   compact = false,
   moveRule,
@@ -51,7 +54,6 @@ function Map({
   const showsRadar = useFeature('radar')
   const ownerSeesHidden = useFeature('hidden_tokens')
   const grab = useRef(null) // var draget började
-  const Drawing = MAP_DRAWINGS[mapTemplate]
   const selectedId = selection?.tokenId ?? null
   const selected = tokens.find((token) => token.id === selectedId)
   const locked = moveRule === 'locked'
@@ -155,7 +157,15 @@ function Map({
         onClick={handleMapClick}
         className={`@container relative overflow-hidden ${selected ? 'cursor-crosshair' : ''}`}
       >
-        <Drawing zones={zones} zoneHelp={zoneHelp} activeZone={activeZone} />
+        <MapBackdrop
+          mapTemplate={mapTemplate}
+          mapImageId={mapImageId}
+          mapOverlay={mapOverlay}
+          zones={zones}
+          zoneHelp={zoneHelp}
+          activeZone={activeZone}
+          onImageRatio={onImageRatio}
+        />
         {showsRadar && radarToken && (
           <RadarRing x={radarToken.x} y={radarToken.y} gliding={!drag} />
         )}

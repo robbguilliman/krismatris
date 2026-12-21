@@ -6,7 +6,15 @@ from datetime import UTC, datetime, timedelta
 from fastapi import APIRouter, HTTPException
 from pydantic import ValidationError
 
-from db import delete_scenario, insert_zones, mark_changed, open_db, reset_scenario
+from db import (
+    cleanup_unused_map_images,
+    delete_scenario,
+    insert_token,
+    insert_zones,
+    mark_changed,
+    open_db,
+    reset_scenario,
+)
 from features import is_on
 from models import (
     MAX_TOKEN_LABEL,
@@ -80,6 +88,15 @@ def list_scenarios() -> list[ScenarioSummary]:
         ]
 
 
+def require_map_image(connection, image_id: str | None) -> None:
+    """agy: Kontrollerar att den angivna uppladdade kartbilden finns."""
+    if image_id is None:
+        return
+    row = connection.execute("SELECT 1 FROM map_images WHERE id = ?", (image_id,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=400, detail="Kartbilden finns inte")
+
+
 @router.post("/api/scenarios", status_code=201, dependencies=GM_ONLY)
 def create_scenario(scenario: ScenarioCreate) -> Scenario:
     """Ett scenario utan mall, med den valda kartan och alla aktörer på en gång. Är något fel
@@ -88,19 +105,29 @@ def create_scenario(scenario: ScenarioCreate) -> Scenario:
     if scenario.actors:
         package = build_package(scenario, zones)
         with open_db() as connection:
+            require_map_image(connection, package.map_image_id)
             scenario_id = create_scenario_from_package(connection, package)
             return Scenario(**fetch_scenario(connection, scenario_id))
     with open_db() as connection:
+        require_map_image(connection, scenario.map_image_id)
+        map_template = (
+            scenario.map_overlay
+            if scenario.map_image_id and scenario.map_overlay in ("blank", "hex")
+            else scenario.map_template or DEFAULT_MAP
+        )
         scenario_id = connection.execute(
             """INSERT INTO scenarios
-                   (title, background, question, time_scale, map_template, mode, start_mode)
-               VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                   (title, background, question, time_scale, map_template,
+                    map_image_id, map_overlay, mode, start_mode)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 scenario.title,
                 scenario.background,
                 scenario.question,
                 scenario.time_scale.strip()[:300],
-                scenario.map_template or DEFAULT_MAP,
+                map_template,
+                scenario.map_image_id,
+                scenario.map_overlay if scenario.map_image_id else "none",
                 scenario.mode,
                 scenario.mode,
             ),
@@ -115,6 +142,11 @@ def build_package(scenario: ScenarioCreate, zones: list[Zone]) -> ScenarioPackag
     details = scenario.model_dump(
         include={"event_cards", "indicators", "start_facts", "ai_background", "ai_criteria"}
     )
+    map_template = (
+        scenario.map_overlay
+        if scenario.map_image_id and scenario.map_overlay in ("blank", "hex")
+        else scenario.map_template or DEFAULT_MAP
+    )
     tokens = scenario.tokens if scenario.tokens is not None else start_tokens(scenario, zones)
     content = {
         "title": scenario.title,
@@ -122,8 +154,10 @@ def build_package(scenario: ScenarioCreate, zones: list[Zone]) -> ScenarioPackag
         "question": scenario.question,
         "time_scale": scenario.time_scale,
         "default_mode": scenario.mode,
-        "map_template": scenario.map_template or DEFAULT_MAP,
-        "zones": [zone.model_dump() for zone in scenario.zones],
+        "map_template": map_template,
+        "map_image_id": scenario.map_image_id,
+        "map_overlay": scenario.map_overlay if scenario.map_image_id else "none",
+        "zones": [] if scenario.map_image_id else [zone.model_dump() for zone in scenario.zones],
         "actors": [actor.model_dump(exclude={"x", "y"}) for actor in scenario.actors],
         "tokens": tokens,
         **details,
@@ -136,21 +170,30 @@ def build_package(scenario: ScenarioCreate, zones: list[Zone]) -> ScenarioPackag
 
 def start_tokens(scenario: ScenarioCreate, zones: list[Zone]) -> list[dict]:
     """En markör per aktör, där den har valt att börja."""
+    has_free_custom = bool(scenario.map_image_id and scenario.map_overlay == "none")
+    if not zones and not has_free_custom:
+        return []
     tokens = []
-    for index, actor in enumerate(scenario.actors if zones else []):
+    for index, actor in enumerate(scenario.actors):
         name = actor.name.strip()
         token = {"label": name[:MAX_TOKEN_LABEL], "actor": name}
-        if actor.x is None or actor.y is None:
-            token["zone"] = pick_start(zones, index).name
-        else:
+        if actor.x is not None and actor.y is not None:
             found = zone_at(zones, actor.x, actor.y)
             token |= {"x": actor.x, "y": actor.y, "zone": found.name if found else None}
+        elif has_free_custom:
+            token |= {"x": float(18 + index * 12), "y": 32.0 if index % 2 == 0 else 64.0, "zone": None}
+        else:
+            token["zone"] = pick_start(zones, index).name
         tokens.append(token)
     return tokens
 
 
 def choose_zones(scenario: ScenarioCreate) -> list[Zone]:
     """Zonerna på den valda kartan, eller 400 om de inte passar den."""
+    if scenario.map_image_id:
+        if scenario.map_overlay in ("blank", "hex"):
+            return place_zones(scenario.map_overlay, [])
+        return []
     chosen = [zone.model_dump() for zone in scenario.zones]
     if scenario.map_template is None:
         problems = ["Välj en karta till zonerna"] if chosen else []
@@ -255,11 +298,49 @@ def update_scenario(scenario_id: int, update: ScenarioUpdate) -> Scenario:
         timer_action = changes.pop("timer_action", None)
         timer_seconds = changes.pop("timer_seconds", None)
         changes |= apply_timer_action(scenario, timer_action, timer_seconds)
+        map_changed = "map_image_id" in changes or "map_overlay" in changes
+        if "map_image_id" in changes:
+            require_map_image(connection, changes["map_image_id"])
+            if changes["map_image_id"] is None:
+                changes["map_overlay"] = "none"
+        if map_changed:
+            next_image = changes.get("map_image_id", scenario["map_image_id"])
+            next_overlay = changes.get("map_overlay", scenario["map_overlay"]) or "none"
+            if next_image is None:
+                changes["map_overlay"] = "none"
+            else:
+                changes["map_overlay"] = next_overlay
+                if next_overlay in ("blank", "hex"):
+                    changes["map_template"] = next_overlay
         # Kolumnnamnen kommer från ScenarioUpdate/apply_timer_action, aldrig direkt från användaren.
         for column, value in changes.items():
             connection.execute(
                 f"UPDATE scenarios SET {column} = ? WHERE id = ?", (value, scenario_id)
             )
+        if map_changed:
+            next_image = changes.get("map_image_id", scenario["map_image_id"])
+            next_overlay = changes.get("map_overlay", scenario["map_overlay"]) or "none"
+            setup = not fetch_actions(connection, scenario_id)
+            if next_image is not None:
+                if setup:
+                    connection.execute("DELETE FROM zones WHERE scenario_id = ?", (scenario_id,))
+                    if next_overlay in ("blank", "hex"):
+                        insert_zones(connection, scenario_id, place_zones(next_overlay, []))
+                existing_tokens = connection.execute(
+                    "SELECT 1 FROM tokens WHERE scenario_id = ?", (scenario_id,)
+                ).fetchone()
+                if not existing_tokens:
+                    for index, actor in enumerate(fetch_actors(connection, scenario_id)):
+                        insert_token(
+                            connection,
+                            scenario_id,
+                            actor["id"],
+                            actor["name"][:MAX_TOKEN_LABEL],
+                            float(18 + index * 12),
+                            32.0 if index % 2 == 0 else 64.0,
+                            True,
+                        )
+            cleanup_unused_map_images(connection)
         mark_changed(connection, scenario_id)
         return Scenario(**fetch_scenario(connection, scenario_id))
 

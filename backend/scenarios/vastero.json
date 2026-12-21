@@ -7,6 +7,8 @@
   "ai_criteria": "Ett argument är starkt när det:\n- utgår från platsen: vem som är där, vad som finns där och hur man tar sig dit i stormen\n- räknar med tiden: vad som hinner göras innan batterier, bränsle eller värme tar slut\n- visar att aktören själv har resursen eller ansvaret, eller har fått stöd av den som har det\n- bygger på något som har lyckats eller misslyckats tidigare i spelet\n- om information: säger vem som ska nås, genom vilken kanal och varför de litar på avsändaren\n\nEtt argument är svagt när det:\n- förutsätter hjälp från fastlandet utan att förklara hur den tar sig över Bron\n- låter samma lag eller personal vara på två platser samtidigt\n- antar att ett pressmeddelande räcker för att stoppa ett rykte\n- bara säger att saken är viktig eller att aktören är kompetent\n- upprepar målet i stället för att visa varför handlingen lyckas",
   "default_mode": "grund",
   "map_template": "island",
+  "map_image_id": null,
+  "map_overlay": "none",
   "zones": [
     {
       "slot": "north",

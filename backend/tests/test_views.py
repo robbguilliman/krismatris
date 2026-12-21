@@ -80,7 +80,7 @@ from routers.debrief import (
     update_action_item,
 )
 from routers.gm import create_qr, reveal_actions, reveal_goals, switch_to_full_mode
-from routers.map import confirm_token, create_token, hide_token, update_token
+from routers.map import confirm_token, create_token, hide_token, update_token, upload_map_image
 from routers.packages import create_card, import_scenario, preview_import
 from routers.scenarios import (
     create_scenario,
@@ -348,6 +348,7 @@ def test_every_change_raises_the_revision(monkeypatch: pytest.MonkeyPatch) -> No
     unchanged = {
         create_scenario,
         create_qr,  # ritar bara
+        upload_map_image,  # sparar bara bildfil tills den kopplas till ett scenario
         update_ai_settings,  # gäller hela appen, sparas i .env
         import_scenario,
         preview_import,  # sparar inget

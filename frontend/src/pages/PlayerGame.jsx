@@ -328,6 +328,8 @@ function PlayerGame({ actorId, scenarioId }) {
                   actors={scenario.actors}
                   zones={scenario.zones}
                   mapTemplate={scenario.map_template}
+                  mapImageId={scenario.map_image_id}
+                  mapOverlay={scenario.map_overlay}
                   zoneHelp
                   ownActorId={actorId}
                 />

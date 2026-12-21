@@ -62,17 +62,22 @@ const isOwnZone = ({ name, place, supports }) =>
   name.trim() !== capitalize(place) || supports.trim() !== ''
 
 // Samma regel som is_map_complete i backend.
-export const canSuggestMap = ({ map, mapChosen, zones }) =>
-  !mapChosen ||
-  (map !== null &&
-    zones.some((zone) => zone.name.trim() && !(isOwnZone(zone) && zone.supports.trim())))
+export const canSuggestMap = ({ map, mapChosen, zones, customMap }) =>
+  !customMap &&
+  (!mapChosen ||
+    (map !== null &&
+      zones.some((zone) => zone.name.trim() && !(isOwnZone(zone) && zone.supports.trim()))))
 
 // Om kartan eller zonerna går att göra om. En egen karta byts aldrig, bara dess zoner.
 export const canRedoMap = (draft) =>
-  draft.mapChosen && (draft.mapByAi || draft.zones.some((zone) => zone.name.trim()))
+  !draft.customMap &&
+  draft.mapChosen &&
+  (draft.mapByAi || draft.zones.some((zone) => zone.name.trim()))
 
 export const partsOf = (draft) =>
-  DETAIL_PARTS.filter(({ id }) => id !== 'tokens' || draft.map !== null)
+  DETAIL_PARTS.filter(
+    ({ id }) => id !== 'tokens' || (draft.map !== null && !(draft.customMap && draft.mapOverlay === 'none')),
+  )
 
 // Delarna i steg 4 där något fält är tomt.
 export const blankParts = (draft) =>
