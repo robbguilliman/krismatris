@@ -128,25 +128,46 @@ function ActionForm({
         <WishPicker cards={hand} chosenIds={wishedIds} onChange={setWishedIds} />
       )}
       {canCoordinate && otherActors.length > 0 && (
-        <label className="block space-y-1 text-sm">
-          <span className="font-mono text-accent">Samordnad med (valfritt)</span>
-          <select
-            value={partnerId}
-            onChange={(event) => setPartnerId(event.target.value)}
-            className="block w-full border border-line bg-night px-3 py-1.5 text-ink"
-          >
-            <option value="">Ingen samordning</option>
-            {otherActors.map((actor) => (
-              <option key={actor.id} value={actor.id}>
-                {actor.name}
-              </option>
-            ))}
-          </select>
-          <span className="block text-xs text-muted">
-            Högst en aktör per drag. Väljer ni varandra i samma drag kan spelledaren ge +1 för
-            samordning.
-          </span>
-        </label>
+        <div className="space-y-2 border border-line bg-night/60 p-3 text-sm">
+          <label className="block space-y-1.5">
+            <span className="block font-mono text-accent">
+              Samordning med en annan aktör (valfritt)
+            </span>
+            <span className="block text-xs text-muted">
+              Prata först kort ihop er i rummet om ni vill samordna era handlingar i det här
+              draget. Välj sedan varandra här innan ni lämnar in (appen skickar ingen avisering
+              till den andra spelaren).
+            </span>
+            <select
+              value={partnerId}
+              onChange={(event) => setPartnerId(event.target.value)}
+              className="block w-full border border-line bg-night px-3 py-1.5 text-ink"
+            >
+              <option value="">Ingen samordning (agerar själv)</option>
+              {otherActors.map((actor) => (
+                <option key={actor.id} value={actor.id}>
+                  {actor.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {partnerId ? (
+            <p className="text-xs text-emerald-300">
+              Kräver att{' '}
+              <strong>
+                {otherActors.find((actor) => String(actor.id) === partnerId)?.name}
+              </strong>{' '}
+              också väljer er innan handlingarna visas. Då kan spelledaren godkänna +1 om
+              handlingarna drar åt samma håll – annars uteblir bonusen och glappet syns när draget
+              avslöjas.
+            </p>
+          ) : (
+            <p className="text-xs text-muted">
+              Högst en aktör per drag. Väljer ni varandra i samma drag kan spelledaren godkänna +1
+              för samordning i avgörandet.
+            </p>
+          )}
+        </div>
       )}
       <div className="flex items-center gap-3">
         <MainAction form={formId} disabled={saving} status={status} hint={hint}>

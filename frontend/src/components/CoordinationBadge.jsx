@@ -15,7 +15,9 @@ function CoordinationBadge({ action, turnActions = [], actors = [], revealed = t
     return (
       <p className="inline-flex flex-wrap items-center gap-1.5 border border-line bg-night px-2 py-0.5 font-mono text-xs text-muted">
         <span aria-hidden="true">⇄</span>
-        <span>Vill samordna med {target.name}</span>
+        <span>
+          Samordning vald: {target.name} (ingen avisering skickas – visas när draget avslöjas)
+        </span>
       </p>
     )
   }

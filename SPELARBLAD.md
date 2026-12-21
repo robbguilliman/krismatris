@@ -18,6 +18,7 @@ Varje drag har fem steg: **Läget → Handlingar → Motargument → Avgör → 
 - **Motargument handlar om saken, inte om personen.** Leta efter hinder, tidsbrist, saknade resurser eller sådant den andra parten har missat.
 - **Två tärningar plus argument avgör.** 7 eller mer lyckas. Tärningen avgör ibland mot oddsen, och det är en del av spelet – i en kris kan bra planer misslyckas och chansningar gå hem.
 - **I fullt läge visar slutsumman efter slaget vilken av fem nivåer utfallet landade på** (tabellen ger inga egna plus eller minus, utan visar bara vad som tillförs i sammanfattningen): **≤ 4 Bakslag** (negativ följd), **5–6 Misslyckad**, **7 Lyckad med förbehåll** (lyckas, men med kostnad eller bieffekt), **8–9 Lyckad** (enligt plan) och **10+ Klar framgång** (extra fördel).
+- **I fullt läge kan ni samordna ett drag med en annan aktör:** prata först kort ihop er i rummet i steget **Handlingar**, och välj sedan varandra under **Samordning** innan ni lämnar in (högst en partner per drag – appen skickar ingen avisering). Väljer båda varandra kan spelledaren godkänna **+1** om handlingarna faktiskt drar åt samma håll – annars uteblir bonusen och glappet syns när draget avslöjas.
 - **Prata i rummet.** Appen minns och räknar, men det är samtalet mellan rollerna som ger lärdomarna.
 
 ## Efter spelet

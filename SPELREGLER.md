@@ -152,6 +152,16 @@ minus.** **7 eller mer lyckas fortfarande** (och ger fortfarande rätt att skapa
 
 Vid **avgörande utan tärning** visas bara Lyckad eller Misslyckad, och spelledaren beskriver själv styrkan i berättelsen. I **grundläge** används alltid bara Lyckad och Misslyckad.
 
+## Samordning
+
+Vill två aktörer samordna sina drag pratar de först kort ihop sig i rummet under steget **Handlingar** (högst en
+partner per drag). Sedan väljer båda varandra under **Samordning** i handlingsformuläret innan de lämnar in — appen
+skickar ingen avisering till den andra spelaren, och valet förblir hemligt tills draget avslöjas.
+
+- **Båda valde varandra:** när handlingarna visas kan spelledaren godkänna **+1 för samordning** om handlingarna
+  faktiskt drar åt samma håll i sak (räknas in i samma −3 till +3-tak).
+- **Bara en valde den andra:** bonusen uteblir och glappet syns tydligt när handlingarna avslöjas.
+
 ## Förmågekort
 
 Önska de kort som passar när ni lägger handlingen. Spelledaren avgör om de gäller. Kort med **blixt** tar slut, oftast efter en
