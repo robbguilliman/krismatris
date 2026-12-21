@@ -49,7 +49,7 @@ function IndicatorMeters({
       <SectionTitle>Indikatorer</SectionTitle>
       <div className={plain ? 'space-y-4' : 'panel space-y-4 p-5'}>
         {onChange && (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="relative flex flex-wrap items-center gap-x-4 gap-y-2">
             {onChange && indicators.length > 0 && (
               <Popover label="Justera" open={adjusting} onOpenChange={setAdjusting}>
                 <div className="space-y-3">

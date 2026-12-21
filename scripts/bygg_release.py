@@ -50,6 +50,14 @@ Bjud in spelare i spelet. Frågar Windows om Python får använda nätverket, v�
 
 Stäng det svarta fönstret när ni är klara. Allt sparas i backend/wargame.db.
 
+AI-hjälpen är valfri. Hela spelet fungerar utan AI. Vill du använda AI-hjälpen klickar du på
+AI-inställningar längst upp på startsidan och klistrar in en API-nyckel från Anthropic
+(console.anthropic.com).
+
+Ser sidan konstig ut i webbläsaren (till exempel jättestora ikoner eller vita knappar längst ned)?
+Det beror oftast på ett webbläsartillägg (särskilt i Firefox). Stäng av tillägget för sidan, eller
+öppna adressen i ett privat/inkognito-fönster.
+
 Ny version: stäng appen och kopiera backend/wargame.db och backend/.env från den gamla mappen till den nya.
 
 Mac: starta.command och starta-med-spelare.command. De är inte provade på en riktig Mac.

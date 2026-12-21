@@ -2,7 +2,9 @@ import Token from './Token.jsx'
 import { MAP_DRAWINGS } from './mapDrawings.js'
 import { zoneAt } from './zoneAt.js'
 
-const toPercent = (pixels, size) => Math.round((pixels / size) * 1000) / 10
+// agy: kläm till 0..100 precis som i Map.jsx så klick på ramen inte ger 422
+const toPercent = (pixels, size) =>
+  Math.min(100, Math.max(0, Math.round((pixels / size) * 1000) / 10))
 
 // En karta att klicka på för att välja en plats. token är den nya markören, med x och y null
 // tills platsen är vald. De andra markörerna visas, så att man ser vad som står var.

@@ -696,7 +696,10 @@ function ScenarioView({ scenarioId }) {
               <p className="text-sm text-muted">
                 En lärdom, risk eller fråga. Insikterna kommer med i efterhandsanalysen.
               </p>
-              <InsightButton onAdd={handleAddInsight} />
+              {/* agy: relative så att Popover öppnas under knappen, inte nedanför dialogen */}
+              <div className="relative">
+                <InsightButton onAdd={handleAddInsight} />
+              </div>
               <NoteList
                 label="Insikter"
                 notes={scenario.insights}

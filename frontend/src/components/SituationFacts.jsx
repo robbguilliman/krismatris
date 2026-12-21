@@ -50,7 +50,8 @@ function SituationFacts({
     <section aria-label="Läget">
       <SectionTitle>Läget</SectionTitle>
       <div className="panel p-5">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        {/* agy: relative så att Popover öppnas under knappen, inte längst ned i panelen */}
+        <div className="relative flex flex-wrap items-center gap-x-4 gap-y-2">
           <Popover label="Lägg till faktum" open={adding} onOpenChange={setAdding}>
             <div className="space-y-4">
               <FactForm label="Vad är sant nu?" autoFocus onAdd={handleAdd} />

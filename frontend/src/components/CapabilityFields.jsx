@@ -29,7 +29,15 @@ function CapabilityFields({ number, capability, onChange, onRemove }) {
           <span className="text-sm text-muted">Typ</span>
           <select
             value={capability.kind}
-            onChange={(event) => set('kind')(event.target.value)}
+            onChange={(event) => {
+              const kind = event.target.value
+              // agy: ett privilegierat kort har uses: null — sätt 1 vid byte till bonus
+              onChange({
+                ...capability,
+                kind,
+                ...(kind === 'bonus' && !capability.uses ? { uses: 1 } : {}),
+              })
+            }}
             className={FIELD}
           >
             <option value="bonus">Bonus</option>
@@ -58,7 +66,7 @@ function CapabilityFields({ number, capability, onChange, onRemove }) {
               min="1"
               max="20"
               required
-              value={capability.uses}
+              value={capability.uses ?? ''}
               onChange={(event) => set('uses')(event.target.value)}
               className={FIELD}
             />

@@ -31,6 +31,8 @@ Dubbelklicka på `starta.bat`. Första gången tar det ett par minuter. Om Windo
 
 Webbläsaren öppnas och du är inloggad som spelledare. Klicka på **Spela exemplet: Stormen över Västerö** och prova ett drag själv i tio minuter. Det gör att du känner igen skärmen när gruppen sitter där.
 
+- **Fallgrop – jättestora ikoner eller vita knappar längst ned:** Det beror oftast på ett webbläsartillägg i webbläsaren (särskilt i Firefox). Stäng av tillägget för sidan, eller öppna adressen i ett privat/inkognito-fönster. AI-hjälpen i appen är helt valfri; vill du använda den senare lägger du in en API-nyckel från Anthropic under **AI-inställningar** längst upp på startsidan.
+
 Testa sedan nätverket om spelarna ska använda egna mobiler. Stäng det svarta fönstret och dubbelklicka i stället på `starta-med-spelare.bat`. Frågar Windows om Python får använda nätverket, tillåt privata nätverk.
 
 Anslut din egen mobil till samma wifi. Öppna **Bjud in spelare** till vänster, klicka på **Visa QR-kod** och skanna med mobilens kamera.

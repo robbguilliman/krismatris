@@ -96,8 +96,10 @@ function AiSettings({ onChanged }) {
                 )}
               </div>
               <p className="text-sm text-muted">
-                Nyckeln sparas på den här datorn, i filen backend/.env, och visas aldrig igen. Med AI:n på kostar
-                varje klick på en AI-knapp pengar.
+                AI-hjälpen är valfri — hela spelet fungerar utan den. En nyckel hämtas under API
+                Keys på console.anthropic.com (kräver eget konto). Nyckeln sparas på den här datorn,
+                i filen backend/.env, och visas aldrig igen. Med AI:n på kostar varje klick på en
+                AI-knapp pengar.
               </p>
             </form>
           )}

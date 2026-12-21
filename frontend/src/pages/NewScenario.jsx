@@ -11,6 +11,7 @@ import {
   previewImport,
   suggestMap,
 } from '../api.js'
+import AiSettings from '../components/AiSettings.jsx' // agy
 import Button from '../components/Button.jsx'
 import ConfirmButton from '../components/ConfirmButton.jsx'
 import DetailsPlan from '../components/DetailsPlan.jsx'
@@ -24,6 +25,7 @@ import SetupDetails from '../components/SetupDetails.jsx'
 import SetupReview from '../components/SetupReview.jsx'
 import SetupSteps from '../components/SetupSteps.jsx'
 import TextField from '../components/TextField.jsx'
+import ToolDialog from '../components/ToolDialog.jsx' // agy
 import ZoneFields from '../components/ZoneFields.jsx'
 import { fileName, saveFile } from '../components/saveFile.js'
 import {
@@ -80,6 +82,7 @@ function NewScenario({ wantedStep }) {
   const [problem, setProblem] = useState(null) // { part, text }, det som stoppade steg 4
   const [template, setTemplate] = useState(null) // mallen när den är sparad
   const [aiSetup, setAiSetup] = useState(null) // modeller och priser, null = inte hämtat
+  const [aiSettingsOpen, setAiSettingsOpen] = useState(false) // agy
   const [notes, setNotes] = useState({}) // vad AI:n gjorde senast i varje steg och del
   const formRef = useRef(null)
 
@@ -290,6 +293,7 @@ function NewScenario({ wantedStep }) {
               <SetupAi
                 {...aiFields}
                 onOpen={loadAi}
+                onSettings={() => setAiSettingsOpen(true)}
                 title="Scenariot med AI (valfritt)"
                 what="scenariot"
                 kind="sketch"
@@ -353,6 +357,7 @@ function NewScenario({ wantedStep }) {
               <SetupAi
                 {...aiFields}
                 onOpen={loadAi}
+                onSettings={() => setAiSettingsOpen(true)}
                 title="Karta och zoner med AI (valfritt)"
                 what="kartan"
                 kind="map"
@@ -405,6 +410,7 @@ function NewScenario({ wantedStep }) {
               <SetupAi
                 {...aiFields}
                 onOpen={loadAi}
+                onSettings={() => setAiSettingsOpen(true)}
                 title="Aktörerna med AI (valfritt)"
                 what="aktörerna"
                 kind="actors"
@@ -433,6 +439,7 @@ function NewScenario({ wantedStep }) {
               <SetupAi
                 {...aiFields}
                 onOpen={loadAi}
+                onSettings={() => setAiSettingsOpen(true)}
                 title="Alla detaljer med AI (valfritt)"
                 what="alla detaljer"
                 kind={blankParts(draft).length === 1 ? 'part' : 'details'}
@@ -529,6 +536,15 @@ function NewScenario({ wantedStep }) {
               : 'Inget sparas förrän ni startar spelet eller sparar en mall i sista steget. Laddar ni om sidan innan dess försvinner texten.'}
           </p>
         </form>
+        {/* agy: ligger utanför formuläret så att AI-nyckelns formulär inte nästlas */}
+        <ToolDialog
+          label="AI-inställningar"
+          open={aiSettingsOpen}
+          onClose={() => setAiSettingsOpen(false)}
+        >
+          <SectionTitle>AI-inställningar</SectionTitle>
+          {aiSettingsOpen && <AiSettings onChanged={() => loadAi().catch(() => {})} />}
+        </ToolDialog>
       </main>
     </AiContext>
   )

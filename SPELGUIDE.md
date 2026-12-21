@@ -432,6 +432,7 @@ Avsluta omgången och avslöja de dolda målen först. Prata helst igenom spelet
 | `Could not import module "main"` | Ni står i fel mapp. Gå till `backend` |
 | "Ingen kontakt med backend", eller fel 502 | Det svarta fönstret är stängt. Dubbelklicka på startfilen igen. Utvecklare: starta backend i ett eget fönster |
 | Sidan är blank | Ladda om med F5. Hjälper inte det, stäng det svarta fönstret och starta igen |
+| Jättestora ikoner eller vita menyer längst ned på sidan | Beror oftast på ett webbläsartillägg (t.ex. läs- eller AI-tillägg i Firefox) som stoppas av appens säkerhetspolicy. Stäng av tillägget för sidan, eller öppna adressen i ett privat/inkognito-fönster |
 | Appen frågar efter spelledarkoden igen | Koden har ändrats, eller så är det en annan webbläsare. Koden står i `backend/.env` |
 
 ### Spelarlänkarna

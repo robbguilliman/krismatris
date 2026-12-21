@@ -204,7 +204,19 @@ export function problemIn(step, draft) {
   const twice = repeated(actors.map((actor) => actor.name.trim()))
   if (twice) return `Två aktörer heter ${twice}. Byt namn på den ena`
   const cardless = actors.find((actor) => actor.capabilities.some((card) => !card.name.trim()))
-  return cardless ? `Ett förmågekort hos ${cardless.name.trim()} behöver ett namn` : null
+  if (cardless) return `Ett förmågekort hos ${cardless.name.trim()} behöver ett namn`
+  // agy: kontrollera antal gånger för bonuskort så att steg 4 och 5 inte öppnas med ogiltigt antal
+  for (const actor of actors) {
+    const bad = actor.capabilities.find((card) => {
+      if (card.kind !== 'bonus') return false
+      const uses = Number(card.uses)
+      return card.uses === '' || card.uses === null || !Number.isInteger(uses) || uses < 1 || uses > 20
+    })
+    if (bad) {
+      return `Antal gånger för ${bad.name.trim()} hos ${actor.name.trim()} ska vara 1 till 20`
+    }
+  }
+  return null
 }
 
 // Det första steget som inte är klart, eller det sista om allt är klart.
