@@ -46,6 +46,7 @@ function AdjudicateForm({
   hand,
   wishedIds,
   cardEffect,
+  mutualPartner = null,
   onAdjudicate,
   onLock,
   onUnlock,
@@ -54,12 +55,17 @@ function AdjudicateForm({
   const [pro, setPro] = useState(String(locked?.strong_pro ?? 0))
   const [counter, setCounter] = useState(String(locked?.strong_counter ?? 0))
   const [chosenIds, setChosenIds] = useState(locked?.capability_ids ?? []) // i den ordning de valdes
+  const [coordinationBonus, setCoordinationBonus] = useState(
+    Boolean(locked?.coordination_bonus),
+  )
   const [decision, setDecision] = useState(() => readDecision(locked)) // spelledarens ingrepp
   const ownDice = useOwnDice()
   const [advice, setAdvice] = useState(null) // AI:ns senaste förslag
   const [adviceReason, setAdviceReason] = useState('')
   const [saving, setSaving] = useState(false)
   const graded = useFeature('graded_outcome')
+  const canCoordinate = useFeature('coordination')
+  const coordination = canCoordinate && mutualPartner && coordinationBonus ? 1 : 0
 
   const formId = useId()
   const inBar = useContext(MainSlot) !== null // summan visas då bredvid huvudknappen
@@ -73,9 +79,9 @@ function AdjudicateForm({
     (Number(pro) !== advice.strong_pro || Number(counter) !== advice.strong_counter)
   const pick = outcome
     ? pickFreely(hand, chosenIds)
-    : pickCapabilities(argument, cardEffect, hand, chosenIds, adjustment)
+    : pickCapabilities(argument, cardEffect, hand, chosenIds, adjustment, coordination)
   const capabilitySum = pick.counted.reduce((sum, card) => sum + card.value, 0)
-  const { total } = totalModifier(argument, cardEffect, capabilitySum, adjustment)
+  const { total } = totalModifier(argument, cardEffect, capabilitySum, adjustment, coordination)
 
   function handleToggle(id) {
     setChosenIds(
@@ -91,6 +97,7 @@ function AdjudicateForm({
       strong_pro: Number(pro),
       strong_counter: Number(counter),
       capability_ids: pick.counted.map((card) => card.id),
+      coordination_bonus: Boolean(coordination),
       ...decisionFields(decision),
       ...(differs && !outcome ? { advice_reason: adviceReason } : {}),
     })
@@ -106,7 +113,9 @@ function AdjudicateForm({
     return <LockedRoll announced={action.announced} onRoll={onAdjudicate} onUnlock={onUnlock} />
   }
 
-  const sum = outcome ? '' : describeModifier(argument, cardEffect, pick.counted, adjustment)
+  const sum = outcome
+    ? ''
+    : describeModifier(argument, cardEffect, pick.counted, adjustment, coordination)
   const need = outcome
     ? `Inget slag görs. Handlingen blir ${outcome === 'success' ? 'lyckad' : 'misslyckad'}.`
     : `${formatModifier(total)} på slaget. Ni behöver ${SUCCESS_THRESHOLD - total} eller mer.`
@@ -136,6 +145,25 @@ function AdjudicateForm({
           onChange={setAdviceReason}
           maxLength={200}
         />
+      )}
+      {canCoordinate && mutualPartner && !outcome && (
+        <label className="flex items-start gap-2.5 border border-emerald-400/50 bg-emerald-500/10 p-2.5 text-sm">
+          <input
+            type="checkbox"
+            checked={coordinationBonus}
+            onChange={(event) => setCoordinationBonus(event.target.checked)}
+            className="mt-1 size-4 accent-emerald-400"
+          />
+          <span>
+            <strong className="font-mono text-emerald-300">
+              Godkänn samordning med {mutualPartner.name} (+1)
+            </strong>
+            <span className="block text-xs text-muted">
+              Båda valde varandra i draget. Bocka i om handlingarna faktiskt drar åt samma håll i
+              sak.
+            </span>
+          </span>
+        </label>
       )}
       {hand.length > 0 && (
         <CapabilityPicker

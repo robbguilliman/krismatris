@@ -9,9 +9,9 @@ const limit = (value) => Math.max(-MAX_MODIFIER, Math.min(MAX_MODIFIER, value))
 const sumOf = (capabilities) => capabilities.reduce((sum, card) => sum + card.value, 0)
 
 // Allt summeras först och begränsas en enda gång.
-// gm är spelledarens justering.
-export function totalModifier(argument, card, capabilitySum, gm = 0) {
-  const uncapped = argument + card + capabilitySum + gm
+// gm är spelledarens justering, coordination är +1 vid godkänd ömsesidig samordning.
+export function totalModifier(argument, card, capabilitySum, gm = 0, coordination = 0) {
+  const uncapped = argument + card + capabilitySum + gm + coordination
   return { uncapped, total: limit(uncapped) }
 }
 
@@ -29,8 +29,8 @@ function blockedReason(base, selected, candidate) {
 //   selected: korten som är påslagna
 //   counted:  korten som räknas och förbrukas
 //   blocked:  kortets id -> varför det är avstängt
-export function pickCapabilities(argument, cardEffect, hand, chosenIds, gm = 0) {
-  const base = argument + cardEffect + gm
+export function pickCapabilities(argument, cardEffect, hand, chosenIds, gm = 0, coordination = 0) {
+  const base = argument + cardEffect + gm + coordination
   const blocked = {}
 
   // Så långt under -3 att inte ens alla kort tillsammans lyfter summan.
@@ -64,13 +64,14 @@ export function pickFreely(hand, chosenIds) {
   return { selected, counted: selected, blocked: {} }
 }
 
-// 'Argument +5 · Kort −2 · Nätägare +1 = +4, begränsas till +3'
+// 'Argument +5 · Kort −2 · Samordning +1 · Nätägare +1 = +5, begränsas till +3'
 // Delar som är 0 visas inte. Är alla 0 blir det bara '+0'.
-export function describeModifier(argument, card, capabilities, gm = 0) {
-  const { uncapped, total } = totalModifier(argument, card, sumOf(capabilities), gm)
+export function describeModifier(argument, card, capabilities, gm = 0, coordination = 0) {
+  const { uncapped, total } = totalModifier(argument, card, sumOf(capabilities), gm, coordination)
   const parts = [
     { name: 'Argument', value: argument },
     { name: 'Kort', value: card },
+    { name: 'Samordning', value: coordination },
     ...capabilities,
     { name: 'Spelledaren', value: gm },
   ]

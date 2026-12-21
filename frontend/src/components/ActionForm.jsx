@@ -14,6 +14,7 @@ const EMPTY_ACTION = {
   pro_arguments: '',
   supporting_fact_ids: [],
   chosen_capability_ids: [],
+  coordinated_with_actor_id: null,
 }
 
 // Används både för en ny handling och för att redigera en befintlig (skicka in action).
@@ -28,6 +29,7 @@ function ActionForm({
   places = [],
   facts,
   hand,
+  otherActors = [],
   submitLabel = 'Spara handling',
   status,
   hint,
@@ -43,9 +45,13 @@ function ActionForm({
   // Ett valt faktum kan ha upphävts medan formuläret var öppet.
   const validIds = factIds.filter((id) => facts.some((fact) => fact.id === id))
   const [wishedIds, setWishedIds] = useState(action.chosen_capability_ids)
+  const [partnerId, setPartnerId] = useState(
+    action.coordinated_with_actor_id ? String(action.coordinated_with_actor_id) : '',
+  )
   const [saving, setSaving] = useState(false)
   const formId = useId()
   const asksResult = useFeature('desired_result')
+  const canCoordinate = useFeature('coordination')
 
   const setField = (name) => (value) => setFields((current) => ({ ...current, [name]: value }))
 
@@ -60,6 +66,9 @@ function ActionForm({
     await onSave({
       ...fields,
       supporting_fact_ids: validIds,
+      ...(canCoordinate && {
+        coordinated_with_actor_id: partnerId ? Number(partnerId) : null,
+      }),
       // Ett kort kan ha förbrukats medan formuläret var öppet.
       ...(hand && {
         chosen_capability_ids: wishedIds.filter((id) => hand.some((card) => card.id === id)),
@@ -117,6 +126,48 @@ function ActionForm({
       )}
       {hand?.length > 0 && (
         <WishPicker cards={hand} chosenIds={wishedIds} onChange={setWishedIds} />
+      )}
+      {canCoordinate && otherActors.length > 0 && (
+        <div className="space-y-2 border border-line bg-night/60 p-3 text-sm">
+          <label className="block space-y-1.5">
+            <span className="block font-mono text-accent">
+              Samordning med en annan aktör (valfritt)
+            </span>
+            <span className="block text-xs text-muted">
+              Prata först kort ihop er i rummet om ni vill samordna era handlingar i det här
+              draget. Välj sedan varandra här innan ni lämnar in (appen skickar ingen avisering
+              till den andra spelaren).
+            </span>
+            <select
+              value={partnerId}
+              onChange={(event) => setPartnerId(event.target.value)}
+              className="block w-full border border-line bg-night px-3 py-1.5 text-ink"
+            >
+              <option value="">Ingen samordning (agerar själv)</option>
+              {otherActors.map((actor) => (
+                <option key={actor.id} value={actor.id}>
+                  {actor.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {partnerId ? (
+            <p className="text-xs text-emerald-300">
+              Kräver att{' '}
+              <strong>
+                {otherActors.find((actor) => String(actor.id) === partnerId)?.name}
+              </strong>{' '}
+              också väljer er innan handlingarna visas. Då kan spelledaren godkänna +1 om
+              handlingarna drar åt samma håll – annars uteblir bonusen och glappet syns när draget
+              avslöjas.
+            </p>
+          ) : (
+            <p className="text-xs text-muted">
+              Högst en aktör per drag. Väljer ni varandra i samma drag kan spelledaren godkänna +1
+              för samordning i avgörandet.
+            </p>
+          )}
+        </div>
       )}
       <div className="flex items-center gap-3">
         <MainAction form={formId} disabled={saving} status={status} hint={hint}>

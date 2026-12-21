@@ -161,7 +161,7 @@ till spelarna.
 **Välj läge på mallen.** Reglerna är desamma.
 
 - **Spela grundläge:** handlingar, motargument, tärning, dolda mål och karta. Välj det första gången.
-- **Spela fullt läge:** dessutom graderat utfall, händelsekort, förmågekort, fakta, indikatorer och insikter.
+- **Spela fullt läge:** dessutom graderat utfall, samordning, händelsekort, förmågekort, fakta, indikatorer och insikter.
 
 Ni kan byta till fullt läge mitt i spelet, under **Inställningar**, men inte tillbaka.
 
@@ -227,7 +227,7 @@ Gå igenom alla handlingar innan ni avgör den första:
 **Före slaget:**
 
 1. Räkna de starka argumenten på varje sida och skriv antalen. Säg högt varför, så att gruppen kan följa er.
-2. **Fullt läge:** välj förmågekort som passar. Kort som spelaren har önskat är märkta **Önskas**. Ett kort som inte kan ändra
+2. **Fullt läge:** har två aktörer valt varandra under **Samordnad med** i samma drag visas rutan **Godkänn samordning (+1)** — bocka i den om handlingarna faktiskt drar åt samma håll i sak. Välj också förmågekort som passar. Kort som spelaren har önskat är märkta **Önskas**. Ett kort som inte kan ändra
    summan är avstängt, så att det inte förbrukas i onödan.
 3. Läs summan bredvid huvudknappen. Den visar vad tärningarna måste ge.
 4. Slå. Valet av tärningar ligger kvar till nästa handling.

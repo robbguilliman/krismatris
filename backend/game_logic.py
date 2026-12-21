@@ -20,6 +20,7 @@ class Modifier:
     uncapped: int  # summan före begränsning
     total: int  # summan som läggs till slaget, -3..+3
     gm: int = 0  # spelledarens justering
+    coordination: int = 0  # agy: +1 vid godkänd ömsesidig samordning
 
 
 def limit_modifier(modifier: int) -> int:
@@ -28,12 +29,19 @@ def limit_modifier(modifier: int) -> int:
 
 
 def total_modifier(
-    strong_pro: int, strong_counter: int, card_effect: int, capabilities: int, gm: int = 0
+    strong_pro: int,
+    strong_counter: int,
+    card_effect: int,
+    capabilities: int,
+    gm: int = 0,
+    coordination: int = 0,
 ) -> Modifier:
-    """Summerar argument, kort och spelledarens justering (gm). Summan begränsas en enda gång."""
+    """Summerar argument, kort, samordning och spelledarens justering (gm). Summan begränsas en enda gång."""
     argument = strong_pro - strong_counter
-    uncapped = argument + card_effect + capabilities + gm
-    return Modifier(argument, card_effect, capabilities, uncapped, limit_modifier(uncapped), gm)
+    uncapped = argument + card_effect + capabilities + gm + coordination
+    return Modifier(
+        argument, card_effect, capabilities, uncapped, limit_modifier(uncapped), gm, coordination
+    )
 
 
 def capability_has_effect(
@@ -43,10 +51,15 @@ def capability_has_effect(
     capabilities: int,
     value: int,
     gm: int = 0,
+    coordination: int = 0,
 ) -> bool:
     """False när slutsumman blir densamma utan kortet. value är kortets del av capabilities."""
-    chosen = total_modifier(strong_pro, strong_counter, card_effect, capabilities, gm)
-    without = total_modifier(strong_pro, strong_counter, card_effect, capabilities - value, gm)
+    chosen = total_modifier(
+        strong_pro, strong_counter, card_effect, capabilities, gm, coordination
+    )
+    without = total_modifier(
+        strong_pro, strong_counter, card_effect, capabilities - value, gm, coordination
+    )
     return chosen.total != without.total
 
 

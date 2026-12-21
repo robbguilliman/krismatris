@@ -11,6 +11,7 @@ Mode = Literal["grund", "full"]
 FEATURES: dict[str, list[Mode]] = {
     "desired_result": ["full"],  # fältet Önskat resultat på handlingen
     "graded_outcome": ["full"],  # agy: fem nivåer på tärningsslaget i fullt läge
+    "coordination": ["full"],  # agy: samordnade handlingar (+1 vid godkänd ömsesidig samordning)
     "capabilities": ["full"],  # förmågekort
     "facts": ["full"],  # Läget: fakta och stödjande fakta
     "indicators": ["full"],
@@ -28,6 +29,7 @@ FEATURES: dict[str, list[Mode]] = {
 # Vad funktionen heter när ett anrop nekas. Bara de som har egna adresser eller fält.
 LABELS = {
     "desired_result": "Önskat resultat",
+    "coordination": "Samordning",
     "capabilities": "Förmågekort",
     "facts": "Fakta",
     "indicators": "Indikatorer",

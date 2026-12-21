@@ -15,7 +15,7 @@ const BASIC_STEP_TEXTS = [
 
 const STEP_TEXTS = [
   'Läs upp läget. Dra ett händelsekort om ni vill, det ändrar förutsättningarna i draget.',
-  'Varje aktör skriver vad den gör och varför det borde lyckas. När alla är klara visar du handlingarna för alla samtidigt.',
+  'Varje aktör skriver vad den gör och varför det borde lyckas. De som vill samordna sitt drag (högst en partner) pratar kort ihop sig i rummet och väljer varandra innan de lämnar in. När alla är klara visar du handlingarna samtidigt.',
   'Övriga säger vad som talar emot. Skriv in det som motargument.',
   'Räkna starka argument, +1 för och −1 mot. Två tärningar slås. 7 eller mer lyckas, och slutsumman ger fem nivåer från Bakslag till Klar framgång. Skriv vad som hände och ändra kartan och läget.',
   'Se vad som hände i draget. Utfallet blir det nya läget i nästa drag.',
@@ -23,7 +23,7 @@ const STEP_TEXTS = [
 
 const PLAYER_STEP_TEXTS = [
   'Läs läget. Spelledaren kan dra ett händelsekort som ändrar förutsättningarna i draget.',
-  'Skriv vad ni gör, vad ni vill uppnå och varför det borde lyckas. Klicka på Lämna in handlingen. När alla är klara visar spelledaren handlingarna samtidigt.',
+  'Skriv vad ni gör, vad ni vill uppnå och varför det borde lyckas. Vill du samordna draget med en annan aktör pratar ni kort ihop er i rummet och väljer varandra under Samordning innan ni lämnar in. Klicka på Lämna in handlingen.',
   'Läs de andras handlingar. Skriv vad som talar emot dem.',
   'Spelledaren räknar starka argument, +1 för och −1 mot. Två tärningar slås. 7 eller mer lyckas, och slutsumman visar hur starkt utfallet blir. Sedan berättar spelledaren vad som hände.',
   'Utfallet blir det nya läget. Spelledaren startar nästa drag.',
@@ -32,6 +32,11 @@ const PLAYER_STEP_TEXTS = [
 // Förklaringar som visas när man klickar på namnet. Texten kan skilja sig för spelaren.
 // feature är funktionen som förklaras. Är den avslagen i läget visas inte förklaringen.
 const TOPICS = [
+  {
+    name: 'Samordning',
+    feature: 'coordination',
+    text: 'I steget Handlingar kan två aktörer prata kort ihop sig i rummet och välja varandra under Samordning (högst en partner per drag, ingen avisering skickas). Har båda valt varandra när draget avslöjas får du rutan Godkänn samordning (+1) i avgörandet – bocka i den bara om handlingarna faktiskt drar åt samma håll. Valde bara ena parten uteblir bonusen och glappet syns för alla.',
+  },
   {
     name: 'Förmågekort',
     feature: 'capabilities',
@@ -80,6 +85,11 @@ const TOPICS = [
 ]
 
 const PLAYER_TOPICS = [
+  {
+    name: 'Samordning',
+    feature: 'coordination',
+    text: 'Vill du samordna ditt drag med en annan aktör pratar ni först kort ihop er i rummet under steget Handlingar. Sedan väljer båda varandra under Samordning innan ni lämnar in (högst en aktör per drag – appen skickar ingen avisering). Väljer ni varandra kan spelledaren godkänna +1 på slaget om handlingarna drar åt samma håll. Väljer den andra parten inte dig tillbaka uteblir +1 och glappet syns när draget avslöjas.',
+  },
   {
     name: 'Förmågekort',
     feature: 'capabilities',

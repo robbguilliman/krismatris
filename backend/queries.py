@@ -482,18 +482,21 @@ def announce_modifier(
         connection.execute("SELECT value FROM capabilities WHERE id = ?", (card_id,)).fetchone()[0]
         for card_id in assessment.capability_ids
     )
+    coordination = 1 if assessment.coordination_bonus else 0
     modifier = total_modifier(
         assessment.strong_pro,
         assessment.strong_counter,
         fetch_card_effect(connection, action),
         capability_sum,
         assessment.gm_adjustment or 0,
+        coordination,
     )
     return AnnouncedModifier(
         argument=modifier.argument,
         card=modifier.card,
         capabilities=modifier.capabilities,
         gm=modifier.gm,
+        coordination=modifier.coordination,
         total=modifier.total,
     )
 
@@ -537,6 +540,7 @@ def filter_actions(
         "pro_arguments": "",
         "counter_arguments": "",
         "supporting_fact_ids": [],
+        "coordinated_with_actor_id": None,
         "announced": None,
     }
     visible = []

@@ -3,11 +3,13 @@ import ActionForm from './ActionForm.jsx'
 import ActionOutcome from './ActionOutcome.jsx'
 import AdjudicateForm from './AdjudicateForm.jsx'
 import Button from './Button.jsx'
+import CoordinationBadge from './CoordinationBadge.jsx'
 import CounterArguments from './CounterArguments.jsx'
 import Feature from './Feature.jsx'
 import InsightButton from './InsightButton.jsx'
 import PlayerCounters from './PlayerCounters.jsx'
 import SupportingFacts from './SupportingFacts.jsx'
+import { coordinationInfo } from './coordination.js'
 
 const NO_TOOLS = {}
 const HALF = 'min-w-0 flex-1 basis-72 space-y-3 empty:hidden'
@@ -28,6 +30,8 @@ const HALF = 'min-w-0 flex-1 basis-72 space-y-3 empty:hidden'
 //   suggestionsFor(actionId)   förslag på fakta när en indikator bytte nivå
 function ActionCard({
   action,
+  actors = [],
+  turnActions = [],
   canAdjudicate = false,
   capabilities,
   cardEffect = 0,
@@ -58,12 +62,16 @@ function ActionCard({
     return reopened
   }
 
+  const otherActors = actors.filter((item) => item.id !== action.actor_id)
+  const coord = coordinationInfo(action, turnActions, actors, canAdjudicate || adjudicated)
+
   if (editing) {
     return (
       <ActionForm
         action={action}
         places={places}
         facts={facts.filter((fact) => fact.revoked_turn === null)}
+        otherActors={otherActors}
         onSave={handleSave}
         onCancel={() => setEditing(false)}
       />
@@ -78,6 +86,12 @@ function ActionCard({
   return (
     <article className="space-y-3 border border-line bg-night/80 p-3">
       <p className="text-lg leading-snug whitespace-pre-line">{action.description}</p>
+      <CoordinationBadge
+        action={action}
+        turnActions={turnActions}
+        actors={actors}
+        revealed={canAdjudicate || adjudicated}
+      />
       {/* Argumenten bredvid varandra när de får plats, annars under varandra. */}
       <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
         <div className={HALF}>
@@ -142,6 +156,7 @@ function ActionCard({
             hand={capabilities.filter((card) => card.in_hand)}
             wishedIds={action.chosen_capability_ids}
             cardEffect={cardEffect}
+            mutualPartner={coord?.mutual ? coord.target : null}
             onAdjudicate={(strong) => onAdjudicate(action.id, strong)}
             onLock={(strong) => tools.onLock(action.id, strong)}
             onUnlock={() => tools.onUnlock(action.id)}

@@ -50,6 +50,9 @@ function TurnActions({
             <p className="font-mono font-bold">{actorOf(action).name}</p>
             <ActionCard
               action={action}
+              actors={actors}
+              turnActions={actions}
+              canAdjudicate
               capabilities={actorOf(action).capabilities}
               moves={moves.filter((move) => move.action_id === action.id)}
               facts={facts}
