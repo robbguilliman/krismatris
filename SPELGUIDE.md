@@ -243,6 +243,7 @@ Gå igenom alla handlingar innan ni avgör den första:
   bieffekt eller bakslag). **Hoppa över berättelsen** går också, och ni kan skriva den i sista steget.
 - **Flytta markör:** klicka på knappen på handlingen, välj markör och klicka på kartan. Det finns ingen gräns för hur
   långt, men en orimlig flytt är ett bra motargument.
+- **Rita på kartan:** klicka på **Rita** ovanför kartan (fungerar i både grundläge och fullt läge) för att dra en **Pil**, **Spärrlinje**, **Område** eller sätta ut ett **Kryss ✕** med valfri kort etikett (högst 15 samtidigt). Ritningarna syns på projektorn, hos spelarna och på slutkartan i efterhandsanalysen, och rensas vid nollställning.
 
 Markörerna är låsta tills en handling i draget är avgjord, och låses igen i nästa drag. Rätta därför fel innan ni går vidare.
 

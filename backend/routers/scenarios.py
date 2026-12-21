@@ -40,6 +40,7 @@ from queries import (
     fetch_action_items,
     fetch_actions,
     fetch_actors,
+    fetch_annotations,
     fetch_events,
     fetch_scenario,
     fetch_skipped_actor_ids,
@@ -231,6 +232,7 @@ def get_scenario(scenario_id: int, role: CurrentRole) -> ScenarioDetail:
             ),
             tokens=tokens,
             moves=visible_moves(connection, scenario_id, tokens),
+            annotations=fetch_annotations(connection, scenario_id),
             notes=visible_notes(connection, scenario_id, role),
             insights=visible_insights(connection, scenario_id, role, mode),
             facts=visible_facts(connection, scenario_id, mode),
@@ -419,6 +421,7 @@ def get_report(scenario_id: int, role: CurrentRole) -> Report:
             viewer = GM
         tokens = visible_tokens(connection, scenario_id, viewer, mode)
         moves = visible_moves(connection, scenario_id, tokens)
+        annotations = fetch_annotations(connection, scenario_id)
         cards = visible_cards(connection, scenario_id, mode)
         insights = visible_insights(connection, scenario_id, role, mode)
         facts = visible_facts(connection, scenario_id, mode)
@@ -470,6 +473,7 @@ def get_report(scenario_id: int, role: CurrentRole) -> Report:
         actors=actor_results,
         turns=turns,
         tokens=tokens,
+        annotations=annotations,
         zones=zones,
         facts=facts,
         indicators=[

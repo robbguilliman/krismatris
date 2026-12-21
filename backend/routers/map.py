@@ -6,10 +6,19 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
 
 from db import insert_token, mark_changed, open_db
-from models import MapImage, Token, TokenCreate, TokenUpdate
+from models import (
+    MAX_ANNOTATIONS,
+    MapAnnotation,
+    MapAnnotationCreate,
+    MapImage,
+    Token,
+    TokenCreate,
+    TokenUpdate,
+)
 from queries import (
     fetch_actions,
     fetch_actor,
+    fetch_annotation,
     fetch_decided_ids,
     fetch_scenario,
     fetch_token,
@@ -171,3 +180,59 @@ def set_confirmed(token_id: int, confirmed: bool) -> Token:
         connection.execute("UPDATE tokens SET confirmed = ? WHERE id = ?", (confirmed, token_id))
         mark_changed(connection, token["scenario_id"])
         return Token(**fetch_token(connection, token_id))
+
+
+@router.post("/api/scenarios/{scenario_id}/annotations", status_code=201, dependencies=GM_ONLY)
+def create_annotation(scenario_id: int, annotation: MapAnnotationCreate) -> MapAnnotation:
+    """agy: Sparar en taktisk ritning (pil, linje, område eller kryss) på kartan."""
+    with open_db() as connection:
+        scenario = fetch_scenario(connection, scenario_id)
+        if not has_map(connection, scenario_id):
+            raise HTTPException(status_code=400, detail="Omgången spelas utan karta i appen")
+        count = connection.execute(
+            "SELECT COUNT(*) FROM map_annotations WHERE scenario_id = ?", (scenario_id,)
+        ).fetchone()[0]
+        if count >= MAX_ANNOTATIONS:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Högst {MAX_ANNOTATIONS} ritningar på kartan samtidigt. Ta bort en gammal först.",
+            )
+        cursor = connection.execute(
+            """INSERT INTO map_annotations
+               (scenario_id, kind, x1, y1, x2, y2, color, label, created_turn)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (
+                scenario_id,
+                annotation.kind,
+                annotation.x1,
+                annotation.y1,
+                annotation.x2,
+                annotation.y2,
+                annotation.color,
+                annotation.label,
+                scenario["current_turn"],
+            ),
+        )
+        mark_changed(connection, scenario_id)
+        return MapAnnotation(**fetch_annotation(connection, cursor.lastrowid))
+
+
+@router.delete("/api/annotations/{annotation_id}", dependencies=GM_ONLY)
+def delete_annotation(annotation_id: int) -> MapAnnotation:
+    """agy: Tar bort en enskild kartritning."""
+    with open_db() as connection:
+        row = fetch_annotation(connection, annotation_id)
+        deleted = MapAnnotation(**row)
+        connection.execute("DELETE FROM map_annotations WHERE id = ?", (annotation_id,))
+        mark_changed(connection, deleted.scenario_id)
+        return deleted
+
+
+@router.delete("/api/scenarios/{scenario_id}/annotations", dependencies=GM_ONLY)
+def clear_annotations(scenario_id: int) -> list[MapAnnotation]:
+    """agy: Rensar alla kartritningar i omgången."""
+    with open_db() as connection:
+        fetch_scenario(connection, scenario_id)
+        connection.execute("DELETE FROM map_annotations WHERE scenario_id = ?", (scenario_id,))
+        mark_changed(connection, scenario_id)
+        return []

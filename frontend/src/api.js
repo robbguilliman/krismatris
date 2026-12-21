@@ -154,6 +154,13 @@ export const revealActions = (scenarioId) =>
 export const confirmToken = (tokenId) => request(`/tokens/${tokenId}/confirm`, 'POST')
 export const hideToken = (tokenId) => request(`/tokens/${tokenId}/hide`, 'POST')
 
+// agy: Taktiska ritningar på kartan (pilar, spärrlinjer, områden och kryss).
+export const createAnnotation = (scenarioId, annotation) =>
+  request(`/scenarios/${scenarioId}/annotations`, 'POST', annotation)
+export const deleteAnnotation = (annotationId) => request(`/annotations/${annotationId}`, 'DELETE')
+export const clearAnnotations = (scenarioId) =>
+  request(`/scenarios/${scenarioId}/annotations`, 'DELETE')
+
 // Bara från grundläge till fullt läge.
 export const switchToFullMode = (scenarioId, reason) =>
   request(`/scenarios/${scenarioId}/full-mode`, 'POST', { reason })

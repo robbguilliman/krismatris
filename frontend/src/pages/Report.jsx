@@ -189,11 +189,12 @@ function Report({ scenarioId }) {
           <SituationReport turns={turns} facts={facts} actors={actors} />
         </Feature>
 
-        {tokens.length > 0 && (
+        {(tokens.length > 0 || (report.annotations?.length ?? 0) > 0) && (
           <section className="max-w-4xl">
             <SectionTitle>Kartans läge</SectionTitle>
             <Map
               tokens={tokens}
+              annotations={report.annotations}
               actors={actors}
               zones={zones}
               mapTemplate={scenario.map_template}

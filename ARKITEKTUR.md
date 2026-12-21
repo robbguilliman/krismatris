@@ -312,7 +312,7 @@ Komponenterna ligger i `frontend/src/components/`, sidorna i `frontend/src/pages
 | Lägen | `gm.py` | `Feature`, `SwitchMode`, `ModePicker`, `TurnLine` |
 | Aktörer | `actors.py` | `ActorColumn`, `ActorForm` |
 | Handlingar, avgörande | `actions.py` | `ActionCard`, `ActionOutcome`, `AdjudicateForm`, `LockedRoll`, `AnnouncedNumber`, `Outcome`, `GradeScale`, `OwnAction` |
-| Karta | `map.py` | `Map`, `MapSheet`, `MapBackdrop`, `CustomMapUpload`, `IslandSvg` och de andra kartorna, `Token`, `MoveToken` |
+| Karta | `map.py` | `Map`, `MapSheet`, `MapBackdrop`, `MapAnnotations`, `MapDrawBar`, `CustomMapUpload`, `IslandSvg` och de andra kartorna, `Token`, `MoveToken` |
 | Kort | `cards.py`, `packages.py` (nytt händelsekort) | `EventDeck`, `CapabilityHand`, `CapabilityPicker` |
 | Fakta, indikatorer, insikter, anteckningar | `situation.py` | `SituationFacts`, `IndicatorMeters`, `InsightButton`, `NoteForm`, `NoteList` |
 | Roller, inbjudningar, avslöja | `gm.py` | `GmCodeDialog`, `InviteLinks`, `ScenarioView` (visa handlingarna) |

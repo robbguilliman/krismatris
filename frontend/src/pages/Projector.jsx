@@ -121,11 +121,13 @@ function Projector({ scenarioId }) {
                 </div>
                 <Map
                   tokens={scenario.tokens}
+                  annotations={scenario.annotations}
                   actors={scenario.actors}
                   zones={scenario.zones}
                   mapTemplate={scenario.map_template}
                   mapImageId={scenario.map_image_id}
                   mapOverlay={scenario.map_overlay}
+                  hideAnnotationToggle
                 />
               </section>
             )}
@@ -233,12 +235,14 @@ function Projector({ scenarioId }) {
               >
                 <Map
                   tokens={scenario.tokens}
+                  annotations={scenario.annotations}
                   actors={scenario.actors}
                   zones={scenario.zones}
                   mapTemplate={scenario.map_template}
                   mapImageId={scenario.map_image_id}
                   mapOverlay={scenario.map_overlay}
                   onImageRatio={setImageRatio}
+                  hideAnnotationToggle
                 />
               </div>
             </div>

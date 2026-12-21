@@ -68,12 +68,17 @@ def play_to(stage: str) -> None:
         assert request("PUT", path, player_codes()[0], {"intent": "X"})[0] == 200
         gm("POST", "/api/scenarios/1/reveal-goals")
         return
-    if stage == "notes":  # insikt 1, anteckning 1, faktum 4, ändring 1 och åtgärd 1
+    if stage == "notes":  # insikt 1, anteckning 1, faktum 4, ändring 1, åtgärd 1 och ritning 1
         gm("POST", "/api/scenarios/1/insights", {"kind": "risk", "text": "Hemlig insikt"})
         gm("POST", "/api/scenarios/1/notes", {"text": "Hemlig anteckning"})
         gm("POST", "/api/scenarios/1/action-items", {"text": "X", "owner_role": "Y"})
         gm("POST", "/api/scenarios/1/facts", {"text": "Nytt"})
         gm("POST", "/api/indicators/1/changes", {"delta": 1, "reason": "Därför"})
+        gm(
+            "POST",
+            "/api/scenarios/1/annotations",
+            {"kind": "arrow", "x1": 10, "y1": 20, "x2": 50, "y2": 60, "color": "#ef4444"},
+        )
         return
     if stage == "undone":  # faktum 1 är upphävt
         gm("POST", "/api/facts/1/revoke")
@@ -121,6 +126,7 @@ IDS = {
     "indicator_id": 1,
     "change_id": 1,
     "token_id": 1,
+    "annotation_id": 1,
     "counter_id": 1,
     "part_id": 1,
     "reflection_id": 1,
@@ -216,6 +222,15 @@ GM_WRITES = [
     ("PATCH", "/api/tokens/{token_id}", "start", {"x": 1, "y": 1}, {}),
     ("POST", "/api/tokens/{token_id}/confirm", "start", {}, {}),
     ("POST", "/api/tokens/{token_id}/hide", "start", {}, {}),
+    (
+        "POST",
+        SCENARIO + "/annotations",
+        "start",
+        {"kind": "arrow", "x1": 10, "y1": 20, "x2": 40, "y2": 50, "color": "#ef4444"},
+        {},
+    ),
+    ("DELETE", "/api/annotations/{annotation_id}", "notes", {}, {}),
+    ("DELETE", SCENARIO + "/annotations", "notes", {}, {}),
     ("POST", SCENARIO + "/draw-card", "start", {}, {}),
     ("POST", "/api/cards/{card_id}/return", "card", {}, {}),
 ]
