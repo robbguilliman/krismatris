@@ -20,6 +20,7 @@ function ImportScenario({ focusCount, onSaved, onStart, onClose }) {
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState(null) // mallen som just skapades
   const [review, setReview] = useState(null) // { content, preview } medan underlaget granskas
+  const [customMap, setCustomMap] = useState(null) // agy: { imageId, overlay } vid egen kartbild
   const panelRef = useRef(null)
   const fileRef = useRef(null)
 
@@ -40,7 +41,13 @@ function ImportScenario({ focusCount, onSaved, onStart, onClose }) {
     setSaved(null)
     setBusy(true)
     try {
-      setReview({ content, preview: await previewImport(content) })
+      const preview = await previewImport(content)
+      setReview({ content, preview })
+      setCustomMap(
+        preview.package.map_image_id
+          ? { imageId: preview.package.map_image_id, overlay: preview.package.map_overlay || 'none' }
+          : null,
+      )
       showTop()
     } catch (err) {
       setError(err.message)
@@ -53,20 +60,78 @@ function ImportScenario({ focusCount, onSaved, onStart, onClose }) {
     setError(null)
     setBusy(true)
     try {
-      const preview = await previewImport(review.content, mapId)
-      setReview({ ...review, preview })
+      if (mapId === 'custom') {
+        const overlay = customMap?.overlay || 'blank'
+        const preview = await previewImport(review.content, overlay === 'none' ? null : overlay)
+        setReview({ ...review, preview })
+        setCustomMap({ imageId: customMap?.imageId ?? null, overlay })
+      } else {
+        const preview = await previewImport(review.content, mapId)
+        setReview({ ...review, preview })
+        setCustomMap(null)
+      }
     } catch (err) {
       setError(err.message)
     }
     setBusy(false)
   }
 
+  // agy: Uppdaterar egen kartbild och/eller rutnätslager i importgranskningen.
+  async function handleCustomMap({ mapImageId, mapOverlay }) {
+    setError(null)
+    setBusy(true)
+    try {
+      if (mapOverlay !== customMap?.overlay) {
+        const preview = await previewImport(
+          review.content,
+          mapOverlay === 'none' ? null : mapOverlay,
+        )
+        setReview({ ...review, preview })
+      }
+      setCustomMap({ imageId: mapImageId, overlay: mapOverlay })
+    } catch (err) {
+      setError(err.message)
+    }
+    setBusy(false)
+  }
+
+  function packageToSave() {
+    const base = review.preview.package
+    if (!customMap?.imageId) return { ...base, map_image_id: null, map_overlay: 'none' }
+    if (customMap.overlay === 'none') {
+      const freeTokens = base.actors.map((actor, index) => ({
+        label: actor.name.slice(0, 40),
+        actor: actor.name,
+        zone: null,
+        x: 18 + index * 12,
+        y: index % 2 === 0 ? 32 : 64,
+        confirmed: true,
+      }))
+      return {
+        ...base,
+        map_template: 'blank',
+        map_image_id: customMap.imageId,
+        map_overlay: 'none',
+        zones: [],
+        tokens: freeTokens,
+      }
+    }
+    return {
+      ...base,
+      map_template: customMap.overlay,
+      map_image_id: customMap.imageId,
+      map_overlay: customMap.overlay,
+      zones: [],
+    }
+  }
+
   async function handleSave() {
     setError(null)
     setBusy(true)
     try {
-      setSaved(await importScenario(new Blob([JSON.stringify(review.preview.package)])))
+      setSaved(await importScenario(new Blob([JSON.stringify(packageToSave())])))
       setReview(null)
+      setCustomMap(null)
       setText('')
       showTop()
       await onSaved()
@@ -78,6 +143,7 @@ function ImportScenario({ focusCount, onSaved, onStart, onClose }) {
 
   function handleEdit() {
     setReview(null)
+    setCustomMap(null)
     setError(null)
     showTop()
   }
@@ -109,9 +175,11 @@ function ImportScenario({ focusCount, onSaved, onStart, onClose }) {
       >
         <ImportReview
           preview={review.preview}
+          customMap={customMap}
           busy={busy}
           error={error}
           onPickMap={handlePickMap}
+          onCustomMap={handleCustomMap}
           onSave={handleSave}
           onEdit={handleEdit}
         />

@@ -39,6 +39,7 @@ import {
   stepOfError,
   toPackage,
   toScenario,
+  usedZones,
   zonesOf,
 } from '../components/setupDraft.js'
 import { remember, undoLast } from '../components/setupHistory.js'
