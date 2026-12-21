@@ -32,7 +32,7 @@ function PlacePicker({ mapTemplate, zones, tokens, actors, token, onPick }) {
       <div
         data-testid="place-picker"
         onClick={handleClick}
-        className="relative mt-2 max-w-2xl cursor-crosshair overflow-hidden border border-line"
+        className="@container relative mt-2 max-w-2xl cursor-crosshair overflow-hidden border border-line"
       >
         <Drawing zones={zones} activeZone={zone} />
         {tokens.map((item) => (
