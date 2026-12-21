@@ -132,14 +132,25 @@ def build_template(row: sqlite3.Row) -> Template:
     """Det som alla får veta om mallen. Beskrivningen är analysfrågan, annars bakgrunden."""
     package = json.loads(row["package"])
     map_template = package["map_template"]
+    map_image_id = package.get("map_image_id")
+    map_overlay = package.get("map_overlay", "none")
+    free_custom = bool(map_image_id and map_overlay == "none")
+    zones = [] if free_custom else place_zones(map_template, package["zones"])
+    map_name = (
+        "egen karta"
+        if map_image_id
+        else (MAP_TEMPLATES[map_template].name if package["tokens"] else None)
+    )
     return Template(
         **row,
         description=package["question"] or package["background"],
         default_mode=package.get("default_mode", "full"),  # saknas i äldre mallar
         actors=package["actors"],  # ActorLabel tar bara med namn och färg
         map_template=map_template,
-        map_name=MAP_TEMPLATES[map_template].name if package["tokens"] else None,
-        zones=place_zones(map_template, package["zones"]),
+        map_name=map_name,
+        map_image_id=map_image_id,
+        map_overlay=map_overlay,
+        zones=zones,
     )
 
 
@@ -148,6 +159,7 @@ def has_map(connection: sqlite3.Connection, scenario_id: int) -> bool:
     inga markörer att gruppen spelar på en egen karta."""
     (shown,) = connection.execute(
         """SELECT EXISTS (SELECT 1 FROM tokens WHERE scenario_id = :id)
+                  OR (SELECT map_image_id IS NOT NULL FROM scenarios WHERE id = :id)
                   OR (EXISTS (SELECT 1 FROM zones WHERE scenario_id = :id)
                       AND NOT EXISTS (SELECT 1 FROM actors WHERE scenario_id = :id))""",
         {"id": scenario_id},

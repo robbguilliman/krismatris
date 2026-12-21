@@ -47,6 +47,9 @@ export const newDraft = () => ({
   question: '',
   timeScale: '', // agy: valfri grundtidsram för scenariot
   map: null, // kartmallen från backend, null = ingen karta i appen
+  customMap: false, // agy: true när spelledaren valt Egen kartbild
+  mapImageId: null, // agy: id från POST /api/map-images
+  mapOverlay: 'blank', // agy: 'blank' (rutnät), 'hex' (hexagonnät) eller 'none' (fri karta)
   mapChosen: false, // false = inget aktivt val, så AI:n får föreslå
   mapByAi: false, // AI:n valde kartan, så då får den välja en annan när den gör om
   zones: [], // { slot, place, name, supports }, se ZoneFields
@@ -75,7 +78,8 @@ export const zonesOf = (map) =>
       }))
 
 // Zonerna som används, med sina ytor på kartan.
-export function usedZones({ map, zones }) {
+export function usedZones({ map, zones, customMap, mapOverlay }) {
+  if (customMap && mapOverlay === 'none') return []
   if (!map) return []
   if (map.fixed) return map.slots.map((place) => ({ ...place, name: place.label, supports: '' }))
   return zones
@@ -117,8 +121,18 @@ export function tokenSlot(token, draft) {
 // varandra. Tomt utan karta.
 export function placeTokens(draft) {
   const zones = usedZones(draft)
-  if (zones.length === 0) return []
   const actors = chosenActors(draft)
+  if (draft.customMap && draft.mapImageId && draft.mapOverlay === 'none') {
+    return actors.map((actor, index) => ({
+      label: actor.name.trim().slice(0, 40),
+      actor: index,
+      zone: null,
+      x: round(18 + index * 12),
+      y: index % 2 === 0 ? 32 : 64,
+      confirmed: true,
+    }))
+  }
+  if (zones.length === 0) return []
   const own = draft.tokens
     .filter((token) => token.label.trim() && (token.actor ?? 0) < actors.length)
     .map((token) => ({ ...token, slot: tokenSlot(token, draft) }))
@@ -192,6 +206,9 @@ export function problemIn(step, draft) {
   if (step === 4) return detailProblem(draft)?.text ?? null
   if (step === 1) return draft.title.trim() ? null : 'Skriv en titel'
   if (step === 2) {
+    if (draft.customMap) {
+      return draft.mapImageId ? null : 'Ladda upp en egen kartbild, eller välj en färdig karta'
+    }
     if (!draft.map) return null
     const names = usedZones(draft).map((zone) => zone.name)
     if (names.length < MIN_ZONES) return `Minst ${MIN_ZONES} zoner behöver ett namn`
@@ -234,16 +251,21 @@ export const toCapability = (card) => ({
 // och när det sparas som mall, så att båda alltid får med allt.
 export function toPackage(draft) {
   const nameOf = (index) => (index === null ? null : draft.actors[index].name.trim())
+  const hasCustom = Boolean(draft.customMap && draft.mapImageId)
+  const customTemplate = draft.mapOverlay === 'hex' ? 'hex' : 'blank'
   return {
     title: draft.title,
     background: draft.background,
     question: draft.question,
     time_scale: draft.timeScale,
     default_mode: draft.mode,
-    ...(draft.map && { map_template: draft.map.id }), // utan karta finns inga markörer
-    zones: draft.map?.fixed
-      ? []
-      : usedZones(draft).map(({ slot, name, supports }) => ({ slot, name, supports })),
+    ...(hasCustom
+      ? { map_template: customTemplate, map_image_id: draft.mapImageId, map_overlay: draft.mapOverlay }
+      : draft.map && { map_template: draft.map.id }), // utan karta finns inga markörer
+    zones:
+      hasCustom || draft.map?.fixed
+        ? []
+        : usedZones(draft).map(({ slot, name, supports }) => ({ slot, name, supports })),
     actors: chosenActors(draft).map(({ name, goal, secret_goal, color, capabilities }) => ({
       name,
       goal,
@@ -273,7 +295,8 @@ export function toPackage(draft) {
 // Det som skickas till backend när spelet startas.
 export function toScenario(draft) {
   const { default_mode: mode, map_template = null, tokens, ...content } = toPackage(draft)
-  return { ...content, mode, map_template, tokens: draft.map ? tokens : null }
+  const hasMap = Boolean(draft.map || (draft.customMap && draft.mapImageId))
+  return { ...content, mode, map_template, tokens: hasMap ? tokens : null }
 }
 
 // Steget där ett fel från servern hör hemma. Felet börjar med delens namn, se PART_NAMES i backend.

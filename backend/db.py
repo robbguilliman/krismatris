@@ -27,6 +27,8 @@ CREATE TABLE IF NOT EXISTS scenarios (
     revealed_turn INTEGER NOT NULL DEFAULT 0,  -- senaste draget med avslöjade handlingar
     revision     INTEGER NOT NULL DEFAULT 0,  -- ökar vid varje ändring (se mark_changed)
     map_template TEXT NOT NULL DEFAULT 'island',  -- se MAP_TEMPLATES i zones.py
+    map_image_id TEXT,  -- agy: uppladdad egen kartbild i map_images, NULL = inbyggd karta
+    map_overlay  TEXT NOT NULL DEFAULT 'none',  -- agy: 'none', 'blank' (rutnät) eller 'hex' (hexagonnät)
     mode         TEXT NOT NULL DEFAULT 'full',  -- 'grund' eller 'full', se features.py
     start_mode   TEXT NOT NULL DEFAULT 'full',  -- läget som omgången startades i
     ai_background TEXT NOT NULL DEFAULT '',  -- underlag till AI:n, bara för spelledaren
@@ -51,6 +53,14 @@ CREATE TABLE IF NOT EXISTS scenario_templates (
     built_in     INTEGER NOT NULL DEFAULT 0,
     intro        INTEGER NOT NULL DEFAULT 0,  -- 1 = passar första gången
     created_at   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP  -- UTC
+);
+
+-- agy: Uppladdade egna kartbilder (PNG, JPG eller WebP, aldrig SVG). Delas av mallar och omgångar.
+CREATE TABLE IF NOT EXISTS map_images (
+    id         TEXT PRIMARY KEY,
+    mime_type  TEXT NOT NULL,
+    data       BLOB NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP  -- UTC
 );
 
 -- improvised_turn är draget då något lades till mitt i spelet, NULL = startläget. Kolumnen finns i
@@ -817,3 +827,24 @@ def delete_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
     for table in tables:
         connection.execute(f"DELETE FROM {table} WHERE scenario_id = ?", (scenario_id,))
     connection.execute("DELETE FROM scenarios WHERE id = ?", (scenario_id,))
+    cleanup_unused_map_images(connection)
+
+
+def cleanup_unused_map_images(connection: sqlite3.Connection) -> None:
+    """agy: Tar bort uppladdade kartbilder som varken används av någon omgång eller någon mall."""
+    used = {
+        row["map_image_id"]
+        for row in connection.execute(
+            "SELECT DISTINCT map_image_id FROM scenarios WHERE map_image_id IS NOT NULL"
+        )
+    }
+    for row in connection.execute("SELECT package FROM scenario_templates"):
+        try:
+            image_id = json.loads(row["package"]).get("map_image_id")
+            if image_id:
+                used.add(image_id)
+        except json.JSONDecodeError:
+            continue
+    for row in connection.execute("SELECT id FROM map_images").fetchall():
+        if row["id"] not in used:
+            connection.execute("DELETE FROM map_images WHERE id = ?", (row["id"],))

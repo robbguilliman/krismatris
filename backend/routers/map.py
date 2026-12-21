@@ -1,9 +1,12 @@
-"""Kartmallarna, och kartans markörer: lägga till, flytta, bekräfta och dölja."""
+"""Kartmallarna, egna kartbilder, och kartans markörer: lägga till, flytta, bekräfta och dölja."""
 
-from fastapi import APIRouter, HTTPException
+import secrets
+
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import Response
 
 from db import insert_token, mark_changed, open_db
-from models import Token, TokenCreate, TokenUpdate
+from models import MapImage, Token, TokenCreate, TokenUpdate
 from queries import (
     fetch_actions,
     fetch_actor,
@@ -25,11 +28,59 @@ from zones import MAP_TEMPLATES, MapTemplate, zone_name
 
 router = APIRouter()
 
+MAX_MAP_IMAGE_BYTES = 5 * 1024 * 1024  # 5 MB
+
+
+def detect_image_mime(data: bytes) -> str | None:
+    """agy: Kontrollerar filens riktiga filhuvud (magic bytes). Tillåter aldrig SVG."""
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if data.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
 
 @router.get("/api/map-templates")
 def list_map_templates() -> list[MapTemplate]:
     """Kartorna som ett scenario kan ha, med platserna på varje karta."""
     return list(MAP_TEMPLATES.values())
+
+
+@router.post("/api/map-images", status_code=201, dependencies=GM_ONLY)
+async def upload_map_image(request: Request) -> MapImage:
+    """agy: Laddar upp en egen kartbild (PNG, JPG eller WebP, högst 5 MB)."""
+    data = await request.body()
+    if not data:
+        raise HTTPException(status_code=400, detail="Bildfilen är tom")
+    if len(data) > MAX_MAP_IMAGE_BYTES:
+        raise HTTPException(status_code=400, detail="Bilden är för stor, högst 5 MB")
+    mime = detect_image_mime(data)
+    if mime is None:
+        raise HTTPException(
+            status_code=400,
+            detail="Filtypen stöds inte. Välj en PNG-, JPG- eller WebP-bild (inte SVG)",
+        )
+    image_id = secrets.token_hex(8)
+    with open_db() as connection:
+        connection.execute(
+            "INSERT INTO map_images (id, mime_type, data) VALUES (?, ?, ?)",
+            (image_id, mime, data),
+        )
+    return MapImage(id=image_id, url=f"/api/map-images/{image_id}", mime_type=mime)
+
+
+@router.get("/api/map-images/{image_id}")
+def get_map_image(image_id: str) -> Response:
+    """agy: Hämtar en uppladdad kartbild. Öppen för projektor och spelare, precis som kartmallarna."""
+    with open_db() as connection:
+        row = connection.execute(
+            "SELECT mime_type, data FROM map_images WHERE id = ?", (image_id,)
+        ).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Kartbilden finns inte")
+    return Response(content=bytes(row["data"]), media_type=row["mime_type"])
 
 
 @router.post("/api/scenarios/{scenario_id}/tokens", status_code=201, dependencies=GM_ONLY)

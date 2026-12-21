@@ -127,7 +127,9 @@ def start_run(
     markörer, och då visas ingen karta. Zonerna finns kvar, så att platserna har namn."""
     package = read_template_package(template)
     if not with_map:
-        package = package.model_copy(update={"tokens": []})
+        package = package.model_copy(
+            update={"tokens": [], "map_image_id": None, "map_overlay": "none"}
+        )
     if mode is not None:
         package = package.model_copy(update={"default_mode": mode})
     scenario_id = create_scenario_from_package(connection, package)

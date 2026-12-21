@@ -3,7 +3,7 @@
 from fastapi import APIRouter, HTTPException
 
 from ai_log import count_agreement, fetch_judgments
-from db import open_db
+from db import cleanup_unused_map_images, open_db
 from models import AdvisorJudgment, AdvisorStats, Scenario, Template, TemplateStart
 from packages import PackageError, ScenarioPackage
 from queries import build_template, fetch_scenario, fetch_template
@@ -74,4 +74,5 @@ def delete_template(key: str) -> Template:
         if template["built_in"]:
             raise HTTPException(status_code=400, detail="En inbyggd mall går inte att ta bort")
         connection.execute("DELETE FROM scenario_templates WHERE key = ?", (key,))
+        cleanup_unused_map_images(connection)
         return build_template(template)

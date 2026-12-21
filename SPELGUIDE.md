@@ -112,7 +112,7 @@ Börja med **Stormen över Västerö**. Fyra av mallarna är kortare och visar v
 | Steg | Vad ni fyller i |
 |---|---|
 | 1 Scenario | Titel, bakgrund, analysfråga och valfri tidsram (t.ex. hur långt ett drag är). Bara titeln krävs |
-| 2 Karta | Kartan och vad zonerna heter, eller ingen karta |
+| 2 Karta | Kartan och vad zonerna heter, en egen uppladdad kartbild (PNG, JPG eller WebP med valfritt rutnät/hexagonnät), eller ingen karta |
 | 3 Aktörer | Två till sex aktörer med mål, dolda mål och förmågekort |
 | 4 Detaljer | Händelsekort, indikatorer, startfakta, markörer och underlag till AI-rådgivaren. Allt är valfritt |
 | 5 Granska och starta | Läs igenom allt och välj läge. Klicka **Starta spelet**, eller **Spara som mall** för att kunna spela flera gånger |
@@ -147,7 +147,7 @@ till spelarna.
 | Det här får plats | Antal |
 |---|---|
 | Aktörer | 2–6, med högst 4 förmågekort var |
-| Karta | ö, kust, stad, gräns, rutnät, tomt rutnät eller tomt hexagonnät |
+| Karta | ö, kust, stad, gräns, rutnät, tomt rutnät, tomt hexagonnät eller egen uppladdad kartbild (PNG, JPG, WebP, max 5 MB) |
 | Zoner | 3–5 på ö och kust, 3–6 på stad, gräns och rutnät. De tomma näten har platserna A1–H6 |
 | Händelsekort, markörer | högst 15, högst 20 |
 | Indikatorer, startfakta | högst 3, högst 6 |

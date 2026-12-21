@@ -27,6 +27,8 @@ function SetupReview({ draft }) {
       <ScenarioReview
         scenario={draft}
         map={draft.map}
+        mapImageId={draft.customMap ? draft.mapImageId : null}
+        mapOverlay={draft.customMap ? draft.mapOverlay : 'none'}
         zones={usedZones(draft)}
         tokens={tokens.map((token) => ({ ...token, color: draft.actors[token.actor]?.color }))}
         actors={chosenActors(draft).map((actor, index) => ({

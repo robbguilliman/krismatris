@@ -30,6 +30,7 @@ import { usePolledScenario } from '../usePolledScenario.js'
 function Projector({ scenarioId }) {
   const { scenario, news, error, gone } = usePolledScenario(scenarioId, getProjectorScenario)
   const [bigMap, setBigMap] = useState(false) // agy: förstorad karta i helskärm på projektorn
+  const [imageRatio, setImageRatio] = useState(1.25) // agy: egen kartbilds bredd/höjd-förhållande
   useRoomSound(scenario, PROJECTOR)
 
   useEffect(() => {
@@ -123,6 +124,8 @@ function Projector({ scenarioId }) {
                   actors={scenario.actors}
                   zones={scenario.zones}
                   mapTemplate={scenario.map_template}
+                  mapImageId={scenario.map_image_id}
+                  mapOverlay={scenario.map_overlay}
                 />
               </section>
             )}
@@ -222,12 +225,20 @@ function Projector({ scenarioId }) {
               onClick={(event) => event.target === event.currentTarget && setBigMap(false)}
               className="flex min-h-0 flex-1 items-center justify-center"
             >
-              <div className="w-full max-w-[min(95vw,calc((100dvh_-_6rem)_*_1.25))]">
+              <div
+                className="w-full"
+                style={{
+                  maxWidth: `min(95vw, calc((100dvh - 6rem) * ${scenario.map_image_id ? imageRatio : 1.25}))`,
+                }}
+              >
                 <Map
                   tokens={scenario.tokens}
                   actors={scenario.actors}
                   zones={scenario.zones}
                   mapTemplate={scenario.map_template}
+                  mapImageId={scenario.map_image_id}
+                  mapOverlay={scenario.map_overlay}
+                  onImageRatio={setImageRatio}
                 />
               </div>
             </div>

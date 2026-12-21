@@ -27,6 +27,7 @@ from models import (
     CapabilityFields,
     CardFields,
     HexColor,
+    MapOverlay,
     RequiredText,
     ZoneCreate,
 )
@@ -128,6 +129,8 @@ class ScenarioPackage(PackagePart):
     ai_criteria: text(2_000) = ""
     default_mode: Mode = "full"  # läget som är förvalt när en omgång startas
     map_template: str = DEFAULT_MAP
+    map_image_id: str | None = None  # agy: uppladdad egen kartbild
+    map_overlay: MapOverlay = "none"  # agy: rutnät/hexagonnät ovanpå egen bild
     zones: list[PackageZone] = []
     actors: list[PackageActor] = Field(min_length=MIN_ACTORS, max_length=MAX_ACTORS)
     event_cards: list[PackageCard] = Field(default=[], max_length=MAX_CARDS)
@@ -144,10 +147,11 @@ class ScenarioPackage(PackagePart):
                 f"Kartmallen {self.map_template} finns inte. Välj {', '.join(MAP_TEMPLATES)}"
             )
         problems = []
+        free_custom = bool(self.map_image_id and self.map_overlay == "none")
         if self.zones:
             zones = [(zone.slot, zone.name) for zone in self.zones]
             problems += check_zones(self.map_template, zones)
-        if self.tokens and not self.zones and not template.fixed:
+        if self.tokens and not self.zones and not template.fixed and not free_custom:
             problems.append("Markörer: scenariot måste ha zoner")
         names = [actor.name for actor in self.actors]
         repeated = sorted({name for name in names if names.count(name) > 1})
@@ -158,9 +162,13 @@ class ScenarioPackage(PackagePart):
             if card.actor not in actor_names:
                 problems.append(f"Händelsekort {index}: aktören {card.actor} finns inte i paketet")
         zone_names = {None} | (
-            {place.label for place in template.slots}
-            if template.fixed
-            else {zone.name for zone in self.zones}
+            set()
+            if free_custom
+            else (
+                {place.label for place in template.slots}
+                if template.fixed
+                else {zone.name for zone in self.zones}
+            )
         )
         for index, token in enumerate(self.tokens, start=1):
             if token.actor not in actor_names:
@@ -184,6 +192,8 @@ class ScenarioPackage(PackagePart):
 
     def placed_zones(self) -> list[Zone]:
         """Zonerna med koordinater från kartmallen."""
+        if self.map_image_id and self.map_overlay == "none":
+            return []
         return place_zones(self.map_template, [zone.model_dump() for zone in self.zones])
 
 
@@ -373,10 +383,10 @@ def create_scenario_from_package(
     går något fel sparas ingenting."""
     scenario_id = connection.execute(
         """INSERT INTO scenarios
-               (title, background, question, time_scale, ai_background, ai_criteria, map_template,
-                mode, start_mode)
+               (title, background, question, time_scale, ai_background, ai_criteria,
+                map_template, map_image_id, map_overlay, mode, start_mode)
            VALUES (:title, :background, :question, :time_scale, :ai_background, :ai_criteria,
-                   :map_template, :default_mode, :default_mode)""",
+                   :map_template, :map_image_id, :map_overlay, :default_mode, :default_mode)""",
         package.model_dump(
             include={
                 "title",
@@ -386,6 +396,8 @@ def create_scenario_from_package(
                 "ai_background",
                 "ai_criteria",
                 "map_template",
+                "map_image_id",
+                "map_overlay",
                 "default_mode",
             }
         ),
@@ -501,6 +513,8 @@ def export_package(connection: sqlite3.Connection, scenario_id: int) -> Scenario
         "ai_criteria": scenario["ai_criteria"],
         "default_mode": scenario["start_mode"],
         "map_template": scenario["map_template"],
+        "map_image_id": scenario["map_image_id"],
+        "map_overlay": scenario["map_overlay"],
         "zones": [
             zone.model_dump(include={"slot", "name", "supports"})
             for zone in zones

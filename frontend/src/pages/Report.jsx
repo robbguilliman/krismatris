@@ -197,6 +197,8 @@ function Report({ scenarioId }) {
               actors={actors}
               zones={zones}
               mapTemplate={scenario.map_template}
+              mapImageId={scenario.map_image_id}
+              mapOverlay={scenario.map_overlay}
             />
           </section>
         )}

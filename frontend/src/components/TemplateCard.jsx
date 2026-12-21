@@ -40,7 +40,12 @@ function TemplateCard({ template, runCount, open, onToggle, onStart, onDelete })
         <div className="flex h-44 items-center justify-center overflow-hidden border-b border-line bg-night">
           {hasMap ? (
             <div className="w-52">
-              <MapPreview mapTemplate={template.map_template} zones={zones} />
+              <MapPreview
+                mapTemplate={template.map_template}
+                mapImageId={template.map_image_id}
+                mapOverlay={template.map_overlay}
+                zones={zones}
+              />
             </div>
           ) : (
             <p className="font-mono text-sm text-muted">Ingen karta</p>
@@ -79,7 +84,8 @@ function TemplateCard({ template, runCount, open, onToggle, onStart, onDelete })
         <ActorNames actors={actors} />
         {hasMap && (
           <p className="font-mono text-sm text-accent">
-            Karta: {template.map_name}, {zones.length} {zoneWord}
+            Karta: {template.map_name}
+            {zones.length > 0 ? `, ${zones.length} ${zoneWord}` : ', fri placering'}
           </p>
         )}
       {hasMap && (

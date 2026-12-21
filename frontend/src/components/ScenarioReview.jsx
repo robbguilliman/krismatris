@@ -1,8 +1,8 @@
 import CapabilityChip from './CapabilityChip.jsx'
+import MapBackdrop from './MapBackdrop.jsx'
 import SecretGoal from './SecretGoal.jsx'
 import SectionTitle from './SectionTitle.jsx'
 import Token from './Token.jsx'
-import { MAP_DRAWINGS } from './mapDrawings.js'
 import { capitalize } from './setupDraft.js'
 import { zoneHint } from './zoneAt.js'
 
@@ -13,6 +13,8 @@ import { zoneHint } from './zoneAt.js'
 function ScenarioReview({
   scenario,
   map,
+  mapImageId = null,
+  mapOverlay = 'none',
   zones,
   tokens,
   actors,
@@ -20,7 +22,7 @@ function ScenarioReview({
   afterMap,
   afterActors,
 }) {
-  const Drawing = map && MAP_DRAWINGS[map.id]
+  const hasMap = Boolean(mapImageId || map)
 
   return (
     <div className="space-y-8">
@@ -43,16 +45,28 @@ function ScenarioReview({
 
       <section className="space-y-3">
         <SectionTitle as="h3">Karta</SectionTitle>
-        {Drawing && (
+        {hasMap && (
           <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
             <div className="@container relative overflow-hidden border border-line">
-              <Drawing zones={zones} />
+              <MapBackdrop
+                mapTemplate={map?.id}
+                mapImageId={mapImageId}
+                mapOverlay={mapOverlay}
+                zones={zones}
+              />
               {tokens.map((token, index) => (
                 <Token key={index} token={token} actor={token.color && { color: token.color }} />
               ))}
             </div>
             <div className="space-y-2">
-              {map.fixed ? (
+              {mapImageId ? (
+                <p>
+                  Egen kartbild
+                  {mapOverlay === 'blank' && ', rutnät A1 till H6'}
+                  {mapOverlay === 'hex' && ', hexagonnät A1 till H6'}
+                  {mapOverlay === 'none' && ', utan rutnät (fri placering)'}
+                </p>
+              ) : map.fixed ? (
                 <p>{capitalize(map.name)}, A1 till H6</p>
               ) : (
                 <ZoneNames zones={zones} />
@@ -63,7 +77,7 @@ function ScenarioReview({
             </div>
           </div>
         )}
-        {map === null && (
+        {!hasMap && (
           <>
             <p>Ingen karta i appen</p>
             {zones.length > 0 && <ZoneNames zones={zones} />}
