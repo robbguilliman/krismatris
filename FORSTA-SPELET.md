@@ -88,7 +88,7 @@ Appen delar in varje drag i fem steg överst på skärmen. Knappen längst ned t
 
 **Ungefärlig tid:** 10 minuter i drag 1, sedan 5–7 minuter.
 
-**Vad du gör:** Vänta medan spelarna skriver. Om någon saknar mobil skriver du in deras handling och klickar på **Spara handling**. När alla är klara klickar du på **Visa handlingarna för alla**.
+**Vad du gör:** Vänta medan spelarna skriver. Vill du ha en synlig nedräkning i rummet klickar du på **Timer** längst upp (den låser aldrig inlämningen). Om någon saknar mobil skriver du in deras handling och klickar på **Spara handling**. När alla är klara klickar du på **Visa handlingarna för alla**.
 
 **Vad spelarna gör:** Skriver på sin mobil vad de gör, vad de vill uppnå och varför det borde lyckas, och klickar på **Lämna in handlingen**. Ingen ser de andras handlingar än.
 
