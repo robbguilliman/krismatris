@@ -119,7 +119,7 @@ Appen delar in varje drag i fem steg överst på skärmen. Knappen längst ned t
 
 **Vad du gör:** Räkna de starka argumenten för (+1) och emot (−1). Ett starkt argument är konkret, relevant och realistiskt. Klicka på **Slå tärningarna** (eller **Visa siffran** och sedan **Spara slaget** om ni slår fysiska tärningar på bordet; blev något fel före slaget klickar du på **Ändra bedömningen**).
 
-Efter slaget berättar du högt vad som hände och klickar på **Spara berättelse** (eller **Hoppa över berättelsen** om du vill skriva den i sista steget). Flytta påverkade markörer på kartan. Blev ett slag felklickat i samma drag finns **Återöppna avgörande**. När sista handlingen är klar klickar du på **Sammanfatta draget**.
+Efter slaget berättar du högt vad som hände och klickar på **Spara berättelse** (eller **Hoppa över berättelsen** om du vill skriva den i sista steget). Flytta påverkade markörer på kartan. Behöver du märka ut en avspärrning, rörelse eller drabbat område klickar du på **Rita** ovanför kartan. Blev ett slag felklickat i samma drag finns **Återöppna avgörande**. När sista handlingen är klar klickar du på **Sammanfatta draget**.
 
 **Vad spelarna gör:** Lyssnar på din motivering, följer slaget på projektorn och tar in det nya läget.
 

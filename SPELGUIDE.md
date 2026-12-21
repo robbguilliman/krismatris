@@ -50,7 +50,7 @@ Koden står efter `GM_CODE=` i filen `backend/.env`. Ni behöver den om ni öppn
 
 Projektorn följer med av sig själv inom några sekunder och har bara två egna reglage: ljudet i nedre högra hörnet och knappen **Förstora** bredvid **Karta**. Klicka **Förstora** när hela rummet behöver se kartan tydligt — det fungerar på både inbyggda kartor och egna uppladdade kartbilder — och stäng med **Förminska**, ett klick utanför kartan eller `Esc`.
 
-![Förstorad karta på projektorn med zoner, markörer och knappen Förminska uppe till höger](screenshots/projektor-karta.png)
+![Förstorad karta på projektorn med zoner, aktörsmarkörer, taktiska kartritningar och knappen Förminska uppe till höger](screenshots/projektor-karta.png)
 
 ### Ljudet
 
@@ -177,7 +177,7 @@ Ni kan byta till fullt läge mitt i spelet, under **Inställningar**, men inte t
 
 ## 4. Led ett drag
 
-![Spelledarens vy: dragnummer, tidsetikett och timer överst, aktörer och verktyg till vänster, en avgjord handling med graderat utfall i mitten, karta, fakta och indikatorer till höger](screenshots/spelledarvy.png)
+![Spelledarens vy: dragnummer, tidsetikett och timer överst, aktörer och verktyg till vänster, en avgjord samordnad handling i mitten, karta med ritningar, fakta och indikatorer till höger](screenshots/spelledarvy.png)
 
 | Var | Vad |
 |---|---|
@@ -204,6 +204,9 @@ handlingen är avgjord.
 ### 2. Handlingar
 
 Spelarna lämnar in från sina egna skärmar, eller så skriver ni in åt dem. På projektorn står bara vilka som är klara.
+I **fullt läge** kan två aktörer som vill samordna sina drag prata kort ihop sig i rummet och välja varandra under
+**Samordning** innan de lämnar in (högst en partner per drag – appen skickar ingen avisering, och **Timer** i sidhuvudet
+hjälper er hålla tempot).
 
 Klicka **Visa handlingarna för alla** när alla har lagt sina. Det går inte att ångra: handlingarna visas på projektorn, och
 spelarna kan inte längre ändra dem. Saknas någon kan ni välja **Visa handlingarna ändå** och skriva varför. Draget väntar då
@@ -222,7 +225,7 @@ Gå igenom alla handlingar innan ni avgör den första:
 
 ### 4. Avgör
 
-![Steg 4: antal starka argument, förmågekort och summan bredvid knappen Slå tärningarna](screenshots/steg4-avgor.png)
+![Steg 4: antal starka argument, samordning +1 och summan bredvid knappen Slå tärningarna](screenshots/steg4-avgor.png)
 
 **Före slaget:**
 
@@ -249,7 +252,7 @@ Markörerna är låsta tills en handling i draget är avgjord, och låses igen i
 
 ### 5. Klart
 
-![Steg 5: sammanfattning av draget med graderade utfall, fakta och knappen Starta drag 2](screenshots/steg5-klart.png)
+![Steg 5: sammanfattning av draget med graderade utfall, kartritningar, fakta och knappen Starta drag 2](screenshots/steg5-klart.png)
 
 Här står allt som hände i draget. Skriv berättelser som saknas, fyll vid behov i en **Tidsetikett** för nästa drag och klicka **Starta drag 2**. Är ni färdiga med hela spelet klickar ni
 **Avsluta spelet** bredvid, se [Avslutningen](#6-avslutningen).
@@ -347,7 +350,7 @@ Rutan **Avslutningen** överst på sidan har stegen i ordning:
 4. **Gå igenom och presentera:**
    - Bedöm varje mål: uppnått, delvis eller inte uppnått.
    - Jämför **Spelarnas svar** med målen. Vem läste de andra rätt?
-   - Gå igenom dragen. Vilka argument höll? Vad hade kunnat förberedas före krisen?
+   - Gå igenom dragen och **Kartans läge** (eventuella taktiska kartritningar ligger kvar där och kan tillfälligt döljas med **Dölj ritningar**). Vilka argument och samordningar höll? Vad hade kunnat förberedas före krisen?
    - Skriv slutsatserna och spara dem, så att de kommer med i presentationen.
 
 **Uteslut** tar bort en aktörs svar ur presentationen. Svaret finns kvar, och ni kan aldrig ändra det en spelare har skrivit.
