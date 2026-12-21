@@ -115,6 +115,7 @@ en analys efteråt.
 
 - **AI:n avgör aldrig något.** Spelledaren godkänner, ändrar eller stryker varje del.
 - **Det kostar bara när ni klickar** på en AI-knapp, och priset står bredvid. Se [KOSTNADER.md](KOSTNADER.md).
+- **Så slår du på AI:n:** klicka på **AI-inställningar** längst upp på startsidan (eller direkt i *Nytt scenario*) och klistra in en egen API-nyckel från Anthropic (`console.anthropic.com`).
 - **AI:n går att stänga av** i hela appen.
 
 <p align="center"><img src="screenshots/ai-analys.png" width="640" alt="AI-analysen är ett utkast med hänvisningar till drag, och knapparna Godkänn, Ändra och Stryk"></p>
@@ -144,6 +145,8 @@ Bara spelledarens dator behöver appen. Spelarna behöver en webbläsare.
 4. Webbläsaren öppnas och ni är inloggade som spelledare. Klicka på **Spela exemplet: Stormen över Västerö**.
 
 Stäng det svarta fönstret när ni är klara. Spelet är sparat.
+
+*Tips:* AI-hjälpen är valfri och kräver en egen API-nyckel från Anthropic (läggs in under **AI-inställningar** på startsidan). Ser sidan konstig ut med jättestora ikoner eller vita knappar längst ned beror det oftast på ett webbläsartillägg (särskilt i Firefox) — stäng av tillägget för sidan eller öppna i ett privat/inkognito-fönster.
 
 Är sidan Releases tom finns ingen färdig version än. Starta då med stegen [för utvecklare](#för-utvecklare).
 
