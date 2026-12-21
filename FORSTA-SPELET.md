@@ -47,7 +47,7 @@ Koppla in projektorn och välj utökat skrivbord (tryck Windows + P och välj Ut
 
 - **Fallgrop – spelledarvyn hamnar på projektorn:** Om du speglar skärmen ser alla de dolda målen och spelarnas hemliga handlingar. Använd alltid utökat skrivbord.
 
-Starta appen och öppna spelet. Klicka på **Visa projektorn** uppe till höger och dra det nya fönstret till projektorn. Tryck F11 för helskärm.
+Starta appen och öppna spelet. Klicka på **Visa projektorn** uppe till höger och dra det nya fönstret till projektorn. Tryck F11 för helskärm. Behöver gruppen se kartan extra tydligt finns knappen **Förstora** bredvid **Karta** på projektorn (`Esc` eller **Förminska** stänger).
 
 Klicka på **Klicka för ljud** längst ned till höger på projektorn om ni vill ha ljud.
 

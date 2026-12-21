@@ -317,6 +317,7 @@ Komponenterna ligger i `frontend/src/components/`, sidorna i `frontend/src/pages
 | Spelarnas svar, åtgärder | `debrief.py` | `Closing`, `ReflectionForm`, `ReflectionReport`, `ActionItemList`, `ActionItemButton` |
 | AI-analys efter spelet | `ai.py` (med `analysis_ai.py`) | `AnalysisPanel`, `AnalysisPart`, `LessonsPanel` (äldre förslag) |
 | Presentation | `deck.py` | `DeckPanel`, `Presentation`, `DeckSlide`, `DeckChart`, `PrintDeck`, `MethodNote` |
+| Guider och spelarblad | `guides.py` | `FirstGame`, `GuideContent`, `PrintSheet` (`FORSTA-SPELET.md`, `SPELARBLAD.md`) |
 
 På skärmar smalare än 1024 pixlar visar spelledarvyn och spelarvyn en flik i taget (`TabBar`, `viewTabs.js`). Det som hör till
 andra flikar döljs men tas inte bort, så att halvskriven text finns kvar. Samma sak gäller
@@ -327,7 +328,9 @@ fram till, och bestämmer vad huvudknappen gör (`mainChoice`). Ett formulär so
 plats med `MainAction`.
 
 Alla anrop till backend går genom `frontend/src/api.js`. Projektorn och spelarvyn frågar efter
-ändringar var tredje sekund med `usePolledScenario.js`.
+ändringar var tredje sekund med `usePolledScenario.js`. Projektorn har dessutom ett lokalt
+helskärmsläge för kartan (`bigMap` i `Projector.jsx`), och när bara API-nyckeln saknas visar
+`SetupAi.jsx` en genväg till `AiSettings` i `NewScenario.jsx`.
 
 ## Ljuden
 
