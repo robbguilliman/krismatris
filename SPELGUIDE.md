@@ -11,7 +11,7 @@ appen installeras står i [README](README.md#kom-igång).
 
 När det behövs: [7. AI-hjälpen](#7-ai-hjälpen-valfri) och [8. Om något krånglar](#8-om-något-krånglar).
 
-**Första gången?** Gör så här:
+**Första gången?** Läs gärna [Ditt första spel](FORSTA-SPELET.md) (finns också på startsidan), eller gör så här:
 
 1. Klicka **Spela exemplet: Stormen över Västerö** på startsidan. Det startar i grundläge.
 2. Klicka **Visa projektorn** och dra fönstret till projektorn.
@@ -48,7 +48,9 @@ Koden står efter `GM_CODE=` i filen `backend/.env`. Ni behöver den om ni öppn
 1. Anslut projektorn och **utöka** skrivbordet (Windows + P, "Utöka"). Speglar ni skärmen ser alla er vy.
 2. Klicka **Visa projektorn** i spelet och dra fönstret till projektorn. F11 ger helskärm.
 
-Projektorn har inga knappar utom för ljudet, och följer med av sig själv inom några sekunder.
+Projektorn följer med av sig själv inom några sekunder och har bara två egna reglage: ljudet i nedre högra hörnet och knappen **Förstora** bredvid **Karta**. Klicka **Förstora** när hela rummet behöver se kartan tydligt, och stäng med **Förminska**, ett klick utanför kartan eller `Esc`.
+
+![Förstorad karta på projektorn med zoner, markörer och knappen Förminska uppe till höger](screenshots/projektor-karta.png)
 
 ### Ljudet
 
@@ -78,7 +80,11 @@ Spelarnas mobiler ger bara ett svagt ljud när den egna handlingen är inlämnad
 QR-koden är spelarens egen nyckel. Visa den på er skärm, aldrig på projektorn.
 
 Prova en kod på en mobil innan gruppen kommer. Datorns adress kan ändras när den byter nätverk, så bjud in på nytt på
-plats.
+plats. På skol- och arbetsplatsnätverk blockeras ibland trafik mellan enheter — dela då internet (hotspot) från en mobil
+och anslut datorn och spelarnas mobiler dit.
+
+**Spelarblad på papper:** under **Inställningar** i spelet finns **Skriv ut spelarblad**, som skriver ut en A4-sida med
+spelets fråga och de fem stegen åt spelarna (aldrig dolda mål eller koder).
 
 ## 2. Välj scenario
 
@@ -112,6 +118,7 @@ Börja med **Stormen över Västerö**. Fyra av mallarna är kortare och visar v
 | 5 Granska och starta | Läs igenom allt och välj läge. Klicka **Starta spelet**, eller **Spara som mall** för att kunna spela flera gånger |
 
 - **Föreslå med AI** finns i steg 1 till 4 och fyller bara i det som är tomt. I steg 4 har varje del en egen knapp.
+  Saknas API-nyckel visas i stället en genväg till **Öppna AI-inställningar** direkt i steget.
 - **Gör om med AI** ersätter det som finns. Skriv gärna vad som ska bli annorlunda, till exempel "mer om sjukvården".
 - **Ångra** längst ned tar tillbaka det senaste, även det AI:n skrev.
 
@@ -172,7 +179,7 @@ markörer och sparade förflyttningar finns inte, så skriv flyttarna i berätte
 | Var | Vad |
 |---|---|
 | **Överst** | de fem stegen i draget. Klicka på ett klart steg för att titta tillbaka |
-| **Till vänster** | aktörerna, och under dem **Bjud in spelare**, **Ingrip**, **Anteckningar**, **Tidigare drag** och **Så spelar ni** |
+| **Till vänster** | **Aktörer**, och under dem **Verktyg** (**Bjud in spelare**, **Ingrip**, **Anteckningar**, **Tidigare drag** och **Så spelar ni**) |
 | **I mitten** | det som ska göras nu |
 | **Till höger** | kartan, och i fullt läge även fakta och indikatorer |
 | **Längst ned** | **huvudknappen**. Bredvid finns ibland en länk för att gå vidare i förtid |

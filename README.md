@@ -10,7 +10,7 @@ Spelledaren bedömer argumenten, två tärningar avgör, och appen sammanställe
 Ingen vinner. Målet är att få svar på en **analysfråga**, till exempel hur en kommun klarar ett strömavbrott när falska
 rykten sprids samtidigt.
 
-**[Kom igång](#kom-igång)** · **[Spelregler](SPELREGLER.md)** · **[Guide för spelledaren](SPELGUIDE.md)** · **[Säkerhet](SÄKERHET.md)**
+**[Kom igång](#kom-igång)** · **[Ditt första spel](FORSTA-SPELET.md)** · **[Spelregler](SPELREGLER.md)** · **[Guide för spelledaren](SPELGUIDE.md)** · **[Säkerhet](SÄKERHET.md)**
 
 | | |
 |---|---|
@@ -31,7 +31,7 @@ rykten sprids samtidigt.
 <td width="32%"><img src="screenshots/mobil-handling.png" alt="Spelarens mobil: formulär med handling, önskat resultat och argument för"></td>
 </tr>
 <tr>
-<td><b>Projektorn</b> visar det gemensamma läget för alla.</td>
+<td><b>Projektorn</b> visar det gemensamma läget för alla. Kartan går att förstora över hela skärmen.</td>
 <td><b>Mobilen</b> är spelarens egen. Här skrivs handlingen i hemlighet.</td>
 </tr>
 </table>
@@ -146,7 +146,7 @@ Bara spelledarens dator behöver appen. Spelarna behöver en webbläsare.
 
 Stäng det svarta fönstret när ni är klara. Spelet är sparat.
 
-*Tips:* AI-hjälpen är valfri och kräver en egen API-nyckel från Anthropic (läggs in under **AI-inställningar** på startsidan). Ser sidan konstig ut med jättestora ikoner eller vita knappar längst ned beror det oftast på ett webbläsartillägg (särskilt i Firefox) — stäng av tillägget för sidan eller öppna i ett privat/inkognito-fönster.
+*Tips:* AI-hjälpen är valfri och kräver en egen API-nyckel från Anthropic (läggs in under **AI-inställningar** på startsidan). Blockerar ett skol- eller jobbnätverk spelarnas mobiler, dela internet (hotspot) från en mobil och anslut alla enheter dit. Ser sidan konstig ut med jättestora ikoner eller vita knappar längst ned beror det oftast på ett webbläsartillägg (särskilt i Firefox) — stäng av tillägget för sidan eller öppna i ett privat/inkognito-fönster.
 
 Är sidan Releases tom finns ingen färdig version än. Starta då med stegen [för utvecklare](#för-utvecklare).
 
