@@ -369,3 +369,7 @@ export const getDeckFile = (scenarioId, ending, include = 'data') =>
 export const updateToken = (tokenId, position) => request(`/tokens/${tokenId}`, 'PATCH', position)
 
 export const drawCard = (scenarioId) => request(`/scenarios/${scenarioId}/draw-card`, 'POST')
+
+// agy: läsbar guide för första spelet och utskriftsvänligt spelarblad (aldrig dolda mål eller koder)
+export const getFirstGameGuide = () => send('/guides/first-game', 'GET')
+export const getPlayerSheet = (scenarioId) => send(`/scenarios/${scenarioId}/player-sheet`, 'GET')

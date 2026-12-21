@@ -9,8 +9,8 @@ import { GM_VIEW, PROJECTOR, setSoundPlace, useSoundPlace } from './soundSetting
 import { canSwitchToFull, modeName } from '../features.js'
 
 // Det som spelledaren sällan ändrar under ett drag. onTool(id) öppnar en ruta, se ToolDialog.
-// loadPackage hämtar filen till exporten.
-function GmMenu({ scenario, onTool, onSwitchMode, loadPackage, onReset }) {
+// loadPackage hämtar filen till exporten. onPrintSheet skriver ut spelarbladet (agy).
+function GmMenu({ scenario, onTool, onSwitchMode, loadPackage, onPrintSheet, onReset }) {
   const [open, setOpen] = useState(false)
   const soundHere = useSoundPlace() === GM_VIEW
 
@@ -22,6 +22,12 @@ function GmMenu({ scenario, onTool, onSwitchMode, loadPackage, onReset }) {
   async function handleReset() {
     await onReset()
     setOpen(false)
+  }
+
+  // agy
+  async function handlePrintSheet() {
+    setOpen(false)
+    await onPrintSheet()
   }
 
   return (
@@ -45,6 +51,12 @@ function GmMenu({ scenario, onTool, onSwitchMode, loadPackage, onReset }) {
             <span className="block text-sm text-muted">Annars spelas ljuden från projektorn.</span>
           </span>
         </label>
+        {/* agy */}
+        {onPrintSheet && (
+          <Button secondary type="button" onClick={handlePrintSheet}>
+            Skriv ut spelarblad
+          </Button>
+        )}
         <ExportScenario load={loadPackage} />
         <ResetScenario
           backToBasic={scenario.mode !== scenario.start_mode}

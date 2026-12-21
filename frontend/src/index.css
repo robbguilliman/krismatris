@@ -214,3 +214,74 @@ body {
     }
   }
 }
+
+/* agy: utskriftsvänligt spelarblad (1 stående A4) och guideutskrift (max 4 stående A4). */
+.print-sheet {
+  display: none;
+}
+
+@page sheet {
+  size: A4 portrait;
+  margin: 14mm;
+}
+
+@media print {
+  body:has(> .print-sheet) {
+    min-height: 0;
+    background: white;
+    color: black;
+
+    > :not(.print-sheet) {
+      display: none;
+    }
+  }
+
+  .print-sheet {
+    page: sheet;
+    display: block;
+    color: black;
+    background: white;
+    font-size: 11pt;
+    line-height: 1.4;
+  }
+
+  .print-sheet h1,
+  .print-sheet h2,
+  .print-sheet h3,
+  .print-sheet strong {
+    color: black;
+  }
+
+  body:has(.guide-print) {
+    min-height: 0;
+    background: white;
+    color: black;
+  }
+
+  .no-print {
+    display: none;
+  }
+
+  .guide-print {
+    page: sheet;
+    max-width: none;
+    color: black;
+    font-size: 9.5pt;
+    line-height: 1.35;
+  }
+
+  .guide-print article::after {
+    display: none;
+  }
+
+  .guide-print h1,
+  .guide-print h2,
+  .guide-print h3 {
+    break-after: avoid;
+  }
+
+  .guide-print table,
+  .guide-print blockquote {
+    break-inside: avoid;
+  }
+}

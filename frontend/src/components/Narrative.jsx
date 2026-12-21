@@ -50,7 +50,15 @@ function Narrative({ actionId, narrative, onSave }) {
     return (
       <div className="space-y-2">
         <p className="whitespace-pre-line">{narrative}</p>
-        <Button secondary onClick={() => setEditing(true)}>
+        <Button
+          secondary
+          type="button"
+          onClick={() => {
+            setText(narrative) // agy: läs alltid in senaste sparade texten
+            setError(null)
+            setEditing(true)
+          }}
+        >
           Ändra berättelse
         </Button>
       </div>
@@ -73,14 +81,30 @@ function Narrative({ actionId, narrative, onSave }) {
       )}
       {text !== '' && paid !== null && <AiPrice kind="narrative" paid={paid} />}
       {error && <p className="text-sm text-red-400">{error}</p>}
-      <MainAction
-        form={formId}
-        disabled={saving}
-        status="Berätta vad som hände."
-        hint="Texten visas på projektorn och i efterhandsanalysen."
-      >
-        Spara berättelse
-      </MainAction>
+      <div className="flex items-center gap-3">
+        <MainAction
+          form={formId}
+          disabled={saving}
+          status="Berätta vad som hände."
+          hint="Texten visas på projektorn och i efterhandsanalysen."
+        >
+          Spara berättelse
+        </MainAction>
+        {/* agy: gör det möjligt att avbryta redigering av en befintlig berättelse */}
+        {narrative && (
+          <Button
+            secondary
+            type="button"
+            onClick={() => {
+              setText(narrative)
+              setError(null)
+              setEditing(false)
+            }}
+          >
+            Avbryt
+          </Button>
+        )}
+      </div>
     </form>
   )
 }

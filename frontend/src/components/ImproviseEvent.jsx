@@ -1,3 +1,4 @@
+import { useEffect } from 'react' // agy
 import Feature from './Feature.jsx'
 import SelectField from './SelectField.jsx'
 import TextField from './TextField.jsx'
@@ -12,6 +13,15 @@ function ImproviseEvent({ fields, indicators, onChange }) {
   // Bara steg som ryms på skalan.
   const stepsFor = ({ value, min_value, max_value }) =>
     STEPS.filter((step) => value + step >= min_value && value + step <= max_value)
+  const steps = indicator ? stepsFor(indicator) : []
+  const validDelta = steps.includes(fields.delta) ? fields.delta : (steps.at(-1) ?? null)
+
+  // agy: synka steget om indikatorns värde ändrats medan Ingrip-rutan var stängd
+  useEffect(() => {
+    if (indicator && fields.delta !== validDelta) {
+      onChange({ ...fields, delta: validDelta })
+    }
+  }, [indicator, fields, validDelta, onChange])
 
   function handleIndicator(indicatorId) {
     const chosen = indicators.find(({ id }) => id === Number(indicatorId))
@@ -54,8 +64,8 @@ function ImproviseEvent({ fields, indicators, onChange }) {
           {indicator && (
             <SelectField
               label="Steg"
-              value={fields.delta}
-              options={stepsFor(indicator).map((step) => [step, formatModifier(step)])}
+              value={validDelta ?? ''}
+              options={steps.map((step) => [step, formatModifier(step)])}
               onChange={(value) => set('delta')(Number(value))}
             />
           )}
