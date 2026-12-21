@@ -63,6 +63,20 @@ CREATE TABLE IF NOT EXISTS map_images (
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP  -- UTC
 );
 
+-- agy: Taktiska ritningar på kartan (pilar, linjer, områden, kryss). Hör till omgången, inte mallen.
+CREATE TABLE IF NOT EXISTS map_annotations (
+    id           INTEGER PRIMARY KEY,
+    scenario_id  INTEGER NOT NULL REFERENCES scenarios(id),
+    kind         TEXT NOT NULL,  -- 'arrow', 'line', 'circle', 'cross'
+    x1           REAL NOT NULL,  -- procent 0..100
+    y1           REAL NOT NULL,
+    x2           REAL NOT NULL,  -- procent 0..100
+    y2           REAL NOT NULL,
+    color        TEXT NOT NULL,
+    label        TEXT NOT NULL DEFAULT '',
+    created_turn INTEGER NOT NULL DEFAULT 1
+);
+
 -- improvised_turn är draget då något lades till mitt i spelet, NULL = startläget. Kolumnen finns i
 -- actors, tokens, cards och capabilities. Det som har ett värde där hör bara till omgången:
 -- nollställningen tar bort det, och exporten hoppar över det.
@@ -756,6 +770,7 @@ def reset_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
     )
     connection.execute("DELETE FROM gm_interventions WHERE scenario_id = ?", (scenario_id,))
     connection.execute("DELETE FROM moves WHERE scenario_id = ?", (scenario_id,))
+    connection.execute("DELETE FROM map_annotations WHERE scenario_id = ?", (scenario_id,))
     connection.execute("DELETE FROM reflections WHERE scenario_id = ?", (scenario_id,))
     connection.execute("DELETE FROM action_items WHERE scenario_id = ?", (scenario_id,))
     connection.execute("DELETE FROM insights WHERE scenario_id = ?", (scenario_id,))

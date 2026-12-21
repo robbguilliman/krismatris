@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import Button from './Button.jsx'
+import MapAnnotations from './MapAnnotations.jsx' // agy: taktiska ritningar på kartan
 import MapBackdrop from './MapBackdrop.jsx' // agy: stöd för egen kartbild + inbyggda kartor
+import MapDrawBar from './MapDrawBar.jsx'
+import { DRAW_COLORS, MAX_ANNOTATIONS } from './mapDrawTools.js'
 import RadarRing from './RadarRing.jsx'
 import Token from './Token.jsx'
 import ZoneList from './ZoneList.jsx'
@@ -35,6 +38,7 @@ function Map({
   tokens,
   actors,
   zones,
+  annotations = [],
   mapTemplate,
   mapImageId = null,
   mapOverlay = 'none',
@@ -47,17 +51,40 @@ function Map({
   onSelect,
   onMoveToken,
   onConfirmToken,
+  drawing = false,
+  onDrawingChange,
+  onCreateAnnotation,
+  onDeleteAnnotation,
+  onClearAnnotations,
+  hideAnnotationToggle = false,
 }) {
   const [radarId, setRadarId] = useState(null) // markören som radarn söker runt
   const [drag, setDrag] = useState(null) // { id, x, y } medan en markör dras
+  const [mapRatio, setMapRatio] = useState(1.25) // 1000/800 för inbyggda kartor
+  const [showAnnotations, setShowAnnotations] = useState(true)
+  const [drawTool, setDrawTool] = useState('arrow')
+  const [drawColor, setDrawColor] = useState(DRAW_COLORS[0].hex)
+  const [drawLabel, setDrawLabel] = useState('')
+  const [drawDraft, setDrawDraft] = useState(null)
+  const [drawBusy, setDrawBusy] = useState(false)
   const mapRef = useRef(null)
   const showsRadar = useFeature('radar')
   const ownerSeesHidden = useFeature('hidden_tokens')
   const grab = useRef(null) // var draget började
+  const drawGrab = useRef(null) // pågående ritning i ritläge
   const selectedId = selection?.tokenId ?? null
   const selected = tokens.find((token) => token.id === selectedId)
   const locked = moveRule === 'locked'
   const onlyBig = compact ? 'lg:hidden' : ''
+  const canDraw = Boolean(onCreateAnnotation)
+  const isDrawing = canDraw && drawing
+  const activeRatio = mapImageId ? mapRatio : 1.25
+  const annotationsVisible = isDrawing || showAnnotations
+
+  function handleImageRatio(ratio) {
+    setMapRatio(ratio)
+    onImageRatio?.(ratio)
+  }
 
   // Markören valdes på ett handlingskort: visa kartan om den ligger utanför skärmen.
   useEffect(() => {
@@ -78,22 +105,104 @@ function Map({
     : 'syns bara för dig.'
   const activeZone = drag ? zoneAt(zones, drag) : undefined
 
+  function mapPercent(event) {
+    const map = mapRef.current.getBoundingClientRect()
+    return {
+      x: toPercent(event.clientX - map.left, map.width),
+      y: toPercent(event.clientY - map.top, map.height),
+    }
+  }
+
+  async function saveAnnotation(draft) {
+    if (!onCreateAnnotation) return
+    setDrawBusy(true)
+    try {
+      await onCreateAnnotation(draft)
+      setDrawLabel('')
+    } finally {
+      setDrawBusy(false)
+    }
+  }
+
+  function handleDrawDown(event) {
+    if (!isDrawing || event.button !== 0 || drawBusy) return
+    if (drawTool === 'erase' || annotations.length >= MAX_ANNOTATIONS) return
+    event.preventDefault()
+    const start = mapPercent(event)
+    if (drawTool === 'cross') {
+      saveAnnotation({
+        kind: 'cross',
+        x1: start.x,
+        y1: start.y,
+        x2: start.x,
+        y2: start.y,
+        color: drawColor,
+        label: drawLabel.trim(),
+      })
+      return
+    }
+    event.currentTarget.setPointerCapture(event.pointerId)
+    const initial = {
+      kind: drawTool,
+      x1: start.x,
+      y1: start.y,
+      x2: start.x,
+      y2: start.y,
+      color: drawColor,
+      label: drawLabel.trim(),
+    }
+    drawGrab.current = initial
+    setDrawDraft(initial)
+  }
+
+  function handleDrawMove(event) {
+    if (!drawGrab.current) return
+    const point = mapPercent(event)
+    const next = { ...drawGrab.current, x2: point.x, y2: point.y }
+    drawGrab.current = next
+    setDrawDraft(next)
+  }
+
+  async function handleDrawUp(event) {
+    if (!drawGrab.current) return
+    const point = mapPercent(event)
+    const finished = { ...drawGrab.current, x2: point.x, y2: point.y }
+    drawGrab.current = null
+    setDrawDraft(null)
+    if (Math.hypot(finished.x2 - finished.x1, finished.y2 - finished.y1) < 2.2) return
+    await saveAnnotation(finished)
+  }
+
+  function handleDrawCancel() {
+    drawGrab.current = null
+    setDrawDraft(null)
+  }
+
+  async function handleUndoAnnotation() {
+    const latest = annotations.at(-1)
+    if (!latest || !onDeleteAnnotation) return
+    setDrawBusy(true)
+    try {
+      await onDeleteAnnotation(latest.id)
+    } finally {
+      setDrawBusy(false)
+    }
+  }
+
   function handleMapClick(event) {
+    if (isDrawing) return
     if (!selected) {
       setRadarId(null) // ett klick på tom karta stänger av radarn
       return
     }
-    const map = mapRef.current.getBoundingClientRect()
-    onMoveToken(selected.id, {
-      x: toPercent(event.clientX - map.left, map.width),
-      y: toPercent(event.clientY - map.top, map.height),
-    })
+    const point = mapPercent(event)
+    onMoveToken(selected.id, point)
     setRadarId(selected.id)
     onSelect(null)
   }
 
   function handleGrab(event, token) {
-    if (event.button !== 0 || locked) return // bara vänster knapp, och bara när flytt är tillåten
+    if (isDrawing || event.button !== 0 || locked) return // bara vänster knapp, och bara när flytt är tillåten
     event.currentTarget.setPointerCapture(event.pointerId) // följ pekaren även utanför markören
     grab.current = { token, startX: event.clientX, startY: event.clientY, moved: false }
   }
@@ -152,10 +261,37 @@ function Map({
 
   return (
     <div className="panel">
+      {isDrawing && (
+        <MapDrawBar
+          tool={drawTool}
+          onTool={setDrawTool}
+          color={drawColor}
+          onColor={setDrawColor}
+          label={drawLabel}
+          onLabel={setDrawLabel}
+          count={annotations.length}
+          busy={drawBusy}
+          onUndo={handleUndoAnnotation}
+          onClear={() => onClearAnnotations?.()}
+          onClose={() => onDrawingChange?.(false)}
+        />
+      )}
       <div
         ref={mapRef}
         onClick={handleMapClick}
-        className={`@container relative overflow-hidden ${selected ? 'cursor-crosshair' : ''}`}
+        onPointerDown={handleDrawDown}
+        onPointerMove={handleDrawMove}
+        onPointerUp={handleDrawUp}
+        onPointerCancel={handleDrawCancel}
+        className={`@container relative overflow-hidden ${
+          isDrawing
+            ? drawTool === 'erase'
+              ? 'cursor-default select-none'
+              : 'cursor-crosshair touch-none select-none'
+            : selected
+              ? 'cursor-crosshair'
+              : ''
+        }`}
       >
         <MapBackdrop
           mapTemplate={mapTemplate}
@@ -164,12 +300,21 @@ function Map({
           zones={zones}
           zoneHelp={zoneHelp}
           activeZone={activeZone}
-          onImageRatio={onImageRatio}
+          onImageRatio={handleImageRatio}
         />
-        {showsRadar && radarToken && (
+        {annotationsVisible && (
+          <MapAnnotations
+            annotations={annotations}
+            draft={drawDraft}
+            aspectRatio={activeRatio}
+            erasable={isDrawing && drawTool === 'erase'}
+            onDelete={onDeleteAnnotation}
+          />
+        )}
+        {showsRadar && radarToken && !isDrawing && (
           <RadarRing x={radarToken.x} y={radarToken.y} gliding={!drag} />
         )}
-        {showsRadar && !radarToken && (
+        {showsRadar && !radarToken && !isDrawing && (
           <div className="radar pointer-events-none absolute inset-0" />
         )}
         {shown.map((token) => (
@@ -178,24 +323,42 @@ function Map({
             token={token}
             small={compact}
             actor={actors.find((actor) => actor.id === token.actor_id)}
-            selected={token.id === selectedId}
-            near={near.includes(token)}
+            selected={!isDrawing && token.id === selectedId}
+            near={!isDrawing && near.includes(token)}
             own={ownActorId !== undefined && token.actor_id === ownActorId}
             dragging={drag?.id === token.id}
-            locked={locked}
-            clickThrough={Boolean(selected) && token.id !== selectedId}
-            onSelect={onMoveToken && (() => handleSelect(token))}
+            locked={locked || isDrawing}
+            clickThrough={isDrawing || (Boolean(selected) && token.id !== selectedId)}
+            onSelect={!isDrawing && onMoveToken ? () => handleSelect(token) : undefined}
             dragHandlers={
-              onMoveToken && {
-                onPointerDown: (event) => handleGrab(event, token),
-                onPointerMove: handleDrag,
-                onPointerUp: handleDrop,
-                onPointerCancel: handleCancel,
-              }
+              !isDrawing && onMoveToken
+                ? {
+                    onPointerDown: (event) => handleGrab(event, token),
+                    onPointerMove: handleDrag,
+                    onPointerUp: handleDrop,
+                    onPointerCancel: handleCancel,
+                  }
+                : undefined
             }
           />
         ))}
       </div>
+      {annotations.length > 0 && !isDrawing && !hideAnnotationToggle && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-1.5 text-xs text-muted">
+          <span className="font-mono">
+            {showAnnotations
+              ? `Ritningar på kartan: ${annotations.length}`
+              : `Ritningar dolda (${annotations.length})`}
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowAnnotations((visible) => !visible)}
+            className="font-mono text-accent underline-offset-2 hover:underline"
+          >
+            {showAnnotations ? 'Dölj ritningar' : 'Visa ritningar'}
+          </button>
+        </div>
+      )}
       {onMoveToken && (
         <div className={`border-t border-line px-4 py-2 ${onlyBig}`}>
           <p>

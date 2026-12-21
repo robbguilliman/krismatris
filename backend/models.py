@@ -638,6 +638,41 @@ class Move(BaseModel):
     to_zone: str
 
 
+# agy: Taktiska ritningar på kartan (pilar, spärrlinjer, områden och kryss).
+MAX_ANNOTATIONS = 15
+MAX_ANNOTATION_LABEL = 24
+AnnotationKind = Literal["arrow", "line", "circle", "cross"]
+
+
+class MapAnnotationCreate(BaseModel):
+    """En ny markering ritad av spelledaren på kartan. Koordinaterna är procent (0–100)."""
+
+    kind: AnnotationKind
+    x1: float = Field(ge=0, le=100)
+    y1: float = Field(ge=0, le=100)
+    x2: float = Field(ge=0, le=100)
+    y2: float = Field(ge=0, le=100)
+    color: HexColor = "#ef4444"
+    label: Annotated[
+        str, StringConstraints(strip_whitespace=True, max_length=MAX_ANNOTATION_LABEL)
+    ] = ""
+
+
+class MapAnnotation(BaseModel):
+    """En sparad kartritning som visas på spelledarvyn, projektorn, spelarvyn och i rapporten."""
+
+    id: int
+    scenario_id: int
+    kind: AnnotationKind
+    x1: float
+    y1: float
+    x2: float
+    y2: float
+    color: str
+    label: str
+    created_turn: int
+
+
 class CardFields(BaseModel):
     """Det som går att välja på ett händelsekort."""
 
@@ -903,6 +938,7 @@ class ScenarioDetail(Scenario):
     actions: list[Action]
     tokens: list[Token]
     moves: list[Move]
+    annotations: list[MapAnnotation] = []  # agy: ritningar på kartan
     notes: list[GmNote]  # tom för alla utom spelledaren
     insights: list[Insight]
     facts: list[Fact]  # även upphävda
@@ -940,6 +976,7 @@ class Report(BaseModel):
     actors: list[ActorResult]
     turns: list[ReportTurn]
     tokens: list[Token]
+    annotations: list[MapAnnotation] = []  # agy: ritningar på slutkartan
     zones: list[Zone]
     facts: list[Fact]  # alla, även startläget
     indicators: list[IndicatorResult]

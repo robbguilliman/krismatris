@@ -30,6 +30,7 @@ from models import (
     GmNoteFields,
     InsightCreate,
     InsightUpdate,
+    MapAnnotationCreate,
     Motivation,
     PlayerCounterCreate,
     ReflectionFields,
@@ -80,7 +81,16 @@ from routers.debrief import (
     update_action_item,
 )
 from routers.gm import create_qr, reveal_actions, reveal_goals, switch_to_full_mode
-from routers.map import confirm_token, create_token, hide_token, update_token, upload_map_image
+from routers.map import (
+    clear_annotations,
+    confirm_token,
+    create_annotation,
+    create_token,
+    delete_annotation,
+    hide_token,
+    update_token,
+    upload_map_image,
+)
 from routers.packages import create_card, import_scenario, preview_import
 from routers.scenarios import (
     create_scenario,
@@ -288,6 +298,15 @@ def test_every_change_raises_the_revision(monkeypatch: pytest.MonkeyPatch) -> No
         (update_token, 1, lambda: update_token(1, TokenUpdate(x=1, y=1))),
         (confirm_token, 1, lambda: confirm_token(5)),
         (hide_token, 1, lambda: hide_token(5)),
+        (
+            create_annotation,
+            1,
+            lambda: create_annotation(
+                1, MapAnnotationCreate(kind="arrow", x1=10, y1=10, x2=50, y2=50)
+            ),
+        ),
+        (delete_annotation, 1, lambda: delete_annotation(1)),
+        (clear_annotations, 1, lambda: clear_annotations(1)),
         (create_action, 1, lambda: [add_action(actor_id) for actor_id in (1, 2, 3, 4)]),
         (reveal_actions, 1, lambda: reveal_actions(1)),
         (create_counter, 1, lambda: create_counter(2, objection, player)),

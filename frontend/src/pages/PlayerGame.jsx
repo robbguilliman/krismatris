@@ -325,6 +325,7 @@ function PlayerGame({ actorId, scenarioId }) {
                 <SectionTitle>Karta</SectionTitle>
                 <Map
                   tokens={scenario.tokens}
+                  annotations={scenario.annotations}
                   actors={scenario.actors}
                   zones={scenario.zones}
                   mapTemplate={scenario.map_template}

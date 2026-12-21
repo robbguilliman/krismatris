@@ -2,15 +2,18 @@ import { useCallback, useRef, useState } from 'react' // agy: useCallback för u
 import { AiContext } from '../aiContext.js'
 import {
   adjudicateAction,
+  clearAnnotations,
   confirmToken,
   createAction,
   createActor,
+  createAnnotation,
   createCapability,
   createFact,
   createIndicator,
   createIndicatorChange,
   createInsight,
   createNote,
+  deleteAnnotation,
   deleteCounter,
   deleteFact,
   deleteIndicatorChange,
@@ -129,6 +132,7 @@ function ScenarioView({ scenarioId }) {
   const [lookBack, setLookBack] = useState(null) // ett tidigare steg som visas, annars null
   const [tool, setTool] = useState(null) // rutan som är öppen, se ToolDialog
   const [bigMap, setBigMap] = useState(false)
+  const [drawingMap, setDrawingMap] = useState(false) // agy: ritläge på kartan
   const [slotElement, setSlotElement] = useState(null) // huvudknappens plats, se MainAction
   const [tab, setTab] = useState('draget') // fliken på en smal skärm
   const [playerSheet, setPlayerSheet] = useState(null) // agy: spelarbladet som skrivs ut
@@ -636,22 +640,36 @@ function ScenarioView({ scenarioId }) {
                   <section ref={mapRef} className={`lg:scroll-mt-5 ${on('karta')}`}>
                     <div className="mb-3 flex items-center justify-between gap-3">
                       <h2 className="font-mono font-bold">Karta</h2>
-                      <div className="max-lg:hidden">
+                      <div className="flex items-center gap-2">
                         <Button
-                          secondary
+                          secondary={!drawingMap}
                           type="button"
                           onClick={() => {
-                            setBigMap(!enlarged)
-                            if (enlarged) setSelection(null)
+                            const next = !drawingMap
+                            setDrawingMap(next)
+                            if (next) setSelection(null)
                           }}
                         >
-                          {enlarged ? 'Förminska' : 'Förstora'}
+                          {drawingMap ? 'Avsluta ritning' : 'Rita'}
                         </Button>
+                        <div className="max-lg:hidden">
+                          <Button
+                            secondary
+                            type="button"
+                            onClick={() => {
+                              setBigMap(!enlarged)
+                              if (enlarged) setSelection(null)
+                            }}
+                          >
+                            {enlarged ? 'Förminska' : 'Förstora'}
+                          </Button>
+                        </div>
                       </div>
                     </div>
                     <Map
                       key={resets}
                       tokens={scenario.tokens}
+                      annotations={scenario.annotations}
                       zones={scenario.zones}
                       mapTemplate={scenario.map_template}
                       mapImageId={scenario.map_image_id}
@@ -666,6 +684,13 @@ function ScenarioView({ scenarioId }) {
                       onConfirmToken={(id, confirmed) =>
                         runAndReload(() => (confirmed ? confirmToken(id) : hideToken(id)))
                       }
+                      drawing={drawingMap}
+                      onDrawingChange={setDrawingMap}
+                      onCreateAnnotation={(annotation) =>
+                        runAndReload(() => createAnnotation(scenarioId, annotation))
+                      }
+                      onDeleteAnnotation={(id) => runAndReload(() => deleteAnnotation(id))}
+                      onClearAnnotations={() => runAndReload(() => clearAnnotations(scenarioId))}
                     />
                   </section>
                 )}

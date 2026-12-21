@@ -23,6 +23,7 @@ from models import (
     IndicatorChange,
     Insight,
     Intervention,
+    MapAnnotation,
     Move,
     PlayerCounter,
     Reflection,
@@ -187,6 +188,24 @@ def fetch_moves(connection: sqlite3.Connection, scenario_id: int) -> list[sqlite
     return connection.execute(
         "SELECT * FROM moves WHERE scenario_id = ? ORDER BY id", (scenario_id,)
     ).fetchall()
+
+
+def fetch_annotations(connection: sqlite3.Connection, scenario_id: int) -> list[MapAnnotation]:
+    """agy: Hämtar alla kartritningar i omgången i ritordning."""
+    rows = connection.execute(
+        "SELECT * FROM map_annotations WHERE scenario_id = ? ORDER BY id", (scenario_id,)
+    ).fetchall()
+    return [MapAnnotation(**row) for row in rows]
+
+
+def fetch_annotation(connection: sqlite3.Connection, annotation_id: int) -> sqlite3.Row:
+    """agy: Hämtar en kartritning, eller svarar 404 om den inte finns."""
+    row = connection.execute(
+        "SELECT * FROM map_annotations WHERE id = ?", (annotation_id,)
+    ).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Kartritningen finns inte")
+    return row
 
 
 def fetch_insights(connection: sqlite3.Connection, scenario_id: int) -> list[sqlite3.Row]:
