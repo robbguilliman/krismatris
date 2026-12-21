@@ -256,6 +256,29 @@ def test_a_chosen_map_and_own_zones_are_kept(monkeypatch: pytest.MonkeyPatch) ->
     ]  # de borttagna zonerna kommer inte tillbaka
 
 
+def test_untouched_zone_does_not_duplicate_an_own_zone_name(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """agy: om spelledaren ger en zon samma namn som en annan zons standardnamn får ingen dubblett skapas."""
+    ai_answer = MapAnswer(
+        map="kust",
+        reason="",
+        zones=[DetailZone(place="havet", name="Havet", supports="sjöfart")],
+    )
+    fake_claude(monkeypatch, answers={"map": ai_answer})
+    zones = [
+        {"slot": "harbor", "name": "Havet", "supports": "", "own": True},
+        {"slot": "sea", "name": "Havet"},
+        {"slot": "inland", "name": "Skogen", "own": True},
+    ]
+    status, answer = ask("map", ready(zones=zones))
+    assert status == 200
+    names = [zone["name"].lower() for zone in answer["zones"] if zone["name"]]
+    assert len(names) == len(set(names))
+    assert answer["zones"][0]["name"] == "Havet"
+    assert answer["zones"][1]["name"] == ""
+
+
 @pytest.mark.parametrize("chosen", [True, False])
 def test_a_zone_that_is_not_on_the_map_is_refused(
     monkeypatch: pytest.MonkeyPatch, chosen: bool

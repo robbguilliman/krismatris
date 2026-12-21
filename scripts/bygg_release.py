@@ -47,6 +47,8 @@ READ_ME_FIRST = """KRIGSSPELSLEDAREN
 
 Ska spelare ansluta med mobilen: dubbelklicka på starta-med-spelare.bat i stället, och öppna
 Bjud in spelare i spelet. Frågar Windows om Python får använda nätverket, välj Tillåt.
+På skol- eller jobbnätverk kan enheter ibland blockeras från att nå varandra — dela då internet
+(hotspot) från en mobil och anslut datorn och spelarnas mobiler dit.
 
 Stäng det svarta fönstret när ni är klara. Allt sparas i backend/wargame.db.
 

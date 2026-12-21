@@ -86,8 +86,8 @@ function ActorColumn({
         )}
         {places.length > 0 && (
           <ul className="mt-3 space-y-1 text-sm">
-            {places.map(({ label, zone, confirmed }) => (
-              <li key={label}>
+            {places.map(({ id, label, zone, confirmed }) => (
+              <li key={id}>
                 <span className="font-mono font-bold">{label}:</span>{' '}
                 <span className="text-muted">
                   {zone ? describeZone(zone) : 'utanför zonerna'}

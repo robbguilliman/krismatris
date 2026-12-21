@@ -313,6 +313,7 @@ def get_report(scenario_id: int, role: CurrentRole) -> Report:
         {action.turn for action in actions}
         | {card.drawn_turn for card in cards}
         | {event.turn for event in events}
+        | {move.turn for move in moves}  # agy: ta även med drag som bara har en markörflytt
         | {insight.turn for insight in insights}
         | {fact.created_turn for fact in facts if fact.created_turn > 0}
         | {fact.revoked_turn for fact in facts if fact.revoked_turn is not None}

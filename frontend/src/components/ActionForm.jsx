@@ -101,7 +101,7 @@ function ActionForm({
             .filter((place) => place.zone)
             .map((place) => (
               <Button
-                key={place.label}
+                key={place.id}
                 secondary
                 type="button"
                 title={describeZone(place.zone)}

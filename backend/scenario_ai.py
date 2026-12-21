@@ -557,8 +557,12 @@ def merge_zones(
             wanted = one_line(found.name, 30)
             if not zone.own and wanted and wanted.lower() not in taken:
                 name = wanted
-        taken.add(name.lower())
-        merged.append(DraftZone(slot=zone.slot, name=name, supports=supports))
+        # agy: undvik dubblettnamn om en orörd zons standardnamn redan är taget av en annan zon
+        if not zone.own and name.lower() in taken:
+            name = ""
+        if name:
+            taken.add(name.lower())
+        merged.append(DraftZone(slot=zone.slot, name=name, supports=supports, own=zone.own))
     return merged
 
 

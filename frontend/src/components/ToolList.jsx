@@ -10,22 +10,28 @@ const TOOLS = [
 // noteCount är antalet sparade anteckningar.
 function ToolList({ noteCount, onOpen }) {
   return (
-    <div role="group" aria-label="Verktyg" className="grid gap-2">
-      {TOOLS.map(([id, name, text]) => (
-        <button
-          key={id}
-          type="button"
-          onClick={() => onOpen(id)}
-          className="border border-line px-3 py-1.5 text-left font-mono text-sm leading-tight hover:border-accent"
-        >
-          <span className="block font-bold text-accent">
-            {name}
-            {id === 'anteckningar' && noteCount > 0 && ` (${noteCount})`}
-          </span>
-          <span className="text-xs text-muted">{text}</span>
-        </button>
-      ))}
-    </div>
+    <section aria-label="Verktyg">
+      {/* agy */}
+      <h2 className="mb-1.5 font-mono text-xs font-bold tracking-widest text-muted uppercase">
+        Verktyg
+      </h2>
+      <div role="group" aria-label="Verktyg" className="grid gap-1.5">
+        {TOOLS.map(([id, name, text]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => onOpen(id)}
+            className="border border-line px-3 py-1 text-left font-mono text-sm leading-tight hover:border-accent"
+          >
+            <span className="block font-bold text-accent">
+              {name}
+              {id === 'anteckningar' && noteCount > 0 && ` (${noteCount})`}
+            </span>
+            <span className="text-xs text-muted">{text}</span>
+          </button>
+        ))}
+      </div>
+    </section>
   )
 }
 
