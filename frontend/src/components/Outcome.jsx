@@ -15,7 +15,7 @@ const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)'
 // sedan visas summan och stämpeln slår ned.
 // Ljudet spelas av useRoomSound, inte här.
 // onSettled(true) anropas när utfallet syns. Den måste vara samma funktion varje gång.
-function Outcome({ action, animate = false, onSettled }) {
+function Outcome({ action, animate = false, forGm = false, onSettled }) {
   const graded = useFeature('graded_outcome')
   const noDice = action.forced_outcome !== null
   const showDice = !noDice && !action.own_dice
@@ -97,10 +97,9 @@ function Outcome({ action, animate = false, onSettled }) {
           <GradeScale activeId={info.id} />
           <p className="text-sm">
             <strong className="font-mono text-accent">
-              Vad slutsumman {total}
-              {rangeNote} tillför:
+              {forGm ? `Gör så här (slutsumma ${total}${rangeNote}):` : `Vad slutsumman ${total}${rangeNote} innebär:`}
             </strong>{' '}
-            {info.impact}
+            {forGm && info.gmAction ? info.gmAction : info.impact}
           </p>
         </div>
       )}

@@ -264,7 +264,7 @@ Där upphäver ni också fakta som inte längre stämmer. Kom det från något a
 > **Så blir ett faktum +1:** spelaren använder det i sitt argument och väljer det under **Stöds av fakta**. Är argumentet
 > starkt räknar ni med det. Ett argument som bygger på två fakta är fortfarande ett argument, alltså högst +1.
 
-**Indikatorer.** Öppna **Påverkan på läget** på den avgjorda handlingen, välj −2 till +2 och skriv varför. Även en misslyckad handling
+**Indikatorer.** Öppna **Indikatorer – påverkan på läget** på den avgjorda handlingen, välj −2 till +2 och skriv varför. Även en misslyckad handling
 kan påverka. Kom ändringen av något annat klickar ni **Ändra** vid Indikatorer och **Justera**.
 
 | Värde | 0–3 | 4–6 | 7–10 |

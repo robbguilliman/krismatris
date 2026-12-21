@@ -83,7 +83,7 @@ export function describeModifier(argument, card, capabilities, gm = 0) {
 }
 
 // agy: Fem nivåer för graderat utfall i fullt läge. Speglar outcome_grade i backend/game_logic.py.
-// Påverkar aldrig slaget eller modifieraren — visar bara vad som tillförs i sammanfattningen av utfallet.
+// Påverkar aldrig slaget eller modifieraren — visar bara vad som beskrivs och justeras efter slaget.
 export const OUTCOME_GRADES = [
   {
     id: 'strong_success',
@@ -96,7 +96,9 @@ export const OUTCOME_GRADES = [
     success: true,
     hint: 'Lyckas fullt ut med extra fördel.',
     impact:
-      'Lyckad (kan skapa faktum). Lägg till en extra fördel eller starkare effekt i sammanfattningen – till exempel snabbare resultat, ökat förtroende eller ett extra tydligt övertag.',
+      'Lyckad (kan skapa faktum). Handlingen lyckas fullt ut med extra fördel eller starkare effekt som spelledaren beskriver.',
+    gmAction:
+      'Skriv i textfältet Vad hände? nedan hur det lyckades extra väl (t.ex. snabbare resultat eller extra övertag). Öppna gärna Fakta – vad blev sant? och Indikatorer – påverkan på läget om läget förbättrades tydligt.',
     style: 'border-emerald-400 bg-emerald-500/15 text-emerald-300',
     badge: 'border-emerald-500/60 bg-emerald-500/10 text-emerald-300',
     activeBadge: 'border-emerald-400 bg-emerald-500/25 text-emerald-200 ring-2 ring-emerald-400/70',
@@ -111,8 +113,9 @@ export const OUTCOME_GRADES = [
     stamp: 'LYCKAD',
     success: true,
     hint: 'Lyckas enligt plan.',
-    impact:
-      'Lyckad (kan skapa faktum). Handlingen går igenom enligt plan – inget extra behöver läggas till i sammanfattningen.',
+    impact: 'Lyckad (kan skapa faktum). Handlingen går igenom enligt plan utan extra bieffekt.',
+    gmAction:
+      'Skriv i textfältet Vad hände? nedan att handlingen gick igenom enligt plan. Öppna Fakta – vad blev sant? om något nytt blev sant.',
     style: 'border-green-500 bg-green-500/10 text-green-400',
     badge: 'border-green-500/50 bg-green-500/10 text-green-400',
     activeBadge: 'border-green-400 bg-green-500/25 text-green-200 ring-2 ring-green-400/70',
@@ -128,7 +131,9 @@ export const OUTCOME_GRADES = [
     success: true,
     hint: 'Lyckas, men med kostnad eller bieffekt.',
     impact:
-      'Lyckad (kan skapa faktum), men lägg till en kostnad, försening eller bieffekt i sammanfattningen – till exempel förbrukade resurser, ny sårbarhet eller motstånd.',
+      'Lyckad (kan skapa faktum), men med en kostnad, försening eller bieffekt som spelledaren beskriver.',
+    gmAction:
+      'Skriv i textfältet Vad hände? nedan att målet nåddes, men beskriv också en kostnad, försening eller bieffekt. Öppna Fakta – vad blev sant? och justera vid behov under Indikatorer – påverkan på läget.',
     style: 'border-amber-400 bg-amber-500/15 text-amber-300',
     badge: 'border-amber-400/60 bg-amber-500/10 text-amber-300',
     activeBadge: 'border-amber-300 bg-amber-500/25 text-amber-200 ring-2 ring-amber-300/70',
@@ -143,8 +148,9 @@ export const OUTCOME_GRADES = [
     stamp: 'MISSLYCKAD',
     success: false,
     hint: 'Uppnår inte målet.',
-    impact:
-      'Misslyckad (skapar inget faktum). Försöket når inte fram, men inget extra bakslag läggs till i sammanfattningen.',
+    impact: 'Misslyckad (skapar inget faktum). Försöket når inte fram, utan något extra bakslag.',
+    gmAction:
+      'Skriv i textfältet Vad hände? nedan varför försöket inte nådde fram. Inget extra bakslag behöver läggas till.',
     style: 'border-red-500 bg-red-500/10 text-red-400',
     badge: 'border-red-500/50 bg-red-500/10 text-red-400',
     activeBadge: 'border-red-400 bg-red-500/25 text-red-200 ring-2 ring-red-400/70',
@@ -160,7 +166,9 @@ export const OUTCOME_GRADES = [
     success: false,
     hint: 'Misslyckas med negativ följd.',
     impact:
-      'Misslyckad (skapar inget faktum) – lägg dessutom till en negativ följd i sammanfattningen, till exempel tappat förtroende, skada eller en ny fördel för motparten.',
+      'Misslyckad (skapar inget faktum) och ger en negativ följd – till exempel sänkt indikator, skada eller en ny fördel för motparten.',
+    gmAction:
+      'Beskriv den negativa följden i textfältet Vad hände? nedan (t.ex. skada, försening eller fördel för motparten). Öppna gärna Indikatorer – påverkan på läget nedan för att sänka en mätare (t.ex. förtroende), eller lägg till ett allmänt faktum via Fakta → Ändra till höger.',
     style: 'border-red-400 bg-red-600/20 text-red-300',
     badge: 'border-red-400/70 bg-red-600/15 text-red-300',
     activeBadge: 'border-red-300 bg-red-600/30 text-red-100 ring-2 ring-red-400/80',

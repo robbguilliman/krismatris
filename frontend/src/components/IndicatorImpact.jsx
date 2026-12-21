@@ -16,7 +16,7 @@ function IndicatorImpact({ actionId, indicators, onChange, onDelete }) {
   return (
     <div className="space-y-2">
       <FoldHeading open={open} onToggle={onChange && (() => setOpen(!open))}>
-        Påverkan på läget
+        Indikatorer – påverkan på läget
       </FoldHeading>
       <IndicatorChangeList indicators={indicators} filter={belongs} onDelete={onDelete} />
       {onChange && (

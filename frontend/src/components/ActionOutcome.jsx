@@ -40,7 +40,7 @@ function ActionOutcome({
           </div>
         </div>
       )}
-      <Outcome action={action} animate={animate} onSettled={setSettled} />
+      <Outcome action={action} animate={animate} forGm={Boolean(tools.onUpdate)} onSettled={setSettled} />
       <Narrative
         actionId={action.id}
         narrative={action.narrative}

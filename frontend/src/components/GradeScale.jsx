@@ -61,7 +61,9 @@ function GradeScale({ activeId = null, collapsible = false, forPlayer = false })
               <tr key={grade.id}>
                 <td className="py-1.5 pr-3 font-mono whitespace-nowrap text-ink">{grade.range}</td>
                 <td className="py-1.5 pr-3 font-mono font-bold whitespace-nowrap">{grade.label}</td>
-                <td className="py-1.5 text-muted">{grade.impact}</td>
+                <td className="py-1.5 text-muted">
+                  {forPlayer ? grade.impact : grade.gmAction}
+                </td>
               </tr>
             ))}
           </tbody>
