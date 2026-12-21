@@ -474,7 +474,7 @@ function ScenarioView({ scenarioId }) {
           <div
             className={`flex flex-col gap-5 lg:grid lg:min-h-0 lg:grid-rows-[minmax(0,1fr)] lg:gap-0 lg:divide-x lg:divide-line ${columns}`}
           >
-            <div className={`${COLUMN} lg:px-3`}>
+            <div className="min-w-0 max-lg:contents lg:space-y-3 lg:overflow-y-auto lg:px-3 lg:py-3">
               <div className={on('draget')}>
                 <ActorList
                   actors={scenario.actors}
@@ -483,7 +483,7 @@ function ScenarioView({ scenarioId }) {
                   onPick={pickActor}
                 />
               </div>
-              <div className={`lg:border-t lg:border-line lg:pt-5 ${on('mer')}`}>
+              <div className={`lg:border-t lg:border-line lg:pt-3 ${on('mer')}`}>
                 <ToolList noteCount={scenario.notes.length} onOpen={setTool} />
               </div>
             </div>

@@ -1,5 +1,6 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react' // agy: useState för förstorad karta
 import { getProjectorScenario } from '../api.js'
+import Button from '../components/Button.jsx' // agy
 import EventCard from '../components/EventCard.jsx'
 import FactList from '../components/FactList.jsx'
 import Feature from '../components/Feature.jsx'
@@ -27,12 +28,21 @@ import { usePolledScenario } from '../usePolledScenario.js'
 // Det gemensamma läget för den delade skärmen. Bara läsning: spelledaren styr allt i sin vy.
 function Projector({ scenarioId }) {
   const { scenario, news, error, gone } = usePolledScenario(scenarioId, getProjectorScenario)
+  const [bigMap, setBigMap] = useState(false) // agy: förstorad karta i helskärm på projektorn
   useRoomSound(scenario, PROJECTOR)
 
   useEffect(() => {
     document.documentElement.classList.add('projector') // större text, se index.css
     return () => document.documentElement.classList.remove('projector')
   }, [])
+
+  // agy: stäng förstorad karta med Escape
+  useEffect(() => {
+    if (!bigMap) return
+    const onKey = (event) => event.key === 'Escape' && setBigMap(false)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [bigMap])
 
   // Ett nytt drag börjar med läget, överst på sidan. Samma sak när spelet är slut.
   const turn = scenario?.current_turn
@@ -88,7 +98,17 @@ function Projector({ scenarioId }) {
             ))}
             {hasMap && (
               <section>
-                <SectionTitle>Karta</SectionTitle>
+                {/* agy: Förstora-knapp bredvid rubriken för tydlig kartvisning på projektorn */}
+                <div className="mb-4 flex items-center gap-3">
+                  <h2 className="flex flex-1 items-center gap-3 font-mono text-xl font-bold tracking-widest uppercase">
+                    <span className="h-5 w-1.5 bg-accent" />
+                    Karta
+                    <span className="h-px flex-1 bg-line" />
+                  </h2>
+                  <Button secondary type="button" onClick={() => setBigMap(true)}>
+                    Förstora
+                  </Button>
+                </div>
                 <Map
                   tokens={scenario.tokens}
                   actors={scenario.actors}
@@ -169,6 +189,40 @@ function Projector({ scenarioId }) {
           />
         </Feature>
         <ProjectorSound />
+        {/* agy: förstorad karta över projektorskärmen, stängs med Förminska, klick utanför eller Esc */}
+        {hasMap && bigMap && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Förstorad karta"
+            onClick={(event) => event.target === event.currentTarget && setBigMap(false)}
+            className="fixed inset-0 z-30 flex flex-col bg-night/95 p-6"
+          >
+            <div className="mb-4 flex items-center justify-between gap-4">
+              <h2 className="flex flex-1 items-center gap-3 font-mono text-xl font-bold tracking-widest uppercase">
+                <span className="h-5 w-1.5 bg-accent" />
+                Karta
+                <span className="h-px flex-1 bg-line" />
+              </h2>
+              <Button secondary type="button" onClick={() => setBigMap(false)}>
+                Förminska
+              </Button>
+            </div>
+            <div
+              onClick={(event) => event.target === event.currentTarget && setBigMap(false)}
+              className="flex min-h-0 flex-1 items-center justify-center"
+            >
+              <div className="w-full max-w-[min(95vw,calc((100dvh_-_6rem)_*_1.25))]">
+                <Map
+                  tokens={scenario.tokens}
+                  actors={scenario.actors}
+                  zones={scenario.zones}
+                  mapTemplate={scenario.map_template}
+                />
+              </div>
+            </div>
+          </div>
+        )}
       </main>
     </ModeContext>
   )
