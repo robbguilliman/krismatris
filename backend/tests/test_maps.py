@@ -243,9 +243,9 @@ def test_a_new_scenario_with_an_empty_map(key: str) -> None:
     assert (zones[0].name, zones[-1].name) == ("A1", "H6")
     assert [zone_name(zones, token["x"], token["y"]) for token in scenario["tokens"]] == [
         "A1",
-        "E2",
+        "A2",
+        "A3",
         "A4",
-        "E5",
     ]
     # Flyttar loggas med rutornas namn.
     for actor in scenario["actors"]:
@@ -341,7 +341,23 @@ def test_a_new_scenario_starts_with_all_its_actors() -> None:
     chosen, suggested = scenario["tokens"]
     assert (chosen["label"], chosen["x"], chosen["y"]) == ("Kommunen", 30, 50)
     zones = [Zone(**zone) for zone in scenario["zones"]]
-    assert zone_name(zones, suggested["x"], suggested["y"]) == "E2"
+    assert zone_name(zones, suggested["x"], suggested["y"]) == "A2"
+
+
+def test_a_new_scenario_supports_six_actors() -> None:
+    body = {"title": "Sex aktörer", "map_template": "blank", "actors": make_actors(6)}
+    path = f"/api/scenarios/{gm('POST', '/api/scenarios', body)['id']}"
+    scenario = gm("GET", path)
+    assert len(scenario["actors"]) == 6
+    zones = [Zone(**zone) for zone in scenario["zones"]]
+    assert [zone_name(zones, token["x"], token["y"]) for token in scenario["tokens"]] == [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5",
+        "A6",
+    ]
 
 
 def test_the_actors_are_locked_when_the_game_has_started() -> None:
@@ -356,7 +372,7 @@ def test_the_actors_are_locked_when_the_game_has_started() -> None:
     ("actors", "problem"),
     [
         (make_actors(1), "Aktörer: minst 2"),
-        (make_actors(5), "Aktörer: högst 4"),
+        (make_actors(7), "Aktörer: högst 6"),
         (make_actors(1) * 2, "Aktör 0 finns flera gånger"),
         ([{"name": " ", "color": "#ffffff"}, *make_actors(1)], "Aktör 1, namn"),
         (

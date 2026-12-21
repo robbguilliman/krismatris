@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { useFeature } from '../features.js'
 import ActionForm from './ActionForm.jsx'
 import Button from './Button.jsx'
 import CapabilityChip from './CapabilityChip.jsx'
 import PlayerCounters from './PlayerCounters.jsx'
 import ProjectorAction from './ProjectorAction.jsx'
+import { outcomeInfo } from './modifier.js'
 
 // Spelarens egen handling och hur långt den har kommit:
 // Inlämnad -> Visad -> LYCKAD eller MISSLYCKAD.
@@ -12,10 +14,11 @@ import ProjectorAction from './ProjectorAction.jsx'
 function OwnAction({ action, revealed, animate, places, facts, cards, onSave }) {
   const [editing, setEditing] = useState(false)
   const [settled, setSettled] = useState(false) // true när tärningarna har stannat
+  const graded = useFeature('graded_outcome')
   const decided = action.success !== null
   const canEdit = !revealed && !decided
   const showOutcome = decided && (!animate || settled)
-  const outcome = action.success ? 'LYCKAD' : 'MISSLYCKAD'
+  const outcome = outcomeInfo(action, graded).stamp
 
   const steps = [
     { name: 'Inlämnad', reached: true },

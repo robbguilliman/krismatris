@@ -10,6 +10,7 @@ Mode = Literal["grund", "full"]
 
 FEATURES: dict[str, list[Mode]] = {
     "desired_result": ["full"],  # fältet Önskat resultat på handlingen
+    "graded_outcome": ["full"],  # agy: fem nivåer på tärningsslaget i fullt läge
     "capabilities": ["full"],  # förmågekort
     "facts": ["full"],  # Läget: fakta och stödjande fakta
     "indicators": ["full"],

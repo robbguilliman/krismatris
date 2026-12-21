@@ -1,17 +1,19 @@
 import { useId, useState } from 'react'
+import { useFeature } from '../features.js'
 import AnnouncedNumber from './AnnouncedNumber.jsx'
 import Button from './Button.jsx'
 import DicePicker from './DicePicker.jsx'
 import MainAction from './MainAction.jsx'
 import { formatModifier } from './cardEffect.js'
 import { useOwnDice } from './diceChoice.js'
-import { SUCCESS_THRESHOLD } from './modifier.js'
+import { gradeForTotal, SUCCESS_THRESHOLD } from './modifier.js'
 
 const isPossible = (roll) => Number.isInteger(roll) && roll >= 2 && roll <= 12
 
 // När siffran är visad är bedömningen låst. Kvar är bara slaget.
 // onRoll(fält) avgör handlingen, onUnlock() gör det möjligt att ändra bedömningen igen.
 function LockedRoll({ announced, onRoll, onUnlock }) {
+  const graded = useFeature('graded_outcome')
   const own = useOwnDice()
   const formId = useId()
   const [text, setText] = useState('')
@@ -55,7 +57,12 @@ function LockedRoll({ announced, onRoll, onUnlock }) {
         <p className="font-mono" aria-live="polite">
           {roll} {announced.total < 0 ? '−' : '+'} {Math.abs(announced.total)} ={' '}
           <strong>
-            {total}, {total >= SUCCESS_THRESHOLD ? 'lyckad' : 'misslyckad'}
+            {total},{' '}
+            {graded
+              ? gradeForTotal(total).label.toLowerCase()
+              : total >= SUCCESS_THRESHOLD
+                ? 'lyckad'
+                : 'misslyckad'}
           </strong>
         </p>
       )}

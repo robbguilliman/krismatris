@@ -33,7 +33,8 @@ pytest
 - **Aktör:** en part i spelet, med mål, dolt mål och egna förmågekort.
 - **Drag:** ett varv i spelet där alla lägger handlingar samtidigt. `current_turn` är det aktuella.
 - **Handling:** det en aktör gör i ett drag, med argument för och emot.
-- **Avgörande:** 2T6 + modifierare, 7 eller mer lyckas. Spelledaren kan avgöra utan tärning. Slår gruppen egna
+- **Avgörande:** 2T6 + modifierare, 7 eller mer lyckas. I fullt läge (`graded_outcome`) ger slutsumman fem nivåer från
+  Bakslag (≤ 4) till Klar framgång (10+). Spelledaren kan avgöra utan tärning. Slår gruppen egna
   tärningar låses bedömningen först (`assessment`), och alla ser siffran (`announced`) före slaget.
 - **Faktum:** något som är sant i spelet just nu. Ger inga automatiska plus.
 - **Indikator:** en mätare från 0 till 10 som visar vart läget är på väg.

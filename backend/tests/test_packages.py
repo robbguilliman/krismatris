@@ -223,7 +223,7 @@ def test_the_package_is_only_for_the_gm() -> None:
         (changed("zones.1.slot", "north"), "Zoner, plats: north finns flera gånger"),
         (changed("zones.1.name", "Skogen"), "Zoner, namn: Skogen finns flera gånger"),
         (changed("actors", PACKAGE["actors"][:1]), "Aktörer: minst 2"),
-        (changed("actors", PACKAGE["actors"] * 3), "Aktörer: högst 4"),
+        (changed("actors", PACKAGE["actors"] * 4), "Aktörer: högst 6"),
         (changed("actors.1.name", "Ledningen"), "Aktörer, namn: Ledningen finns flera gånger"),
         (changed("actors.1.color", "röd"), "Aktör 2, färg: skriv som #rrggbb"),
         (

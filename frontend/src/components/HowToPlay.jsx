@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Button from './Button.jsx'
+import GradeScale from './GradeScale.jsx'
 import { FEATURES, modeName } from '../features.js'
 import { STEP_NAMES } from './turnPhase.js'
 
@@ -16,7 +17,7 @@ const STEP_TEXTS = [
   'Läs upp läget. Dra ett händelsekort om ni vill, det ändrar förutsättningarna i draget.',
   'Varje aktör skriver vad den gör och varför det borde lyckas. När alla är klara visar du handlingarna för alla samtidigt.',
   'Övriga säger vad som talar emot. Skriv in det som motargument.',
-  'Räkna starka argument, +1 för och −1 mot. Två tärningar slås. 7 eller mer lyckas. Skriv vad som hände och ändra kartan och läget.',
+  'Räkna starka argument, +1 för och −1 mot. Två tärningar slås. 7 eller mer lyckas, och slutsumman ger fem nivåer från Bakslag till Klar framgång. Skriv vad som hände och ändra kartan och läget.',
   'Se vad som hände i draget. Utfallet blir det nya läget i nästa drag.',
 ]
 
@@ -24,13 +25,19 @@ const PLAYER_STEP_TEXTS = [
   'Läs läget. Spelledaren kan dra ett händelsekort som ändrar förutsättningarna i draget.',
   'Skriv vad ni gör, vad ni vill uppnå och varför det borde lyckas. Klicka på Lämna in handlingen. När alla är klara visar spelledaren handlingarna samtidigt.',
   'Läs de andras handlingar. Skriv vad som talar emot dem.',
-  'Spelledaren räknar starka argument, +1 för och −1 mot. Två tärningar slås. 7 eller mer lyckas. Sedan berättar spelledaren vad som hände.',
+  'Spelledaren räknar starka argument, +1 för och −1 mot. Två tärningar slås. 7 eller mer lyckas, och slutsumman visar hur starkt utfallet blir. Sedan berättar spelledaren vad som hände.',
   'Utfallet blir det nya läget. Spelledaren startar nästa drag.',
 ]
 
 // Förklaringar som visas när man klickar på namnet. Texten kan skilja sig för spelaren.
 // feature är funktionen som förklaras. Är den avslagen i läget visas inte förklaringen.
 const TOPICS = [
+  {
+    name: 'Graderat utfall',
+    feature: 'graded_outcome',
+    showScale: true,
+    text: 'I fullt läge avgör slutsumman (2T6 + modifierare) hur väl handlingen går. 7 eller mer räknas fortfarande som lyckad, även för lägesfakta, men graden hjälper dig att berätta om extra fördelar, bieffekter eller bakslag.',
+  },
   {
     name: 'Förmågekort',
     feature: 'capabilities',
@@ -79,6 +86,12 @@ const TOPICS = [
 ]
 
 const PLAYER_TOPICS = [
+  {
+    name: 'Graderat utfall',
+    feature: 'graded_outcome',
+    showScale: true,
+    text: 'I fullt läge avgör slutsumman (två tärningar + modifierare) hur starkt utfallet blir. 7 eller mer lyckas fortfarande, men marginalen styr om det blir klar framgång, förbehåll eller bakslag.',
+  },
   {
     name: 'Förmågekort',
     feature: 'capabilities',
@@ -159,9 +172,10 @@ function HowToPlay({ startOpen, mode, forPlayer = false, inDialog = false }) {
         ))}
       </div>
       {shownTopic && (
-        <p className="mt-2 max-w-4xl border-l-2 border-accent pl-3 text-sm">
-          {shownTopic.text}
-        </p>
+        <div className="mt-2 max-w-4xl space-y-3 border-l-2 border-accent pl-3 text-sm">
+          <p>{shownTopic.text}</p>
+          {shownTopic.showScale && <GradeScale />}
+        </div>
       )}
       <p className="mt-4 text-sm text-muted">
         Målet är inte att vinna, utan att få svar på analysfrågan. Allt loggas till

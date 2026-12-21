@@ -9,7 +9,13 @@ function ActorList({ actors, actionsOf, shownId, onPick }) {
       <h2 className="mb-1.5 font-mono text-xs font-bold tracking-widest text-muted uppercase">
         Aktörer
       </h2>
-      <div role="group" aria-label="Välj aktör" className="grid grid-cols-2 gap-1.5 lg:grid-cols-1">
+      <div
+        role="group"
+        aria-label="Välj aktör"
+        className={`grid grid-cols-2 gap-1.5 lg:grid-cols-1 ${
+          actors.length > 4 ? 'lg:max-h-[44vh] lg:overflow-y-auto lg:pr-1' : ''
+        }`}
+      >
         {actors.map((actor) => (
           <button
             key={actor.id}

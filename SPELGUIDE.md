@@ -113,7 +113,7 @@ Börja med **Stormen över Västerö**. Fyra av mallarna är kortare och visar v
 |---|---|
 | 1 Scenario | Titel, bakgrund och analysfråga. Bara titeln krävs |
 | 2 Karta | Kartan och vad zonerna heter, eller ingen karta |
-| 3 Aktörer | Två till fyra aktörer med mål, dolda mål och förmågekort |
+| 3 Aktörer | Två till sex aktörer med mål, dolda mål och förmågekort |
 | 4 Detaljer | Händelsekort, indikatorer, startfakta, markörer och underlag till AI-rådgivaren. Allt är valfritt |
 | 5 Granska och starta | Läs igenom allt och välj läge. Klicka **Starta spelet**, eller **Spara som mall** för att kunna spela flera gånger |
 
@@ -146,7 +146,7 @@ till spelarna.
 
 | Det här får plats | Antal |
 |---|---|
-| Aktörer | 2–4, med högst 4 förmågekort var |
+| Aktörer | 2–6, med högst 4 förmågekort var |
 | Karta | ö, kust, stad, gräns, rutnät, tomt rutnät eller tomt hexagonnät |
 | Zoner | 3–5 på ö och kust, 3–6 på stad, gräns och rutnät. De tomma näten har platserna A1–H6 |
 | Händelsekort, markörer | högst 15, högst 20 |
@@ -157,7 +157,7 @@ till spelarna.
 **Välj läge på mallen.** Reglerna är desamma.
 
 - **Spela grundläge:** handlingar, motargument, tärning, dolda mål och karta. Välj det första gången.
-- **Spela fullt läge:** dessutom händelsekort, förmågekort, fakta, indikatorer och insikter.
+- **Spela fullt läge:** dessutom graderat utfall, händelsekort, förmågekort, fakta, indikatorer och insikter.
 
 Ni kan byta till fullt läge mitt i spelet, under **Inställningar**, men inte tillbaka.
 
@@ -231,8 +231,10 @@ Gå igenom alla handlingar innan ni avgör den första:
 
 **Efter slaget:**
 
-- **Berätta** vad utfallet innebar och skriv det kort. "Misslyckad" säger inget om följderna. **Hoppa över berättelsen** går
-  också, och ni kan skriva den i sista steget.
+- **Berätta** vad utfallet innebar och skriv det kort. "Misslyckad" säger inget om följderna. I **fullt läge** visar
+  slutsumman (2T6 + modifierare) fem nivåer — från **Bakslag** (≤ 4) till **Klar framgång** (10+) — och en kort stödtext
+  under stämpeln hjälper er att beskriva bieffekter eller extra fördelar. **Hoppa över berättelsen** går också, och ni kan
+  skriva den i sista steget.
 - **Flytta markör:** klicka på knappen på handlingen, välj markör och klicka på kartan. Det finns ingen gräns för hur
   långt, men en orimlig flytt är ett bra motargument.
 

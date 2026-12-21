@@ -81,3 +81,108 @@ export function describeModifier(argument, card, capabilities, gm = 0) {
   const capped = uncapped === total ? '' : `, begränsas till ${formatModifier(total)}`
   return `${parts.join(' · ')} = ${formatModifier(uncapped)}${capped}`
 }
+
+// agy: Fem nivåer för graderat utfall i fullt läge. Speglar outcome_grade i backend/game_logic.py.
+export const OUTCOME_GRADES = [
+  {
+    id: 'strong_success',
+    minTotal: 10,
+    maxTotal: null,
+    range: '10+',
+    label: 'Klar framgång',
+    stamp: 'KLAR FRAMGÅNG',
+    success: true,
+    hint: 'Lyckas fullt ut, gärna med extra fördel eller följdeffekt.',
+    style: 'border-emerald-400 bg-emerald-500/15 text-emerald-300',
+  },
+  {
+    id: 'success',
+    minTotal: 8,
+    maxTotal: 9,
+    range: '8–9',
+    label: 'Lyckad',
+    stamp: 'LYCKAD',
+    success: true,
+    hint: 'Lyckas enligt plan.',
+    style: 'border-green-500 bg-green-500/10 text-green-400',
+  },
+  {
+    id: 'partial_success',
+    minTotal: 7,
+    maxTotal: 7,
+    range: '7',
+    label: 'Lyckad med förbehåll',
+    stamp: 'LYCKAD MED FÖRBEHÅLL',
+    success: true,
+    hint: 'Lyckas, men med kostnad, försening eller bieffekt.',
+    style: 'border-amber-400 bg-amber-500/15 text-amber-300',
+  },
+  {
+    id: 'failure',
+    minTotal: 5,
+    maxTotal: 6,
+    range: '5–6',
+    label: 'Misslyckad',
+    stamp: 'MISSLYCKAD',
+    success: false,
+    hint: 'Uppnår inte målet.',
+    style: 'border-red-500 bg-red-500/10 text-red-400',
+  },
+  {
+    id: 'setback',
+    minTotal: null,
+    maxTotal: 4,
+    range: '≤ 4',
+    label: 'Bakslag',
+    stamp: 'BAKSLAG',
+    success: false,
+    hint: 'Misslyckas med negativ följd eller motreaktion.',
+    style: 'border-red-400 bg-red-600/20 text-red-300',
+  },
+]
+
+const BINARY_OUTCOMES = {
+  true: {
+    id: 'success',
+    label: 'Lyckad',
+    stamp: 'LYCKAD',
+    success: true,
+    hint: '',
+    style: 'border-green-500 bg-green-500/10 text-green-400',
+  },
+  false: {
+    id: 'failure',
+    label: 'Misslyckad',
+    stamp: 'MISSLYCKAD',
+    success: false,
+    hint: '',
+    style: 'border-red-500 bg-red-500/10 text-red-400',
+  },
+}
+
+// Graden för en given slutsumma (2T6 + modifierare).
+export function gradeForTotal(total) {
+  if (total >= 10) return OUTCOME_GRADES[0]
+  if (total >= 8) return OUTCOME_GRADES[1]
+  if (total === SUCCESS_THRESHOLD) return OUTCOME_GRADES[2]
+  if (total >= 5) return OUTCOME_GRADES[3]
+  return OUTCOME_GRADES[4]
+}
+
+// Utfallsinformation för en avgjord handling. Utan gradering eller vid spelledarbeslut visas bara
+// Lyckad eller Misslyckad.
+export function outcomeInfo(action, graded = false) {
+  if (graded && action.forced_outcome === null && action.roll !== null) {
+    return gradeForTotal(action.roll + (action.modifier ?? 0))
+  }
+  return BINARY_OUTCOMES[Boolean(action.success)]
+}
+
+// Vilka tärningssummor (2–12) som ger respektive nivå med en viss modifierare.
+export function diceTargetForGrade(grade, modifier) {
+  const low = grade.minTotal === null ? 2 : Math.max(2, grade.minTotal - modifier)
+  const high = grade.maxTotal === null ? 12 : Math.min(12, grade.maxTotal - modifier)
+  if (low > high) return '–'
+  if (low === high) return String(low)
+  return `${low}–${high}`
+}

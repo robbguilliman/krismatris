@@ -1,8 +1,10 @@
 import { useContext, useId, useState } from 'react'
+import { useFeature } from '../features.js'
 import AiAdvice from './AiAdvice.jsx'
 import CapabilityPicker from './CapabilityPicker.jsx'
 import DicePicker from './DicePicker.jsx'
 import GmDecision from './GmDecision.jsx'
+import GradeScale from './GradeScale.jsx'
 import LockedRoll from './LockedRoll.jsx'
 import MainAction from './MainAction.jsx'
 import TextField from './TextField.jsx'
@@ -57,6 +59,7 @@ function AdjudicateForm({
   const [advice, setAdvice] = useState(null) // AI:ns senaste förslag
   const [adviceReason, setAdviceReason] = useState('')
   const [saving, setSaving] = useState(false)
+  const graded = useFeature('graded_outcome')
 
   const formId = useId()
   const inBar = useContext(MainSlot) !== null // summan visas då bredvid huvudknappen
@@ -152,7 +155,9 @@ function AdjudicateForm({
       <p className="text-sm text-muted">
         Två tärningar slås. Starka argument ger +1, starka motargument −1. 7 eller mer lyckas.
         Summan av plus och minus stannar mellan −3 och +3.
+        {graded && ' I fullt läge ger slutsumman fem nivåer från Bakslag (≤ 4) till Klar framgång (10+).'}
       </p>
+      {graded && !outcome && <GradeScale modifier={total} collapsible />}
       {!outcome && <DicePicker />}
       {!outcome && ownDice && (
         <p className="text-sm text-muted">

@@ -6,6 +6,7 @@ import { createContext, useContext } from 'react'
 // finns alltid.
 export const FEATURES = {
   desired_result: ['full'], // fältet Önskat resultat på handlingen
+  graded_outcome: ['full'], // agy: fem nivåer på tärningsslaget i fullt läge
   capabilities: ['full'], // förmågekort
   facts: ['full'], // Läget: fakta och stödjande fakta
   indicators: ['full'],
@@ -32,7 +33,7 @@ export const MODES = [
     id: 'full',
     name: 'Fullt läge',
     playLabel: 'Spela fullt läge',
-    text: 'Grundläget och dessutom händelsekort, förmågekort, fakta, indikatorer och insikter.',
+    text: 'Grundläget och dessutom graderat utfall, händelsekort, förmågekort, fakta, indikatorer och insikter.',
   },
 ]
 

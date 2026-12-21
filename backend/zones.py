@@ -191,7 +191,7 @@ def check_zones(map_template: str, zones: list[tuple[str, str]]) -> list[str]:
 
 def pick_start[T](places: list[T], index: int) -> T:
     """Var aktör nummer index (från 0) får sin första markör. Sprider ut dem över kartan."""
-    step = max(1, len(places) // 4)  # högst fyra aktörer
+    step = max(1, len(places) // 6)  # agy: högst sex aktörer
     return places[index * step % len(places)]
 
 
