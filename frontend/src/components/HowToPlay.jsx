@@ -33,12 +33,6 @@ const PLAYER_STEP_TEXTS = [
 // feature är funktionen som förklaras. Är den avslagen i läget visas inte förklaringen.
 const TOPICS = [
   {
-    name: 'Graderat utfall',
-    feature: 'graded_outcome',
-    showScale: true,
-    text: 'I fullt läge avgör slutsumman (2T6 + modifierare) hur väl handlingen går. 7 eller mer räknas fortfarande som lyckad, även för lägesfakta, men graden hjälper dig att berätta om extra fördelar, bieffekter eller bakslag.',
-  },
-  {
     name: 'Förmågekort',
     feature: 'capabilities',
     text: 'Det som aktören är särskilt bra på. Klicka på ett kort för att läsa det. När handlingen avgörs väljer ni kort som passar, och de ger plus på slaget. Blixt förbrukas, sköld kan användas flera gånger.',
@@ -86,12 +80,6 @@ const TOPICS = [
 ]
 
 const PLAYER_TOPICS = [
-  {
-    name: 'Graderat utfall',
-    feature: 'graded_outcome',
-    showScale: true,
-    text: 'I fullt läge avgör slutsumman (två tärningar + modifierare) hur starkt utfallet blir. 7 eller mer lyckas fortfarande, men marginalen styr om det blir klar framgång, förbehåll eller bakslag.',
-  },
   {
     name: 'Förmågekort',
     feature: 'capabilities',
@@ -158,6 +146,15 @@ function HowToPlay({ startOpen, mode, forPlayer = false, inDialog = false }) {
           </li>
         ))}
       </ol>
+      {/* agy: I fullt läge visas de fem tärningsnivåerna direkt utan extra klick. */}
+      {FEATURES.graded_outcome.includes(mode) && (
+        <div className="mt-4 border border-line bg-night/60 p-3">
+          <h3 className="mb-1.5 font-mono text-sm font-bold text-accent">
+            Tärning och graderat utfall (fullt läge)
+          </h3>
+          <GradeScale forPlayer={forPlayer} />
+        </div>
+      )}
       <div className="mt-4 flex flex-wrap gap-2">
         {topics.map(({ name }) => (
           <Button
@@ -172,10 +169,9 @@ function HowToPlay({ startOpen, mode, forPlayer = false, inDialog = false }) {
         ))}
       </div>
       {shownTopic && (
-        <div className="mt-2 max-w-4xl space-y-3 border-l-2 border-accent pl-3 text-sm">
-          <p>{shownTopic.text}</p>
-          {shownTopic.showScale && <GradeScale />}
-        </div>
+        <p className="mt-2 max-w-4xl border-l-2 border-accent pl-3 text-sm">
+          {shownTopic.text}
+        </p>
       )}
       <p className="mt-4 text-sm text-muted">
         Målet är inte att vinna, utan att få svar på analysfrågan. Allt loggas till

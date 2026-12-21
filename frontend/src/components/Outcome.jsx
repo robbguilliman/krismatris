@@ -87,10 +87,10 @@ function Outcome({ action, animate = false, onSettled }) {
       >
         {info.stamp}
       </span>
-      {graded && info.hint && !noDice && (
+      {graded && info.impact && !noDice && (
         <p className={`text-sm text-muted ${rolling ? 'invisible' : ''}`}>
           Slutsumma {total}
-          {rangeNote}: {info.hint.charAt(0).toLowerCase() + info.hint.slice(1)}
+          {rangeNote}: {info.impact.charAt(0).toLowerCase() + info.impact.slice(1)}
         </p>
       )}
     </div>

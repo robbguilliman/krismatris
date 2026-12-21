@@ -90,10 +90,14 @@ export const OUTCOME_GRADES = [
     maxTotal: null,
     range: '10+',
     label: 'Klar framgång',
+    short: 'Klar framgång',
     stamp: 'KLAR FRAMGÅNG',
     success: true,
     hint: 'Lyckas fullt ut, gärna med extra fördel eller följdeffekt.',
+    impact:
+      'Räknas som lyckad (kan skapa faktum). Ge gärna en extra fördel eller tydlig effekt på läget.',
     style: 'border-emerald-400 bg-emerald-500/15 text-emerald-300',
+    badge: 'border-emerald-500/60 bg-emerald-500/10 text-emerald-300',
   },
   {
     id: 'success',
@@ -101,10 +105,13 @@ export const OUTCOME_GRADES = [
     maxTotal: 9,
     range: '8–9',
     label: 'Lyckad',
+    short: 'Lyckad',
     stamp: 'LYCKAD',
     success: true,
     hint: 'Lyckas enligt plan.',
+    impact: 'Räknas som lyckad (kan skapa faktum). Handlingen går igenom enligt plan.',
     style: 'border-green-500 bg-green-500/10 text-green-400',
+    badge: 'border-green-500/50 bg-green-500/10 text-green-400',
   },
   {
     id: 'partial_success',
@@ -112,10 +119,14 @@ export const OUTCOME_GRADES = [
     maxTotal: 7,
     range: '7',
     label: 'Lyckad med förbehåll',
+    short: 'Med förbehåll',
     stamp: 'LYCKAD MED FÖRBEHÅLL',
     success: true,
     hint: 'Lyckas, men med kostnad, försening eller bieffekt.',
+    impact:
+      'Räknas som lyckad (kan skapa faktum), men med en kostnad, försening eller bieffekt i berättelsen.',
     style: 'border-amber-400 bg-amber-500/15 text-amber-300',
+    badge: 'border-amber-400/60 bg-amber-500/10 text-amber-300',
   },
   {
     id: 'failure',
@@ -123,10 +134,13 @@ export const OUTCOME_GRADES = [
     maxTotal: 6,
     range: '5–6',
     label: 'Misslyckad',
+    short: 'Misslyckad',
     stamp: 'MISSLYCKAD',
     success: false,
     hint: 'Uppnår inte målet.',
+    impact: 'Räknas som misslyckad (skapar inget faktum). Försöket når inte fram.',
     style: 'border-red-500 bg-red-500/10 text-red-400',
+    badge: 'border-red-500/50 bg-red-500/10 text-red-400',
   },
   {
     id: 'setback',
@@ -134,10 +148,14 @@ export const OUTCOME_GRADES = [
     maxTotal: 4,
     range: '≤ 4',
     label: 'Bakslag',
+    short: 'Bakslag',
     stamp: 'BAKSLAG',
     success: false,
     hint: 'Misslyckas med negativ följd eller motreaktion.',
+    impact:
+      'Räknas som misslyckad och förvärrar läget, till exempel med tappat förtroende, skada eller fördel för motparten.',
     style: 'border-red-400 bg-red-600/20 text-red-300',
+    badge: 'border-red-400/70 bg-red-600/15 text-red-300',
   },
 ]
 

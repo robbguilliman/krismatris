@@ -17,6 +17,7 @@ Varje drag har fem steg: **Läget → Handlingar → Motargument → Avgör → 
 - **Tre korta skäl slår tio långa.** Ett starkt argument är konkret, passar läget och är realistiskt.
 - **Motargument handlar om saken, inte om personen.** Leta efter hinder, tidsbrist, saknade resurser eller sådant den andra parten har missat.
 - **Två tärningar plus argument avgör.** 7 eller mer lyckas. Tärningen avgör ibland mot oddsen, och det är en del av spelet – i en kris kan bra planer misslyckas och chansningar gå hem.
+- **I fullt läge har slaget fem nivåer** (2T6 + modifierare): **≤ 4 Bakslag** (förvärrar läget), **5–6 Misslyckad**, **7 Lyckad med förbehåll** (lyckas, men med kostnad eller bieffekt), **8–9 Lyckad** och **10+ Klar framgång** (extra fördel). Starka argument hjälper er alltså både att undvika bakslag och nå klar framgång.
 - **Prata i rummet.** Appen minns och räknar, men det är samtalet mellan rollerna som ger lärdomarna.
 
 ## Efter spelet
