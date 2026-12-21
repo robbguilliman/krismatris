@@ -64,8 +64,8 @@ Ny version: stäng appen och kopiera backend/wargame.db och backend/.env från d
 
 Mac: starta.command och starta-med-spelare.command. De är inte provade på en riktig Mac.
 
-Reglerna står i SPELREGLER.md och guiden för spelledaren i SPELGUIDE.md. De är lättast att läsa på
-https://github.com/robbguilliman/krismatris
+Börja gärna med FORSTA-SPELET.md. Reglerna står i SPELREGLER.md och guiden för spelledaren i
+SPELGUIDE.md. De är lättast att läsa på https://github.com/robbguilliman/krismatris
 """
 
 

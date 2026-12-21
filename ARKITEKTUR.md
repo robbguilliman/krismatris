@@ -30,8 +30,8 @@ pytest
   `backend/scenarios/` vid varje start, egna skapas med import.
 - **Omgång:** ett spelat scenario, en egen kopia av mallen i `scenarios` (`template_key` och
   `run_number`). Allt annat hör till ett scenario.
-- **Aktör:** en part i spelet, med mål, dolt mål och egna förmågekort.
-- **Drag:** ett varv i spelet där alla lägger handlingar samtidigt. `current_turn` är det aktuella.
+- **Aktör:** en part i spelet (2–6 aktörer per scenario), med mål, dolt mål och egna förmågekort.
+- **Drag och tid:** ett varv i spelet där alla lägger handlingar samtidigt (`current_turn`). Scenariot kan ha en fri tidsram (`time_scale`), en valfri tidsetikett per drag (`turn_labels`) och en mjuk beslutstimer (`timer_ends_at`, `timer_paused_left`) som aldrig låser inlämningen.
 - **Handling:** det en aktör gör i ett drag, med argument för och emot.
 - **Avgörande:** 2T6 + modifierare, 7 eller mer lyckas. I fullt läge (`graded_outcome`) ger slutsumman fem nivåer från
   Bakslag (≤ 4) till Klar framgång (10+). Spelledaren kan avgöra utan tärning. Slår gruppen egna
@@ -304,15 +304,15 @@ Komponenterna ligger i `frontend/src/components/`, sidorna i `frontend/src/pages
 
 | Del | Router | Frontend |
 |---|---|---|
-| Scenario, drag, rapport | `scenarios.py` | `ScenarioView`, `StepPath`, `ActorList`, `ToolList`, `ToolDialog`, `SituationSummary`, `TurnSummary`, `GmMenu`, `Report`, `TurnStepper` |
+| Scenario, drag, rapport | `scenarios.py` | `ScenarioView`, `StepPath`, `DecisionTimer`, `TurnTimeEditor`, `ActorList`, `ToolList`, `ToolDialog`, `SituationSummary`, `TurnSummary`, `GmMenu`, `Report`, `TurnStepper` |
 | Mallar, omgångar | `templates.py` | `TemplateCard`, `PlayIntro`, `ScenarioCard` |
 | Import och export | `packages.py`, `package_map.py` | `ImportScenario`, `ImportReview`, `ScenarioReview` och `MaterialReview` (delas med Nytt scenario), `ImportChecklist`, `AiInstruction`, `ExportScenario` |
 | Nytt scenario | `scenarios.py` | `NewScenario`, `SetupActors`, `SetupDetails` (med `DetailRows`), `SetupReview`, `SavedTemplate` |
 | AI-hjälp i Nytt scenario | `ai.py` (med `scenario_ai.py`) | `SetupAi`, `AiButtons`, `DetailsPlan` |
 | Lägen | `gm.py` | `Feature`, `SwitchMode`, `ModePicker`, `TurnLine` |
 | Aktörer | `actors.py` | `ActorColumn`, `ActorForm` |
-| Handlingar, avgörande | `actions.py` | `ActionCard`, `ActionOutcome`, `AdjudicateForm`, `LockedRoll`, `AnnouncedNumber`, `Outcome`, `OwnAction` |
-| Karta | `map.py` | `Map`, `MapSheet`, `IslandSvg` och de andra kartorna, `Token`, `MoveToken` |
+| Handlingar, avgörande | `actions.py` | `ActionCard`, `ActionOutcome`, `AdjudicateForm`, `LockedRoll`, `AnnouncedNumber`, `Outcome`, `GradeScale`, `OwnAction` |
+| Karta | `map.py` | `Map`, `MapSheet`, `MapBackdrop`, `CustomMapUpload`, `IslandSvg` och de andra kartorna, `Token`, `MoveToken` |
 | Kort | `cards.py`, `packages.py` (nytt händelsekort) | `EventDeck`, `CapabilityHand`, `CapabilityPicker` |
 | Fakta, indikatorer, insikter, anteckningar | `situation.py` | `SituationFacts`, `IndicatorMeters`, `InsightButton`, `NoteForm`, `NoteList` |
 | Roller, inbjudningar, avslöja | `gm.py` | `GmCodeDialog`, `InviteLinks`, `ScenarioView` (visa handlingarna) |

@@ -27,7 +27,9 @@ Alla sitter i samma rum. Prata med varandra. Det är samtalet som ger analysen, 
 
 ## Ett drag
 
-Spelet består av flera drag. Spelledaren säger gärna i början hur många. Varje drag har fem steg:
+Spelet består av flera drag. Spelledaren säger gärna i början hur många och vilken tidsram varje drag motsvarar. På
+projektorn och mobilerna kan det också visas en tidsetikett (till exempel *Dag 1, 14:00*) och en frivillig nedräkning
+som bara hjälper tempot och aldrig låser inlämningen. Varje drag har fem steg:
 
 | Steg | Vad ni gör |
 |---|---|
@@ -97,7 +99,7 @@ Svaga argument ger varken plus eller minus. Fråga "varför?" tills argumentet b
 
 ## Karta och dolda mål
 
-- **Kartan** visar var alla är. Platsen ger inga plus av sig själv, men den är ett bra argument.
+- **Kartan** kan vara en inbyggd karta, en uppladdad egen kartbild (med rutnät, hexagonnät eller fri yta) eller en fysisk karta på bordet. Den visar var alla är. Platsen ger inga plus av sig själv, men den är ett bra argument.
 - **Markörer** flyttas av spelledaren som en följd av en avgjord handling, inte som ett eget drag.
 - **Dolt mål:** en aktör kan ha ett mål som bara den och spelledaren känner till. Säg det inte under spelet, men låt
   det styra era val.
@@ -127,7 +129,7 @@ Reglerna ovan gäller fortfarande. Fullt läge lägger till sex saker.
 | **Graderat utfall** | Slutsumman (2T6 + modifierare) ger fem nivåer från Bakslag till Klar framgång | Nej, den bygger på slaget |
 | **Händelsekort** | Något oväntat som spelledaren kan dra i steget Läget. Gäller en aktör eller alla | Ja, om kortet säger det: −2 till +2 |
 | **Förmågekort** | Det en aktör är särskilt bra på | Ja: +1 till +3 |
-| **Fakta** | Det som är sant just nu, under rubriken Läget | Bara som del av ett starkt argument |
+| **Fakta** | Det som är sant just nu, under rubriken Fakta | Bara som del av ett starkt argument |
 | **Indikatorer** | Upp till tre mätare från 0 till 10, till exempel förtroendet för kommunen | Nej |
 | **Insikter** | Lärdomar, risker och frågor som spelledaren sparar till analysen | Nej |
 
@@ -144,6 +146,8 @@ minus.** **7 eller mer lyckas fortfarande** (och ger fortfarande rätt att skapa
 | **7** | **Lyckad med förbehåll** | Lyckad (kan skapa faktum), men lägg till en kostnad, försening eller bieffekt. |
 | **5–6** | **Misslyckad** | Misslyckad (skapar inget faktum). Når inte fram, men inget extra bakslag. |
 | **4 eller mindre** | **Bakslag** | Misslyckad (skapar inget faktum) – lägg dessutom till en negativ följd eller motreaktion. |
+
+<p align="center"><img src="screenshots/utfall.png" width="640" alt="Utfall i fullt läge: slag 6 + 1 = 7 ger LYCKAD MED FÖRBEHÅLL, med den femgradiga skalan och vägledning"></p>
 
 Vid **avgörande utan tärning** visas bara Lyckad eller Misslyckad, och spelledaren beskriver själv styrkan i berättelsen. I **grundläge** används alltid bara Lyckad och Misslyckad.
 

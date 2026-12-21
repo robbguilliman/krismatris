@@ -48,7 +48,7 @@ Koden står efter `GM_CODE=` i filen `backend/.env`. Ni behöver den om ni öppn
 1. Anslut projektorn och **utöka** skrivbordet (Windows + P, "Utöka"). Speglar ni skärmen ser alla er vy.
 2. Klicka **Visa projektorn** i spelet och dra fönstret till projektorn. F11 ger helskärm.
 
-Projektorn följer med av sig själv inom några sekunder och har bara två egna reglage: ljudet i nedre högra hörnet och knappen **Förstora** bredvid **Karta**. Klicka **Förstora** när hela rummet behöver se kartan tydligt, och stäng med **Förminska**, ett klick utanför kartan eller `Esc`.
+Projektorn följer med av sig själv inom några sekunder och har bara två egna reglage: ljudet i nedre högra hörnet och knappen **Förstora** bredvid **Karta**. Klicka **Förstora** när hela rummet behöver se kartan tydligt — det fungerar på både inbyggda kartor och egna uppladdade kartbilder — och stäng med **Förminska**, ett klick utanför kartan eller `Esc`.
 
 ![Förstorad karta på projektorn med zoner, markörer och knappen Förminska uppe till höger](screenshots/projektor-karta.png)
 
@@ -112,7 +112,7 @@ Börja med **Stormen över Västerö**. Fyra av mallarna är kortare och visar v
 | Steg | Vad ni fyller i |
 |---|---|
 | 1 Scenario | Titel, bakgrund, analysfråga och valfri tidsram (t.ex. hur långt ett drag är). Bara titeln krävs |
-| 2 Karta | Kartan och vad zonerna heter, en egen uppladdad kartbild (PNG, JPG eller WebP med valfritt rutnät/hexagonnät), eller ingen karta |
+| 2 Karta | Välj en av de sju inbyggda kartorna (och namnge zonerna), ladda upp en **egen kartbild** (PNG, JPG eller WebP, max 5 MB, med rutnät A1–H6, hexagonnät A1–H6 eller fri yta), eller välj ingen karta |
 | 3 Aktörer | Två till sex aktörer med mål, dolda mål och förmågekort |
 | 4 Detaljer | Händelsekort, indikatorer, startfakta, markörer och underlag till AI-rådgivaren. Allt är valfritt |
 | 5 Granska och starta | Läs igenom allt och välj läge. Klicka **Starta spelet**, eller **Spara som mall** för att kunna spela flera gånger |
@@ -121,6 +121,10 @@ Börja med **Stormen över Västerö**. Fyra av mallarna är kortare och visar v
   Saknas API-nyckel visas i stället en genväg till **Öppna AI-inställningar** direkt i steget.
 - **Gör om med AI** ersätter det som finns. Skriv gärna vad som ska bli annorlunda, till exempel "mer om sjukvården".
 - **Ångra** längst ned tar tillbaka det senaste, även det AI:n skrev.
+
+![Nytt scenario, steg 2: sju inbyggda kartor, Egen kartbild och Ingen karta i appen](screenshots/nytt-scenario.png)
+
+![Egen uppladdad kustkarta med rutnät A1–H6 och aktörsmarkörer i förstorad vy](screenshots/egen-karta.png)
 
 ![Indikatorerna i steg 4: en ifylld indikator, och rutan för att göra om med AI med önskemålet Mer om sjukvården](screenshots/nytt-scenario-detaljer.png)
 
@@ -133,10 +137,10 @@ Inget sparas förrän ni startar eller sparar en mall. Laddar ni om sidan innan 
    [ett underlag att fylla i](frontend/public/mallar/underlag.txt), [ett ifyllt exempel](frontend/public/mallar/exempel.txt)
    och en instruktion till en egen AI-tjänst.
 2. Klistra in det ifyllda underlaget eller välj filen, och klicka **Granska underlaget**.
-3. Kontrollera hur appen har tolkat det. Där kan ni också byta karta.
+3. Kontrollera hur appen har tolkat det. Där kan ni också byta karta med **Byt karta** — till en annan inbyggd karta eller en egen uppladdad kartbild (PNG, JPG eller WebP).
 4. Klicka **Spara som mall**.
 
-![Granskningen före import: scenariot, kartan med zoner och markörer](screenshots/granskning.png)
+![Granskningen före import: scenariot, kartan med zoner och markörer samt knappen Byt karta](screenshots/granskning.png)
 
 Granskningen visar dolda mål och markörer, så visa den inte på projektorn.
 
@@ -161,8 +165,7 @@ till spelarna.
 
 Ni kan byta till fullt läge mitt i spelet, under **Inställningar**, men inte tillbaka.
 
-**Egen karta i rummet?** Kryssa i **Vi har en egen karta** innan ni startar. Appen visar då bara platserna. Radar, dolda
-markörer och sparade förflyttningar finns inte, så skriv flyttarna i berättelsen.
+**Egen karta i rummet eller egen bild i appen?** Kryssa i **Vi har en egen karta** innan ni startar om ni spelar på en fysisk karta på bordet — appen visar då bara platserna, och radar, dolda markörer och sparade förflyttningar stängs av. Vill ni i stället använda en egen bild i appen på en befintlig mall kan ni ladda upp, byta eller ta bort kartbild (och växla mellan rutnät, hexagonnät och fri yta) under **Inställningar → Egen kartbild** när spelet är igång.
 
 **Innan första handlingen:**
 
@@ -174,7 +177,7 @@ markörer och sparade förflyttningar finns inte, så skriv flyttarna i berätte
 
 ## 4. Led ett drag
 
-![Spelledarens vy: stegen överst, aktörerna och verktygen till vänster, handlingen i mitten, karta och läge till höger och huvudknappen längst ned](screenshots/spelledarvy.png)
+![Spelledarens vy: dragnummer, tidsetikett och timer överst, aktörer och verktyg till vänster, en avgjord handling med graderat utfall i mitten, karta, fakta och indikatorer till höger](screenshots/spelledarvy.png)
 
 | Var | Vad |
 |---|---|
@@ -188,7 +191,7 @@ Det ni har börjat skriva finns kvar när ni byter aktör eller öppnar ett verk
 
 ### 1. Läget
 
-![Steg 1: händelsekortet Viralt filmklipp, kartan och knappen Till handlingarna](screenshots/steg1-laget.png)
+![Steg 1: tid i krisen, händelsekortet Viralt filmklipp, karta, fakta och knappen Till handlingarna](screenshots/steg1-laget.png)
 
 Läs upp läget för gruppen. Under **Tid i krisen (valfritt)** kan ni skriva en kort tidsetikett för draget (t.ex. *Dag 1,
 kl. 18–22* eller *Vecka 2*), som då syns bredvid dragnumret på projektorn, hos spelarna och i efterhandsanalysen. I
@@ -245,9 +248,9 @@ Markörerna är låsta tills en handling i draget är avgjord, och låses igen i
 
 ### 5. Klart
 
-![Steg 5: en sammanfattning av dragets handlingar, lyckade och misslyckade, och knappen Starta drag 2](screenshots/steg5-klart.png)
+![Steg 5: sammanfattning av draget med graderade utfall, fakta och knappen Starta drag 2](screenshots/steg5-klart.png)
 
-Här står allt som hände i draget. Skriv berättelser som saknas och klicka **Starta drag 2**. Är ni färdiga med hela spelet klickar ni
+Här står allt som hände i draget. Skriv berättelser som saknas, fyll vid behov i en **Tidsetikett** för nästa drag och klicka **Starta drag 2**. Är ni färdiga med hela spelet klickar ni
 **Avsluta spelet** bredvid, se [Avslutningen](#6-avslutningen).
 
 Avslutar ni draget med oavgjorda handlingar får de stämpeln **UTGICK** och räknas varken som lyckade eller misslyckade.
@@ -280,7 +283,7 @@ När en indikator når **Bra** eller **Dåligt** föreslår appen ett faktum. Sp
 **Radar och dolda markörer.** Klicka på en markör för att se vad som är nära. En markör med streckad ram syns bara för er och
 aktören som äger den. Klicka på den och välj **Bekräfta position** när de andra har upptäckt den.
 
-<p align="center"><img src="screenshots/karta.png" width="600" alt="Kartan med en radarring runt Reparationslag 2. Falska konton är en dold markör med streckad ram"></p>
+<p align="center"><img src="screenshots/karta.png" width="600" alt="Kartan över Västerö med fem zoner, aktörsmarkörer och den dolda markören Falska konton med streckad ram"></p>
 
 **Anteckningar.** Skriv det ni vill minnas och klicka på **Spara anteckning**. Varje anteckning hamnar i listan under, med
 den nyaste först. Där går den att ändra och ta bort. Bara ni ser anteckningarna, och de kommer aldrig med i analysen.
