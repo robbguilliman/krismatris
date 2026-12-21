@@ -34,12 +34,14 @@ pytest
 - **Drag och tid:** ett varv i spelet där alla lägger handlingar samtidigt (`current_turn`). Scenariot kan ha en fri tidsram (`time_scale`), en valfri tidsetikett per drag (`turn_labels`) och en mjuk beslutstimer (`timer_ends_at`, `timer_paused_left`) som aldrig låser inlämningen.
 - **Handling:** det en aktör gör i ett drag, med argument för och emot.
 - **Avgörande:** 2T6 + modifierare, 7 eller mer lyckas. I fullt läge (`graded_outcome`) ger slutsumman fem nivåer från
-  Bakslag (≤ 4) till Klar framgång (10+). Spelledaren kan avgöra utan tärning. Slår gruppen egna
+  Bakslag (≤ 4) till Klar framgång (10+), och ömsesidigt samordnade handlingar (`coordination`) kan få **+1** vid
+  spelledarens godkännande inom samma −3..+3-tak. Spelledaren kan avgöra utan tärning. Slår gruppen egna
   tärningar låses bedömningen först (`assessment`), och alla ser siffran (`announced`) före slaget.
 - **Faktum:** något som är sant i spelet just nu. Ger inga automatiska plus.
 - **Indikator:** en mätare från 0 till 10 som visar vart läget är på väg.
 - **Kort:** händelsekort dras ur en gemensam lek, förmågekort tillhör en aktör.
 - **Markör:** en pjäs på kartan. En obekräftad markör syns bara för ägaren och spelledaren.
+- **Kartritning:** en taktisk vektorform (`arrow`, `line`, `circle`, `cross`) i `map_annotations` (högst 15 samtidigt, procentkoordinater 0–100). Syns i båda lägena och på rapportens slutkarta, men hör bara till omgången och rensas vid nollställning.
 - **Roll:** spelledare, spelare eller publik. Koden i headern `X-Access-Code` avgör.
 - **Scenariopaket:** ett scenarios startläge som JSON. Västerö är `backend/scenarios/vastero.json`.
 - **Kartmall:** en av kartorna ö, kust, stad, gräns, rutnät, tomt rutnät och tomt hexagonnät
@@ -76,7 +78,7 @@ pytest
 7. **Exporten innehåller bara startläget**, aldrig åtkomstkoder eller något som har spelats.
    Får ett scenario ny grunddata ska den med i `ScenarioPackage`, importen och exporten,
    och i `package_text.py`, mallarna i `frontend/public/mallar/` och `ImportChecklist`.
-8. **Nollställningen återställer varje markör till `start_x`, `start_y` och `start_confirmed`.**
+8. **Nollställningen återställer varje markör till `start_x`, `start_y` och `start_confirmed` och tömmer `map_annotations`.**
 9. **Det som improviseras får `improvised_turn` och ett ingrepp.** Nollställningen tar bort det
    (`delete_improvised`) och exporten hoppar över det. Får en ny tabell improviserat innehåll ska
    båda ändras.
@@ -238,6 +240,8 @@ grupper med en egen karta i rummet. Zonerna finns kvar, och `OwnMap` visar plats
 Egna kartbilder (`POST /api/map-images` för spelledaren, `GET /api/map-images/{id}` öppen för läsning) kontrolleras via
 filhuvud (*magic bytes*: bara PNG, JPG och WebP, max 5 MB, aldrig SVG) och lagras i `map_images` i SQLite. De ritas av
 `MapBackdrop.jsx` i sina riktiga proportioner med valfritt rutnät (`blank`), hexagonnät (`hex`) eller fri yta (`none`).
+Taktiska ritningar (`POST /api/scenarios/{id}/annotations`, `DELETE /api/annotations/{id}`, `DELETE /api/scenarios/{id}/annotations`)
+ritas av `MapAnnotations.jsx` i ett eget lager mellan kartbakgrunden och aktörsmarkörerna, med verktygsraden `MapDrawBar.jsx`.
 
 En ny karta: 1) lägg till den i `MAP_TEMPLATES`, 2) rita en SVG och lägg den i `mapDrawings.js`,
 3) beskriv platserna i `underlag.txt` och `ai-instruktion.txt`, 4) lägg ett exempelscenario i

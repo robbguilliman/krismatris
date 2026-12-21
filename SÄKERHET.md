@@ -20,7 +20,7 @@ personnamn, riktiga planer eller sårbarheter i spelet.
 
 | Fil | Innehåll |
 |---|---|
-| `backend/wargame.db` | Allt i spelen: handlingar, dolda mål, anteckningar, spelarnas svar och koder, uppladdade egna kartbilder (PNG, JPG eller WebP, max 5 MB) och vad AI:n har kostat |
+| `backend/wargame.db` | Allt i spelen: handlingar (inkl. samordning), kartritningar, dolda mål, anteckningar, spelarnas svar och koder, uppladdade egna kartbilder (PNG, JPG eller WebP, max 5 MB) och vad AI:n har kostat |
 | `backend/.env` | Spelledarkoden och API-nyckeln, i klartext |
 | Webbläsaren | Koden för den som har loggat in, och ljudinställningen |
 
@@ -38,7 +38,7 @@ Inget, så länge AI:n är av eller saknar nyckel. Annars skickas text när ni k
 | Fråga AI-rådgivaren, Föreslå text med AI | Scenariot, handlingarna och argumenten, händelser, kort, synliga markörer, lägesfakta och ert AI-underlag |
 | Skapa AI-analys | Spelets logg med utfall och avslöjade mål, era slutsatser och insikter, och ert AI-underlag |
 
-Aldrig: koderna, egna kartbilder, era anteckningar, motiveringarna till era ingrepp eller spelarnas svar efter spelet. Dolda mål i ett pågående
+Aldrig: koderna, egna kartbilder, kartritningar, era anteckningar, motiveringarna till era ingrepp eller spelarnas svar efter spelet. Dolda mål i ett pågående
 spel skickas inte heller. Skriver någon ett personnamn i en handling följer det med. För det som skickas gäller
 [Anthropics villkor](https://www.anthropic.com/legal/commercial-terms).
 
@@ -60,8 +60,8 @@ vara helt säkra spärrar ni även `api.anthropic.com` i brandväggen.
 - **Den som gissar spärras.** Tio olika felaktiga koder från samma enhet inom tio minuter ger tio minuters spärr. Försöken syns i
   det svarta fönstret, men aldrig koderna. Spelledarens egen dator spärras inte.
 - **En spelarlänk eller QR-kod är en nyckel.** Visa den bara för rätt spelare.
-- **Startsidan, projektorn och uppladdade kartbilder är öppna** för alla i nätverket. De visar aldrig dolda mål före avslöjandet, anteckningar eller
-  handlingar som inte är avslöjade. Ladda bara upp öppna, påhittade eller skissade kartbilder — aldrig skyddade kartor, anläggningsritningar eller personuppgifter. Appen accepterar bara PNG, JPG och WebP (verifierat via filhuvud, max 5 MB, aldrig SVG).
+- **Startsidan, projektorn, kartritningar och uppladdade kartbilder är öppna** för alla i nätverket. De visar aldrig dolda mål före avslöjandet, anteckningar eller
+  handlingar (och samordningsval) som inte är avslöjade. Ladda bara upp öppna, påhittade eller skissade kartbilder — aldrig skyddade kartor, anläggningsritningar eller personuppgifter. Appen accepterar bara PNG, JPG och WebP (verifierat via filhuvud, max 5 MB, aldrig SVG).
 - **API-nyckeln** går bara att spara på spelledarens dator och visas aldrig igen.
 
 Koderna skyddar mot misstag och enklare försök, inte mot en angripare med tid och verktyg. Öppna aldrig appen mot internet.
@@ -89,7 +89,7 @@ cd frontend
 npm audit
 ```
 
-Samma kontroll körs på GitHub vid varje push. Den 21 december 2026 fanns inga kända sårbarheter.
+Samma kontroll körs på GitHub vid varje push. Den 22 december 2026 fanns inga kända sårbarheter.
 
 ## Rapportera en sårbarhet
 

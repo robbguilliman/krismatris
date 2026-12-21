@@ -47,7 +47,7 @@ som bara hjälper tempot och aldrig låser inlämningen. Varje drag har fem steg
 
 <table>
 <tr>
-<td width="50%"><img src="screenshots/mobil-handling.png" alt="Mobilen i steget Handlingar: fält för handling, önskat resultat och argument för"></td>
+<td width="50%"><img src="screenshots/mobil-handling.png" alt="Mobilen i steget Handlingar: förmågekort, valfri samordning med en annan aktör och knappen Lämna in handlingen"></td>
 <td width="50%"><img src="screenshots/mobil-motargument.png" alt="Mobilen i steget Motargument: en annan aktörs handling och ett fält för motargument"></td>
 </tr>
 <tr>
@@ -101,6 +101,7 @@ Svaga argument ger varken plus eller minus. Fråga "varför?" tills argumentet b
 
 - **Kartan** kan vara en inbyggd karta, en uppladdad egen kartbild (med rutnät, hexagonnät eller fri yta) eller en fysisk karta på bordet. Den visar var alla är. Platsen ger inga plus av sig själv, men den är ett bra argument.
 - **Markörer** flyttas av spelledaren som en följd av en avgjord handling, inte som ett eget drag.
+- **Ritningar på kartan:** spelledaren kan märka ut riktningar, avspärrningar, drabbade områden och skadade punkter med enkla vektorformer (**Pil**, **Spärrlinje**, **Område**, **Kryss ✕**) som syns på projektorn, mobilerna och slutkartan efter spelet.
 - **Dolt mål:** en aktör kan ha ett mål som bara den och spelledaren känner till. Säg det inte under spelet, men låt
   det styra era val.
 

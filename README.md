@@ -21,20 +21,20 @@ rykten sprids samtidigt.
 
 ## Ett spel, tre skärmar
 
-**Spelledaren** ser allt och styr spelet. Aktörerna och verktygen ligger till vänster, kartan och läget till höger, och
-knappen längst ned till höger säger alltid vad som är nästa steg. I sidhuvudet finns även en valfri nedräkningstimer och
-tidsetikett för draget.
+**Spelledaren** ser allt och styr spelet. Aktörerna och verktygen ligger till vänster, kartan (med **Rita** och
+**Förstora**) och läget till höger, och knappen längst ned till höger säger alltid vad som är nästa steg. I sidhuvudet
+finns även en valfri nedräkningstimer och tidsetikett för draget.
 
-![Spelledarens vy: stegen och tidsetiketten överst, aktörer och verktyg till vänster, en avgjord handling med graderat utfall i mitten, karta, fakta och indikatorer till höger](screenshots/spelledarvy.png)
+![Spelledarens vy: stegen, tidsetiketten och timern överst, aktörer och verktyg till vänster, en avgjord samordnad handling i mitten, karta med ritningar, fakta och indikatorer till höger](screenshots/spelledarvy.png)
 
 <table>
 <tr>
 <td width="68%"><img src="screenshots/projektor.png" alt="Projektorn: dragnummer, tidsetikett, nedräkningstimer, stegen i draget, fakta och indikatorer"></td>
-<td width="32%"><img src="screenshots/mobil-handling.png" alt="Spelarens mobil: formulär med handling, önskat resultat och argument för"></td>
+<td width="32%"><img src="screenshots/mobil-handling.png" alt="Spelarens mobil: förmågekort, valfri samordning med en annan aktör och knappen Lämna in handlingen"></td>
 </tr>
 <tr>
-<td><b>Projektorn</b> visar det gemensamma läget, eventuell tidsetikett och nedräkning. Kartan kan förstoras över hela skärmen.</td>
-<td><b>Mobilen</b> är spelarens egen. Här skrivs handlingar och motargument i hemlighet.</td>
+<td><b>Projektorn</b> visar det gemensamma läget, eventuell tidsetikett, nedräkning och kartan med ritningar i helskärm.</td>
+<td><b>Mobilen</b> är spelarens egen. Här skrivs handlingar, valfri samordning och motargument i hemlighet.</td>
 </tr>
 </table>
 
@@ -43,26 +43,26 @@ tidsetikett för draget.
 | Steg | Vad som händer |
 |---|---|
 | **1. Läget** | Spelledaren läser upp läget, kan sätta en tidsetikett för draget och dra ett händelsekort |
-| **2. Handlingar** | Alla skriver samtidigt vad de gör och varför det borde lyckas. En valfri mjuk timer kan räkna ned utan att låsa inlämningen. Sedan visas allt på en gång |
-| **3. Motargument** | De andra letar efter svagheter. Det är här riskerna och beroendena kommer fram |
-| **4. Avgör** | Starka argument ger +1 och starka motargument −1. Två tärningar plus summan: **7 eller mer lyckas** |
+| **2. Handlingar** | Alla skriver samtidigt vad de gör och varför det borde lyckas. I fullt läge kan två aktörer prata kort ihop sig i rummet och välja varandra under **Samordning** (högst en partner per drag). En valfri mjuk timer kan räkna ned utan att låsa inlämningen. Sedan visas allt på en gång |
+| **3. Motargument** | De andra letar efter svagheter. Här syns direkt vilka aktörer som samordnade ömsesidigt – och var samordningen brast |
+| **4. Avgör** | Starka argument ger +1, starka motargument −1 och godkänd ömsesidig samordning +1. Två tärningar plus summan: **7 eller mer lyckas** |
 | **5. Klart** | Utfallet är det nya läget, och nästa drag bygger vidare på det |
 
 <table>
 <tr>
 <td width="50%"><img src="screenshots/steg1-laget.png" alt="Steg 1: tid i krisen, händelsekortet Viralt filmklipp och kartan"></td>
-<td width="50%"><img src="screenshots/steg3-motargument.png" alt="Steg 3: kommunens handling med argument för och motargument"></td>
+<td width="50%"><img src="screenshots/steg3-motargument.png" alt="Steg 3: kommunens samordnade handling med argument för och motargument"></td>
 </tr>
 <tr>
 <td><b>1. Läget:</b> händelsekort och tidsangivelse sätter ramarna.</td>
 <td><b>3. Motargument:</b> en handling i taget – vad talar emot?</td>
 </tr>
 <tr>
-<td><img src="screenshots/steg4-avgor.png" alt="Steg 4: antal starka argument, förmågekort och summan bredvid knappen Slå tärningarna"></td>
-<td><img src="screenshots/steg5-klart.png" alt="Steg 5: sammanfattning av draget med graderade utfall och knappen Starta drag 2"></td>
+<td><img src="screenshots/steg4-avgor.png" alt="Steg 4: antal starka argument, godkänd samordning +1 och summan bredvid knappen Slå tärningarna"></td>
+<td><img src="screenshots/steg5-klart.png" alt="Steg 5: sammanfattning av draget med graderade utfall, kartritningar och knappen Starta drag 2"></td>
 </tr>
 <tr>
-<td><b>4. Avgör:</b> summan syns tydligt innan någon slår.</td>
+<td><b>4. Avgör:</b> argument, samordning och summa syns tydligt före slaget.</td>
 <td><b>5. Klart:</b> sammanfattning av draget innan nästa tar vid.</td>
 </tr>
 </table>
@@ -90,20 +90,22 @@ Appen innehåller sex färdiga scenarier, och ni kan skapa egna för 2–6 aktö
 | **Spänning vid Norrvallsgränsen** | En gränskris som växer |
 
 **Grundläget** går att förklara på en minut (handlingar, motargument, tärning, dolda mål och karta). **Fullt läge**
-lägger till graderat utfall, händelsekort, förmågekort, fakta, indikatorer och insikter. Reglerna är desamma, och ni kan
-byta från grundläge till fullt läge mitt i spelet.
+lägger till graderat utfall, samordning, händelsekort, förmågekort, fakta, indikatorer och insikter. Reglerna är
+desamma, och ni kan byta från grundläge till fullt läge mitt i spelet.
 
 Egna scenarier bygger ni i fem steg i appen (för hand eller med AI-hjälp) eller importerar från en vanlig textfil. Ni
 kan välja mellan sju inbyggda kartor, ladda upp en **egen kartbild** (PNG, JPG eller WebP med valfritt rutnät,
-hexagonnät eller fri yta) eller spela med en fysisk karta på bordet.
+hexagonnät eller fri yta) eller spela med en fysisk karta på bordet. Under spelet kan spelledaren i båda lägena rita
+skarpa **taktiska markeringar** direkt på kartan (**Pil**, **Spärrlinje**, **Område** och **Kryss ✕** med kort etikett)
+som synkas till projektorn, mobilerna och slutkartan i efterhandsanalysen.
 
 <table>
 <tr>
-<td width="50%"><img src="screenshots/nytt-scenario.png" alt="Nytt scenario, steg 2: sju inbyggda kartor, Egen kartbild och Ingen karta i appen"></td>
+<td width="50%"><img src="screenshots/projektor-karta.png" alt="Förstorad karta på projektorn med taktiska ritningar: strömlöst område, kö vid bron och elledning"></td>
 <td width="50%"><img src="screenshots/egen-karta.png" alt="Egen uppladdad kustkarta i förstorad projektorvy med rutnät A1–H6 och aktörsmarkörer"></td>
 </tr>
 <tr>
-<td><b>Nytt scenario:</b> välj inbyggd karta, ladda upp egen bild eller spela utan karta i appen.</td>
+<td><b>Taktisk kartritning:</b> pilar, spärrlinjer, områden och kryss synkas direkt till hela rummet.</td>
 <td><b>Egen kartbild:</b> ladda upp en karta och lägg på rutnät, hexagonnät eller fri placering.</td>
 </tr>
 </table>
@@ -111,7 +113,8 @@ hexagonnät eller fri yta) eller spela med en fysisk karta på bordet.
 ## Efter spelet: analysen
 
 Efterhandsanalysen är spelets egentliga resultat. Allt är redan sparat, så ingen behöver föra protokoll. Spelarna svarar
-på tre frågor på sina skärmar, de dolda målen avslöjas och gruppen bedömer tillsammans om de nåddes.
+på tre frågor på sina skärmar, de dolda målen avslöjas och gruppen bedömer tillsammans om de nåddes. Slutkartan med
+taktiska ritningar, samordnade drag och alla argument finns med.
 
 ![Utfall per aktör: lyckade och misslyckade handlingar, det dolda målet och om det uppnåddes](screenshots/aar.png)
 
@@ -213,14 +216,14 @@ Testerna körs med `pytest` i mappen `backend`. Release-zippen för spelledare b
 [ARKITEKTUR.md](ARKITEKTUR.md)):
 
 ```bash
-backend/.venv/Scripts/python scripts/bygg_release.py 1.3
+backend/.venv/Scripts/python scripts/bygg_release.py 1.5
 ```
 
 ## Säkerhet
 
-Spelen och uppladdade kartbilder sparas lokalt på spelledarens dator, utan konton och molntjänst. Använder ni AI:n
-skickas texterna om spelet (aldrig kartbilder, koder eller anteckningar) till Anthropic. **Appen är inte avsedd för
-säkerhetsskyddsklassificerade uppgifter.** Läs mer i [SÄKERHET.md](SÄKERHET.md).
+Spelen, kartritningar och uppladdade kartbilder sparas lokalt på spelledarens dator, utan konton och molntjänst.
+Använder ni AI:n skickas texterna om spelet (aldrig kartbilder, ritningar, koder eller anteckningar) till Anthropic.
+**Appen är inte avsedd för säkerhetsskyddsklassificerade uppgifter.** Läs mer i [SÄKERHET.md](SÄKERHET.md).
 
 ## Dokumenten
 
