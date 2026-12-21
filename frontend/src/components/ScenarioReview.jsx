@@ -27,7 +27,14 @@ function ScenarioReview({
       <section className="space-y-2">
         <SectionTitle as="h3">Scenario</SectionTitle>
         <p className="font-mono text-2xl font-bold wrap-anywhere">{scenario.title}</p>
-        <p className="wrap-anywhere">{scenario.question || 'Ingen analysfråga'}</p>
+        {scenario.question && <p className="wrap-anywhere">{scenario.question}</p>}
+        {!scenario.question && <p className="wrap-anywhere">Ingen analysfråga</p>}
+        {(scenario.timeScale || scenario.time_scale) && (
+          <p className="text-sm wrap-anywhere">
+            <strong className="font-mono text-accent">Tidsram:</strong>{' '}
+            {scenario.timeScale || scenario.time_scale}
+          </p>
+        )}
         {scenario.background && (
           <p className="wrap-anywhere whitespace-pre-line text-muted">{scenario.background}</p>
         )}

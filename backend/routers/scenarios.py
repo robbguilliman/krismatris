@@ -1,5 +1,8 @@
 """Scenarier: skapa, läsa och ändra, nästa drag, nollställning och rapporten."""
 
+import json
+from datetime import UTC, datetime, timedelta
+
 from fastapi import APIRouter, HTTPException
 from pydantic import ValidationError
 
@@ -11,7 +14,7 @@ from models import (
     ActorResult,
     HealthResponse,
     IndicatorResult,
-    Override,
+    NextTurnRequest,
     Report,
     ReportTurn,
     Revision,
@@ -90,12 +93,13 @@ def create_scenario(scenario: ScenarioCreate) -> Scenario:
     with open_db() as connection:
         scenario_id = connection.execute(
             """INSERT INTO scenarios
-                   (title, background, question, map_template, mode, start_mode)
-               VALUES (?, ?, ?, ?, ?, ?)""",
+                   (title, background, question, time_scale, map_template, mode, start_mode)
+               VALUES (?, ?, ?, ?, ?, ?, ?)""",
             (
                 scenario.title,
                 scenario.background,
                 scenario.question,
+                scenario.time_scale.strip()[:300],
                 scenario.map_template or DEFAULT_MAP,
                 scenario.mode,
                 scenario.mode,
@@ -116,6 +120,7 @@ def build_package(scenario: ScenarioCreate, zones: list[Zone]) -> ScenarioPackag
         "title": scenario.title,
         "background": scenario.background,
         "question": scenario.question,
+        "time_scale": scenario.time_scale,
         "default_mode": scenario.mode,
         "map_template": scenario.map_template or DEFAULT_MAP,
         "zones": [zone.model_dump() for zone in scenario.zones],
@@ -206,13 +211,52 @@ def get_revision(scenario_id: int) -> Revision:
         return Revision(revision=fetch_scenario(connection, scenario_id)["revision"])
 
 
+def apply_timer_action(
+    scenario: dict, action: str | None, seconds: int | None
+) -> dict[str, object]:
+    """agy: Räknar ut timer_ends_at och timer_paused_left utifrån spelledarens val."""
+    if action is None:
+        return {}
+    now = datetime.now(UTC)
+    if action == "start":
+        ends = now + timedelta(seconds=seconds or 0)
+        return {"timer_ends_at": ends.strftime("%Y-%m-%dT%H:%M:%SZ"), "timer_paused_left": None}
+    if action == "pause":
+        ends_raw = scenario["timer_ends_at"]
+        if not ends_raw:
+            return {}
+        ends = datetime.fromisoformat(ends_raw.replace("Z", "+00:00"))
+        left = max(0, int((ends - now).total_seconds()))
+        return {"timer_ends_at": None, "timer_paused_left": left}
+    if action == "resume":
+        left = scenario["timer_paused_left"]
+        if left is None or left <= 0:
+            return {}
+        ends = now + timedelta(seconds=left)
+        return {"timer_ends_at": ends.strftime("%Y-%m-%dT%H:%M:%SZ"), "timer_paused_left": None}
+    return {"timer_ends_at": None, "timer_paused_left": None}
+
+
 @router.patch("/api/scenarios/{scenario_id}", dependencies=GM_ONLY)
 def update_scenario(scenario_id: int, update: ScenarioUpdate) -> Scenario:
-    """Sparar slutsatser och metodtext, och avslutar eller öppnar omgången."""
+    """Sparar slutsatser, metodtext, tidsram, tidsetikett och timer, samt avslutar/öppnar."""
     with open_db() as connection:
-        fetch_scenario(connection, scenario_id)
-        # Kolumnnamnen kommer från ScenarioUpdate, aldrig direkt från användaren.
-        for column, value in update.model_dump(exclude_unset=True).items():
+        scenario = dict(fetch_scenario(connection, scenario_id))
+        changes = update.model_dump(exclude_unset=True)
+        if "turn_label" in changes:
+            labels = json.loads(scenario["turn_labels"] or "{}")
+            key = str(scenario["current_turn"])
+            label = changes.pop("turn_label") or ""
+            if label:
+                labels[key] = label
+            else:
+                labels.pop(key, None)
+            changes["turn_labels"] = json.dumps(labels, ensure_ascii=False)
+        timer_action = changes.pop("timer_action", None)
+        timer_seconds = changes.pop("timer_seconds", None)
+        changes |= apply_timer_action(scenario, timer_action, timer_seconds)
+        # Kolumnnamnen kommer från ScenarioUpdate/apply_timer_action, aldrig direkt från användaren.
+        for column, value in changes.items():
             connection.execute(
                 f"UPDATE scenarios SET {column} = ? WHERE id = ?", (value, scenario_id)
             )
@@ -230,7 +274,7 @@ def remove_scenario(scenario_id: int) -> Scenario:
 
 
 @router.post("/api/scenarios/{scenario_id}/next-turn", dependencies=GM_ONLY)
-def next_turn(scenario_id: int, override: Override = Override()) -> Scenario:
+def next_turn(scenario_id: int, override: NextTurnRequest = NextTurnRequest()) -> Scenario:
     """Går till nästa drag när alla handlingar är avgjorda. Går spelledaren vidare ändå
     markeras de oavgjorda som utgångna."""
     with open_db() as connection:
@@ -248,9 +292,15 @@ def next_turn(scenario_id: int, override: Override = Override()) -> Scenario:
             "UPDATE actions SET lapsed = 1 WHERE id = ?", [(action_id,) for action_id in lapsed_ids]
         )
         rules.log(connection, scenario, lapsed_action_ids=lapsed_ids)
+        next_number = scenario["current_turn"] + 1
+        labels = json.loads(scenario["turn_labels"] or "{}")
+        if override.turn_label:
+            labels[str(next_number)] = override.turn_label
         connection.execute(
-            "UPDATE scenarios SET current_turn = current_turn + 1 WHERE id = ?",
-            (scenario_id,),
+            """UPDATE scenarios
+               SET current_turn = ?, turn_labels = ?, timer_ends_at = NULL, timer_paused_left = NULL
+               WHERE id = ?""",
+            (next_number, json.dumps(labels, ensure_ascii=False), scenario_id),
         )
         mark_changed(connection, scenario_id)
         return Scenario(**fetch_scenario(connection, scenario_id))

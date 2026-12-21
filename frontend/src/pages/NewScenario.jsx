@@ -302,20 +302,22 @@ function NewScenario({ wantedStep }) {
                 onAsk={askScenario}
                 canSuggest={
                   canSuggestScenario(draft) &&
-                  [draft.theme, draft.title, draft.background, draft.question].some((text) =>
-                    text.trim(),
+                  [draft.theme, draft.title, draft.background, draft.question, draft.timeScale].some(
+                    (text) => text.trim(),
                   )
                 }
                 replaces={
-                  [draft.title, draft.background, draft.question].some((text) => text.trim())
-                    ? 'Titeln, bakgrunden och analysfrågan'
+                  [draft.title, draft.background, draft.question, draft.timeScale].some((text) =>
+                    text.trim(),
+                  )
+                    ? 'Titeln, bakgrunden, analysfrågan och tidsramen'
                     : null
                 }
               >
                 <p className="text-sm">
                   Skriv ett tema, eller fyll i det ni redan vet. AI:n fyller i det som är tomt av
-                  titel, bakgrund och analysfråga. Kartan, aktörerna och detaljerna får egna knappar
-                  i nästa steg. Skriv inte in känsliga uppgifter, texten skickas till Anthropic.
+                  titel, bakgrund, analysfråga och tidsram. Kartan, aktörerna och detaljerna får egna
+                  knappar i nästa steg. Skriv inte in känsliga uppgifter, texten skickas till Anthropic.
                 </p>
                 <TextField
                   label="Tema eller kort utkast"
@@ -350,6 +352,19 @@ function NewScenario({ wantedStep }) {
                 maxLength={500}
                 multiline
               />
+              <div className="space-y-1">
+                <TextField
+                  label="Tidsram (valfritt)"
+                  value={draft.timeScale}
+                  onChange={(timeScale) => change({ timeScale })}
+                  placeholder="Till exempel: Varje drag är ca 6 timmar. Drag 1: fredag kväll."
+                  maxLength={300}
+                />
+                <p className="text-sm text-muted">
+                  Hjälper spelare och spelledare att bedöma vad som hinns med i ett drag. Under
+                  spelet kan du även sätta en egen tidsetikett för varje drag.
+                </p>
+              </div>
             </>
           )}
           {step === 2 && (

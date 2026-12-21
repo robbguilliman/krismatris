@@ -111,7 +111,7 @@ Börja med **Stormen över Västerö**. Fyra av mallarna är kortare och visar v
 
 | Steg | Vad ni fyller i |
 |---|---|
-| 1 Scenario | Titel, bakgrund och analysfråga. Bara titeln krävs |
+| 1 Scenario | Titel, bakgrund, analysfråga och valfri tidsram (t.ex. hur långt ett drag är). Bara titeln krävs |
 | 2 Karta | Kartan och vad zonerna heter, eller ingen karta |
 | 3 Aktörer | Två till sex aktörer med mål, dolda mål och förmågekort |
 | 4 Detaljer | Händelsekort, indikatorer, startfakta, markörer och underlag till AI-rådgivaren. Allt är valfritt |
@@ -190,7 +190,10 @@ Det ni har börjat skriva finns kvar när ni byter aktör eller öppnar ett verk
 
 ![Steg 1: händelsekortet Viralt filmklipp, kartan och knappen Till handlingarna](screenshots/steg1-laget.png)
 
-Läs upp läget för gruppen.
+Läs upp läget för gruppen. Under **Tid i krisen (valfritt)** kan ni skriva en kort tidsetikett för draget (t.ex. *Dag 1,
+kl. 18–22* eller *Vecka 2*), som då syns bredvid dragnumret på projektorn, hos spelarna och i efterhandsanalysen. I
+sidhuvudet finns också **Timer** för en valfri mjuk nedräkning på projektorn och hos spelarna — den låser aldrig
+inlämningen vid `00:00`.
 
 **Fullt läge:** klicka **Dra kort** om ni vill att något oväntat händer. Kortet går att lägga tillbaka tills den första
 handlingen är avgjord.

@@ -1,5 +1,6 @@
 """Pydantic-modeller: vad API:et tar emot och skickar tillbaka. Här finns också gränsvärdena."""
 
+import json
 from typing import Annotated, Literal, Self
 
 from pydantic import (
@@ -8,6 +9,7 @@ from pydantic import (
     ConfigDict,
     Field,
     StringConstraints,
+    field_validator,
     model_validator,
 )
 
@@ -149,6 +151,7 @@ class ScenarioCreate(BaseModel):
     title: RequiredText
     background: str = ""
     question: str = ""
+    time_scale: str = ""  # agy: valfri tidsram för scenariot
     map_template: str | None = None  # None = ingen karta i appen
     zones: list[ZoneCreate] = []
     mode: Mode = "full"
@@ -176,8 +179,19 @@ class Scenario(BaseModel):
     map_template: str  # vilken karta som ritas, se MAP_TEMPLATES i zones.py
     mode: Mode  # vilka funktioner som är på, se features.py
     start_mode: Mode  # dit nollställningen går tillbaka
+    time_scale: str = ""  # agy: valfri grundtidsram för scenariot
+    turn_labels: dict[str, str] = {}  # agy: dragnummer (str) -> kort tidsetikett
+    timer_ends_at: str | None = None  # agy: UTC ISO-tidpunkt när en mjuk timer slutar
+    timer_paused_left: int | None = None  # agy: återstående sekunder när timern är pausad
     template_key: str | None  # None = skapad utan mall
     run_number: int | None
+
+    @field_validator("turn_labels", mode="before")
+    @classmethod
+    def parse_turn_labels(cls, value: object) -> dict[str, str]:
+        if isinstance(value, str):
+            return json.loads(value or "{}")
+        return value or {}
 
 
 class ActorLabel(BaseModel):
@@ -253,6 +267,22 @@ class ScenarioUpdate(BaseModel):
     conclusions: str = ""
     method_note: Annotated[str, StringConstraints(max_length=3_000)] = ""  # tom = standardtexten
     status: ScenarioStatus = "active"
+    time_scale: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
+    turn_label: Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)] | None = None
+    timer_action: Literal["start", "pause", "resume", "clear"] | None = None
+    timer_seconds: int | None = Field(default=None, ge=10, le=7_200)
+
+    @model_validator(mode="after")
+    def check_timer(self) -> Self:
+        if self.timer_action == "start" and self.timer_seconds is None:
+            raise ValueError("Ange antal sekunder för att starta timern")
+        return self
+
+
+class NextTurnRequest(Override):
+    """agy: Nästa drag kan valfritt ta en kort tidsetikett för det nya draget."""
+
+    turn_label: Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)] | None = None
 
 
 class AiUpdate(BaseModel):

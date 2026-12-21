@@ -29,6 +29,6 @@ Innehåll, om jag inte har skrivit något annat:
 Längsta tillåtna texter, i tecken:
 - Namn: aktör 60, markör 40, förmågekort, indikator och zon 30. Händelsekortets titel 60.
 - Händelsekortets text 200. Indikatorns beskrivning 200. Mål och dolt mål 500.
-- Ett startfaktum 120. Används när 120. Stöder argument om 100. Bakgrund 5000.
+- Ett startfaktum 120. Används när 120. Stöder argument om 100. Tidsram 300. Bakgrund 5000.
 
 Skriv kort och sakligt på svenska, utan utropstecken.

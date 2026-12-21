@@ -9,6 +9,7 @@ const FIELDS = {
   title: ['titeln', 1],
   background: ['bakgrunden', 1],
   question: ['analysfrågan', 1],
+  timeScale: ['tidsramen', 1],
   map: ['kartan', 2],
   zones: ['zonerna', 2],
   actorCount: ['antalet aktörer', 3],

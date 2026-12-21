@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react' // agy: useState för förstorad karta
 import { getProjectorScenario } from '../api.js'
 import Button from '../components/Button.jsx' // agy
+import DecisionTimer from '../components/DecisionTimer.jsx' // agy: mjuk beslutstimer
 import EventCard from '../components/EventCard.jsx'
 import FactList from '../components/FactList.jsx'
 import Feature from '../components/Feature.jsx'
@@ -67,10 +68,18 @@ function Projector({ scenarioId }) {
   return (
     <ModeContext value={scenario.mode}>
       <main className="space-y-6 p-6 pb-24 text-ink">
-        <SituationBar label={`DRAG ${turn}`} scenario={scenario} foldBackground>
-          {error && (
-            <p className="text-sm text-muted">Ingen kontakt med servern. Visar det senaste läget.</p>
-          )}
+        <SituationBar
+          label={`DRAG ${turn}`}
+          turnLabel={scenario.turn_labels?.[String(turn)]}
+          scenario={scenario}
+          foldBackground
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            {!finished && <DecisionTimer scenario={scenario} />}
+            {error && (
+              <p className="text-sm text-muted">Ingen kontakt med servern. Visar det senaste läget.</p>
+            )}
+          </div>
         </SituationBar>
 
         {finished ? <GameOver scenario={scenario} /> : <TurnStepper phase={phaseOf(scenario)} />}
@@ -186,6 +195,7 @@ function Projector({ scenarioId }) {
             moves={withLabels(scenario.moves, scenario.tokens)}
             facts={scenario.facts}
             indicators={scenario.indicators}
+            turnLabels={scenario.turn_labels}
           />
         </Feature>
         <ProjectorSound />

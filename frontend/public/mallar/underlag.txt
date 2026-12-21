@@ -31,6 +31,12 @@ ANALYSFRÅGA
 > Formulera den helst själv. Den styr allt annat.
 
 
+TIDSRAM
+> Valfritt, högst 300 tecken. Hur lång tid ett drag normalt motsvarar i krisen, till exempel
+> "Varje drag är ca 6 timmar. Drag 1: fredag kväll."
+> AI kan hjälpa.
+
+
 LÄGE
 > Valfritt. Skriv grund eller full. Tomt = full. Det är läget som är förvalt när ni startar.
 >   grund   handlingar, motargument, tärning, dolda mål och karta. Passar första gången.
