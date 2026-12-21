@@ -83,6 +83,7 @@ export function describeModifier(argument, card, capabilities, gm = 0) {
 }
 
 // agy: Fem nivåer för graderat utfall i fullt läge. Speglar outcome_grade i backend/game_logic.py.
+// Påverkar aldrig slaget eller modifieraren — visar bara vad som tillförs i sammanfattningen av utfallet.
 export const OUTCOME_GRADES = [
   {
     id: 'strong_success',
@@ -93,11 +94,12 @@ export const OUTCOME_GRADES = [
     short: 'Klar framgång',
     stamp: 'KLAR FRAMGÅNG',
     success: true,
-    hint: 'Lyckas fullt ut, gärna med extra fördel eller följdeffekt.',
+    hint: 'Lyckas fullt ut med extra fördel.',
     impact:
-      'Räknas som lyckad (kan skapa faktum). Ge gärna en extra fördel eller tydlig effekt på läget.',
+      'Lyckad (kan skapa faktum). Lägg till en extra fördel eller starkare effekt i sammanfattningen – till exempel snabbare resultat, ökat förtroende eller ett extra tydligt övertag.',
     style: 'border-emerald-400 bg-emerald-500/15 text-emerald-300',
     badge: 'border-emerald-500/60 bg-emerald-500/10 text-emerald-300',
+    activeBadge: 'border-emerald-400 bg-emerald-500/25 text-emerald-200 ring-2 ring-emerald-400/70',
   },
   {
     id: 'success',
@@ -109,9 +111,11 @@ export const OUTCOME_GRADES = [
     stamp: 'LYCKAD',
     success: true,
     hint: 'Lyckas enligt plan.',
-    impact: 'Räknas som lyckad (kan skapa faktum). Handlingen går igenom enligt plan.',
+    impact:
+      'Lyckad (kan skapa faktum). Handlingen går igenom enligt plan – inget extra behöver läggas till i sammanfattningen.',
     style: 'border-green-500 bg-green-500/10 text-green-400',
     badge: 'border-green-500/50 bg-green-500/10 text-green-400',
+    activeBadge: 'border-green-400 bg-green-500/25 text-green-200 ring-2 ring-green-400/70',
   },
   {
     id: 'partial_success',
@@ -122,11 +126,12 @@ export const OUTCOME_GRADES = [
     short: 'Med förbehåll',
     stamp: 'LYCKAD MED FÖRBEHÅLL',
     success: true,
-    hint: 'Lyckas, men med kostnad, försening eller bieffekt.',
+    hint: 'Lyckas, men med kostnad eller bieffekt.',
     impact:
-      'Räknas som lyckad (kan skapa faktum), men med en kostnad, försening eller bieffekt i berättelsen.',
+      'Lyckad (kan skapa faktum), men lägg till en kostnad, försening eller bieffekt i sammanfattningen – till exempel förbrukade resurser, ny sårbarhet eller motstånd.',
     style: 'border-amber-400 bg-amber-500/15 text-amber-300',
     badge: 'border-amber-400/60 bg-amber-500/10 text-amber-300',
+    activeBadge: 'border-amber-300 bg-amber-500/25 text-amber-200 ring-2 ring-amber-300/70',
   },
   {
     id: 'failure',
@@ -138,9 +143,11 @@ export const OUTCOME_GRADES = [
     stamp: 'MISSLYCKAD',
     success: false,
     hint: 'Uppnår inte målet.',
-    impact: 'Räknas som misslyckad (skapar inget faktum). Försöket når inte fram.',
+    impact:
+      'Misslyckad (skapar inget faktum). Försöket når inte fram, men inget extra bakslag läggs till i sammanfattningen.',
     style: 'border-red-500 bg-red-500/10 text-red-400',
     badge: 'border-red-500/50 bg-red-500/10 text-red-400',
+    activeBadge: 'border-red-400 bg-red-500/25 text-red-200 ring-2 ring-red-400/70',
   },
   {
     id: 'setback',
@@ -151,11 +158,12 @@ export const OUTCOME_GRADES = [
     short: 'Bakslag',
     stamp: 'BAKSLAG',
     success: false,
-    hint: 'Misslyckas med negativ följd eller motreaktion.',
+    hint: 'Misslyckas med negativ följd.',
     impact:
-      'Räknas som misslyckad och förvärrar läget, till exempel med tappat förtroende, skada eller fördel för motparten.',
+      'Misslyckad (skapar inget faktum) – lägg dessutom till en negativ följd i sammanfattningen, till exempel tappat förtroende, skada eller en ny fördel för motparten.',
     style: 'border-red-400 bg-red-600/20 text-red-300',
     badge: 'border-red-400/70 bg-red-600/15 text-red-300',
+    activeBadge: 'border-red-300 bg-red-600/30 text-red-100 ring-2 ring-red-400/80',
   },
 ]
 

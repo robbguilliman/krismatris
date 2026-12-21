@@ -133,16 +133,17 @@ Reglerna ovan gäller fortfarande. Fullt läge lägger till sex saker.
 
 ## Graderat utfall
 
-I fullt läge visar slutsumman (**två tärningar + modifierare**) inte bara om handlingen lyckades, utan hur starkt utfallet blev.
-**7 eller mer lyckas fortfarande** (och ger fortfarande rätt att skapa eller upphäva lägesfakta), men marginalen vägleder vad som händer i berättelsen:
+I fullt läge visar slutsumman (**två tärningar + modifierare**) efter slaget inte bara om handlingen lyckades, utan vad som
+tillförs i sammanfattningen av utfallet. **Tabellen ändrar aldrig hur slaget räknas ut före kastet och ger inga egna plus eller
+minus.** **7 eller mer lyckas fortfarande** (och ger fortfarande rätt att skapa eller upphäva fakta):
 
-| Slutsumma (2T6 + modifierare) | Utfall | Vad det betyder |
+| Slutsumma (2T6 + modifierare) | Utfall | Vad som tillförs i sammanfattningen |
 |---|---|---|
-| **10 eller mer** | **Klar framgång** | Lyckas fullt ut, gärna med extra fördel eller följdeffekt. |
-| **8–9** | **Lyckad** | Lyckas enligt plan. |
-| **7** | **Lyckad med förbehåll** | Lyckas, men med kostnad, försening eller bieffekt. |
-| **5–6** | **Misslyckad** | Uppnår inte målet. |
-| **4 eller mindre** | **Bakslag** | Misslyckas med negativ följd eller motreaktion. |
+| **10 eller mer** | **Klar framgång** | Lyckad (kan skapa faktum). Lägg till en extra fördel eller starkare effekt. |
+| **8–9** | **Lyckad** | Lyckad (kan skapa faktum). Går igenom enligt plan – inget extra läggs till. |
+| **7** | **Lyckad med förbehåll** | Lyckad (kan skapa faktum), men lägg till en kostnad, försening eller bieffekt. |
+| **5–6** | **Misslyckad** | Misslyckad (skapar inget faktum). Når inte fram, men inget extra bakslag. |
+| **4 eller mindre** | **Bakslag** | Misslyckad (skapar inget faktum) – lägg dessutom till en negativ följd eller motreaktion. |
 
 Vid **avgörande utan tärning** visas bara Lyckad eller Misslyckad, och spelledaren beskriver själv styrkan i berättelsen. I **grundläge** används alltid bara Lyckad och Misslyckad.
 

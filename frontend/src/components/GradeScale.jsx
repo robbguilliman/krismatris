@@ -1,49 +1,65 @@
-import { formatModifier } from './cardEffect.js'
-import { diceTargetForGrade, OUTCOME_GRADES } from './modifier.js'
+import { OUTCOME_GRADES } from './modifier.js'
 
-// Samma fem nivåer från sämst till bäst för vågräta översikter (vänster till höger).
+// Samma fem nivåer från sämst till bäst för den vågräta skalan efter ett slag.
 const LOW_TO_HIGH = [...OUTCOME_GRADES].reverse()
 
-// agy: Visar hur graderat utfall räknas ut och påverkar spelet i fullt läge (2T6 + modifierare).
-// - strip: alltid synlig 5-stegsrad (AdjudicateForm och Projector). Med showGuide läggs en utfällbar
-//   förklaring till under raden.
-// - compact: tät variant inne i AnnouncedNumber före egna tärningar.
-// - standard (utan strip/compact): full förklaring + tabell inne i Så spelar ni.
-function GradeScale({
-  modifier = null,
-  strip = false,
-  showGuide = false,
-  compact = false,
-  forPlayer = false,
-}) {
-  const hasModifier = modifier !== null
+// agy: Visar de fem utfallsnivåerna i fullt läge.
+// Skalan ändrar aldrig tärningsslaget eller modifieraren – den används efter slaget för att visa
+// vad som tillförs i sammanfattningen av utfallet.
+// - activeId: visas direkt efter slaget i Outcome, med den aktuella nivån tydligt upplyst.
+// - collapsible: diskret utfällbar tabell i AdjudicateForm om spelledaren vill tjuvkika före slaget.
+// - standard: full förklaring och tabell inne i Så spelar ni.
+function GradeScale({ activeId = null, collapsible = false, forPlayer = false }) {
+  if (activeId) {
+    return (
+      <div className="w-full space-y-1.5">
+        <p className="font-mono text-xs text-muted">
+          Var slaget landade (påverkar inte slaget, bara sammanfattningen av utfallet):
+        </p>
+        <ol
+          aria-label="Utfallsskala i fullt läge"
+          className="grid grid-cols-2 gap-1 sm:grid-cols-5"
+        >
+          {LOW_TO_HIGH.map((grade) => {
+            const active = grade.id === activeId
+            return (
+              <li
+                key={grade.id}
+                aria-current={active ? 'step' : undefined}
+                className={`min-w-0 border px-1.5 py-1 font-mono text-[11px] leading-tight ${
+                  active ? grade.activeBadge : 'border-line/50 bg-night/40 text-muted opacity-45'
+                }`}
+              >
+                <span className="block font-bold">{grade.range}</span>
+                <span className="block break-words">{grade.short}</span>
+              </li>
+            )
+          })}
+        </ol>
+      </div>
+    )
+  }
 
   const table = (
     <div className="space-y-2 text-xs">
       <p className="text-muted">
         {forPlayer
-          ? 'Slutsumman är två tärningar (2–12) plus modifieraren (−3 till +3). 7 eller mer lyckas fortfarande, men marginalen styr om ni får en bieffekt, ett bakslag eller en extra fördel. Starka argument skyddar mot Bakslag och öppnar för Klar framgång.'
-          : 'Slutsumman är två tärningar (2–12) plus modifieraren (−3 till +3). 7 eller mer räknas fortfarande som lyckad i spelets regler (t.ex. för att skapa lägesfakta), men nivån styr hur du berättar utfallet och om du ändrar indikatorer eller läget. Avgör du utan tärning visas bara Lyckad eller Misslyckad.'}
+          ? 'Tabellen ändrar aldrig hur slaget räknas ut före kastet och ger inga egna plus eller minus. Den används först efter slaget: slutsumman (2T6 + modifierare) visar vad som tillförs i sammanfattningen av utfallet.'
+          : 'Tabellen ändrar aldrig hur du räknar argument före slaget och ger inga egna plus eller minus. Den används först efter slaget: slutsumman (2T6 + modifierare) visar vad du tillför i sammanfattningen av utfallet. Avgör du utan tärning visas bara Lyckad eller Misslyckad.'}
       </p>
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left">
           <thead>
             <tr className="border-b border-line font-mono text-muted">
-              <th className="py-1 pr-3">Summa</th>
-              {hasModifier && <th className="py-1 pr-3">2T6 ({formatModifier(modifier)})</th>}
+              <th className="py-1 pr-3">Slutsumma</th>
               <th className="py-1 pr-3">Utfall</th>
-              <th className="py-1">Hur det påverkar spelet</th>
+              <th className="py-1">Vad som tillförs i sammanfattningen</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line/60">
             {OUTCOME_GRADES.map((grade) => (
               <tr key={grade.id}>
                 <td className="py-1.5 pr-3 font-mono whitespace-nowrap text-ink">{grade.range}</td>
-                {hasModifier && (
-                  <td className="py-1.5 pr-3 font-mono whitespace-nowrap text-accent">
-                    {diceTargetForGrade(grade, modifier)}
-                  </td>
-                )}
                 <td className="py-1.5 pr-3 font-mono font-bold whitespace-nowrap">{grade.label}</td>
                 <td className="py-1.5 text-muted">{grade.impact}</td>
               </tr>
@@ -54,51 +70,14 @@ function GradeScale({
     </div>
   )
 
-  if (compact || strip) {
+  if (collapsible) {
     return (
-      <div
-        className={
-          compact
-            ? 'mt-2 border-t border-accent/30 pt-2'
-            : 'border border-line bg-night/60 px-3 py-2'
-        }
-      >
-        <p className="font-mono text-xs text-muted">
-          <strong className="text-ink">Graderat utfall</strong> (2T6{' '}
-          {hasModifier ? `${formatModifier(modifier)}` : '+ modifierare'} → summa, 7+ lyckas):
-        </p>
-        <ul className="mt-1.5 grid grid-cols-2 gap-1.5 sm:grid-cols-5">
-          {LOW_TO_HIGH.map((grade) => {
-            const dice = hasModifier ? diceTargetForGrade(grade, modifier) : null
-            const impossible = dice === '–'
-            return (
-              <li
-                key={grade.id}
-                className={`border px-2 py-1 font-mono text-xs ${
-                  impossible ? 'border-line/60 bg-night/40 text-muted opacity-55' : grade.badge
-                }`}
-              >
-                <span className="block font-bold">
-                  {grade.range} {grade.short}
-                </span>
-                {dice !== null && (
-                  <span className="block text-[11px] text-ink/90">
-                    {impossible ? 'Ej möjlig' : `2T6: ${dice}`}
-                  </span>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-        {showGuide && (
-          <details className="mt-2 border-t border-line/70 pt-2">
-            <summary className="cursor-pointer font-mono text-xs text-accent">
-              Hur påverkar de fem nivåerna berättelsen, fakta och indikatorer?
-            </summary>
-            <div className="mt-2">{table}</div>
-          </details>
-        )}
-      </div>
+      <details className="text-sm">
+        <summary className="cursor-pointer font-mono text-xs text-accent">
+          Visa de fem nivåerna för utfallssammanfattningen (används efter slaget)
+        </summary>
+        <div className="mt-2 border border-line bg-night/60 p-3">{table}</div>
+      </details>
     )
   }
 

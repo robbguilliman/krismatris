@@ -7,7 +7,6 @@ import Feature from '../components/Feature.jsx'
 import GameOver from '../components/GameOver.jsx'
 import GmEvents from '../components/GmEvents.jsx'
 import GoalResult from '../components/GoalResult.jsx'
-import GradeScale from '../components/GradeScale.jsx' // agy: tydlig utfallsskala på projektorn i fullt läge
 import InterventionNote from '../components/InterventionNote.jsx'
 import IndicatorMeters from '../components/IndicatorMeters.jsx'
 import Map from '../components/Map.jsx'
@@ -83,8 +82,8 @@ function Projector({ scenarioId }) {
         >
           <div className="space-y-6 empty:hidden">
             <Feature name="facts">
-              <section aria-label="Läget">
-                <SectionTitle>Läget</SectionTitle>
+              <section aria-label="Fakta">
+                <SectionTitle>Fakta</SectionTitle>
                 <FactList facts={scenario.facts} turn={turn} />
               </section>
             </Feature>
@@ -126,14 +125,6 @@ function Projector({ scenarioId }) {
             </Feature>
             <section className="@container">
               <SectionTitle>Aktörer</SectionTitle>
-              {/* agy: Visa de fem nivåerna på projektorn i fullt läge när handlingarna granskas och avgörs. */}
-              {isRevealed(scenario) && !finished && (
-                <Feature name="graded_outcome">
-                  <div className="mb-4">
-                    <GradeScale strip />
-                  </div>
-                </Feature>
-              )}
               {interventions.some((item) => item.action_id === null) && (
                 <div className="mb-4">
                   <InterventionNote />

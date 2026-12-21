@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Dice from './Dice.jsx'
+import GradeScale from './GradeScale.jsx'
 import { useFeature } from '../features.js'
 import { formatModifier } from './cardEffect.js'
 import { describeModifier, outcomeInfo, totalModifier } from './modifier.js'
@@ -88,10 +89,20 @@ function Outcome({ action, animate = false, onSettled }) {
         {info.stamp}
       </span>
       {graded && info.impact && !noDice && (
-        <p className={`text-sm text-muted ${rolling ? 'invisible' : ''}`}>
-          Slutsumma {total}
-          {rangeNote}: {info.impact.charAt(0).toLowerCase() + info.impact.slice(1)}
-        </p>
+        <div
+          className={`w-full space-y-2 border border-line bg-night/60 p-3 ${
+            rolling ? 'invisible' : ''
+          }`}
+        >
+          <GradeScale activeId={info.id} />
+          <p className="text-sm">
+            <strong className="font-mono text-accent">
+              Vad slutsumman {total}
+              {rangeNote} tillför:
+            </strong>{' '}
+            {info.impact}
+          </p>
+        </div>
       )}
     </div>
   )

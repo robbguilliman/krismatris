@@ -231,10 +231,10 @@ Gå igenom alla handlingar innan ni avgör den första:
 
 **Efter slaget:**
 
-- **Berätta** vad utfallet innebar och skriv det kort. "Misslyckad" säger inget om följderna. I **fullt läge** visar
-  slutsumman (2T6 + modifierare) fem nivåer — från **Bakslag** (≤ 4) till **Klar framgång** (10+) — och en kort stödtext
-  under stämpeln hjälper er att beskriva bieffekter eller extra fördelar. **Hoppa över berättelsen** går också, och ni kan
-  skriva den i sista steget.
+- **Berätta** vad utfallet innebar och skriv det kort. "Misslyckad" säger inget om följderna. I **fullt läge** visar appen
+  efter slaget en femstegsskala — från **Bakslag** (≤ 4) till **Klar framgång** (10+) — med den aktuella nivån upplyst.
+  Skalan ändrar inte slaget eller modifieraren, utan visar vad som tillförs i sammanfattningen av utfallet (extra fördel,
+  bieffekt eller bakslag). **Hoppa över berättelsen** går också, och ni kan skriva den i sista steget.
 - **Flytta markör:** klicka på knappen på handlingen, välj markör och klicka på kartan. Det finns ingen gräns för hur
   långt, men en orimlig flytt är ett bra motargument.
 
@@ -258,8 +258,8 @@ Ta pausen mellan dragen om ni visar sidan för gruppen. Mitt i ett drag syns äv
 
 ### Håll läget uppdaterat (fullt läge)
 
-**Fakta.** När en handling lyckas, öppna **Vad blev sant?** på handlingen och skriv det, till exempel "Hamnen har el".
-Där upphäver ni också fakta som inte längre stämmer. Kom det från något annat klickar ni **Ändra** vid Läget.
+**Fakta.** När en handling lyckas, öppna **Fakta – vad blev sant?** på handlingen och skriv det, till exempel "Hamnen har el".
+Där upphäver ni också fakta som inte längre stämmer. Kom det från något annat klickar ni **Ändra** vid **Fakta** under kartan.
 
 > **Så blir ett faktum +1:** spelaren använder det i sitt argument och väljer det under **Stöds av fakta**. Är argumentet
 > starkt räknar ni med det. Ett argument som bygger på två fakta är fortfarande ett argument, alltså högst +1.

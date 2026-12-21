@@ -22,7 +22,7 @@ function FactResult({ actionId, facts, onAdd, onRevoke }) {
   return (
     <div className="space-y-2">
       <FoldHeading open={open} onToggle={onAdd && (() => setOpen(!open))}>
-        Vad blev sant?
+        Fakta – vad blev sant?
       </FoldHeading>
       <ul className="space-y-1 wrap-anywhere empty:hidden">
         {created.map((fact) => (

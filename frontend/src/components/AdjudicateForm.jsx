@@ -110,10 +110,6 @@ function AdjudicateForm({
   const need = outcome
     ? `Inget slag görs. Handlingen blir ${outcome === 'success' ? 'lyckad' : 'misslyckad'}.`
     : `${formatModifier(total)} på slaget. Ni behöver ${SUCCESS_THRESHOLD - total} eller mer.`
-  const barHint =
-    graded && !outcome
-      ? `${sum} · Graderat utfall: ≤4 bakslag · 5–6 misslyckad · 7 med förbehåll · 8–9 lyckad · 10+ klar framgång`
-      : sum
 
   return (
     <form
@@ -149,7 +145,6 @@ function AdjudicateForm({
           onToggle={handleToggle}
         />
       )}
-      {graded && !outcome && <GradeScale modifier={total} strip showGuide />}
       <GmDecision value={decision} onChange={setDecision} />
       {!inBar && (
         <p className="border border-line bg-night p-2 font-mono text-sm" aria-live="polite">
@@ -160,14 +155,18 @@ function AdjudicateForm({
       <p className="text-sm text-muted">
         Två tärningar slås. Starka argument ger +1, starka motargument −1. 7 eller mer lyckas.
         Summan av plus och minus stannar mellan −3 och +3.
+        {graded &&
+          !outcome &&
+          ' Du räknar inget extra före slaget – efter slaget visar appen vilken nivå slutsumman landade på och vad som tillförs i sammanfattningen.'}
       </p>
+      {graded && !outcome && <GradeScale collapsible />}
       {!outcome && <DicePicker />}
       {!outcome && ownDice && (
         <p className="text-sm text-muted">
           Visa siffran för alla, slå tärningarna vid bordet och skriv in summan.
         </p>
       )}
-      <MainAction form={formId} disabled={saving} status={need} hint={barHint}>
+      <MainAction form={formId} disabled={saving} status={need} hint={sum}>
         {outcome ? 'Avgör utan tärning' : ownDice ? 'Visa siffran' : 'Slå tärningarna'}
       </MainAction>
     </form>

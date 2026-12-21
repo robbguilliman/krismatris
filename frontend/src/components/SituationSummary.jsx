@@ -29,7 +29,7 @@ function SituationSummary({ scenario, onFacts, onIndicators }) {
   return (
     <div className="flex flex-wrap gap-x-5 gap-y-4 empty:hidden">
       <Feature name="facts">
-        <Part title="Läget" onChange={onFacts}>
+        <Part title="Fakta" onChange={onFacts}>
           {facts.length === 0 && <p className="text-sm text-muted">Inga fakta än.</p>}
           <ul className="space-y-1.5 text-sm leading-snug">
             {facts.map((fact) => (

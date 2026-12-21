@@ -1,5 +1,4 @@
 import { useFeature } from '../features.js'
-import GradeScale from './GradeScale.jsx'
 import { formatModifier } from './cardEffect.js'
 import { describeModifier, SUCCESS_THRESHOLD } from './modifier.js'
 
@@ -22,7 +21,11 @@ function AnnouncedNumber({ announced }) {
       <p className="mt-1 font-mono text-sm text-muted">
         {describeModifier(argument, card, cards, gm)}
       </p>
-      {graded && <GradeScale modifier={total} compact />}
+      {graded && (
+        <p className="mt-1 text-xs text-muted">
+          Efter slaget visar appen vilken av de fem nivåerna slutsumman landade på.
+        </p>
+      )}
     </div>
   )
 }
