@@ -34,6 +34,10 @@ CREATE TABLE IF NOT EXISTS scenarios (
     ai_model     TEXT NOT NULL DEFAULT 'sonnet',  -- se MODELS i ai_cost.py. 'none' = ingen AI
     ai_summary   TEXT NOT NULL DEFAULT '',  -- äldre AI-förslag på lärdomar (Lessons), skrivs inte längre
     method_note  TEXT NOT NULL DEFAULT '',  -- texten på metodbilden. Tom = standardtexten i deck.py
+    time_scale   TEXT NOT NULL DEFAULT '',  -- agy: valfri grundtidsram (t.ex. hur långt ett drag är)
+    turn_labels  TEXT NOT NULL DEFAULT '{}',  -- agy: JSON {"1": "Dag 1, 18–22", ...}
+    timer_ends_at TEXT,  -- agy: UTC ISO-tidpunkt när en mjuk beslutstimer når 00:00
+    timer_paused_left INTEGER,  -- agy: återstående sekunder när timern är pausad
     template_key TEXT,  -- mallen som omgången startades från. NULL = skapad utan mall
     run_number   INTEGER  -- omgångens nummer för mallen
 );
@@ -777,7 +781,8 @@ def reset_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
     connection.execute(
         """UPDATE scenarios SET current_turn = 1, conclusions = '', ai_summary = '',
                                 goals_revealed = 0,
-                                revealed_turn = 0, status = 'active', mode = start_mode
+                                revealed_turn = 0, status = 'active', mode = start_mode,
+                                turn_labels = '{}', timer_ends_at = NULL, timer_paused_left = NULL
            WHERE id = ?""",
         (scenario_id,),
     )

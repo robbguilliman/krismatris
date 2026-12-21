@@ -10,6 +10,7 @@ function Timeline({
   moves,
   facts,
   indicators,
+  turnLabels = {},
   onUpdateAction,
   onAddInsight,
 }) {
@@ -24,6 +25,7 @@ function Timeline({
           <TurnActions
             key={turn}
             turn={turn}
+            turnLabel={turnLabels[String(turn)]}
             actors={actors}
             actions={actions.filter((action) => action.turn === turn)}
             cards={cards.filter((card) => card.drawn_turn === turn)}

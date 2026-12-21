@@ -334,7 +334,8 @@ export const deleteScenario = (scenarioId) => request(`/scenarios/${scenarioId}`
 // Börjar om från drag 1. Går inte att ångra.
 export const resetScenario = (scenarioId) => request(`/scenarios/${scenarioId}/reset`, 'POST')
 
-export const nextTurn = (scenarioId) => request(`/scenarios/${scenarioId}/next-turn`, 'POST')
+export const nextTurn = (scenarioId, body) =>
+  request(`/scenarios/${scenarioId}/next-turn`, 'POST', body)
 
 export const updateScenario = (scenarioId, changes) =>
   request(`/scenarios/${scenarioId}`, 'PATCH', changes)

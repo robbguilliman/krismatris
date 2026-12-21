@@ -9,6 +9,7 @@ import {
 import ActionForm from '../components/ActionForm.jsx'
 import Background from '../components/Background.jsx'
 import CapabilityHand from '../components/CapabilityHand.jsx'
+import DecisionTimer from '../components/DecisionTimer.jsx' // agy: mjuk beslutstimer
 import EventCard from '../components/EventCard.jsx'
 import FactList from '../components/FactList.jsx'
 import Feature from '../components/Feature.jsx'
@@ -138,7 +139,17 @@ function PlayerGame({ actorId, scenarioId }) {
             <h1 className="font-mono text-3xl font-bold wrap-anywhere max-lg:text-xl">{me.name}</h1>
             {me.goal && <p className="text-muted max-lg:hidden">{me.goal}</p>}
           </div>
-          <p className="font-mono text-3xl font-bold text-accent max-lg:text-xl">DRAG {turn}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="text-right">
+              <p className="font-mono text-3xl font-bold text-accent max-lg:text-xl">DRAG {turn}</p>
+              {scenario.turn_labels?.[String(turn)] && (
+                <p className="font-mono text-sm font-bold text-ink">
+                  {scenario.turn_labels[String(turn)]}
+                </p>
+              )}
+            </div>
+            {!finished && <DecisionTimer scenario={scenario} />}
+          </div>
           <p className="basis-full lg:hidden" aria-live="polite">
             <strong className="font-mono text-accent">Nu:</strong> {playerTask(scenario, me)}
           </p>
@@ -163,6 +174,11 @@ function PlayerGame({ actorId, scenarioId }) {
         {scenario.question && (
           <div className={on('laget')}>
             <Question text={scenario.question}>
+              {scenario.time_scale && (
+                <p className="mt-2 font-mono text-sm text-muted">
+                  <strong className="text-ink">Tidsram:</strong> {scenario.time_scale}
+                </p>
+              )}
               {scenario.background && <Background text={scenario.background} />}
             </Question>
           </div>
@@ -337,6 +353,7 @@ function PlayerGame({ actorId, scenarioId }) {
               moves={withLabels(scenario.moves, scenario.tokens)}
               facts={scenario.facts}
               indicators={scenario.indicators}
+              turnLabels={scenario.turn_labels}
             />
           </div>
         </Feature>

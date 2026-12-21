@@ -248,7 +248,7 @@ Steg 1 till 4 har samma två knappar (`SetupAi` och `AiButtons`), och i steg 4 h
 
 | Steg | Adress | Fyller i | Läggs in av |
 |---|---|---|---|
-| 1 Scenario | `/api/ai/sketch`, part `scenario` | Titel, bakgrund och analysfråga | `merge_sketch`, `takeScenario` |
+| 1 Scenario | `/api/ai/sketch`, part `scenario` | Titel, bakgrund, analysfråga och tidsram | `merge_sketch`, `takeScenario` |
 | 2 Karta | `/api/ai/map` | Kartan om ingen är vald, och vad zonerna heter och stöder | `suggest_zones`, `takeMap` |
 | 3 Aktörer | `/api/ai/sketch`, part `actors` | Antal, namn, mål, dolda mål och förmågekort | `merge_actors`, `takeActors` |
 | 4 Detaljer | `/api/ai/details`, med `parts` | Händelsekort, indikatorer, startfakta, markörer och AI-underlag, en del eller flera | `build_details`, `takeDetails` |

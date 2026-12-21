@@ -7,6 +7,7 @@ import MoveList from './MoveList.jsx'
 // onAddInsight går de bara att läsa.
 function TurnActions({
   turn,
+  turnLabel = '',
   actors,
   actions,
   cards,
@@ -21,7 +22,10 @@ function TurnActions({
 
   return (
     <li className="@container">
-      <h3 className="mb-3 font-mono text-lg font-bold">Drag {turn}</h3>
+      <h3 className="mb-3 font-mono text-lg font-bold">
+        Drag {turn}
+        {turnLabel && <span className="font-normal text-accent"> · {turnLabel}</span>}
+      </h3>
       {cards.length > 0 && (
         <div className="mb-4 flex flex-wrap gap-4">
           {cards.map((card) => (

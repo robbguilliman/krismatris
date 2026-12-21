@@ -23,6 +23,12 @@ const PARTS = [
     write: 'Frågan som spelet ska ge svar på. Formulera den helst själva.',
   },
   {
+    name: 'Tidsram',
+    need: 'Valfritt, högst 300 tecken',
+    write: 'Hur lång tid ett drag normalt motsvarar i krisen, t.ex. 6 timmar eller 1 vecka.',
+    ai: 'Förslag som passar krisen',
+  },
+  {
     name: 'Läge',
     need: 'Valfritt, annars full',
     write: 'Grund eller full. Det är bara förvalet, ni kan välja varje gång ni startar.',

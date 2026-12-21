@@ -43,7 +43,9 @@ def fake_claude(
         elif kind == "analysis":
             answer = AnalysisAnswer(actors=[], lessons=[], answer=[], uncertainties=["Vädret"])
         elif kind == "sketch":
-            answer = Sketch(title="T", background="B", question="F?")
+            answer = Sketch(
+                title="T", background="B", question="F?", time_scale="Varje drag är ca 6 timmar."
+            )
         elif kind == "map":
             answer = MapAnswer(map="ö", reason="R", zones=[])
         elif kind == "actors":

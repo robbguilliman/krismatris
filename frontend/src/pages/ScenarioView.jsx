@@ -44,6 +44,7 @@ import ActorList from '../components/ActorList.jsx'
 import AiPanel from '../components/AiPanel.jsx'
 import Background from '../components/Background.jsx'
 import Crosshair from '../components/Crosshair.jsx'
+import DecisionTimer from '../components/DecisionTimer.jsx' // agy: mjuk beslutstimer
 import EventDeck from '../components/EventDeck.jsx'
 import FinishGame from '../components/FinishGame.jsx'
 import Feature from '../components/Feature.jsx'
@@ -74,6 +75,7 @@ import Timeline from '../components/Timeline.jsx'
 import ToolDialog from '../components/ToolDialog.jsx'
 import ToolList from '../components/ToolList.jsx'
 import TurnSummary from '../components/TurnSummary.jsx'
+import TurnTimeEditor from '../components/TurnTimeEditor.jsx' // agy: valfri tidsetikett per drag
 import SectionTitle from '../components/SectionTitle.jsx'
 import {
   currentStep,
@@ -129,6 +131,7 @@ function ScenarioView({ scenarioId }) {
   const [slotElement, setSlotElement] = useState(null) // huvudknappens plats, se MainAction
   const [tab, setTab] = useState('draget') // fliken på en smal skärm
   const [playerSheet, setPlayerSheet] = useState(null) // agy: spelarbladet som skrivs ut
+  const [nextTurnLabel, setNextTurnLabel] = useState('') // agy: valfri tidsetikett för nästa drag
   const closePlayerSheet = useCallback(() => setPlayerSheet(null), []) // agy
   const workRef = useRef(null)
   const mapRef = useRef(null)
@@ -224,7 +227,10 @@ function ScenarioView({ scenarioId }) {
   }
 
   async function handleNextTurn() {
-    if (!(await runAndDeselect(() => nextTurn(scenarioId)))) return
+    const label = nextTurnLabel.trim()
+    const body = label ? { turn_label: label } : undefined
+    if (!(await runAndDeselect(() => nextTurn(scenarioId, body)))) return
+    setNextTurnLabel('')
     setPickedId(null)
     setLookBack(null)
     toTop()
@@ -430,6 +436,11 @@ function ScenarioView({ scenarioId }) {
             </a>
             <p className="font-mono text-xl font-bold whitespace-nowrap text-accent">
               DRAG {scenario.current_turn}
+              {scenario.turn_labels?.[String(scenario.current_turn)] && (
+                <span className="ml-2 text-sm font-normal text-ink">
+                  · {scenario.turn_labels[String(scenario.current_turn)]}
+                </span>
+              )}
             </p>
             <StepPath
               step={step}
@@ -440,8 +451,14 @@ function ScenarioView({ scenarioId }) {
                 toTop()
               }}
             />
-            {/* relative: rutan till Inställningar placeras under raden */}
+            {/* relative: rutan till Inställningar och Timer placeras under raden */}
             <div className="relative flex items-center gap-3 max-lg:basis-full lg:ml-auto">
+              {!finished && (
+                <DecisionTimer
+                  scenario={scenario}
+                  onChange={(patch) => runAndReload(() => updateScenario(scenarioId, patch))}
+                />
+              )}
               <div className="max-md:hidden">
                 <Button secondary type="button" onClick={openProjector}>
                   Visa projektorn
@@ -497,6 +514,13 @@ function ScenarioView({ scenarioId }) {
                     <p className="mt-1 text-muted">{scenario.title}</p>
                   </div>
                   <GmEvents events={turnEvents} />
+                  {!finished && (
+                    <TurnTimeEditor
+                      key={`${scenario.current_turn}-${scenario.turn_labels?.[String(scenario.current_turn)] ?? ''}`}
+                      scenario={scenario}
+                      onSave={(patch) => runAndReload(() => updateScenario(scenarioId, patch))}
+                    />
+                  )}
                   {hasCards && (
                     <EventDeck
                       key={resets}
@@ -582,6 +606,24 @@ function ScenarioView({ scenarioId }) {
                       note={phaseOf(scenario).instruction}
                       onWrite={pickActor}
                     />
+                    {!finished && (
+                      <div className="panel space-y-1.5 px-4 py-3">
+                        <label className="block text-sm text-muted">
+                          Tidsetikett för drag {scenario.current_turn + 1} (valfritt)
+                          <input
+                            type="text"
+                            maxLength={60}
+                            value={nextTurnLabel}
+                            onChange={(event) => setNextTurnLabel(event.target.value)}
+                            placeholder="Till exempel: Dag 2, morgon eller Vecka 2"
+                            className="mt-1 block w-full max-w-md border border-line bg-night px-3 py-1.5 font-mono text-sm text-ink"
+                          />
+                        </label>
+                        {scenario.time_scale && (
+                          <p className="text-xs text-muted">Tidsram: {scenario.time_scale}</p>
+                        )}
+                      </div>
+                    )}
                   </section>
                 )}
               </div>
@@ -727,6 +769,7 @@ function ScenarioView({ scenarioId }) {
               moves={moves}
               facts={scenario.facts}
               indicators={scenario.indicators}
+              turnLabels={scenario.turn_labels}
               onUpdateAction={handleUpdateAction}
               onAddInsight={handleAddInsight}
             />

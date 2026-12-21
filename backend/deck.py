@@ -115,7 +115,10 @@ def build_deck(
     has_data = "data" in sources
     slides = [title_slide(report)]
     if has_data:
-        slides += text_slides("scenario", "Scenario", report.scenario.background)
+        parts = [report.scenario.background]
+        if report.scenario.time_scale:
+            parts.append(f"Tidsram: {report.scenario.time_scale}")
+        slides += text_slides("scenario", "Scenario", "\n\n".join(part for part in parts if part))
         slides += actor_slides(report)
     if "players" in sources:
         slides += player_slides(report)
@@ -182,7 +185,9 @@ def turn_slides(report: Report) -> list[Slide]:
         rows += [Row(["Nytt faktum", fact.text, "", ""]) for fact in turn.new_facts]
         rows += [Row(["Gäller inte längre", fact.text, "", ""]) for fact in turn.revoked_facts]
         columns = ["Vem", "Handling", "Utfall", "Vad som hände"]
-        slides += table_slides("turn", f"Drag {turn.turn}", columns, [19, 33, 17, 31], rows)
+        label = report.scenario.turn_labels.get(str(turn.turn))
+        title = f"Drag {turn.turn} · {label}" if label else f"Drag {turn.turn}"
+        slides += table_slides("turn", title, columns, [19, 33, 17, 31], rows)
     return slides
 
 

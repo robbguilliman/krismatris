@@ -45,6 +45,7 @@ export const newDraft = () => ({
   title: '',
   background: '',
   question: '',
+  timeScale: '', // agy: valfri grundtidsram för scenariot
   map: null, // kartmallen från backend, null = ingen karta i appen
   mapChosen: false, // false = inget aktivt val, så AI:n får föreslå
   mapByAi: false, // AI:n valde kartan, så då får den välja en annan när den gör om
@@ -237,6 +238,7 @@ export function toPackage(draft) {
     title: draft.title,
     background: draft.background,
     question: draft.question,
+    time_scale: draft.timeScale,
     default_mode: draft.mode,
     ...(draft.map && { map_template: draft.map.id }), // utan karta finns inga markörer
     zones: draft.map?.fixed
@@ -279,5 +281,5 @@ export function stepOfError(message) {
   if (/^(Händelsekort|Indikator|Startfakt|Markör|AI-)/.test(message)) return 4
   if (/^Aktör/.test(message)) return 3
   if (/^(Zon|Kart|Välj)/.test(message)) return 2
-  return /^(Titel|Bakgrund|Analysfråga)|inbyggd/.test(message) ? 1 : null
+  return /^(Titel|Bakgrund|Analysfråga|Tidsram)|inbyggd/.test(message) ? 1 : null
 }

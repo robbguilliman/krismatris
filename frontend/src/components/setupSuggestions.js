@@ -43,7 +43,7 @@ const take = (now, before, made, redo) =>
 const ACTOR_TEXTS = ['name', 'goal', 'secret_goal']
 
 export const canSuggestScenario = (draft) =>
-  [draft.title, draft.background, draft.question].some(isBlank)
+  [draft.title, draft.background, draft.question, draft.timeScale].some(isBlank)
 
 export const canSuggestActors = (draft) =>
   !draft.actorCount ||
@@ -101,6 +101,7 @@ const toAiDraft = (draft, redo, previous) => ({
   title: draft.title,
   background: draft.background,
   question: draft.question,
+  time_scale: draft.timeScale,
   mode: draft.mode,
   map_template: draft.map?.id ?? null,
   map_chosen: draft.mapChosen,
@@ -117,10 +118,10 @@ const toAiDraft = (draft, redo, previous) => ({
 })
 
 export function scenarioRequest(draft, redo) {
-  const { title, background, question } = draft
+  const { title, background, question, timeScale } = draft
   return {
-    ...toAiDraft(draft, redo, `${title}\n\n${background}\n\n${question}`),
-    ...(redo && { title: '', background: '', question: '' }),
+    ...toAiDraft(draft, redo, [title, background, question, timeScale].filter(Boolean).join('\n\n')),
+    ...(redo && { title: '', background: '', question: '', time_scale: '' }),
     part: 'scenario',
   }
 }
@@ -213,12 +214,13 @@ export function detailsRequest(draft, parts, redo) {
 export function takeScenario(now, before, answer, redo) {
   const changes = {}
   const filled = []
-  for (const [field, name] of [
-    ['title', 'titel'],
-    ['background', 'bakgrund'],
-    ['question', 'analysfråga'],
+  for (const [field, answerKey, name] of [
+    ['title', 'title', 'titel'],
+    ['background', 'background', 'bakgrund'],
+    ['question', 'question', 'analysfråga'],
+    ['timeScale', 'time_scale', 'tidsram'],
   ]) {
-    changes[field] = take(now[field], before[field], answer[field], redo)
+    changes[field] = take(now[field], before[field], answer[answerKey] ?? '', redo)
     if (changes[field] !== now[field]) filled.push(name)
   }
   return { changes, filled }

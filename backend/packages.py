@@ -123,6 +123,7 @@ class ScenarioPackage(PackagePart):
     title: required(120)
     background: text(5_000) = ""
     question: text(500) = ""
+    time_scale: text(300) = ""  # agy: valfri tidsram för scenariot
     ai_background: text(20_000) = ""
     ai_criteria: text(2_000) = ""
     default_mode: Mode = "full"  # läget som är förvalt när en omgång startas
@@ -221,6 +222,7 @@ FIELD_NAMES = {
     "title": "titel",
     "background": "bakgrund",
     "question": "analysfråga",
+    "time_scale": "tidsram",
     "ai_background": "AI-bakgrund",
     "ai_criteria": "AI-kriterier",
     "map_template": "kartmall",
@@ -371,15 +373,16 @@ def create_scenario_from_package(
     går något fel sparas ingenting."""
     scenario_id = connection.execute(
         """INSERT INTO scenarios
-               (title, background, question, ai_background, ai_criteria, map_template,
+               (title, background, question, time_scale, ai_background, ai_criteria, map_template,
                 mode, start_mode)
-           VALUES (:title, :background, :question, :ai_background, :ai_criteria, :map_template,
-                   :default_mode, :default_mode)""",
+           VALUES (:title, :background, :question, :time_scale, :ai_background, :ai_criteria,
+                   :map_template, :default_mode, :default_mode)""",
         package.model_dump(
             include={
                 "title",
                 "background",
                 "question",
+                "time_scale",
                 "ai_background",
                 "ai_criteria",
                 "map_template",
@@ -493,6 +496,7 @@ def export_package(connection: sqlite3.Connection, scenario_id: int) -> Scenario
         "title": template_title(scenario),
         "background": scenario["background"],
         "question": scenario["question"],
+        "time_scale": scenario["time_scale"],
         "ai_background": scenario["ai_background"],
         "ai_criteria": scenario["ai_criteria"],
         "default_mode": scenario["start_mode"],

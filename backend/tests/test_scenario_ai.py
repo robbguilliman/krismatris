@@ -40,7 +40,12 @@ GM = "spelledarens-kod"
 COLORS = ("#3b82f6", "#eab308", "#22c55e", "#ef4444")
 PARTS = ["event_cards", "indicators", "start_facts", "tokens", "ai_material"]
 
-SKETCH = Sketch(title="AI-titel", background="AI-bakgrund", question="AI-fråga?")
+SKETCH = Sketch(
+    title="AI-titel",
+    background="AI-bakgrund",
+    question="AI-fråga?",
+    time_scale="Varje drag är ca 6 timmar. Drag 1: fredag kväll.",
+)
 CARDS = [
     NewCapability(name="Strejkvakt", used_when="På plats", plus=1, uses=0),
     NewCapability(name="Kassa", used_when="Pengar", plus=9, uses=1),
@@ -103,6 +108,7 @@ def ready(**fields: object) -> dict:
         "title": "Strejken",
         "background": "Det strejkas",
         "question": "Vem ger sig?",
+        "time_scale": "Varje drag är ett dygn.",
         "map_template": "coast",
         "map_chosen": True,
         "zones": zones,
@@ -135,7 +141,12 @@ def ask(step: str, body: dict, code: str | None = GM) -> tuple[int, dict]:
 def test_a_theme_is_enough(monkeypatch: pytest.MonkeyPatch) -> None:
     questions = fake_claude(monkeypatch, answers={"sketch": SKETCH})
     status, answer = ask("sketch", draft())
-    assert (status, answer["title"], answer["background"]) == (200, "AI-titel", "AI-bakgrund")
+    assert (status, answer["title"], answer["background"], answer["time_scale"]) == (
+        200,
+        "AI-titel",
+        "AI-bakgrund",
+        "Varje drag är ca 6 timmar. Drag 1: fredag kväll.",
+    )
     assert answer["actors"] == []  # de hör till steg 3
     assert answer["cost"] == COST * 10
     assert "Strejk i en hamn" in questions[0].prompt
@@ -145,8 +156,15 @@ def test_a_theme_is_enough(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_the_scenario_keeps_what_the_gm_wrote(monkeypatch: pytest.MonkeyPatch) -> None:
     questions = fake_claude(monkeypatch, answers={"sketch": SKETCH})
     own = [actor(0, name="Facket", goal="Höja lönen", secret_goal="Bli chef")]
-    _, answer = ask("sketch", draft(title="Min titel", question="Min fråga?", actors=own))
-    assert (answer["title"], answer["question"]) == ("Min titel", "Min fråga?")
+    _, answer = ask(
+        "sketch",
+        draft(title="Min titel", question="Min fråga?", time_scale="Min tidsram", actors=own),
+    )
+    assert (answer["title"], answer["question"], answer["time_scale"]) == (
+        "Min titel",
+        "Min fråga?",
+        "Min tidsram",
+    )
     assert answer["background"] == "AI-bakgrund"
     assert answer["actors"][0]["secret_goal"] == "Bli chef"
     assert "Höja lönen" in questions[0].prompt

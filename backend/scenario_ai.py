@@ -68,6 +68,7 @@ class ScenarioDraft(BaseModel):
     title: text(120) = ""
     background: text(5_000) = ""
     question: text(500) = ""
+    time_scale: text(300) = ""  # agy: valfri tidsram (hur långt ett drag är)
     mode: Mode = "full"
     map_template: str | None = None
     map_chosen: bool = False  # False = spelledaren har inte valt, så AI:n får föreslå
@@ -99,6 +100,7 @@ class Sketch(BaseModel):
     title: str
     background: str
     question: str
+    time_scale: str
 
 
 class NewCapability(BaseModel):
@@ -190,6 +192,7 @@ class SketchResult(BaseModel):
     title: str
     background: str
     question: str
+    time_scale: str
     actors: list[SketchActor]
 
 
@@ -226,7 +229,9 @@ skrivet återger du oförändrat.
 - title: högst 60 tecken.
 - background: 80 till 150 ord. Vad har hänt, var, när och vilka berörs? Skriv inget hemligt här, för
   alla läser den.
-- question: en öppen fråga som spelet kan belysa, högst 250 tecken."""
+- question: en öppen fråga som spelet kan belysa, högst 250 tecken.
+- time_scale: hur lång tid ett drag normalt motsvarar i krisen och gärna starttiden för drag 1,
+  till exempel "Varje drag är ca 6 timmar. Drag 1: fredag kväll", högst 150 tecken."""
 
 ACTORS_PROMPT = """\
 Fyll i aktörerna i scenariot. Där det står (tomt) hittar du på något som passar. Det som redan är
@@ -320,6 +325,7 @@ def build_setup_question(draft: ScenarioDraft, task: str, sections: list[str]) -
         write_section("Titel", draft.title),
         write_section("Bakgrund", draft.background),
         write_section("Analysfråga", draft.question),
+        write_section("Tidsram", draft.time_scale),
     ]
     return Question(
         model=MODELS[draft.model].id,
@@ -335,6 +341,7 @@ def has_content(draft: ScenarioDraft) -> bool:
         or draft.title
         or draft.background
         or draft.question
+        or draft.time_scale
         or any(actor.name or actor.goal for actor in draft.actors)
         or (draft.redo and draft.redo.previous)
     )
@@ -346,7 +353,7 @@ def has_content(draft: ScenarioDraft) -> bool:
 def is_sketch_complete(draft: SketchDraft) -> bool:
     """Om det inte finns något kvar för AI:n att fylla i."""
     if draft.part == "scenario":
-        return bool(draft.title and draft.background and draft.question)
+        return bool(draft.title and draft.background and draft.question and draft.time_scale)
     return bool(draft.actors) and all(
         actor.name and actor.goal and actor.secret_goal and actor.capabilities
         for actor in draft.actors
@@ -384,12 +391,14 @@ def merge_sketch(draft: SketchDraft, answer: Sketch | NewActors) -> SketchResult
             title=draft.title,
             background=draft.background,
             question=draft.question,
+            time_scale=draft.time_scale,
             actors=merge_actors(draft, answer.actors),
         )
     return SketchResult(
         title=draft.title or one_line(answer.title, 120),
         background=draft.background or clip(answer.background, 5_000),
         question=draft.question or one_line(answer.question, 500),
+        time_scale=draft.time_scale or one_line(answer.time_scale, 300),
         actors=[SketchActor(**actor.model_dump(exclude={"color", "start"})) for actor in draft.actors],
     )
 

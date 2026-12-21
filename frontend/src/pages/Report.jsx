@@ -162,6 +162,7 @@ function Report({ scenarioId }) {
               <TurnActions
                 key={turn}
                 turn={turn}
+                turnLabel={scenario.turn_labels?.[String(turn)]}
                 actors={actors}
                 actions={actions}
                 cards={cards}
