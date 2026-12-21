@@ -39,7 +39,7 @@ LÄGE
 
 
 > ---------------------------------------------------------------------------
-> AKTÖRER: MÅSTE, 2 till 4. Parterna i spelet.
+> AKTÖRER: MÅSTE, 2 till 6. Parterna i spelet.
 > Namn måste finnas. Mål ser alla. Dolt mål ser bara aktören och spelledaren.
 > Färg: blå, gul, grön, röd, lila, orange, rosa eller turkos. Tomt = appen väljer.
 > AI kan hjälpa med mål och dolda mål.

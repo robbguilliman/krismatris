@@ -20,7 +20,7 @@ Ingen vinner. Spelet har lyckats när ni har hittat risker och samband som ni in
 | Roll | Gör |
 |---|---|
 | **Spelledare** | leder spelet, bedömer argumenten och berättar vad som händer |
-| **Aktörer**, 2–4 | spelar varsin part, en person eller en liten grupp var |
+| **Aktörer**, 2–6 | spelar varsin part, en person eller en liten grupp var |
 | **Publik** | följer med på projektorn |
 
 Alla sitter i samma rum. Prata med varandra. Det är samtalet som ger analysen, appen hjälper bara till att minnas.
@@ -120,15 +120,32 @@ regel eller lägga till något nytt. Spelledaren säger varför, och motiveringe
 
 # Fullt läge
 
-Reglerna ovan gäller fortfarande. Fullt läge lägger till fem saker.
+Reglerna ovan gäller fortfarande. Fullt läge lägger till sex saker.
 
 | Nytt | Vad det är | Påverkar slaget? |
 |---|---|---|
+| **Graderat utfall** | Slutsumman (2T6 + modifierare) ger fem nivåer från Bakslag till Klar framgång | Nej, den bygger på slaget |
 | **Händelsekort** | Något oväntat som spelledaren kan dra i steget Läget. Gäller en aktör eller alla | Ja, om kortet säger det: −2 till +2 |
 | **Förmågekort** | Det en aktör är särskilt bra på | Ja: +1 till +3 |
 | **Fakta** | Det som är sant just nu, under rubriken Läget | Bara som del av ett starkt argument |
 | **Indikatorer** | Upp till tre mätare från 0 till 10, till exempel förtroendet för kommunen | Nej |
 | **Insikter** | Lärdomar, risker och frågor som spelledaren sparar till analysen | Nej |
+
+## Graderat utfall
+
+I fullt läge visar slutsumman (**två tärningar + modifierare**) efter slaget inte bara om handlingen lyckades, utan vad som
+tillförs i sammanfattningen av utfallet. **Tabellen ändrar aldrig hur slaget räknas ut före kastet och ger inga egna plus eller
+minus.** **7 eller mer lyckas fortfarande** (och ger fortfarande rätt att skapa eller upphäva fakta):
+
+| Slutsumma (2T6 + modifierare) | Utfall | Vad som tillförs i sammanfattningen |
+|---|---|---|
+| **10 eller mer** | **Klar framgång** | Lyckad (kan skapa faktum). Lägg till en extra fördel eller starkare effekt. |
+| **8–9** | **Lyckad** | Lyckad (kan skapa faktum). Går igenom enligt plan – inget extra läggs till. |
+| **7** | **Lyckad med förbehåll** | Lyckad (kan skapa faktum), men lägg till en kostnad, försening eller bieffekt. |
+| **5–6** | **Misslyckad** | Misslyckad (skapar inget faktum). Når inte fram, men inget extra bakslag. |
+| **4 eller mindre** | **Bakslag** | Misslyckad (skapar inget faktum) – lägg dessutom till en negativ följd eller motreaktion. |
+
+Vid **avgörande utan tärning** visas bara Lyckad eller Misslyckad, och spelledaren beskriver själv styrkan i berättelsen. I **grundläge** används alltid bara Lyckad och Misslyckad.
 
 ## Förmågekort
 
@@ -149,4 +166,6 @@ Lägg ihop starka argument, starka motargument, händelsekort, förmågekort och
 Begränsa sedan summan **en gång**, till mellan −3 och +3.
 
 > **Exempel:** Kommunen har två starka argument (+2). Händelsekortet Orkanbyar ger −1 och förmågekortet
-> Frivilligorganisation +1. Summan är +2. Tärningarna visar 7, och 7 + 2 = **9**. Handlingen lyckas.
+> Frivilligorganisation +1. Summan är +2. Tärningarna visar 7, och 7 + 2 = **9** (**Lyckad**). Hade tärningarna
+> visat 8 (8 + 2 = **10**) hade det blivit **Klar framgång**, och med 5 (5 + 2 = **7**) hade det blivit
+> **Lyckad med förbehåll**.

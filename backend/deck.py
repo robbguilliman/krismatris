@@ -15,7 +15,7 @@ import textwrap
 from typing import NamedTuple
 
 from features import MODE_NAMES, is_on
-from game_logic import success_chance
+from game_logic import outcome_grade, success_chance
 from models import (
     Action,
     ActionItem,
@@ -71,6 +71,14 @@ INTERVENTION_NAMES = {
     "läge": "Byte av läge",
 }
 GOAL_RESULTS = {"uppnått": "Uppnått", "delvis": "Delvis uppnått", "inte": "Inte uppnått"}
+# agy: Fem nivåer i fullt läge, se outcome_grade i game_logic.py.
+GRADE_NAMES = {
+    "strong_success": "Klar framgång",
+    "success": "Lyckad",
+    "partial_success": "Lyckad med förbehåll",
+    "failure": "Misslyckad",
+    "setback": "Bakslag",
+}
 
 MAX_TURNING_POINTS = 5
 CELL_LIMIT = 220  # tecken i en ruta. Hela texten står i anteckningarna
@@ -180,12 +188,14 @@ def turn_slides(report: Report) -> list[Slide]:
 
 def action_row(action: Action, report: Report) -> Row:
     actor = actor_of(action, report)
-    cells = [actor.name, action.description, describe_outcome(action), action.narrative]
+    graded = is_on(report.scenario.mode, "graded_outcome")
+    cells = [actor.name, action.description, describe_outcome(action, graded), action.narrative]
     return Row(cells, actor.color, action_note(action, actor, report))
 
 
 def action_note(action: Action, actor: ActorResult, report: Report) -> str:
     """Hela handlingen med argumenten, som inte får plats på bilden."""
+    graded = is_on(report.scenario.mode, "graded_outcome")
     counters = [action.counter_arguments] if action.counter_arguments else []
     counters += [f"{item.actor_name}: {item.text}" for item in action.player_counters]
     labels = {token.id: token.label for token in report.tokens}
@@ -201,7 +211,7 @@ def action_note(action: Action, actor: ActorResult, report: Report) -> str:
         ("Argument för", action.pro_arguments),
         ("Motargument", "; ".join(counters)),
         ("Förmågekort", ", ".join(card.name for card in action.capabilities)),
-        ("Utfall", describe_outcome(action)),
+        ("Utfall", describe_outcome(action, graded)),
         ("Vad som hände", action.narrative),
         ("Förflyttning", "; ".join(moves)),
     ]
@@ -210,6 +220,7 @@ def action_note(action: Action, actor: ActorResult, report: Report) -> str:
 
 def turning_point_slides(report: Report) -> list[Slide]:
     """Det som avgjordes utan tärning och det med störst modifierare, i den ordning det hände."""
+    graded = is_on(report.scenario.mode, "graded_outcome")
     decided = [action for action in all_actions(report) if action.success is not None]
     moments = [item for item in decided if item.forced_outcome or item.modifier]
     moments.sort(key=lambda item: (item.forced_outcome is None, -abs(item.modifier or 0)))
@@ -219,7 +230,13 @@ def turning_point_slides(report: Report) -> list[Slide]:
         reason = f"Modifierare {signed(action.modifier or 0)}"
         if action.forced_outcome:
             reason = "Avgjord utan tärning"
-        cells = [str(action.turn), actor.name, action.description, reason, outcome_word(action)]
+        cells = [
+            str(action.turn),
+            actor.name,
+            action.description,
+            reason,
+            outcome_word(action, graded),
+        ]
         rows.append(Row(cells, actor.color))
     columns = ["Drag", "Aktör", "Handling", "Varför den sticker ut", "Utfall"]
     # Kortare texter, så att de får plats på en bild. Hela handlingen står på bilden för sitt drag.
@@ -348,11 +365,18 @@ def odds_slides(report: Report) -> list[Slide]:
     if not against:
         none = TextBlock(text="Inget utfall som avgjordes med tärning gick mot oddsen.")
         return [make_slide("odds", title, [TextBlock(text=lead), none])]
+    graded = is_on(report.scenario.mode, "graded_outcome")
     rows = []
     for action in against:
         actor = actor_of(action, report)
         chance = f"{round(100 * success_chance(action.modifier or 0))} %"
-        cells = [str(action.turn), actor.name, action.description, chance, describe_outcome(action)]
+        cells = [
+            str(action.turn),
+            actor.name,
+            action.description,
+            chance,
+            describe_outcome(action, graded),
+        ]
         rows.append(Row(cells, actor.color))
     columns = ["Drag", "Aktör", "Handling", "Chans att lyckas", "Slag och utfall"]
     extra = [
@@ -544,16 +568,18 @@ def signed(number: int) -> str:
     return f"{number:+d}" if number else "0"
 
 
-def outcome_word(action: Action) -> str:
+def outcome_word(action: Action, graded: bool = False) -> str:
     if action.lapsed:
         return "Utgick"
     if action.success is None:
         return "Inte avgjord"
+    if graded and action.forced_outcome is None and action.roll is not None:
+        return GRADE_NAMES[outcome_grade(action.roll, action.modifier or 0)]
     return "Lyckad" if action.success else "Misslyckad"
 
 
-def describe_outcome(action: Action) -> str:
-    word = outcome_word(action)
+def describe_outcome(action: Action, graded: bool = False) -> str:
+    word = outcome_word(action, graded)
     if action.forced_outcome:
         return f"{word}. Avgjordes av spelledaren"
     if action.roll is None:

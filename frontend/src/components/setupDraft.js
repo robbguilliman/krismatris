@@ -1,17 +1,17 @@
 // Utkastet till ett nytt scenario. Det finns bara i webbläsaren tills spelet startas.
 
 export const MIN_ACTORS = 2
-export const MAX_ACTORS = 4
+export const MAX_ACTORS = 6 // agy: upp till sex aktörer
 export const MAX_CAPABILITIES = 4 // samma gräns som i backend
 const MIN_ZONES = 3 // samma gräns som i backend
 
-// Blå, gul, grön och röd, som aktörerna i exempelscenariot.
-export const ACTOR_COLORS = ['#3b82f6', '#eab308', '#22c55e', '#ef4444']
+// Blå, gul, grön, röd, lila och orange (matchar package_text.py).
+export const ACTOR_COLORS = ['#3b82f6', '#eab308', '#22c55e', '#ef4444', '#a855f7', '#f97316']
 
 export const MAX_CARDS = 15
 export const MAX_INDICATORS = 3
 export const MAX_FACTS = 6
-export const MAX_OWN_TOKENS = 16 // med en automatisk per aktör blir det högst 20, som i backend
+export const MAX_OWN_TOKENS = 14 // agy: med en automatisk per aktör (högst 6) blir det högst 20, som i backend
 
 export const SETUP_STEPS = ['Scenario', 'Karta', 'Aktörer', 'Detaljer', 'Granska och starta']
 
@@ -36,7 +36,7 @@ export const newIndicator = () => ({
 })
 export const newToken = () => ({ label: '', actor: null, slot: null, confirmed: true })
 
-// actorCount är null tills antalet är valt. Alla fyra aktörerna finns hela tiden, så att inget
+// actorCount är null tills antalet är valt. Alla sex aktörerna finns hela tiden, så att inget
 // försvinner om man minskar antalet och sedan ångrar sig.
 export const newDraft = () => ({
   id: crypto.getRandomValues(new Uint32Array(1))[0], // så att ett sent AI-svar inte hamnar i ett annat utkast

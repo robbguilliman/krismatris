@@ -153,7 +153,7 @@ function Map({
       <div
         ref={mapRef}
         onClick={handleMapClick}
-        className={`relative overflow-hidden ${selected ? 'cursor-crosshair' : ''}`}
+        className={`@container relative overflow-hidden ${selected ? 'cursor-crosshair' : ''}`}
       >
         <Drawing zones={zones} zoneHelp={zoneHelp} activeZone={activeZone} />
         {showsRadar && radarToken && (

@@ -153,6 +153,25 @@ def test_the_turn_shows_outcomes_and_keeps_the_arguments_in_the_notes() -> None:
     assert "Skäl 1" not in str(rows) and "Argument för: Skäl 1" in slide["notes"]
 
 
+def test_graded_outcomes_appear_only_in_full_mode() -> None:
+    ids = lay_turn()
+    gm("POST", f"/api/actions/{ids[0]}/adjudicate", {"own_roll": 10})
+    gm("POST", f"/api/actions/{ids[1]}/adjudicate", {"own_roll": 7})
+    gm("POST", f"/api/actions/{ids[2]}/adjudicate", {"own_roll": 4})
+    gm("POST", f"/api/actions/{ids[3]}/adjudicate", {"own_roll": 8})
+    full_rows = [row[2] for row in table_of("turn")]
+    assert full_rows[0].startswith("Klar framgång.")
+    assert full_rows[1].startswith("Lyckad med förbehåll.")
+    assert full_rows[2].startswith("Bakslag.")
+    assert full_rows[3].startswith("Lyckad.")
+    set_mode("grund")
+    basic_rows = [row[2] for row in table_of("turn")]
+    assert basic_rows[0].startswith("Lyckad.")
+    assert basic_rows[1].startswith("Lyckad.")
+    assert basic_rows[2].startswith("Misslyckad.")
+    assert basic_rows[3].startswith("Lyckad.")
+
+
 def test_turning_points_are_forced_outcomes_and_large_modifiers() -> None:
     play_turn()
     rows = table_of("turning_points")

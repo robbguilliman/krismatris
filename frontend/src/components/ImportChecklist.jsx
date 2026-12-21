@@ -7,7 +7,7 @@ const PARTS = [
   { name: 'Titel', need: 'Måste finnas', write: 'Ett kort namn, högst 120 tecken.' },
   {
     name: 'Aktörer',
-    need: 'Måste finnas, 2–4',
+    need: 'Måste finnas, 2–6',
     write: 'Namn på varje part. Gärna ett mål som alla ser, ett dolt mål och en färg.',
     ai: 'Mål och dolda mål som krockar',
   },

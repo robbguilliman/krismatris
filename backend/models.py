@@ -17,7 +17,7 @@ from features import Mode
 from zones import Zone
 
 MIN_ACTORS = 2
-MAX_ACTORS = 4
+MAX_ACTORS = 6  # agy: stöd för upp till sex aktörer
 MAX_TOKEN_LABEL = 40  # tecken
 MAX_INDICATORS = 3
 MAX_CAPABILITIES = 4  # per aktör

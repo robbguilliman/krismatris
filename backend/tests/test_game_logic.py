@@ -8,6 +8,7 @@ from game_logic import (
     Modifier,
     adjudicate,
     capability_has_effect,
+    outcome_grade,
     roll_2d6,
     total_modifier,
 )
@@ -117,6 +118,26 @@ def test_roll_2d6_stays_between_2_and_12() -> None:
 
 def test_roll_2d6_can_be_controlled() -> None:
     assert roll_2d6(random.Random(42)) == roll_2d6(random.Random(42))
+
+
+@pytest.mark.parametrize(
+    ("roll", "modifier", "expected"),
+    [
+        (10, 0, "strong_success"),
+        (8, 2, "strong_success"),
+        (9, 0, "success"),
+        (8, 0, "success"),
+        (7, 0, "partial_success"),
+        (5, 2, "partial_success"),
+        (6, 0, "failure"),
+        (5, 0, "failure"),
+        (4, 0, "setback"),
+        (6, -3, "setback"),
+    ],
+)
+def test_outcome_grade(roll: int, modifier: int, expected: str) -> None:
+    assert outcome_grade(roll, modifier) == expected
+    assert adjudicate(roll, modifier) is (expected in {"strong_success", "success", "partial_success"})
 
 
 def test_roll_2d6_works_without_rng() -> None:

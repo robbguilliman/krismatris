@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import Dice from './Dice.jsx'
+import GradeScale from './GradeScale.jsx'
+import { useFeature } from '../features.js'
 import { formatModifier } from './cardEffect.js'
-import { describeModifier, totalModifier } from './modifier.js'
+import { describeModifier, outcomeInfo, totalModifier } from './modifier.js'
 import { ROLL_TIME } from './roomSound.js'
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -13,7 +15,8 @@ const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)'
 // sedan visas summan och stämpeln slår ned.
 // Ljudet spelas av useRoomSound, inte här.
 // onSettled(true) anropas när utfallet syns. Den måste vara samma funktion varje gång.
-function Outcome({ action, animate = false, onSettled }) {
+function Outcome({ action, animate = false, forGm = false, onSettled }) {
+  const graded = useFeature('graded_outcome')
   const noDice = action.forced_outcome !== null
   const showDice = !noDice && !action.own_dice
   const [rolling, setRolling] = useState(animate && showDice && !reducedMotion())
@@ -53,9 +56,8 @@ function Outcome({ action, animate = false, onSettled }) {
   ].filter(([value]) => !capped && value !== 0)
   // '+1' blir '+ 1', så att raden läses som en uträkning.
   const term = (value) => formatModifier(value).replace(/^./, '$& ')
-  const stampColor = action.success
-    ? 'border-green-500 bg-green-500/10 text-green-400'
-    : 'border-red-500 bg-red-500/10 text-red-400'
+  const info = outcomeInfo(action, graded)
+  const rangeNote = !noDice && info.range && info.range !== String(total) ? ` (${info.range})` : ''
 
   return (
     <div className="flex flex-col items-start gap-3 border-t border-line pt-4 pb-2">
@@ -80,12 +82,27 @@ function Outcome({ action, animate = false, onSettled }) {
         </p>
       )}
       <span
-        className={`-rotate-6 border-4 px-3 py-1 font-mono text-xl font-bold tracking-wider ${stampColor} ${
+        className={`-rotate-6 border-4 px-3 py-1 font-mono text-xl font-bold tracking-wider ${info.style} ${
           rolling ? 'invisible' : animate ? 'motion-safe:animate-stamp' : ''
         }`}
       >
-        {action.success ? 'LYCKAD' : 'MISSLYCKAD'}
+        {info.stamp}
       </span>
+      {graded && info.impact && !noDice && (
+        <div
+          className={`w-full space-y-2 border border-line bg-night/60 p-3 ${
+            rolling ? 'invisible' : ''
+          }`}
+        >
+          <GradeScale activeId={info.id} />
+          <p className="text-sm">
+            <strong className="font-mono text-accent">
+              {forGm ? `Gör så här (slutsumma ${total}${rangeNote}):` : `Vad slutsumman ${total}${rangeNote} innebär:`}
+            </strong>{' '}
+            {forGm && info.gmAction ? info.gmAction : info.impact}
+          </p>
+        </div>
+      )}
     </div>
   )
 }

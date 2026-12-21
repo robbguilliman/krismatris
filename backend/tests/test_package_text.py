@@ -115,7 +115,7 @@ def test_the_empty_maps_have_coordinates(name: str, key: str) -> None:
     assert name.lower() in BLANK and "A1 till H6" in BLANK
     # Utan markörer får varje aktör en egen.
     assert [(token.label, token.zone) for token in parse(text).tokens] == [
-        (actor.name, cell) for actor, cell in zip(parse(text).actors, ["A1", "E2"])
+        (actor.name, cell) for actor, cell in zip(parse(text).actors, ["A1", "A2"])
     ]
 
 

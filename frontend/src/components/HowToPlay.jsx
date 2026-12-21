@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Button from './Button.jsx'
+import GradeScale from './GradeScale.jsx'
 import { FEATURES, modeName } from '../features.js'
 import { STEP_NAMES } from './turnPhase.js'
 
@@ -16,7 +17,7 @@ const STEP_TEXTS = [
   'Läs upp läget. Dra ett händelsekort om ni vill, det ändrar förutsättningarna i draget.',
   'Varje aktör skriver vad den gör och varför det borde lyckas. När alla är klara visar du handlingarna för alla samtidigt.',
   'Övriga säger vad som talar emot. Skriv in det som motargument.',
-  'Räkna starka argument, +1 för och −1 mot. Två tärningar slås. 7 eller mer lyckas. Skriv vad som hände och ändra kartan och läget.',
+  'Räkna starka argument, +1 för och −1 mot. Två tärningar slås. 7 eller mer lyckas, och slutsumman ger fem nivåer från Bakslag till Klar framgång. Skriv vad som hände och ändra kartan och läget.',
   'Se vad som hände i draget. Utfallet blir det nya läget i nästa drag.',
 ]
 
@@ -24,7 +25,7 @@ const PLAYER_STEP_TEXTS = [
   'Läs läget. Spelledaren kan dra ett händelsekort som ändrar förutsättningarna i draget.',
   'Skriv vad ni gör, vad ni vill uppnå och varför det borde lyckas. Klicka på Lämna in handlingen. När alla är klara visar spelledaren handlingarna samtidigt.',
   'Läs de andras handlingar. Skriv vad som talar emot dem.',
-  'Spelledaren räknar starka argument, +1 för och −1 mot. Två tärningar slås. 7 eller mer lyckas. Sedan berättar spelledaren vad som hände.',
+  'Spelledaren räknar starka argument, +1 för och −1 mot. Två tärningar slås. 7 eller mer lyckas, och slutsumman visar hur starkt utfallet blir. Sedan berättar spelledaren vad som hände.',
   'Utfallet blir det nya läget. Spelledaren startar nästa drag.',
 ]
 
@@ -145,6 +146,15 @@ function HowToPlay({ startOpen, mode, forPlayer = false, inDialog = false }) {
           </li>
         ))}
       </ol>
+      {/* agy: I fullt läge visas de fem tärningsnivåerna direkt utan extra klick. */}
+      {FEATURES.graded_outcome.includes(mode) && (
+        <div className="mt-4 border border-line bg-night/60 p-3">
+          <h3 className="mb-1.5 font-mono text-sm font-bold text-accent">
+            Tärning och graderat utfall (fullt läge)
+          </h3>
+          <GradeScale forPlayer={forPlayer} />
+        </div>
+      )}
       <div className="mt-4 flex flex-wrap gap-2">
         {topics.map(({ name }) => (
           <Button

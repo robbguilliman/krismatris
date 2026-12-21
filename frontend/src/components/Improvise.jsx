@@ -11,8 +11,8 @@ import { useFeature } from '../features.js'
 import { ACTOR_COLORS } from './setupDraft.js'
 import { isRevealed } from './turnPhase.js'
 
-// Lila, orange och turkos när startfärgerna är upptagna.
-const COLORS = [...ACTOR_COLORS, '#a855f7', '#f97316', '#14b8a6']
+// Turkos och rosa när de sex startfärgerna är upptagna.
+const COLORS = [...ACTOR_COLORS, '#14b8a6', '#ec4899'] // agy
 
 const EMPTY = {
   card: { title: '', text: '', modifier: 0, actorId: '' },

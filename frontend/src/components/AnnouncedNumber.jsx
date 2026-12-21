@@ -1,9 +1,11 @@
+import { useFeature } from '../features.js'
 import { formatModifier } from './cardEffect.js'
 import { describeModifier, SUCCESS_THRESHOLD } from './modifier.js'
 
 // Siffran som läggs till slaget, med alla delar inräknade. Visas för alla före slaget.
 // announced kommer från servern: { argument, card, capabilities, gm, total }.
 function AnnouncedNumber({ announced }) {
+  const graded = useFeature('graded_outcome')
   const { argument, card, capabilities, gm, total } = announced
   const cards = [{ name: 'Förmågekort', value: capabilities }]
 
@@ -19,6 +21,11 @@ function AnnouncedNumber({ announced }) {
       <p className="mt-1 font-mono text-sm text-muted">
         {describeModifier(argument, card, cards, gm)}
       </p>
+      {graded && (
+        <p className="mt-1 text-xs text-muted">
+          Efter slaget visar appen vilken av de fem nivåerna slutsumman landade på.
+        </p>
+      )}
     </div>
   )
 }

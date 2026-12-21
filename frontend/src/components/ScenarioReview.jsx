@@ -38,7 +38,7 @@ function ScenarioReview({
         <SectionTitle as="h3">Karta</SectionTitle>
         {Drawing && (
           <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
-            <div className="relative overflow-hidden border border-line">
+            <div className="@container relative overflow-hidden border border-line">
               <Drawing zones={zones} />
               {tokens.map((token, index) => (
                 <Token key={index} token={token} actor={token.color && { color: token.color }} />

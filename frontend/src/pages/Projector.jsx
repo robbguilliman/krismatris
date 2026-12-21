@@ -82,8 +82,8 @@ function Projector({ scenarioId }) {
         >
           <div className="space-y-6 empty:hidden">
             <Feature name="facts">
-              <section aria-label="Läget">
-                <SectionTitle>Läget</SectionTitle>
+              <section aria-label="Fakta">
+                <SectionTitle>Fakta</SectionTitle>
                 <FactList facts={scenario.facts} turn={turn} />
               </section>
             </Feature>

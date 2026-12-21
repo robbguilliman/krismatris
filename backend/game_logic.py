@@ -2,9 +2,12 @@
 
 import random
 from dataclasses import dataclass
+from typing import Literal
 
 MAX_MODIFIER = 3
 SUCCESS_THRESHOLD = 7
+
+OutcomeGrade = Literal["strong_success", "success", "partial_success", "failure", "setback"]
 
 
 @dataclass(frozen=True)
@@ -65,3 +68,21 @@ def success_chance(modifier: int) -> float:
 def adjudicate(roll: int, modifier: int) -> bool:
     """Avgör en handling: lyckas om slag + modifierare är minst 7."""
     return roll + modifier >= SUCCESS_THRESHOLD
+
+
+def outcome_grade(roll: int, modifier: int) -> OutcomeGrade:
+    """agy: Graderat utfall i fullt läge utifrån 2T6 + modifierare.
+
+    10 eller mer = klar framgång, 8–9 = lyckad, 7 = lyckad med förbehåll,
+    5–6 = misslyckad, 4 eller mindre = bakslag.
+    """
+    total = roll + modifier
+    if total >= 10:
+        return "strong_success"
+    if total >= 8:
+        return "success"
+    if total == SUCCESS_THRESHOLD:
+        return "partial_success"
+    if total >= 5:
+        return "failure"
+    return "setback"
