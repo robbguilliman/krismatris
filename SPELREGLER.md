@@ -122,11 +122,12 @@ regel eller lägga till något nytt. Spelledaren säger varför, och motiveringe
 
 # Fullt läge
 
-Reglerna ovan gäller fortfarande. Fullt läge lägger till sex saker.
+Reglerna ovan gäller fortfarande. Fullt läge lägger till sju saker.
 
 | Nytt | Vad det är | Påverkar slaget? |
 |---|---|---|
 | **Graderat utfall** | Slutsumman (2T6 + modifierare) ger fem nivåer från Bakslag till Klar framgång | Nej, den bygger på slaget |
+| **Samordning** | Välj högst en annan aktör i draget. Väljer ni varandra kan spelledaren godkänna +1 | Ja: +1 vid godkänd ömsesidig samordning |
 | **Händelsekort** | Något oväntat som spelledaren kan dra i steget Läget. Gäller en aktör eller alla | Ja, om kortet säger det: −2 till +2 |
 | **Förmågekort** | Det en aktör är särskilt bra på | Ja: +1 till +3 |
 | **Fakta** | Det som är sant just nu, under rubriken Fakta | Bara som del av ett starkt argument |
@@ -166,7 +167,7 @@ bli ett nytt faktum.
 
 ## Räkna ihop allt
 
-Lägg ihop starka argument, starka motargument, händelsekort, förmågekort och spelledarens justering (−3 till +3).
+Lägg ihop starka argument, starka motargument, händelsekort, förmågekort, godkänd samordning (+1) och spelledarens justering (−3 till +3).
 Begränsa sedan summan **en gång**, till mellan −3 och +3.
 
 > **Exempel:** Kommunen har två starka argument (+2). Händelsekortet Orkanbyar ger −1 och förmågekortet

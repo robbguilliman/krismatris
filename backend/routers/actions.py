@@ -64,6 +64,7 @@ FIELD_FEATURES = {
     "desired_result": "desired_result",
     "supporting_fact_ids": "facts",
     "chosen_capability_ids": "capabilities",
+    "coordinated_with_actor_id": "coordination",
 }
 
 
@@ -72,6 +73,32 @@ def require_fields_on(scenario: sqlite3.Row, fields: dict[str, object]) -> None:
     for field, feature in FIELD_FEATURES.items():
         if fields.get(field):
             require_feature(scenario, feature)
+
+
+def require_coordination_target(
+    actor_ids: set[int], actor_id: int, target_id: int | None
+) -> None:
+    """agy: Kontrollerar att vald samordningspartner finns i scenariot och är en annan aktör."""
+    if target_id is None:
+        return
+    if target_id == actor_id:
+        raise HTTPException(status_code=400, detail="En aktör kan inte samordna med sig själv")
+    if target_id not in actor_ids:
+        raise HTTPException(status_code=400, detail="Samordningspartnern finns inte i scenariot")
+
+
+def is_mutual_coordination(connection: sqlite3.Connection, action: sqlite3.Row) -> bool:
+    """agy: True när båda aktörerna har valt varandra i samma drag."""
+    target_id = action["coordinated_with_actor_id"]
+    if target_id is None:
+        return False
+    row = connection.execute(
+        """SELECT 1 FROM actions
+           WHERE scenario_id = ? AND turn = ? AND actor_id = ?
+             AND coordinated_with_actor_id = ?""",
+        (action["scenario_id"], action["turn"], target_id, action["actor_id"]),
+    ).fetchone()
+    return row is not None
 
 
 @router.post("/api/scenarios/{scenario_id}/actions", status_code=201, dependencies=PARTICIPANTS)
@@ -88,6 +115,7 @@ def create_action(scenario_id: int, action: ActionCreate, role: CurrentRole) -> 
         actor_ids = {actor["id"] for actor in fetch_actors(connection, scenario_id)}
         if action.actor_id not in actor_ids:
             raise HTTPException(status_code=400, detail="Aktören finns inte i scenariot")
+        require_coordination_target(actor_ids, action.actor_id, action.coordinated_with_actor_id)
         require_not_revealed(scenario, role)
         # Avgörs en handling före avslöjandet får de som inte har lagt sin ändå göra det.
         earlier = fetch_turn_actions(connection, scenario_id, scenario["current_turn"])
@@ -102,8 +130,8 @@ def create_action(scenario_id: int, action: ActionCreate, role: CurrentRole) -> 
         cursor = connection.execute(
             """INSERT INTO actions (scenario_id, actor_id, turn, description, desired_result,
                                     pro_arguments, counter_arguments, supporting_fact_ids,
-                                    chosen_capability_ids)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                                    chosen_capability_ids, coordinated_with_actor_id)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 scenario_id,
                 action.actor_id,
@@ -114,6 +142,7 @@ def create_action(scenario_id: int, action: ActionCreate, role: CurrentRole) -> 
                 action.counter_arguments,
                 json.dumps(action.supporting_fact_ids),
                 json.dumps(action.chosen_capability_ids),
+                action.coordinated_with_actor_id,
             ),
         )
         rules.log(connection, scenario, cursor.lastrowid)
@@ -150,6 +179,11 @@ def update_action(action_id: int, update: ActionUpdate, role: CurrentRole) -> Ac
             card_ids = changes["chosen_capability_ids"]
             choose_capabilities(connection, action["scenario_id"], action["actor_id"], card_ids)
             changes["chosen_capability_ids"] = json.dumps(card_ids)
+        if "coordinated_with_actor_id" in changes:
+            actor_ids = {row["id"] for row in fetch_actors(connection, action["scenario_id"])}
+            require_coordination_target(
+                actor_ids, action["actor_id"], changes["coordinated_with_actor_id"]
+            )
         # Kolumnnamnen kommer från ActionUpdate, aldrig direkt från användaren.
         for column, value in changes.items():
             connection.execute(
@@ -211,9 +245,17 @@ def assess(
     forced = handlingen avgörs utan slag."""
     if request.capability_ids:
         require_feature(scenario, "capabilities")
+    if request.coordination_bonus:
+        require_feature(scenario, "coordination")
+        if not is_mutual_coordination(connection, action):
+            raise HTTPException(
+                status_code=400,
+                detail="Samordning +1 kräver att båda aktörerna har valt varandra i samma drag",
+            )
     rules.check(require_all_actors_ready, connection, scenario["id"], action["turn"])
     rules.check(require_revealed, scenario)
     adjustment = request.gm_adjustment or 0
+    coordination = 1 if request.coordination_bonus else 0
     strong = (request.strong_pro, request.strong_counter)
     card_effect = fetch_card_effect(connection, action)
     chosen = choose_capabilities(
@@ -222,7 +264,7 @@ def assess(
     capability_sum = sum(card.value for card in chosen)
     for card in chosen:
         has_effect = capability_has_effect(
-            *strong, card_effect, capability_sum, card.value, adjustment
+            *strong, card_effect, capability_sum, card.value, adjustment, coordination
         )
         if not has_effect and not forced:  # utan slag finns ingen summa att påverka
             raise HTTPException(
@@ -230,7 +272,7 @@ def assess(
                 detail=f"Kortet {card.name} ger ingen effekt: summan blir densamma utan det",
             )
     rules.enforce()
-    return chosen, total_modifier(*strong, card_effect, capability_sum, adjustment)
+    return chosen, total_modifier(*strong, card_effect, capability_sum, adjustment, coordination)
 
 
 def fetch_open_action(connection: sqlite3.Connection, action_id: int) -> sqlite3.Row:
@@ -306,14 +348,15 @@ def adjudicate_action(action_id: int, request: AdjudicateRequest) -> Action:
         success = forced == "success" if forced else adjudicate(roll, modifier.total)
         connection.execute(
             """UPDATE actions SET modifier = ?, argument_modifier = ?, card_modifier = ?,
-                                  gm_modifier = ?, roll = ?, success = ?, forced_outcome = ?,
-                                  own_dice = ?
+                                  gm_modifier = ?, coordination_modifier = ?, roll = ?,
+                                  success = ?, forced_outcome = ?, own_dice = ?
                WHERE id = ?""",
             (
                 modifier.total,
                 modifier.argument,
                 modifier.card,
                 modifier.gm,
+                modifier.coordination,
                 roll,
                 success,
                 forced,
@@ -411,8 +454,9 @@ def reopen_action(action_id: int, motivation: Motivation) -> Action:
         reopen_judgment(connection, action_id)
         connection.execute(
             """UPDATE actions SET modifier = NULL, argument_modifier = NULL, card_modifier = NULL,
-                                  gm_modifier = 0, roll = NULL, success = NULL,
-                                  forced_outcome = NULL, own_dice = 0, narrative = ''
+                                  gm_modifier = 0, coordination_modifier = 0, roll = NULL,
+                                  success = NULL, forced_outcome = NULL, own_dice = 0,
+                                  narrative = ''
                WHERE id = ?""",
             (action_id,),
         )

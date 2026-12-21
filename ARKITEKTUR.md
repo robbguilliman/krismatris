@@ -311,7 +311,7 @@ Komponenterna ligger i `frontend/src/components/`, sidorna i `frontend/src/pages
 | AI-hjälp i Nytt scenario | `ai.py` (med `scenario_ai.py`) | `SetupAi`, `AiButtons`, `DetailsPlan` |
 | Lägen | `gm.py` | `Feature`, `SwitchMode`, `ModePicker`, `TurnLine` |
 | Aktörer | `actors.py` | `ActorColumn`, `ActorForm` |
-| Handlingar, avgörande | `actions.py` | `ActionCard`, `ActionOutcome`, `AdjudicateForm`, `LockedRoll`, `AnnouncedNumber`, `Outcome`, `GradeScale`, `OwnAction` |
+| Handlingar, avgörande | `actions.py` | `ActionCard`, `ActionOutcome`, `AdjudicateForm`, `CoordinationBadge`, `LockedRoll`, `AnnouncedNumber`, `Outcome`, `GradeScale`, `OwnAction` |
 | Karta | `map.py` | `Map`, `MapSheet`, `MapBackdrop`, `MapAnnotations`, `MapDrawBar`, `CustomMapUpload`, `IslandSvg` och de andra kartorna, `Token`, `MoveToken` |
 | Kort | `cards.py`, `packages.py` (nytt händelsekort) | `EventDeck`, `CapabilityHand`, `CapabilityPicker` |
 | Fakta, indikatorer, insikter, anteckningar | `situation.py` | `SituationFacts`, `IndicatorMeters`, `InsightButton`, `NoteForm`, `NoteList` |

@@ -576,7 +576,9 @@ function ScenarioView({ scenarioId }) {
                       <ActorColumn
                         key={`${scenario.current_turn}-${resets}`} // nytt drag ger tomma formulär
                         actor={actor}
+                        actors={scenario.actors}
                         actions={actionsOf(actor)}
+                        turnActions={turnActions}
                         cards={turnCards}
                         tokens={scenario.tokens}
                         zones={scenario.zones}

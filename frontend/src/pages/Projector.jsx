@@ -176,6 +176,9 @@ function Projector({ scenarioId }) {
                           <ProjectorAction
                             key={`${turn}-${action.id}`}
                             action={action}
+                            actors={scenario.actors}
+                            turnActions={turnActions}
+                            revealed={isRevealed(scenario) || action.success !== null}
                             facts={scenario.facts}
                             animate={news.includes(`action-${action.id}`)}
                             intervened={interventions.some((item) => item.action_id === action.id)}

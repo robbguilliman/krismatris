@@ -6,7 +6,9 @@ import ProjectorAction from './ProjectorAction.jsx'
 // news är det som hände medan sidan var öppen, se usePolledScenario.
 function OtherActor({
   actor,
+  actors = [],
   actions,
+  turnActions = [],
   facts,
   revealed,
   news,
@@ -25,6 +27,9 @@ function OtherActor({
           <div key={action.id} className="space-y-3">
             <ProjectorAction
               action={action}
+              actors={actors}
+              turnActions={turnActions}
+              revealed={revealed || action.success !== null}
               facts={facts}
               animate={news.includes(`action-${action.id}`)}
             />

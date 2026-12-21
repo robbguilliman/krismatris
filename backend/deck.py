@@ -210,9 +210,27 @@ def action_note(action: Action, actor: ActorResult, report: Report) -> str:
         for move in turn.moves
         if move.action_id == action.id and move.token_id in labels
     ]
+    target = next(
+        (item for item in report.actors if item.id == action.coordinated_with_actor_id), None
+    )
+    coordination_text = ""
+    if target is not None:
+        turn_actions = next(
+            (t.actions for t in report.turns if t.turn == action.turn), []
+        )
+        mutual = any(
+            other.actor_id == target.id and other.coordinated_with_actor_id == action.actor_id
+            for other in turn_actions
+        )
+        if mutual:
+            bonus = " (+1 godkänd)" if action.coordination_modifier > 0 else ""
+            coordination_text = f"Ömsesidigt samordnad med {target.name}{bonus}"
+        else:
+            coordination_text = f"Förutsatte stöd från {target.name} (inte bekräftat)"
     parts = [
         ("Handling", action.description),
         ("Önskat resultat", action.desired_result),
+        ("Samordning", coordination_text),
         ("Argument för", action.pro_arguments),
         ("Motargument", "; ".join(counters)),
         ("Förmågekort", ", ".join(card.name for card in action.capabilities)),

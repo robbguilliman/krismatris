@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import AnnouncedNumber from './AnnouncedNumber.jsx'
+import CoordinationBadge from './CoordinationBadge.jsx'
 import InterventionNote from './InterventionNote.jsx'
 import Outcome from './Outcome.jsx'
 import SupportingFacts from './SupportingFacts.jsx'
@@ -16,6 +17,9 @@ function showInMiddle(element) {
 // onSettled(true) anropas när tärningarna har stannat.
 function ProjectorAction({
   action,
+  actors = [],
+  turnActions = [],
+  revealed = true,
   facts,
   animate,
   follow = false,
@@ -57,6 +61,12 @@ function ProjectorAction({
   return (
     <article className="space-y-3 border border-line bg-night/80 p-3">
       <p className="text-xl leading-snug whitespace-pre-line">{action.description}</p>
+      <CoordinationBadge
+        action={action}
+        turnActions={turnActions}
+        actors={actors}
+        revealed={revealed}
+      />
       {details.map(
         ([label, text]) =>
           text && (

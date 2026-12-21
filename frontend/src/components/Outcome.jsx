@@ -43,14 +43,16 @@ function Outcome({ action, animate = false, forGm = false, onSettled }) {
     card_modifier: card,
     ability_modifier: bonus,
     gm_modifier: gm,
+    coordination_modifier: coordination = 0,
   } = action
   const usedCards = action.capabilities.filter((used) => used.value > 0)
   const legacy = bonus > 0 && usedCards.length === 0
   const capabilities = legacy ? [{ name: 'Förmåga', value: bonus }] : usedCards
   // När summan har begränsats visas delarna på en egen rad, annars direkt i uträkningen.
-  const capped = totalModifier(argument, card, bonus, gm).uncapped !== action.modifier
+  const capped = totalModifier(argument, card, bonus, gm, coordination).uncapped !== action.modifier
   const extras = [
     [card, 'kort'],
+    [coordination, 'samordning'],
     [bonus, legacy ? 'förmåga' : 'förmågekort'],
     [gm, 'spelledaren'],
   ].filter(([value]) => !capped && value !== 0)
@@ -78,7 +80,7 @@ function Outcome({ action, animate = false, forGm = false, onSettled }) {
       {action.own_dice && <p className="text-sm text-muted">Egna tärningar</p>}
       {capped && !noDice && (
         <p className={`font-mono text-sm text-muted ${rolling ? 'invisible' : ''}`}>
-          {describeModifier(argument, card, capabilities, gm)}
+          {describeModifier(argument, card, capabilities, gm, coordination)}
         </p>
       )}
       <span

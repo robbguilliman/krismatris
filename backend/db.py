@@ -110,6 +110,8 @@ CREATE TABLE IF NOT EXISTS actions (
     counter_arguments TEXT NOT NULL DEFAULT '',
     supporting_fact_ids TEXT NOT NULL DEFAULT '[]',  -- JSON-lista med id från facts
     chosen_capability_ids TEXT NOT NULL DEFAULT '[]',  -- JSON-lista med korten aktören önskar
+    coordinated_with_actor_id INTEGER REFERENCES actors(id),  -- agy: vald samordningspartner i draget
+    coordination_modifier INTEGER NOT NULL DEFAULT 0,  -- agy: +1 vid godkänd ömsesidig samordning
     modifier          INTEGER,
     argument_modifier INTEGER,
     card_modifier     INTEGER,

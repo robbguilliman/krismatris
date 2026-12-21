@@ -25,7 +25,9 @@ import { describeZone, zoneAt } from './zoneAt.js'
 // formStatus och formHint visas bredvid huvudknappen när aktören ska lägga sin handling.
 function ActorColumn({
   actor,
+  actors = [],
   actions,
+  turnActions = [],
   cards,
   tokens,
   zones,
@@ -109,6 +111,8 @@ function ActorColumn({
           <MainSlot key={action.id} value={action === current ? slot : null}>
             <ActionCard
               action={action}
+              actors={actors}
+              turnActions={turnActions}
               canAdjudicate={canAdjudicate}
               capabilities={actor.capabilities}
               cardEffect={cardEffect}
@@ -133,6 +137,7 @@ function ActorColumn({
                 status={formStatus}
                 hint={formHint}
                 facts={facts.filter((fact) => fact.revoked_turn === null)}
+                otherActors={actors.filter((item) => item.id !== actor.id)}
                 onSave={handleCreate}
                 onCancel={addingExtra ? () => setAddingExtra(false) : undefined}
               />

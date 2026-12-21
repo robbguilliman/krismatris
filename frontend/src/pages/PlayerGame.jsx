@@ -206,6 +206,8 @@ function PlayerGame({ actorId, scenarioId }) {
                   <OwnAction
                     key={action.id}
                     action={action}
+                    actors={scenario.actors}
+                    turnActions={turnActions}
                     revealed={revealed}
                     animate={news.includes(`action-${action.id}`)}
                     places={places}
@@ -227,6 +229,7 @@ function PlayerGame({ actorId, scenarioId }) {
                     places={places}
                     facts={scenario.facts.filter((fact) => fact.revoked_turn === null)}
                     hand={me.capabilities.filter((card) => card.in_hand && card.uses_left !== 0)}
+                    otherActors={others}
                     submitLabel="Lämna in handlingen"
                     onSave={handleSubmit}
                   />
@@ -246,7 +249,9 @@ function PlayerGame({ actorId, scenarioId }) {
                   <OtherActor
                     key={actor.id}
                     actor={actor}
+                    actors={scenario.actors}
                     actions={actionsOf(actor)}
+                    turnActions={turnActions}
                     facts={scenario.facts}
                     revealed={revealed}
                     news={news}

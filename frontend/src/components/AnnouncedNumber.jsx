@@ -6,7 +6,7 @@ import { describeModifier, SUCCESS_THRESHOLD } from './modifier.js'
 // announced kommer från servern: { argument, card, capabilities, gm, total }.
 function AnnouncedNumber({ announced }) {
   const graded = useFeature('graded_outcome')
-  const { argument, card, capabilities, gm, total } = announced
+  const { argument, card, capabilities, gm, coordination = 0, total } = announced
   const cards = [{ name: 'Förmågekort', value: capabilities }]
 
   return (
@@ -19,7 +19,7 @@ function AnnouncedNumber({ announced }) {
         </strong>
       </p>
       <p className="mt-1 font-mono text-sm text-muted">
-        {describeModifier(argument, card, cards, gm)}
+        {describeModifier(argument, card, cards, gm, coordination)}
       </p>
       {graded && (
         <p className="mt-1 text-xs text-muted">

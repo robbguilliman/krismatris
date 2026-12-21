@@ -11,7 +11,17 @@ import { outcomeInfo } from './modifier.js'
 // Inlämnad -> Visad -> LYCKAD eller MISSLYCKAD.
 // revealed är true när spelledaren har avslöjat handlingarna. Då går den inte att ändra.
 // Spelledaren kan också avgöra den före avslöjandet.
-function OwnAction({ action, revealed, animate, places, facts, cards, onSave }) {
+function OwnAction({
+  action,
+  actors = [],
+  turnActions = [],
+  revealed,
+  animate,
+  places,
+  facts,
+  cards,
+  onSave,
+}) {
   const [editing, setEditing] = useState(false)
   const [settled, setSettled] = useState(false) // true när tärningarna har stannat
   const graded = useFeature('graded_outcome')
@@ -56,6 +66,7 @@ function OwnAction({ action, revealed, animate, places, facts, cards, onSave }) 
           places={places}
           facts={facts.filter((fact) => fact.revoked_turn === null)}
           hand={cards.filter((card) => card.in_hand && card.uses_left !== 0)}
+          otherActors={actors.filter((actor) => actor.id !== action.actor_id)}
           submitLabel="Spara ändringen"
           onSave={handleSave}
           onCancel={() => setEditing(false)}
@@ -64,6 +75,9 @@ function OwnAction({ action, revealed, animate, places, facts, cards, onSave }) 
         <>
           <ProjectorAction
             action={action}
+            actors={actors}
+            turnActions={turnActions}
+            revealed={revealed || decided}
             facts={facts}
             animate={animate}
             onSettled={setSettled}

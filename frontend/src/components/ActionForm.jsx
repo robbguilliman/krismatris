@@ -14,6 +14,7 @@ const EMPTY_ACTION = {
   pro_arguments: '',
   supporting_fact_ids: [],
   chosen_capability_ids: [],
+  coordinated_with_actor_id: null,
 }
 
 // Används både för en ny handling och för att redigera en befintlig (skicka in action).
@@ -28,6 +29,7 @@ function ActionForm({
   places = [],
   facts,
   hand,
+  otherActors = [],
   submitLabel = 'Spara handling',
   status,
   hint,
@@ -43,9 +45,13 @@ function ActionForm({
   // Ett valt faktum kan ha upphävts medan formuläret var öppet.
   const validIds = factIds.filter((id) => facts.some((fact) => fact.id === id))
   const [wishedIds, setWishedIds] = useState(action.chosen_capability_ids)
+  const [partnerId, setPartnerId] = useState(
+    action.coordinated_with_actor_id ? String(action.coordinated_with_actor_id) : '',
+  )
   const [saving, setSaving] = useState(false)
   const formId = useId()
   const asksResult = useFeature('desired_result')
+  const canCoordinate = useFeature('coordination')
 
   const setField = (name) => (value) => setFields((current) => ({ ...current, [name]: value }))
 
@@ -60,6 +66,9 @@ function ActionForm({
     await onSave({
       ...fields,
       supporting_fact_ids: validIds,
+      ...(canCoordinate && {
+        coordinated_with_actor_id: partnerId ? Number(partnerId) : null,
+      }),
       // Ett kort kan ha förbrukats medan formuläret var öppet.
       ...(hand && {
         chosen_capability_ids: wishedIds.filter((id) => hand.some((card) => card.id === id)),
@@ -117,6 +126,27 @@ function ActionForm({
       )}
       {hand?.length > 0 && (
         <WishPicker cards={hand} chosenIds={wishedIds} onChange={setWishedIds} />
+      )}
+      {canCoordinate && otherActors.length > 0 && (
+        <label className="block space-y-1 text-sm">
+          <span className="font-mono text-accent">Samordnad med (valfritt)</span>
+          <select
+            value={partnerId}
+            onChange={(event) => setPartnerId(event.target.value)}
+            className="block w-full border border-line bg-night px-3 py-1.5 text-ink"
+          >
+            <option value="">Ingen samordning</option>
+            {otherActors.map((actor) => (
+              <option key={actor.id} value={actor.id}>
+                {actor.name}
+              </option>
+            ))}
+          </select>
+          <span className="block text-xs text-muted">
+            Högst en aktör per drag. Väljer ni varandra i samma drag kan spelledaren ge +1 för
+            samordning.
+          </span>
+        </label>
       )}
       <div className="flex items-center gap-3">
         <MainAction form={formId} disabled={saving} status={status} hint={hint}>

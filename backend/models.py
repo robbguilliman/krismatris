@@ -489,6 +489,7 @@ class ActionCreate(Override):
     counter_arguments: str = ""
     supporting_fact_ids: list[int] = []  # fakta som argumenten bygger på
     chosen_capability_ids: list[int] = []  # en önskan, spelledaren väljer vid avgörandet
+    coordinated_with_actor_id: int | None = None  # agy: valfri samordningspartner i draget
 
 
 class ActionUpdate(BaseModel):
@@ -500,17 +501,19 @@ class ActionUpdate(BaseModel):
     counter_arguments: str = ""
     supporting_fact_ids: list[int] = []
     chosen_capability_ids: list[int] = []
+    coordinated_with_actor_id: int | None = None  # agy
     narrative: str = ""
 
 
 class Assessment(Override):
-    """Spelledarens bedömning före slaget: antal starka argument, förmågekort och justering.
+    """Spelledarens bedömning före slaget: antal starka argument, förmågekort, samordning och justering.
 
     En justering kräver decision_reason. reason hör till force, se Override."""
 
     strong_pro: int = Field(default=0, ge=0)
     strong_counter: int = Field(default=0, ge=0)
     capability_ids: list[int] = []
+    coordination_bonus: bool = False  # agy: +1 vid godkänd ömsesidig samordning
     gm_adjustment: Literal[-3, -2, -1, 1, 2, 3] | None = None
     decision_reason: Reason | None = None
     # Varför spelledaren ändrade AI:ns förslag. Bara mätdata, visas inte i rapporten.
@@ -549,6 +552,7 @@ class AnnouncedModifier(BaseModel):
     card: int
     capabilities: int
     gm: int
+    coordination: int = 0  # agy: +1 vid godkänd ömsesidig samordning
     total: int
 
 
@@ -578,6 +582,8 @@ class Action(BaseModel):
     counter_arguments: str
     supporting_fact_ids: list[int]
     chosen_capability_ids: list[int]  # tom om den som frågar inte får se den
+    coordinated_with_actor_id: int | None = None  # agy: None före avslöjande för andra
+    coordination_modifier: int = 0  # agy: +1 vid godkänd ömsesidig samordning
     # None tills handlingen är avgjord. modifier är summan, begränsad till -3..+3.
     # De tre andra och gm_modifier är delarna före begränsningen.
     modifier: int | None
