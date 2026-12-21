@@ -1030,8 +1030,29 @@ class ChartBlock(BaseModel):
     max: int
 
 
+class MapBlockActor(BaseModel):
+    """agy: Aktörens id, namn och färg för slutkartan i bildleken."""
+
+    id: int
+    name: str
+    color: str
+
+
+class MapBlock(BaseModel):
+    """agy: Slutkartan med zoner, synliga markörer och taktiska ritningar."""
+
+    type: Literal["map"] = "map"
+    map_template: str
+    map_image_id: str | None = None
+    map_overlay: MapOverlay = "none"
+    zones: list[Zone] = []
+    tokens: list[Token] = []
+    annotations: list[MapAnnotation] = []
+    actors: list[MapBlockActor] = []
+
+
 Block = Annotated[
-    TextBlock | ListBlock | TableBlock | ChartBlock, Field(discriminator="type")
+    TextBlock | ListBlock | TableBlock | ChartBlock | MapBlock, Field(discriminator="type")
 ]
 
 

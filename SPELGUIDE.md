@@ -372,7 +372,7 @@ Kryssa i vad som ska med. Varje bild visar sin källa.
 
 | Källa | Innehåll |
 |---|---|
-| **Speldata** | Spelets logg, slutsatserna och åtgärderna |
+| **Speldata** | Spelets logg, slutkartan (med markörer och ritningar), slutsatserna och åtgärderna |
 | **Spelarna** | Vad varje aktör ville och vad de trodde om varandra, bredvid de dolda målen. Går att välja när svaren är låsta |
 | **AI-analys** | De delar som ni har godkänt, se [AI-analysen](#ai-analysen) |
 

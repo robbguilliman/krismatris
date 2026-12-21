@@ -17,7 +17,7 @@ from deck_export import block_to_markdown
 from models import ActorResult, AnalysisPartKind, Deck, Report, Slide, TableBlock
 
 MAX_GAME_TOKENS = 12_000  # längre spel än så kortas, så att priset inte växer utan gräns
-NOT_FOR_AI = ("odds", "action_items")  # bilder som AI:n inte läser
+NOT_FOR_AI = ("odds", "action_items", "map")  # bilder som AI:n inte läser (kartbilder/ritningar lämnar aldrig datorn)
 MIN_QUOTE = 12  # tecken. Kortare citat kan finnas i underlaget av en slump
 
 NO_MATERIAL = "Inget regelunderlag i scenariot"

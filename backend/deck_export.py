@@ -16,8 +16,20 @@ from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.util import Emu, Pt
 
-from deck import LEAD_HEIGHT, row_height
-from models import Block, ChartBlock, Deck, ListBlock, Slide, SlideSource, TableBlock, TextBlock
+from deck import ANNOTATION_NAMES, LEAD_HEIGHT, row_height
+from deck_map import draw_map_slide
+from models import (
+    Block,
+    ChartBlock,
+    Deck,
+    ListBlock,
+    MapBlock,
+    Slide,
+    SlideSource,
+    TableBlock,
+    TextBlock,
+)
+from zones import zone_name
 
 # Samma färger som i frontend/src/index.css och chartSeries.js.
 NIGHT = RGBColor(0x05, 0x0A, 0x10)
@@ -61,7 +73,7 @@ def px(value: float) -> Emu:
 # --- PowerPoint ---
 
 
-def to_pptx(deck: Deck) -> bytes:
+def to_pptx(deck: Deck, map_images: dict[str, bytes] | None = None) -> bytes:
     presentation = Presentation()
     presentation.slide_width, presentation.slide_height = px(1280), px(720)
     layout = presentation.slide_layouts.get_by_name("Title Only")
@@ -70,7 +82,7 @@ def to_pptx(deck: Deck) -> bytes:
         page.background.fill.solid()
         page.background.fill.fore_color.rgb = NIGHT
         draw_frame(page, slide, f"{number} / {len(deck.slides)}")
-        draw_blocks(page, slide)
+        draw_blocks(page, slide, map_images)
         if slide.notes:
             page.notes_slide.notes_text_frame.text = slide.notes
     presentation.core_properties.title = deck.title
@@ -105,8 +117,10 @@ def draw_frame(page: Any, slide: Slide, number: str) -> None:
     add_text(page, (1100, 672, 120, 30), number, 12, MUTED, HEADING_FONT, align=PP_ALIGN.RIGHT)
 
 
-def draw_blocks(page: Any, slide: Slide) -> None:
-    """Ett diagram eller en tabell ligger överst. Text får sin egen ruta, under dem om de finns. Bara
+def draw_blocks(
+    page: Any, slide: Slide, map_images: dict[str, bytes] | None = None
+) -> None:
+    """Ett diagram, en karta eller en tabell ligger överst. Text får sin egen ruta, under dem om de finns. Bara
     en text som står före en tabell hamnar över den."""
     top = 330 if slide.kind in BIG_TITLES else 112
     size = 22
@@ -115,7 +129,10 @@ def draw_blocks(page: Any, slide: Slide) -> None:
         draw_text(page, [blocks[0]], top, 16)
         top, blocks = top + LEAD_HEIGHT, blocks[1:]
     for block in blocks:
-        if isinstance(block, ChartBlock):
+        if isinstance(block, MapBlock):
+            draw_map_slide(page, block, top, map_images)
+            top, size = 650, 16
+        elif isinstance(block, ChartBlock):
             draw_chart(page, block, top)
             top, size = 535, 16
         elif isinstance(block, TableBlock):
@@ -287,6 +304,31 @@ def block_to_markdown(block: Block) -> str:
         return "\n".join(escape(line) for line in block.text.splitlines())
     if isinstance(block, ListBlock):
         return "\n".join(f"- {one_line(item)}" for item in block.items)
+    if isinstance(block, MapBlock):
+        sections: list[str] = []
+        actors = {actor.id: actor.name for actor in block.actors}
+        if block.tokens:
+            rows = [
+                [
+                    token.label + ("" if token.confirmed else " (dold)"),
+                    actors.get(token.actor_id, "Neutral"),
+                    zone_name(block.zones, token.x, token.y) if block.zones else "Fri placering",
+                ]
+                for token in block.tokens
+            ]
+            table = [["Markör", "Aktör", "Plats"], ["---", "---", "---"], *rows]
+            sections.append(
+                "\n".join(f"| {' | '.join(table_cell(cell) for cell in line)} |" for line in table)
+            )
+        if block.annotations:
+            items = [
+                f"- {ANNOTATION_NAMES.get(item.kind, item.kind)}"
+                + (f": {one_line(item.label)}" if item.label else "")
+                + f" (drag {item.created_turn})"
+                for item in block.annotations
+            ]
+            sections.append("**Ritningar på kartan:**\n\n" + "\n".join(items))
+        return "\n\n".join(sections)
     if isinstance(block, ChartBlock):
         columns = ["Indikator", *block.categories]
         rows = [[item.name, *(str(value) for value in item.values)] for item in block.series]

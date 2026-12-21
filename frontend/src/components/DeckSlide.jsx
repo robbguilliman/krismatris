@@ -1,4 +1,5 @@
 import DeckChart from './DeckChart.jsx'
+import DeckMap from './DeckMap.jsx'
 import { SOURCES } from './deckSources.jsx'
 
 // En bild ur bildleken, alltid 1280 x 720 punkter som i PowerPoint. Den som visar bilden skalar den.
@@ -6,7 +7,9 @@ import { SOURCES } from './deckSources.jsx'
 function DeckSlide({ slide, number, count }) {
   const { color, icon } = SOURCES[slide.source]
   const isFirst = slide.kind === 'title' || slide.kind === 'divider' // stor rubrik mitt på
-  const hasFigure = slide.blocks.some(({ type }) => type === 'table' || type === 'chart')
+  const hasFigure = slide.blocks.some(
+    ({ type }) => type === 'table' || type === 'chart' || type === 'map',
+  )
 
   return (
     <article
@@ -55,6 +58,7 @@ function DeckSlide({ slide, number, count }) {
 }
 
 function DeckBlock({ block }) {
+  if (block.type === 'map') return <DeckMap block={block} />
   if (block.type === 'chart') return <DeckChart block={block} />
   if (block.type === 'table') return <DeckTable block={block} />
   if (block.type === 'list') {
