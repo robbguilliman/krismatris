@@ -123,6 +123,11 @@ def create_action(scenario_id: int, action: ActionCreate, role: CurrentRole) -> 
         if is_revealed(scenario) or not is_first:
             rules.check(require_turn_open, connection, scenario)
         rules.enforce()
+        if role.name == "player" and not is_first:
+            raise HTTPException(
+                status_code=409,
+                detail="Aktören har redan lämnat in en handling i det här draget. Ladda om sidan för att ändra den",
+            )
         require_facts_valid(connection, scenario_id, action.supporting_fact_ids)
         choose_capabilities(
             connection, scenario_id, action.actor_id, action.chosen_capability_ids

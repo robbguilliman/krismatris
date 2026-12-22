@@ -2,6 +2,7 @@
   "title": "Systemfelet",
   "background": "Ett fiktivt företag som sköter betalningar för tusentals butiker har fått ett allvarligt systemfel. Det är oklart om det är ett misstag eller ett angrepp. Kartan visar delar av verksamheten, inte platser.",
   "question": "När ska en organisation berätta öppet om ett fel som den ännu inte förstår?",
+  "time_scale": "Varje drag motsvarar 4 timmar. Drag 1: torsdag förmiddag när avbrottet blir akut.",
   "map_template": "grid",
   "zones": [
     {

@@ -2,6 +2,7 @@
   "title": "Spänning vid Norrvallsgränsen",
   "background": "Republiken Velmark var under mer än sextio år ockuperad av grannen Dorvakien och har varit självständig i trettio år. Nu växer spänningen längs gränsen. Dorvakien hävdar att den stora dorvakiska minoriteten i Velmark behandlas illa och har börjat uppträda hotfullt mot flera grannländer. Samtidigt för Dorvakien ett ockupationskrig mot ett tredje land, Ostmarken, vilket binder dess resurser och skärper tonen. Velmarks regering vill trappa ner utan att ge avkall på sin suveränitet. Regionala organisationen Nordliga Samrådet försöker medla, och minoritetens egna företrädare pressas från flera håll. Spelet utspelas under några veckor i gränsstaden Haldmark.",
   "question": "Hur kan Velmark dämpa en växande gränskris och möta anklagelser om minoritetens situation utan att ge Dorvakien en ursäkt att eskalera?",
+  "time_scale": "Varje drag motsvarar 3–4 dagar. Drag 1: första veckan när gränsspänningen trappas upp.",
   "ai_background": "Haldmark är en gränsstad i Velmark nära övergången Norrvall. Staden ligger inom några timmars resa från Velmarks huvudstad, och beslut från regeringen kan nå staden samma dag. Dorvakien är större och har en stark armé, men är bunden av ett dyrt ockupationskrig mot Ostmarken, vilket begränsar vad ledningen kan göra vid gränsen. Velmark var ockuperat i över sextio år och har varit självständigt i trettio. Den dorvakiska minoriteten är stor, bor i stadsdelar och byar nära gränsen och har egna skolor och föreningar. Dorvakien hävdar att minoriteten behandlas illa. Velmarks regering ansvarar för rättssäkerhet, gränskontroll och skola. Nordliga Samrådet är en regional organisation med medlare och observatörer, men har ingen egen militär och begränsad vilja att ta på sig åtaganden. Minoritetens företrädare har lokal legitimitet men pressas av både Velmark och Dorvakien. Spelet pågår under några veckor, så åtgärder som kräver långa reformer eller stora resurser hinner bara delvis få effekt. Information och rykten sprids snabbt mellan staden, byarna och huvudstäderna. Argument som kräver kontakt mellan platser bör ta hänsyn till avstånd och tid.",
   "ai_criteria": "Ett starkt argument följer av aktörens mål, resurser och position i scenariot. Det passar tid och plats, till exempel att en insats i Haldmark hinner ge effekt inom några veckor. Det tar hänsyn till hur Dorvakien kan tolka åtgärden och om den ger en ursäkt att eskalera. Det ger också en tydlig orsakskedja till ett resultat. Starka argument är konkreta och på beslutsnivå, som samordning, information och förhandling. Ett svagt argument är orealistiskt snabbt eller kräver resurser aktören saknar. Det ignorerar andra aktörers intressen och bygger på att motparten gör precis som man vill. Det är också svagt om det är vagt eller skulle trappa upp krisen utan att aktören kan stå för följderna.",
   "default_mode": "full",
@@ -173,8 +174,8 @@
     },
     {
       "title": "Oberoende rapport om klagomålen",
-      "text": "En utomstående granskare visar att äldre klagomål från minoriteten hanterats långsamt och ojämnt.",
-      "modifier": -2,
+      "text": "En internationell granskning ställer skarpa frågor om minoritetens villkor i gränsregionen.",
+      "modifier": -1,
       "actor": "Velmarks regering"
     }
   ],

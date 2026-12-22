@@ -167,7 +167,7 @@
           "text": "Skada master, transformatorer, kablar eller bränsletransporter",
           "kind": "bonus",
           "value": 2,
-          "uses": 2
+          "uses": 1
         },
         {
           "name": "Dold rörlighet",
@@ -214,7 +214,7 @@
       "title": "Skadat ankare på botten",
       "text": "Spår visar att sjökabeln skadats avsiktligt. Ett oidentifierat fartyg lämnar farleden.",
       "modifier": 1,
-      "actor": "Sabotageaktören"
+      "actor": "Polis & kustbevakning"
     },
     {
       "title": "Rakel håller i centralorten",
@@ -268,7 +268,7 @@
   ],
   "tokens": [
     {
-      "label": "Kustsjukhuset",
+      "label": "Krisledning & vård",
       "actor": "Regionens krisledning",
       "zone": "Kuststaden & sjukhus",
       "confirmed": true,

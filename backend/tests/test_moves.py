@@ -81,7 +81,7 @@ def test_move_before_decision_is_refused() -> None:
 def test_neutral_tokens_follow_the_same_rule() -> None:
     add_actions()
     with pytest.raises(HTTPException):
-        update_token(token_id("Strömavbrott"), TokenUpdate(**NORTH))
+        update_token(token_id("Strömavbrott (norr)"), TokenUpdate(**NORTH))
 
 
 def test_move_after_decision_is_logged_with_zones() -> None:

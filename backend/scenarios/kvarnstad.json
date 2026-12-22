@@ -2,6 +2,7 @@
   "title": "Mörkt i Kvarnstad",
   "background": "En brand i ett ställverk har gjort halva den fiktiva staden Kvarnstad strömlös. Sjukhuset ligger på andra sidan floden, och trafikljusen på den enda bron är släckta. Det är fredag kväll.",
   "question": "Hur påverkas tilliten i en stad när elen måste fördelas och inte räcker till alla?",
+  "time_scale": "Varje drag motsvarar 2 timmar. Drag 1: fredag kl. 18:00 strax efter branden.",
   "map_template": "city",
   "zones": [
     {
@@ -173,7 +174,7 @@
     {
       "name": "Vårdens läge",
       "description": "Hur väl sjukhuset klarar att ge vård.",
-      "start_value": 7,
+      "start_value": 5,
       "higher_is_better": true
     }
   ],

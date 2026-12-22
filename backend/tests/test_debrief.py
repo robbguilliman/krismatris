@@ -399,6 +399,7 @@ def build_everything() -> None:
 BEFORE = ["title", "scenario", "actors"]
 DATA = [
     "turn",
+    "map",
     "turning_points",
     "goals",
     "indicators",
