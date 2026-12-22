@@ -37,7 +37,7 @@ def get_me(role: CurrentRole) -> Me:
                 role=role.name,
                 scenario=ScenarioName(**fetch_scenario(connection, role.scenario_id)),
             )
-    if role.name != "player":
+    if role.name not in ("player", "viewer"):
         return Me(role=role.name)
     with open_db() as connection:
         return Me(
@@ -80,6 +80,7 @@ def list_invites(scenario_id: int) -> list[Invite]:
                 name=actor["name"],
                 color=actor["color"],
                 path=f"/#/spela/{actor['access_code']}",
+                view_path=f"/#/lag/{actor['view_code']}",
             )
             for actor in fetch_actors(connection, scenario_id)
             if not actor["gm_controlled"]

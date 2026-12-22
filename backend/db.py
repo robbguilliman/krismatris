@@ -89,6 +89,7 @@ CREATE TABLE IF NOT EXISTS actors (
     color       TEXT NOT NULL,
     ability     TEXT NOT NULL DEFAULT '',  -- används inte längre (se capabilities)
     access_code TEXT,  -- hemlig kod i spelarens länk (se fill_access_codes)
+    view_code TEXT,  -- agy: hemlig läskod för övriga lagmedlemmar (bara läsning)
     gm_controlled INTEGER NOT NULL DEFAULT 0,  -- 1 = spelas av spelledaren, utan åtkomstkod
     improvised_turn INTEGER,
     secret_goal TEXT NOT NULL DEFAULT '',  -- dolt för de andra tills goals_revealed är 1
@@ -765,6 +766,12 @@ def fill_access_codes(connection: sqlite3.Connection) -> None:
         connection.execute(
             "UPDATE actors SET access_code = ? WHERE id = ?", (new_access_code(), actor["id"])
         )
+    for actor in connection.execute(
+        "SELECT id FROM actors WHERE view_code IS NULL AND gm_controlled = 0"
+    ).fetchall():
+        connection.execute(
+            "UPDATE actors SET view_code = ? WHERE id = ?", (new_access_code(), actor["id"])
+        )
     for scenario in connection.execute(
         "SELECT id FROM scenarios WHERE scribe_code IS NULL"
     ).fetchall():
@@ -775,6 +782,9 @@ def fill_access_codes(connection: sqlite3.Connection) -> None:
     # Indexen skapas här och inte i SCHEMA, för i en äldre databas finns inte kolumnen än då.
     connection.execute(
         "CREATE UNIQUE INDEX IF NOT EXISTS unique_access_code ON actors (access_code)"
+    )
+    connection.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS unique_view_code ON actors (view_code)"
     )
     connection.execute(
         "CREATE UNIQUE INDEX IF NOT EXISTS unique_scribe_code ON scenarios (scribe_code)"

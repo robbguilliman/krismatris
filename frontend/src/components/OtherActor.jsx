@@ -36,9 +36,11 @@ function OtherActor({
             <PlayerCounters
               counters={action.player_counters}
               ownActorId={ownActorId}
-              onDelete={open ? onDeleteCounter : undefined}
+              onDelete={open && onDeleteCounter ? onDeleteCounter : undefined}
             />
-            <CounterForm open={open} onSave={(text) => onAddCounter(action.id, text)} />
+            {onAddCounter && (
+              <CounterForm open={open} onSave={(text) => onAddCounter(action.id, text)} />
+            )}
           </div>
         )
       })}

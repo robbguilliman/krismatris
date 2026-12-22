@@ -28,6 +28,7 @@ const LOADING = <p className="p-6 text-muted">Hämtar sidan</p>
 //   #/scenarios/1/projektor  det gemensamma läget, för den delade skärmen
 //   #/start/<kod>  öppnas av startprogrammet. Spelledarkoden sparas och adressen blir #/
 //   #/spela/<kod>  spelarlänken. Koden sparas och adressen blir #/spela
+//   #/lag/<kod>    lagmedlemmens läslänk (bara läsning). Koden sparas och adressen blir #/lag
 function App() {
   const [hash, setHash] = useState(window.location.hash)
   const [question, setQuestion] = useState(null) // { answer } när dialogen visas
@@ -83,13 +84,13 @@ function App() {
     )
   }
 
-  // Spelarvyn har inget sidhuvud, för det leder till spelledarens sidor.
-  const playerLink = hash.match(/^#\/spela(?:\/([\w-]+))?$/)
+  // Spelarvyn och lagmedlemmens läsvy har inget sidhuvud, för det leder till spelledarens sidor.
+  const playerLink = hash.match(/^#\/(spela|lag)(?:\/([\w-]+))?$/)
   if (playerLink) {
     return (
       <div className="p-4 text-ink sm:p-6">
         <Suspense fallback={LOADING}>
-          <Player code={playerLink[1]} />
+          <Player key={playerLink[1]} base={playerLink[1]} code={playerLink[2]} />
         </Suspense>
       </div>
     )

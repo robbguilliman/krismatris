@@ -29,7 +29,7 @@ function OwnAction({
   const [settled, setSettled] = useState(false) // true när tärningarna har stannat
   const graded = useFeature('graded_outcome')
   const decided = action.success !== null
-  const canEdit = !revealed && !decided
+  const canEdit = !revealed && !decided && Boolean(onSave)
   const showOutcome = decided && (!animate || settled)
   const outcome = outcomeInfo(action, graded).stamp
 

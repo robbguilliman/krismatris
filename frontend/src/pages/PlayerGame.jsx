@@ -45,8 +45,9 @@ const QUIET = 0.4 // del av den vanliga volymen
 // ordningen på fliken Nu.
 const COLUMN = 'min-w-0 max-lg:contents lg:flex lg:flex-col lg:gap-6'
 
-// Spelarens egen skärm. Servern skickar bara det som spelaren får se.
-function PlayerGame({ actorId, scenarioId }) {
+// Spelarens egen skärm (och lagmedlemmens läsvy när readOnly är true).
+// Servern skickar bara det som aktören får se.
+function PlayerGame({ actorId, scenarioId, readOnly = false }) {
   const { scenario, news, error, gone, refresh } = usePolledScenario(
     scenarioId,
     getPlayerScenario,
@@ -113,7 +114,7 @@ function PlayerGame({ actorId, scenarioId }) {
         scenario.indicators.map((indicator) => indicator.value),
       ]),
     },
-    { id: 'mitt', label: 'Mitt' },
+    { id: 'mitt', label: readOnly ? 'Laget' : 'Mitt' },
     (scenario.has_map || hasZones) && {
       id: 'karta',
       label: 'Karta',
@@ -128,6 +129,8 @@ function PlayerGame({ actorId, scenarioId }) {
       </p>
     )
 
+  const task = playerTask(scenario, me, { readOnly })
+
   return (
     <ModeContext value={scenario.mode}>
       <main className="flex flex-col gap-6 max-lg:pb-24" style={{ '--actor': me.color }}>
@@ -139,11 +142,20 @@ function PlayerGame({ actorId, scenarioId }) {
         <header className="actor-surface flex flex-wrap items-center justify-between gap-x-8 gap-y-2 px-6 py-4 max-lg:px-4 max-lg:py-3">
           <div className="min-w-0">
             <p className="font-mono text-xs tracking-widest text-accent uppercase">
-              <span className="max-lg:hidden">Du spelar · </span>
+              {readOnly ? (
+                <span>Lagmedlem (läsvy) · </span>
+              ) : (
+                <span className="max-lg:hidden">Du spelar · </span>
+              )}
               {scenario.title}
             </p>
             <h1 className="font-mono text-3xl font-bold wrap-anywhere max-lg:text-xl">{me.name}</h1>
             {me.goal && <p className="text-muted max-lg:hidden">{me.goal}</p>}
+            {readOnly && (
+              <p className="mt-1 text-sm text-muted">
+                Bara läsning. Prata ihop er i laget – er skrivare lämnar in handlingen.
+              </p>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <div className="text-right">
@@ -157,7 +169,7 @@ function PlayerGame({ actorId, scenarioId }) {
             {!finished && <DecisionTimer scenario={scenario} />}
           </div>
           <p className="basis-full lg:hidden" aria-live="polite">
-            <strong className="font-mono text-accent">Nu:</strong> {playerTask(scenario, me)}
+            <strong className="font-mono text-accent">Nu:</strong> {task}
           </p>
           {error && (
             <p className="basis-full text-sm text-muted">
@@ -171,7 +183,15 @@ function PlayerGame({ actorId, scenarioId }) {
             <section className={on('nu')}>
               <SectionTitle>Efter spelet</SectionTitle>
               <div className="panel p-4">
-                <ReflectionForm scenario={scenario} me={me} others={others} />
+                {readOnly ? (
+                  <p className="text-muted">
+                    {scenario.goals_revealed
+                      ? 'Omgången är avslutad och de dolda målen är avslöjade.'
+                      : 'Omgången är avslutad. Prata ihop er i laget – er skrivare lämnar lagets gemensamma svar.'}
+                  </p>
+                ) : (
+                  <ReflectionForm scenario={scenario} me={me} others={others} />
+                )}
               </div>
             </section>
           </Feature>
@@ -210,14 +230,14 @@ function PlayerGame({ actorId, scenarioId }) {
                 <SectionTitle>Steg i draget</SectionTitle>
               </div>
             </Feature>
-            <TurnStepper phase={phaseOf(scenario)} instruction={playerTask(scenario, me)} />
+            <TurnStepper phase={phaseOf(scenario)} instruction={task} />
           </div>
         )}
 
         <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
           <div className={COLUMN}>
             <section className={`max-lg:order-3 ${on('nu')}`}>
-              <SectionTitle>Mitt drag</SectionTitle>
+              <SectionTitle>{readOnly ? 'Lagets drag' : 'Mitt drag'}</SectionTitle>
               <div className="panel space-y-6 p-4">
                 {ownActions.map((action) => (
                   <OwnAction
@@ -230,38 +250,53 @@ function PlayerGame({ actorId, scenarioId }) {
                     places={places}
                     facts={scenario.facts}
                     cards={me.capabilities}
-                    onSave={(id, fields) => save('action', () => updateOwnAction(id, fields))}
+                    onSave={
+                      readOnly
+                        ? undefined
+                        : (id, fields) => save('action', () => updateOwnAction(id, fields))
+                    }
                   />
                 ))}
                 {ownActions.length === 0 && revealed && (
                   <p>
-                    Spelledaren har visat handlingarna utan din. Be spelledaren om du vill lägga
-                    till en.
+                    {readOnly
+                      ? 'Spelledaren har visat handlingarna utan lagets.'
+                      : 'Spelledaren har visat handlingarna utan din. Be spelledaren om du vill lägga till en.'}
                   </p>
                 )}
                 {ownActions.length === 0 && !revealed && finished && <p>Omgången är avslutad.</p>}
-                {ownActions.length === 0 && (revealed || finished) && actionDraft?.turn === turn && (
-                  <UnsavedDraft
-                    reason="Handlingarna visades innan du hann skicka in. Kopiera texten eller läs upp den för spelledaren."
-                    text={formatActionDraft(actionDraft.fields)}
-                    onDismiss={() => setActionDraft(null)}
-                  />
-                )}
-                {ownActions.length === 0 && !revealed && !finished && (
-                  <ActionForm
-                    key={turn} // nytt drag ger ett tomt formulär
-                    places={places}
-                    facts={scenario.facts.filter((fact) => fact.revoked_turn === null)}
-                    hand={me.capabilities.filter((card) => card.in_hand && card.uses_left !== 0)}
-                    otherActors={others}
-                    submitLabel="Lämna in handlingen"
-                    onDraftChange={(fields) =>
-                      setActionDraft(fields ? { turn, fields } : null)
-                    }
-                    onSave={handleSubmit}
-                  />
-                )}
-                {errorAt('action')}
+                {!readOnly &&
+                  ownActions.length === 0 &&
+                  (revealed || finished) &&
+                  actionDraft?.turn === turn && (
+                    <UnsavedDraft
+                      reason="Handlingarna visades innan du hann skicka in. Kopiera texten eller läs upp den för spelledaren."
+                      text={formatActionDraft(actionDraft.fields)}
+                      onDismiss={() => setActionDraft(null)}
+                    />
+                  )}
+                {ownActions.length === 0 &&
+                  !revealed &&
+                  !finished &&
+                  (readOnly ? (
+                    <p className="text-muted">
+                      Väntar på att lagets skrivare lämnar in er handling.
+                    </p>
+                  ) : (
+                    <ActionForm
+                      key={turn} // nytt drag ger ett tomt formulär
+                      places={places}
+                      facts={scenario.facts.filter((fact) => fact.revoked_turn === null)}
+                      hand={me.capabilities.filter((card) => card.in_hand && card.uses_left !== 0)}
+                      otherActors={others}
+                      submitLabel="Lämna in handlingen"
+                      onDraftChange={(fields) =>
+                        setActionDraft(fields ? { turn, fields } : null)
+                      }
+                      onSave={handleSubmit}
+                    />
+                  ))}
+                {!readOnly && errorAt('action')}
               </div>
             </section>
 
@@ -270,7 +305,7 @@ function PlayerGame({ actorId, scenarioId }) {
               {!revealed && (
                 <p className="mb-3 text-muted">Visas när spelledaren visar alla samtidigt.</p>
               )}
-              {errorAt('counter')}
+              {!readOnly && errorAt('counter')}
               <div className="space-y-4">
                 {others.map((actor) => (
                   <OtherActor
@@ -283,8 +318,14 @@ function PlayerGame({ actorId, scenarioId }) {
                     revealed={revealed}
                     news={news}
                     ownActorId={actorId}
-                    onAddCounter={(id, text) => save('counter', () => createCounter(id, text))}
-                    onDeleteCounter={(id) => save('counter', () => deleteOwnCounter(id))}
+                    onAddCounter={
+                      readOnly
+                        ? undefined
+                        : (id, text) => save('counter', () => createCounter(id, text))
+                    }
+                    onDeleteCounter={
+                      readOnly ? undefined : (id) => save('counter', () => deleteOwnCounter(id))
+                    }
                   />
                 ))}
               </div>
@@ -294,8 +335,12 @@ function PlayerGame({ actorId, scenarioId }) {
           <div className={COLUMN}>
             <section className={on('mitt')}>
               {me.goal && <p className="mb-6 lg:hidden">{me.goal}</p>}
-              <SectionTitle>Mitt dolda mål</SectionTitle>
-              {!me.secret_goal && <p className="text-muted">Du har inget dolt mål.</p>}
+              <SectionTitle>{readOnly ? 'Lagets dolda mål' : 'Mitt dolda mål'}</SectionTitle>
+              {!me.secret_goal && (
+                <p className="text-muted">
+                  {readOnly ? 'Laget har inget dolt mål.' : 'Du har inget dolt mål.'}
+                </p>
+              )}
               {me.secret_goal && !scenario.goals_revealed && <SecretGoal goal={me.secret_goal} />}
               {me.secret_goal && scenario.goals_revealed && <GoalResult actor={me} />}
               <div className="mt-4">
@@ -305,7 +350,7 @@ function PlayerGame({ actorId, scenarioId }) {
 
             {me.capabilities.length > 0 && (
               <section className={on('mitt')}>
-                <SectionTitle>Mina förmågekort</SectionTitle>
+                <SectionTitle>{readOnly ? 'Lagets förmågekort' : 'Mina förmågekort'}</SectionTitle>
                 <CapabilityHand cards={me.capabilities} showUses />
               </section>
             )}
@@ -368,7 +413,7 @@ function PlayerGame({ actorId, scenarioId }) {
                 />
                 {places.length > 0 && (
                   <p className="mt-2 text-sm text-muted">
-                    Dina markörer har vit ram.
+                    {readOnly ? 'Lagets markörer har vit ram.' : 'Dina markörer har vit ram.'}
                     {places.some((place) => !place.confirmed) &&
                       ' Är ramen streckad är markören dold för de andra.'}
                   </p>

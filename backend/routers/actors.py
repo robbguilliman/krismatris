@@ -66,14 +66,15 @@ def create_actor(scenario_id: int, actor: ActorCreate) -> Actor:
         improvised_turn = scenario["current_turn"] if improvised else None
         cursor = connection.execute(
             """INSERT INTO actors (scenario_id, name, goal, color, secret_goal, access_code,
-                                   gm_controlled, improvised_turn)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                                   view_code, gm_controlled, improvised_turn)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 scenario_id,
                 actor.name,
                 actor.goal,
                 actor.color,
                 actor.secret_goal,
+                None if improvised else new_access_code(),
                 None if improvised else new_access_code(),
                 improvised,
                 improvised_turn,

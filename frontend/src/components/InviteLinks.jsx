@@ -89,6 +89,8 @@ function InviteLinks({ scenarioId }) {
       <ul className="space-y-3">
         {invites.map((invite) => {
           const link = origin + invite.path
+          const viewKey = `view-${invite.actor_id}`
+          const viewLink = invite.view_path ? origin + invite.view_path : ''
           return (
             <li
               key={invite.actor_id}
@@ -97,25 +99,27 @@ function InviteLinks({ scenarioId }) {
             >
               <h3 className="font-mono font-bold">{invite.name}</h3>
               <p className="font-mono text-sm break-all select-all">{link}</p>
-              <Button
-                secondary
-                type="button"
-                aria-label={`Kopiera länk: ${invite.name}`}
-                onClick={() => handleCopy(invite.actor_id, link)}
-              >
-                {copiedId === invite.actor_id ? 'Kopierad' : 'Kopiera länk'}
-              </Button>{' '}
-              {!localOnly && addresses.length > 0 && (
+              <div className="flex flex-wrap gap-2">
                 <Button
                   secondary
                   type="button"
-                  aria-expanded={qrId === invite.actor_id}
-                  aria-label={`QR-kod: ${invite.name}`}
-                  onClick={() => setQrId(qrId === invite.actor_id ? null : invite.actor_id)}
+                  aria-label={`Kopiera länk: ${invite.name}`}
+                  onClick={() => handleCopy(invite.actor_id, link)}
                 >
-                  {qrId === invite.actor_id ? 'Dölj QR-kod' : 'Visa QR-kod'}
+                  {copiedId === invite.actor_id ? 'Kopierad' : 'Kopiera länk'}
                 </Button>
-              )}
+                {!localOnly && addresses.length > 0 && (
+                  <Button
+                    secondary
+                    type="button"
+                    aria-expanded={qrId === invite.actor_id}
+                    aria-label={`QR-kod: ${invite.name}`}
+                    onClick={() => setQrId(qrId === invite.actor_id ? null : invite.actor_id)}
+                  >
+                    {qrId === invite.actor_id ? 'Dölj QR-kod' : 'Visa QR-kod'}
+                  </Button>
+                )}
+              </div>
               {qrId === invite.actor_id && (
                 <>
                   <QrCode text={link} label={`QR-kod med länken till ${invite.name}`} />
@@ -123,6 +127,53 @@ function InviteLinks({ scenarioId }) {
                     Skanna med mobilens kamera. Koden är personlig, så visa den inte på projektorn.
                   </p>
                 </>
+              )}
+              {viewLink && (
+                <details className="pt-1">
+                  <summary className="cursor-pointer text-sm text-muted hover:text-ink">
+                    Flera i laget? Visa läslänk
+                  </summary>
+                  <div className="mt-2 space-y-2 border-l border-line pl-3">
+                    <p className="text-sm text-muted">
+                      För övriga i laget som vill se karta, dolda mål, kort och handlingar på egen
+                      skärm utan att kunna skriva in eller ändra något.
+                    </p>
+                    <p className="font-mono text-sm break-all select-all">{viewLink}</p>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        secondary
+                        type="button"
+                        aria-label={`Kopiera läslänk: ${invite.name}`}
+                        onClick={() => handleCopy(viewKey, viewLink)}
+                      >
+                        {copiedId === viewKey ? 'Kopierad' : 'Kopiera läslänk'}
+                      </Button>
+                      {!localOnly && addresses.length > 0 && (
+                        <Button
+                          secondary
+                          type="button"
+                          aria-expanded={qrId === viewKey}
+                          aria-label={`QR-kod för läslänk: ${invite.name}`}
+                          onClick={() => setQrId(qrId === viewKey ? null : viewKey)}
+                        >
+                          {qrId === viewKey ? 'Dölj QR-kod' : 'Visa QR-kod'}
+                        </Button>
+                      )}
+                    </div>
+                    {qrId === viewKey && (
+                      <>
+                        <QrCode
+                          text={viewLink}
+                          label={`QR-kod med läslänk till ${invite.name}`}
+                        />
+                        <p className="text-sm text-muted">
+                          Visar lagets dolda mål och markörer, bara läsning. Visa den inte på
+                          projektorn.
+                        </p>
+                      </>
+                    )}
+                  </div>
+                </details>
               )}
             </li>
           )
