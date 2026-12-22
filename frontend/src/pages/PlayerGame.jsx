@@ -30,6 +30,8 @@ import SoundToggle from '../components/SoundToggle.jsx'
 import TabBar from '../components/TabBar.jsx'
 import Timeline from '../components/Timeline.jsx'
 import TurnStepper from '../components/TurnStepper.jsx'
+import UnsavedDraft from '../components/UnsavedDraft.jsx'
+import { formatActionDraft } from '../components/draftText.js'
 import { isRevealed, phaseOf, playerTask } from '../components/turnPhase.js'
 import { playDrop } from '../components/sounds.js'
 import { tabClass } from '../components/viewTabs.js'
@@ -51,6 +53,7 @@ function PlayerGame({ actorId, scenarioId }) {
   )
   // Var något gick fel när det sparades: { place: 'action' eller 'counter', text }.
   const [saveError, setSaveError] = useState(null)
+  const [actionDraft, setActionDraft] = useState(null) // { turn, fields } om draget visas medan spelaren skriver
   const [tab, setTab] = useState('nu') // fliken på en smal skärm
 
   // Sparar, visar det nya läget direkt och svarar om det gick bra.
@@ -237,6 +240,13 @@ function PlayerGame({ actorId, scenarioId }) {
                   </p>
                 )}
                 {ownActions.length === 0 && !revealed && finished && <p>Omgången är avslutad.</p>}
+                {ownActions.length === 0 && (revealed || finished) && actionDraft?.turn === turn && (
+                  <UnsavedDraft
+                    reason="Handlingarna visades innan du hann skicka in. Kopiera texten eller läs upp den för spelledaren."
+                    text={formatActionDraft(actionDraft.fields)}
+                    onDismiss={() => setActionDraft(null)}
+                  />
+                )}
                 {ownActions.length === 0 && !revealed && !finished && (
                   <ActionForm
                     key={turn} // nytt drag ger ett tomt formulär
@@ -245,6 +255,9 @@ function PlayerGame({ actorId, scenarioId }) {
                     hand={me.capabilities.filter((card) => card.in_hand && card.uses_left !== 0)}
                     otherActors={others}
                     submitLabel="Lämna in handlingen"
+                    onDraftChange={(fields) =>
+                      setActionDraft(fields ? { turn, fields } : null)
+                    }
                     onSave={handleSubmit}
                   />
                 )}

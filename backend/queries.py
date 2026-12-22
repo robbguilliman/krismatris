@@ -551,6 +551,7 @@ def filter_actions(
             if action.turn == turn and revealed_turn < turn and action.success is None:
                 changes |= hidden
         if action.success is None and not action.lapsed:
+            changes["narrative"] = ""
             changes["player_counters"] = [
                 counter for counter in action.player_counters if counter.actor_id == role.actor_id
             ]

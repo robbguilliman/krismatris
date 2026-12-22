@@ -32,6 +32,20 @@ from rules import (
 router = APIRouter()
 
 
+def require_no_locked_assessment(connection, scenario) -> None:
+    """När siffran inför ett eget tärningsslag är visad för gruppen får kortleken inte ändra den."""
+    locked = connection.execute(
+        """SELECT 1 FROM actions
+           WHERE scenario_id = ? AND turn = ? AND assessment IS NOT NULL""",
+        (scenario["id"], scenario["current_turn"]),
+    ).fetchone()
+    if locked is not None:
+        raise HTTPException(
+            status_code=409,
+            detail="En handling har en låst bedömning inför tärningsslaget. Avgör eller lås upp bedömningen först",
+        )
+
+
 @router.post(
     "/api/scenarios/{scenario_id}/actors/{actor_id}/capabilities",
     status_code=201,
@@ -117,6 +131,7 @@ def draw_card(scenario_id: int, override: Override = Override()) -> Card:
     with open_db() as connection:
         scenario = fetch_scenario(connection, scenario_id)
         require_feature(scenario, "event_deck")
+        require_no_locked_assessment(connection, scenario)
         rules = RuleCheck(override)
         rules.check(require_turn_open, connection, scenario)  # kortet ska gälla lika för alla
         deck = fetch_deck(connection, scenario_id)
@@ -140,6 +155,7 @@ def return_card(card_id: int, override: Override = Override()) -> Card:
         card = fetch_card(connection, card_id)
         scenario = fetch_scenario(connection, card["scenario_id"])
         require_feature(scenario, "event_deck")
+        require_no_locked_assessment(connection, scenario)
         if card["drawn_turn"] != scenario["current_turn"]:
             raise HTTPException(status_code=400, detail="Kortet är inte draget i det här draget")
         rules = RuleCheck(override)

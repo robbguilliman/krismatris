@@ -424,7 +424,8 @@ def describe_links(connection: sqlite3.Connection, action_id: int) -> list[str]:
 def reopen_action(action_id: int, motivation: Motivation) -> Action:
     """Tar bort ett avgörande i det aktuella draget och ger tillbaka korten som användes.
 
-    Var bedömningen låst före slaget är den det igen, så att ett felskrivet slag går att rätta."""
+    Var bedömningen låst före slaget är den det igen, och skriven berättelse behålls så att ett
+    felskrivet slag går att rätta utan att texten förloras."""
     with open_db() as connection:
         action = fetch_action(connection, action_id)
         scenario = fetch_scenario(connection, action["scenario_id"])
@@ -460,8 +461,7 @@ def reopen_action(action_id: int, motivation: Motivation) -> Action:
         connection.execute(
             """UPDATE actions SET modifier = NULL, argument_modifier = NULL, card_modifier = NULL,
                                   gm_modifier = 0, coordination_modifier = 0, roll = NULL,
-                                  success = NULL, forced_outcome = NULL, own_dice = 0,
-                                  narrative = ''
+                                  success = NULL, forced_outcome = NULL, own_dice = 0
                WHERE id = ?""",
             (action_id,),
         )

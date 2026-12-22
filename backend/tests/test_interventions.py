@@ -270,8 +270,11 @@ def test_reopen_returns_the_cards_and_clears_the_outcome() -> None:
     start_deciding()
     before = gm("GET", GAME)["actions"][0]
     decide(1, capability_ids=[BONUS], gm_adjustment=1, decision_reason=WHY)
-    gm("PUT", "/api/actions/1", {"narrative": "Fel"})
-    assert gm("POST", "/api/actions/1/reopen", {"reason": "Felklick"}) == before
+    gm("PUT", "/api/actions/1", {"narrative": "Behålls"})
+    reopened = gm("POST", "/api/actions/1/reopen", {"reason": "Felklick"})
+    assert reopened == before | {"narrative": "Behålls"}
+    # Spelare och projektor ser inte den sparade berättelsen förrän handlingen avgörs igen.
+    assert request("GET", GAME)[1]["actions"][0]["narrative"] == ""
     assert card(BONUS)["uses_left"] == 1
     assert kinds() == ["justering", "återöppnat"]
     assert "slag 6 +3" in interventions()[1]["description"]
