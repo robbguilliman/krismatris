@@ -22,7 +22,6 @@ import MissingRun from '../components/MissingRun.jsx'
 import OwnMap from '../components/OwnMap.jsx'
 import OtherActor from '../components/OtherActor.jsx'
 import OwnAction from '../components/OwnAction.jsx'
-import Question from '../components/Question.jsx'
 import ReflectionForm from '../components/ReflectionForm.jsx'
 import SecretGoal from '../components/SecretGoal.jsx'
 import SectionTitle from '../components/SectionTitle.jsx'
@@ -56,6 +55,7 @@ function PlayerGame({ actorId, scenarioId, readOnly = false }) {
   const [saveError, setSaveError] = useState(null)
   const [actionDraft, setActionDraft] = useState(null) // { turn, fields } om draget visas medan spelaren skriver
   const [tab, setTab] = useState('nu') // fliken på en smal skärm
+  const [scenarioOpen, setScenarioOpen] = useState(false)
 
   // Sparar, visar det nya läget direkt och svarar om det gick bra.
   async function save(place, change) {
@@ -130,15 +130,12 @@ function PlayerGame({ actorId, scenarioId, readOnly = false }) {
     )
 
   const task = playerTask(scenario, me, { readOnly })
+  const hasScenarioIntro = Boolean(scenario.question || scenario.time_scale || scenario.background)
 
   return (
     <ModeContext value={scenario.mode}>
-      <main className="flex flex-col gap-6 max-lg:pb-24" style={{ '--actor': me.color }}>
-        {/* På mobilen ligger rutan sist på fliken Nu första gången, och sedan på Läget. */}
-        <div className={`max-lg:order-1 ${on(scenario.actions.length === 0 ? 'nu' : 'laget')}`}>
-          <HowToPlay forPlayer startOpen={scenario.actions.length === 0} mode={scenario.mode} />
-        </div>
-
+      <main className="flex flex-col gap-5 max-lg:pb-24" style={{ '--actor': me.color }}>
+        {/* 1. Sidhuvud alltid allra överst: vem du spelar, vilket drag, timer och ljud. */}
         <header className="actor-surface flex flex-wrap items-center justify-between gap-x-8 gap-y-2 px-6 py-4 max-lg:px-4 max-lg:py-3">
           <div className="min-w-0">
             <p className="font-mono text-xs tracking-widest text-accent uppercase">
@@ -167,6 +164,7 @@ function PlayerGame({ actorId, scenarioId, readOnly = false }) {
               )}
             </div>
             {!finished && <DecisionTimer scenario={scenario} />}
+            <SoundToggle />
           </div>
           <p className="basis-full lg:hidden" aria-live="polite">
             <strong className="font-mono text-accent">Nu:</strong> {task}
@@ -177,6 +175,48 @@ function PlayerGame({ actorId, scenarioId, readOnly = false }) {
             </p>
           )}
         </header>
+
+        {/* 2. Kompakt, ihopfälld referensrad: bakgrund/analysfråga och spelregler ett klick bort
+            utan att knuffa ned skrivboxarna under skärmkanten. */}
+        <div
+          className={`flex flex-col gap-3 ${
+            hasScenarioIntro ? 'lg:grid lg:grid-cols-2 lg:items-start lg:gap-4' : ''
+          } ${on('laget')}`}
+        >
+          {hasScenarioIntro && (
+            <details
+              open={scenarioOpen}
+              onToggle={(event) => setScenarioOpen(event.currentTarget.open)}
+              className="panel px-4 py-2.5"
+            >
+              <summary className="flex cursor-pointer items-center justify-between gap-2 font-mono text-sm font-bold tracking-wider text-accent uppercase">
+                <span>Analysfrågan &amp; bakgrund</span>
+                <span className="text-xs font-normal text-muted" aria-hidden="true">
+                  {scenarioOpen ? 'Dölj ▴' : 'Visa ▾'}
+                </span>
+              </summary>
+              <div className="mt-3 space-y-3 border-t border-line pt-3">
+                {scenario.question && (
+                  <p className="text-lg leading-snug wrap-anywhere text-ink">{scenario.question}</p>
+                )}
+                {scenario.time_scale && (
+                  <p className="font-mono text-sm text-muted">
+                    <strong className="text-ink">Tidsram:</strong> {scenario.time_scale}
+                  </p>
+                )}
+                {scenario.background && <Background text={scenario.background} startOpen />}
+              </div>
+            </details>
+          )}
+          <HowToPlay forPlayer startOpen={false} mode={scenario.mode} />
+        </div>
+
+        {/* 3. Kompakt stegrad på bred skärm (på mobilen står uppgiften i sidhuvudet). */}
+        {!finished && (
+          <div className="contents max-lg:hidden">
+            <TurnStepper phase={phaseOf(scenario)} instruction={task} />
+          </div>
+        )}
 
         {finished && (
           <Feature name="reflections">
@@ -197,46 +237,31 @@ function PlayerGame({ actorId, scenarioId, readOnly = false }) {
           </Feature>
         )}
 
-        {(scenario.question || scenario.time_scale || scenario.background) && (
-          <div className={on('laget')}>
-            {scenario.question ? (
-              <Question text={scenario.question}>
-                {scenario.time_scale && (
-                  <p className="mt-2 font-mono text-sm text-muted">
-                    <strong className="text-ink">Tidsram:</strong> {scenario.time_scale}
-                  </p>
-                )}
-                {scenario.background && <Background text={scenario.background} />}
-              </Question>
-            ) : (
-              <div className="panel px-6 py-4">
-                {scenario.time_scale && (
-                  <p className="font-mono text-sm text-muted">
-                    <strong className="text-ink">Tidsram:</strong> {scenario.time_scale}
-                  </p>
-                )}
-                {scenario.background && <Background text={scenario.background} />}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* På mobilen står uppgiften i sidhuvudet i stället. contents gör att stegraden kan följa
-            med när sidan rullas. */}
-        {!finished && (
-          <div className="contents max-lg:hidden">
-            <Feature name="turn_steps">
-              <div className="-mb-6">
-                <SectionTitle>Steg i draget</SectionTitle>
-              </div>
-            </Feature>
-            <TurnStepper phase={phaseOf(scenario)} instruction={task} />
-          </div>
-        )}
-
+        {/* 4. Tvåkolumns-arbetsyta: vänster = det jag agerar på nu, höger = beslutsstöd. */}
         <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
           <div className={COLUMN}>
-            <section className={`max-lg:order-3 ${on('nu')}`}>
+            {turnEvents.length > 0 && (
+              <section className={`order-1 ${on('nu')}`}>
+                <SectionTitle>Nytt i draget</SectionTitle>
+                <GmEvents events={turnEvents} />
+              </section>
+            )}
+
+            {turnCards.length > 0 && (
+              <section className={`order-1 space-y-4 ${on('laget')}`}>
+                <SectionTitle>Händelsekort</SectionTitle>
+                {turnCards.map((card) => (
+                  <EventCard
+                    key={card.id}
+                    card={card}
+                    actors={scenario.actors}
+                    animate={news.includes(`card-${card.id}`)}
+                  />
+                ))}
+              </section>
+            )}
+
+            <section className={`${revealed ? 'order-3' : 'order-2'} ${on('nu')}`}>
               <SectionTitle>{readOnly ? 'Lagets drag' : 'Mitt drag'}</SectionTitle>
               <div className="panel space-y-6 p-4">
                 {ownActions.map((action) => (
@@ -300,7 +325,11 @@ function PlayerGame({ actorId, scenarioId, readOnly = false }) {
               </div>
             </section>
 
-            <section className={`max-lg:order-2 ${revealed ? on('nu') : 'max-lg:hidden'}`}>
+            {/* När handlingarna avslöjas lyfts de andras handlingar upp överst så att spelaren
+                direkt kan läsa dem och skriva motargument. */}
+            <section
+              className={`${revealed ? `order-2 ${on('nu')}` : 'order-4 max-lg:hidden'}`}
+            >
               <SectionTitle>De andras handlingar</SectionTitle>
               {!revealed && (
                 <p className="mb-3 text-muted">Visas när spelledaren visar alla samtidigt.</p>
@@ -343,9 +372,6 @@ function PlayerGame({ actorId, scenarioId, readOnly = false }) {
               )}
               {me.secret_goal && !scenario.goals_revealed && <SecretGoal goal={me.secret_goal} />}
               {me.secret_goal && scenario.goals_revealed && <GoalResult actor={me} />}
-              <div className="mt-4">
-                <SoundToggle />
-              </div>
             </section>
 
             {me.capabilities.length > 0 && (
@@ -353,42 +379,6 @@ function PlayerGame({ actorId, scenarioId, readOnly = false }) {
                 <SectionTitle>{readOnly ? 'Lagets förmågekort' : 'Mina förmågekort'}</SectionTitle>
                 <CapabilityHand cards={me.capabilities} showUses />
               </section>
-            )}
-
-            {turnEvents.length > 0 && (
-              <section className={`max-lg:order-1 ${on('nu')}`}>
-                <SectionTitle>Nytt i draget</SectionTitle>
-                <GmEvents events={turnEvents} />
-              </section>
-            )}
-
-            {turnCards.length > 0 && (
-              <section className={`space-y-4 ${on('laget')}`}>
-                <SectionTitle>Händelsekort</SectionTitle>
-                {turnCards.map((card) => (
-                  <EventCard
-                    key={card.id}
-                    card={card}
-                    actors={scenario.actors}
-                    animate={news.includes(`card-${card.id}`)}
-                  />
-                ))}
-              </section>
-            )}
-
-            <Feature name="facts">
-              <section className={on('laget')}>
-                <SectionTitle>Läget</SectionTitle>
-                <div className="panel p-5">
-                  <FactList facts={scenario.facts} turn={turn} />
-                </div>
-              </section>
-            </Feature>
-
-            {scenario.indicators.length > 0 && (
-              <div className={on('laget')}>
-                <IndicatorMeters indicators={scenario.indicators} turn={turn} />
-              </div>
             )}
 
             {!scenario.has_map && hasZones && (
@@ -419,6 +409,21 @@ function PlayerGame({ actorId, scenarioId, readOnly = false }) {
                   </p>
                 )}
               </section>
+            )}
+
+            <Feature name="facts">
+              <section className={`max-lg:order-2 ${on('laget')}`}>
+                <SectionTitle>Läget</SectionTitle>
+                <div className="panel p-5">
+                  <FactList facts={scenario.facts} turn={turn} />
+                </div>
+              </section>
+            </Feature>
+
+            {scenario.indicators.length > 0 && (
+              <div className={`max-lg:order-3 ${on('laget')}`}>
+                <IndicatorMeters indicators={scenario.indicators} turn={turn} />
+              </div>
             )}
           </div>
         </div>
