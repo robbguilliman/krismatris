@@ -160,6 +160,11 @@ function ActionCard({
               wishedIds={action.chosen_capability_ids}
               cardEffect={cardEffect}
               mutualPartner={coord?.mutual ? coord.target : null}
+              mutualPartnerAction={
+                coord?.mutual
+                  ? (turnActions.find((item) => item.actor_id === coord.target.id) ?? null)
+                  : null
+              }
               onAdjudicate={(strong) => onAdjudicate(action.id, strong)}
               onLock={(strong) => tools.onLock(action.id, strong)}
               onUnlock={() => tools.onUnlock(action.id)}

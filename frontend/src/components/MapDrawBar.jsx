@@ -57,7 +57,7 @@ function MapDrawBar({
 
       {tool !== 'erase' && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <div role="group" aria-label="Färg" className="flex items-center gap-1.5">
+          <div role="group" aria-label="Färg" className="flex items-center gap-1">
             {DRAW_COLORS.map((swatch) => {
               const active = swatch.hex === color
               return (
@@ -68,11 +68,17 @@ function MapDrawBar({
                   aria-label={swatch.name}
                   aria-pressed={active}
                   onClick={() => onColor(swatch.hex)}
-                  style={{ backgroundColor: swatch.hex }}
-                  className={`size-5 rounded-full border-2 transition-transform ${
-                    active ? 'scale-110 border-white' : 'border-night opacity-75 hover:opacity-100'
-                  }`}
-                />
+                  className="flex size-8 items-center justify-center rounded-full"
+                >
+                  <span
+                    style={{ backgroundColor: swatch.hex }}
+                    className={`block size-5 rounded-full border-2 transition-transform ${
+                      active
+                        ? 'scale-110 border-white'
+                        : 'border-night opacity-75 hover:opacity-100'
+                    }`}
+                  />
+                </button>
               )
             })}
           </div>

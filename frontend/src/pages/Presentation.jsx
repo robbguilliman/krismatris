@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getDeck } from '../api.js'
 import DeckSlide from '../components/DeckSlide.jsx'
+import {
+  openPresentationChannel,
+  PRESENTATION_RETURN_KEY,
+} from '../components/presentationChannel.js'
 
 const NEXT_KEYS = ['ArrowRight', 'ArrowDown', 'PageDown', ' ']
 const BACK_KEYS = ['ArrowLeft', 'ArrowUp', 'PageUp']
@@ -25,7 +29,35 @@ function Presentation({ scenarioId, include }) {
 
   const close = useCallback(() => {
     if (document.fullscreenElement) document.exitFullscreen()
+    const fromProjector = sessionStorage.getItem(PRESENTATION_RETURN_KEY) === 'projector'
+    if (fromProjector) {
+      sessionStorage.removeItem(PRESENTATION_RETURN_KEY)
+      window.location.hash = `#/scenarios/${scenarioId}/projector`
+      return
+    }
     window.location.hash = `#/scenarios/${scenarioId}/report`
+  }, [scenarioId])
+
+  // Om presentationen körs i projektorfönstret kan spelledaren skicka nya källor direkt hit.
+  useEffect(() => {
+    if (sessionStorage.getItem(PRESENTATION_RETURN_KEY) !== 'projector') return undefined
+    const channel = openPresentationChannel()
+    if (!channel) return undefined
+    channel.onmessage = (event) => {
+      const msg = event.data
+      if (!msg || String(msg.scenarioId) !== String(scenarioId)) return
+      if (msg.type === 'ping') {
+        channel.postMessage({ type: 'pong', scenarioId })
+      } else if (msg.type === 'present' && msg.include) {
+        channel.postMessage({ type: 'ack', scenarioId })
+        window.location.hash = `#/scenarios/${scenarioId}/presentation/${msg.include}`
+      }
+    }
+    channel.postMessage({ type: 'pong', scenarioId })
+    return () => {
+      channel.postMessage({ type: 'bye', scenarioId })
+      channel.close()
+    }
   }, [scenarioId])
 
   useEffect(() => {

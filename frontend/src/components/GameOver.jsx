@@ -6,7 +6,11 @@ function GameOver({ scenario }) {
   return (
     <section className="panel px-6 py-5" aria-live="polite">
       <p className="font-mono text-3xl font-bold text-accent">Spelet är slut.</p>
-      {asks && <p className="mt-2 text-xl">Svara på frågorna på er egen skärm.</p>}
+      {asks ? (
+        <p className="mt-2 text-xl">Svara på frågorna på er egen skärm.</p>
+      ) : (
+        <p className="mt-2 text-xl text-muted">Efterhandsanalysen visas snart på projektorn.</p>
+      )}
     </section>
   )
 }

@@ -47,6 +47,7 @@ function AdjudicateForm({
   wishedIds,
   cardEffect,
   mutualPartner = null,
+  mutualPartnerAction = null,
   onAdjudicate,
   onLock,
   onUnlock,
@@ -162,6 +163,12 @@ function AdjudicateForm({
               Båda valde varandra i draget. Bocka i om handlingarna faktiskt drar åt samma håll i
               sak.
             </span>
+            {mutualPartnerAction?.description && (
+              <span className="mt-1.5 block whitespace-pre-line border-l-2 border-emerald-400/60 pl-2 text-xs text-ink">
+                <strong className="font-mono text-emerald-300">{mutualPartner.name}s handling:</strong>{' '}
+                {mutualPartnerAction.description}
+              </span>
+            )}
           </span>
         </label>
       )}

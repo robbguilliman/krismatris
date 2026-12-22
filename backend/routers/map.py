@@ -22,6 +22,7 @@ from queries import (
     fetch_decided_ids,
     fetch_scenario,
     fetch_token,
+    fetch_turn_actions,
     fetch_zones,
     has_map,
 )
@@ -131,8 +132,15 @@ def update_token(token_id: int, update: TokenUpdate) -> Token:
         scenario = fetch_scenario(connection, token["scenario_id"])
         # Uppställning: innan spelets första handling är sparad får allt flyttas fritt.
         setup = not fetch_actions(connection, scenario["id"])
+        # I steg 1 (Läget) innan någon handling lagts i det nya draget får neutrala markörer
+        # (t.ex. drivande olja eller väghinder från händelsekort) flyttas utan regelbrott.
+        neutral_situation = (
+            token["actor_id"] is None
+            and update.action_id is None
+            and not fetch_turn_actions(connection, scenario["id"], scenario["current_turn"])
+        )
         rules = RuleCheck(update)
-        if not setup or update.action_id is not None:
+        if (not setup and not neutral_situation) or update.action_id is not None:
             decided_ids = fetch_decided_ids(connection, scenario)
             require_move_action(decided_ids, update.action_id)
             rules.check(require_move_allowed, decided_ids)

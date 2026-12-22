@@ -33,6 +33,7 @@ import { withLabels } from '../components/moveLabels.js'
 function Report({ scenarioId }) {
   const [report, setReport] = useState(null) // null = inte hämtat än
   const [aiStatus, setAiStatus] = useState(null) // bara till AI-analysen
+  const [unsavedConclusions, setUnsavedConclusions] = useState(false)
   const [error, setError] = useState(null)
 
   useEffect(() => {
@@ -210,6 +211,7 @@ function Report({ scenarioId }) {
             label="Vad säger spelet om analysfrågan?"
             button="Spara slutsatser"
             conclusions={scenario.conclusions}
+            onDirtyChange={setUnsavedConclusions}
             onSave={(conclusions) => updateScenario(scenarioId, { conclusions })}
           >
             {(text, addLine) =>
@@ -242,6 +244,7 @@ function Report({ scenarioId }) {
           <DeckPanel
             report={report}
             hasAnalysis={Boolean(aiStatus?.analysis.some(({ status }) => status === 'godkänd'))}
+            hasUnsavedConclusions={unsavedConclusions}
           />
         </section>
       </main>

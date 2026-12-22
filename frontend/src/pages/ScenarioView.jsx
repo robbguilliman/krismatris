@@ -671,17 +671,19 @@ function ScenarioView({ scenarioId }) {
                     <div className="mb-3 flex items-center justify-between gap-3">
                       <h2 className="font-mono font-bold">Karta</h2>
                       <div className="flex items-center gap-2">
-                        <Button
-                          secondary={!drawingMap}
-                          type="button"
-                          onClick={() => {
-                            const next = !drawingMap
-                            setDrawingMap(next)
-                            if (next) setSelection(null)
-                          }}
-                        >
-                          {drawingMap ? 'Avsluta ritning' : 'Rita'}
-                        </Button>
+                        {!drawingMap && (
+                          <Button
+                            secondary
+                            type="button"
+                            onClick={() => {
+                              setDrawingMap(true)
+                              setSelection(null)
+                              setBigMap(true)
+                            }}
+                          >
+                            Rita
+                          </Button>
+                        )}
                         <div className="max-lg:hidden">
                           <Button
                             secondary
@@ -707,6 +709,7 @@ function ScenarioView({ scenarioId }) {
                       zoneHelp
                       compact={!enlarged}
                       moveRule={moveRule}
+                      neutralOpen={turnActions.length === 0}
                       selection={selection}
                       onSelect={setSelection}
                       actors={scenario.actors}

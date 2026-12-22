@@ -46,6 +46,7 @@ function Map({
   zoneHelp = false,
   compact = false,
   moveRule,
+  neutralOpen = false,
   selection = null,
   ownActorId,
   onSelect,
@@ -75,11 +76,22 @@ function Map({
   const selectedId = selection?.tokenId ?? null
   const selected = tokens.find((token) => token.id === selectedId)
   const locked = moveRule === 'locked'
+  const isTokenLocked = (token) => locked && !(neutralOpen && token.actor_id === null)
   const onlyBig = compact ? 'lg:hidden' : ''
   const canDraw = Boolean(onCreateAnnotation)
   const isDrawing = canDraw && drawing
   const activeRatio = mapImageId ? mapRatio : 1.25
   const annotationsVisible = isDrawing || showAnnotations
+
+  // Escape avslutar ritläget så spelledaren inte råkar rita när hen vill flytta markörer.
+  useEffect(() => {
+    if (!isDrawing) return undefined
+    const onKey = (event) => {
+      if (event.key === 'Escape') onDrawingChange?.(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [isDrawing, onDrawingChange])
 
   function handleImageRatio(ratio) {
     setMapRatio(ratio)
@@ -202,7 +214,7 @@ function Map({
   }
 
   function handleGrab(event, token) {
-    if (isDrawing || event.button !== 0 || locked) return // bara vänster knapp, och bara när flytt är tillåten
+    if (isDrawing || event.button !== 0 || isTokenLocked(token)) return // bara vänster knapp, och bara när flytt är tillåten
     event.currentTarget.setPointerCapture(event.pointerId) // följ pekaren även utanför markören
     grab.current = { token, startX: event.clientX, startY: event.clientY, moved: false }
   }
@@ -245,7 +257,7 @@ function Map({
     const wasDragged = grab.current?.moved
     grab.current = null
     if (wasDragged) return // webbläsaren skickar ett klick även efter ett drag
-    if (locked && selectedId === null) {
+    if (isTokenLocked(token) && selectedId === null) {
       setRadarId(token.id === radarId ? null : token.id)
       return
     }
@@ -327,7 +339,7 @@ function Map({
             near={!isDrawing && near.includes(token)}
             own={ownActorId !== undefined && token.actor_id === ownActorId}
             dragging={drag?.id === token.id}
-            locked={locked || isDrawing}
+            locked={isTokenLocked(token) || isDrawing}
             clickThrough={isDrawing || (Boolean(selected) && token.id !== selectedId)}
             onSelect={!isDrawing && onMoveToken ? () => handleSelect(token) : undefined}
             dragHandlers={
@@ -365,6 +377,11 @@ function Map({
             <strong className="font-mono text-accent">Kartan:</strong>{' '}
             {MOVE_ADVICE[moveRule]}
           </p>
+          {moveRule === 'locked' && neutralOpen && (
+            <p className="text-sm text-muted">
+              Neutrala markörer kan flyttas redan i lägessteget (till exempel vid händelsekort).
+            </p>
+          )}
           {moveRule === 'open' && (
             <p className="text-sm text-muted">
               Använd knappen Flytta markör på handlingen, så sparas flytten där. Spelledaren avgör

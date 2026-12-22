@@ -1,8 +1,12 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { getDeck, getDeckFile } from '../api.js'
 import Button from './Button.jsx'
 import MethodNote from './MethodNote.jsx'
 import PrintDeck from './PrintDeck.jsx'
+import {
+  openPresentationChannel,
+  PRESENTATION_RETURN_KEY,
+} from './presentationChannel.js'
 import { fileName, saveFile } from './saveFile.js'
 
 // Källorna som går att ta med, i den ordning de visas. Nycklarna skickas till servern som include.
@@ -14,22 +18,42 @@ const CONTENTS = [
 
 // Visar och sparar efterhandsanalysen som bilder. Alla format har samma bilder.
 // hasAnalysis är sant när minst en del av AI-analysen är godkänd.
-function DeckPanel({ report, hasAnalysis }) {
+function DeckPanel({ report, hasAnalysis, hasUnsavedConclusions = false }) {
   const { scenario } = report
-  const [chosen, setChosen] = useState(['data'])
+  // Alla tillgängliga källor är ikryssade som standard; bara det spelledaren bockar av utesluts.
+  const [unchecked, setUnchecked] = useState([])
+  const [projectorReady, setProjectorReady] = useState(false)
+  const [sentToProjector, setSentToProjector] = useState(false)
   const available = {
     data: true,
     players: scenario.goals_revealed && report.reflections.some(({ excluded }) => !excluded),
     ai: hasAnalysis,
   }
-  const include = CONTENTS.map(([key]) => key)
-    .filter((key) => available[key] && chosen.includes(key))
-    .join(',')
+  const isChecked = (key) => available[key] && !unchecked.includes(key)
+  const include = CONTENTS.map(([key]) => key).filter(isChecked).join(',')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [printing, setPrinting] = useState(null) // leken som skrivs ut
   const [noteOpen, setNoteOpen] = useState(false)
   const hasInsights = report.turns.some(({ insights }) => insights.length > 0)
+
+  // Upptäck om projektorfönstret är öppet i samma webbläsare så Presentera kan visa bilderna där.
+  useEffect(() => {
+    const channel = openPresentationChannel()
+    if (!channel) return undefined
+    channel.onmessage = (event) => {
+      const msg = event.data
+      if (!msg || String(msg.scenarioId) !== String(scenario.id)) return
+      if (msg.type === 'pong' || msg.type === 'ack') setProjectorReady(true)
+      if (msg.type === 'ack') setSentToProjector(true)
+      if (msg.type === 'bye') {
+        setProjectorReady(false)
+        setSentToProjector(false)
+      }
+    }
+    channel.postMessage({ type: 'ping', scenarioId: scenario.id })
+    return () => channel.close()
+  }, [scenario.id])
 
   async function run(work) {
     setBusy(true)
@@ -43,9 +67,37 @@ function DeckPanel({ report, hasAnalysis }) {
   }
 
   // Webbläsaren tillåter bara helskärm direkt vid ett klick. Nekas det visas bilderna i fönstret.
-  function present() {
+  function presentHere() {
+    sessionStorage.removeItem(PRESENTATION_RETURN_KEY)
     document.documentElement.requestFullscreen?.().catch(() => {})
     window.location.hash = `#/scenarios/${scenario.id}/presentation/${include}`
+  }
+
+  function present() {
+    if (!projectorReady) {
+      presentHere()
+      return
+    }
+    const channel = openPresentationChannel()
+    if (!channel) {
+      presentHere()
+      return
+    }
+    let acknowledged = false
+    channel.onmessage = (event) => {
+      if (event.data?.type === 'ack' && String(event.data.scenarioId) === String(scenario.id)) {
+        acknowledged = true
+        setSentToProjector(true)
+        channel.close()
+      }
+    }
+    channel.postMessage({ type: 'present', scenarioId: scenario.id, include })
+    setTimeout(() => {
+      if (acknowledged) return
+      channel.close()
+      setProjectorReady(false)
+      presentHere()
+    }, 180)
   }
 
   const download = (ending) =>
@@ -54,7 +106,7 @@ function DeckPanel({ report, hasAnalysis }) {
       saveFile(fileName(`${scenario.title} analys`, ending), file, file.type)
     })
 
-  const closePrint = useCallback(() => setPrinting(null), [])
+  const closePrint = useCallback(() => setPrinting(null), [setPrinting])
 
   return (
     <div className="panel space-y-4 p-5">
@@ -67,11 +119,11 @@ function DeckPanel({ report, hasAnalysis }) {
           >
             <input
               type="checkbox"
-              checked={available[key] && chosen.includes(key)}
+              checked={isChecked(key)}
               disabled={!available[key]}
               onChange={() =>
-                setChosen(
-                  chosen.includes(key) ? chosen.filter((other) => other !== key) : [...chosen, key],
+                setUnchecked((old) =>
+                  old.includes(key) ? old.filter((other) => other !== key) : [...old, key],
                 )
               }
               className="size-4 accent-accent"
@@ -95,10 +147,21 @@ function DeckPanel({ report, hasAnalysis }) {
           </p>
         )}
       </fieldset>
+      {hasUnsavedConclusions && (
+        <p role="alert" className="border border-amber-400/70 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
+          Du har osparade slutsatser. Klicka på <strong>Spara slutsatser</strong> ovan innan du
+          presenterar eller exporterar om de ska komma med.
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         <Button type="button" disabled={!include} onClick={present}>
-          Presentera
+          {projectorReady ? 'Presentera på projektorn' : 'Presentera'}
         </Button>
+        {projectorReady && (
+          <Button secondary type="button" disabled={!include} onClick={presentHere}>
+            Visa här i stället
+          </Button>
+        )}
         <Button
           secondary
           type="button"
@@ -114,6 +177,12 @@ function DeckPanel({ report, hasAnalysis }) {
           Ladda ner Markdown
         </Button>
       </div>
+      {sentToProjector && (
+        <p role="status" className="text-sm text-emerald-300">
+          Bilderna visas nu i projektorfönstret. Ändrar du källorna ovan, klicka på Presentera på
+          projektorn igen för att uppdatera.
+        </p>
+      )}
       <div className="space-y-1 text-sm text-muted">
         <p>
           Alla format har samma bilder, och varje bild visar sin källa. Argumenten står i anteckningarna i PowerPoint och Markdown.

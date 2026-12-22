@@ -5,6 +5,20 @@ html.projector {
   font-size: 140%; /* resten av appen har 112.5% */
 }
 
+/* Skala upp kartetiketter på projektorn så de går att läsa längst bak i rummet. */
+html.projector .token-label {
+  font-size: 15px;
+  line-height: 1.25;
+  max-width: none;
+  padding: 2px 6px;
+}
+
+html.projector .annotation-label {
+  font-size: 14px;
+  line-height: 1.25;
+  padding: 2px 6px;
+}
+
 /* Temats färger. Varje namn blir Tailwind-klasser, till exempel bg-panel och text-accent.
    Turkos är appens egen färg. Blått, gult, grönt och rött är sparade till aktörer och stämplar. */
 @theme {

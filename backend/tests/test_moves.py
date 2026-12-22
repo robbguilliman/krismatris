@@ -144,3 +144,20 @@ def test_reset_clears_moves_and_opens_setup() -> None:
     reset(1)
     assert get_scenario(1, GM).moves == []
     assert move(HARBOUR).y == 85
+
+
+def test_neutral_token_can_move_in_step_1_of_next_turn() -> None:
+    """I steg 1 (Läget) av drag 2+ får neutrala markörer flyttas utan regelbrott, t.ex. vid händelsekort."""
+    for action_id in add_actions():
+        decide(action_id)
+    next_turn(1)
+    # Aktörsmarkörer är fortfarande låsta, men neutral markör får flyttas och loggas i drag 2.
+    assert_refused(NORTH, None, "efter att en handling har avgjorts", 409)
+    moved = update_token(token_id("Strömavbrott (norr)"), TokenUpdate(**HARBOUR))
+    assert moved.y == 85
+    moves = get_scenario(1, GM).moves
+    assert len(moves) == 1 and moves[0].turn == 2 and moves[0].action_id is None
+    # Så snart dragets handlingar börjat läggas följer neutrala markörer vanliga flyttregeln igen.
+    add_actions()
+    with pytest.raises(HTTPException):
+        update_token(token_id("Strömavbrott (norr)"), TokenUpdate(**NORTH))

@@ -19,7 +19,7 @@ export const FEATURES = {
   action_items: ['grund', 'full'], // åtgärdslistan
   odds: ['grund', 'full'], // bilden Gick mot oddsen
   turn_steps: ['full'], // stegraden. Utan den visas en enda rad om draget
-  public_timeline: ['grund'], // tidslinjen på projektorn och hos spelarna
+  public_timeline: ['grund', 'full'], // tidslinjen på projektorn och hos spelarna
 }
 
 // Lägena i den ordning de visas, med det som skiljer dem åt.
