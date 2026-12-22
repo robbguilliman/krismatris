@@ -384,9 +384,10 @@ def create_scenario_from_package(
     scenario_id = connection.execute(
         """INSERT INTO scenarios
                (title, background, question, time_scale, ai_background, ai_criteria,
-                map_template, map_image_id, map_overlay, mode, start_mode)
+                map_template, map_image_id, map_overlay, mode, start_mode, scribe_code)
            VALUES (:title, :background, :question, :time_scale, :ai_background, :ai_criteria,
-                   :map_template, :map_image_id, :map_overlay, :default_mode, :default_mode)""",
+                   :map_template, :map_image_id, :map_overlay, :default_mode, :default_mode,
+                   :scribe_code)""",
         package.model_dump(
             include={
                 "title",
@@ -400,7 +401,8 @@ def create_scenario_from_package(
                 "map_overlay",
                 "default_mode",
             }
-        ),
+        )
+        | {"scribe_code": new_access_code()},
     ).lastrowid
     zones = package.placed_zones()
     insert_zones(connection, scenario_id, zones)

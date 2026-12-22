@@ -161,6 +161,7 @@ def update_action(action_id: int, update: ActionUpdate, role: CurrentRole) -> Ac
     changes = update.model_dump(exclude_unset=True)  # bara fälten som skickades in
     with open_db() as connection:
         action = fetch_action(connection, action_id)
+        require_own_scenario(role, action["scenario_id"])
         require_own_actor(role, action["actor_id"])
         require_gm_fields(role, changes.keys())
         require_not_lapsed(action)
@@ -241,9 +242,10 @@ def delete_counter(counter_id: int, role: CurrentRole) -> PlayerCounter:
     """Den som skrev eller spelledaren tar bort ett motargument innan handlingen är avgjord."""
     with open_db() as connection:
         row = fetch_counter(connection, counter_id)
+        action = fetch_action(connection, row["action_id"])
+        require_own_scenario(role, action["scenario_id"])
         if not owns_actor(role, row["actor_id"]):
             raise HTTPException(status_code=403, detail="Motargumentet är skrivet av någon annan")
-        action = fetch_action(connection, row["action_id"])
         if is_adjudicated(action):
             raise HTTPException(status_code=400, detail="Handlingen är redan avgjord")
         counters = fetch_counters(connection, action["id"])

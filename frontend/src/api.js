@@ -102,8 +102,9 @@ async function readError(response) {
 // Vem koden hör till. Fel kod ger ett fel med status 401, utan dialog.
 export const getMe = (code) => send('/me', 'GET', undefined, code)
 
-// Spelarlänkarna och datorns adresser. Bara för spelledaren.
+// Spelarlänkarna, sekreterarlänken och datorns adresser. Bara för spelledaren.
 export const getInvites = (scenarioId) => request(`/scenarios/${scenarioId}/invites`)
+export const getScribeInvite = (scenarioId) => request(`/scenarios/${scenarioId}/scribe-invite`)
 // En QR-kod som { size, path }. Den ritas på datorn, ingen extern tjänst får länken.
 export const createQr = (text) => request('/qr', 'POST', { text })
 export const getNetwork = () => request('/network')
@@ -133,6 +134,49 @@ export const createCounter = (actionId, text) =>
   sendAsPlayer(`/actions/${actionId}/counters`, 'POST', { text })
 
 export const deleteOwnCounter = (id) => sendAsPlayer(`/counters/${id}`, 'DELETE')
+
+// Sekreterarvyn (servant). Skickar sekreterarens kod och öppnar aldrig spelledardialogen
+// eller "Gör ändå".
+export const getScribeScenario = (id) => sendAsPlayer(`/scenarios/${id}`, 'GET')
+export const getScribeReport = (id) => sendAsPlayer(`/scenarios/${id}/report`, 'GET')
+export const saveScribeConclusions = (id, conclusions) =>
+  sendAsPlayer(`/scenarios/${id}`, 'PATCH', { conclusions })
+export const moveScribeToken = (tokenId, position) =>
+  sendAsPlayer(`/tokens/${tokenId}`, 'PATCH', position)
+export const confirmScribeToken = (tokenId) => sendAsPlayer(`/tokens/${tokenId}/confirm`, 'POST')
+export const hideScribeToken = (tokenId) => sendAsPlayer(`/tokens/${tokenId}/hide`, 'POST')
+export const createScribeAnnotation = (scenarioId, annotation) =>
+  sendAsPlayer(`/scenarios/${scenarioId}/annotations`, 'POST', annotation)
+export const deleteScribeAnnotation = (annotationId) =>
+  sendAsPlayer(`/annotations/${annotationId}`, 'DELETE')
+export const clearScribeAnnotations = (scenarioId) =>
+  sendAsPlayer(`/scenarios/${scenarioId}/annotations`, 'DELETE')
+export const createScribeFact = (scenarioId, fact) =>
+  sendAsPlayer(`/scenarios/${scenarioId}/facts`, 'POST', fact)
+export const revokeScribeFact = (factId, actionId = null) =>
+  sendAsPlayer(`/facts/${factId}/revoke`, 'POST', { action_id: actionId })
+export const restoreScribeFact = (factId) => sendAsPlayer(`/facts/${factId}/restore`, 'POST')
+export const deleteScribeFact = (factId) => sendAsPlayer(`/facts/${factId}`, 'DELETE')
+export const changeScribeIndicator = (indicatorId, change) =>
+  sendAsPlayer(`/indicators/${indicatorId}/changes`, 'POST', change)
+export const deleteScribeIndicatorChange = (changeId) =>
+  sendAsPlayer(`/indicator-changes/${changeId}`, 'DELETE')
+export const createScribeInsight = (scenarioId, insight) =>
+  sendAsPlayer(`/scenarios/${scenarioId}/insights`, 'POST', insight)
+export const updateScribeInsight = (insightId, changes) =>
+  sendAsPlayer(`/insights/${insightId}`, 'PATCH', changes)
+export const deleteScribeInsight = (insightId) => sendAsPlayer(`/insights/${insightId}`, 'DELETE')
+export const createScribeNote = (scenarioId, text) =>
+  sendAsPlayer(`/scenarios/${scenarioId}/notes`, 'POST', { text })
+export const updateScribeNote = (noteId, text) =>
+  sendAsPlayer(`/notes/${noteId}`, 'PATCH', { text })
+export const deleteScribeNote = (noteId) => sendAsPlayer(`/notes/${noteId}`, 'DELETE')
+export const createScribeActionItem = (scenarioId, item) =>
+  sendAsPlayer(`/scenarios/${scenarioId}/action-items`, 'POST', item)
+export const updateScribeActionItem = (itemId, fields) =>
+  sendAsPlayer(`/action-items/${itemId}`, 'PATCH', fields)
+export const deleteScribeActionItem = (itemId) =>
+  sendAsPlayer(`/action-items/${itemId}`, 'DELETE')
 
 // Vem som har svarat efter spelet, och spelarens eget svar. Spelledarvyn frågar ofta, så anropet öppnar
 // aldrig dialogen för koden.

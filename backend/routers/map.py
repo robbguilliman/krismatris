@@ -28,7 +28,7 @@ from queries import (
     fetch_zones,
     has_map,
 )
-from roles import GM_ONLY
+from roles import FACILITATORS, GM_ONLY, CurrentRole, require_own_scenario
 from rules import (
     RuleCheck,
     log_intervention,
@@ -137,11 +137,12 @@ def create_token(scenario_id: int, token: TokenCreate) -> Token:
         return Token(**fetch_token(connection, token_id))
 
 
-@router.patch("/api/tokens/{token_id}", dependencies=GM_ONLY)
-def update_token(token_id: int, update: TokenUpdate) -> Token:
+@router.patch("/api/tokens/{token_id}", dependencies=FACILITATORS)
+def update_token(token_id: int, update: TokenUpdate, role: CurrentRole) -> Token:
     """Flyttar en markör på kartan. Byter den zon efter uppställningen loggas det."""
     with open_db() as connection:
         token = fetch_token(connection, token_id)
+        require_own_scenario(role, token["scenario_id"])
         scenario = fetch_scenario(connection, token["scenario_id"])
         # Uppställning: innan spelets första handling är sparad får allt flyttas fritt.
         setup = not fetch_actions(connection, scenario["id"])
@@ -152,7 +153,7 @@ def update_token(token_id: int, update: TokenUpdate) -> Token:
             and update.action_id is None
             and not fetch_turn_actions(connection, scenario["id"], scenario["current_turn"])
         )
-        rules = RuleCheck(update)
+        rules = RuleCheck(update, role)
         if (not setup and not neutral_situation) or update.action_id is not None:
             decided_ids = fetch_decided_ids(connection, scenario)
             require_move_action(decided_ids, update.action_id)
@@ -183,21 +184,22 @@ def update_token(token_id: int, update: TokenUpdate) -> Token:
         return Token(**fetch_token(connection, token_id))
 
 
-@router.post("/api/tokens/{token_id}/confirm", dependencies=GM_ONLY)
-def confirm_token(token_id: int) -> Token:
+@router.post("/api/tokens/{token_id}/confirm", dependencies=FACILITATORS)
+def confirm_token(token_id: int, role: CurrentRole) -> Token:
     """Visar markören, och dess tidigare förflyttningar, för alla."""
-    return set_confirmed(token_id, True)
+    return set_confirmed(token_id, True, role)
 
 
-@router.post("/api/tokens/{token_id}/hide", dependencies=GM_ONLY)
-def hide_token(token_id: int) -> Token:
-    """Döljer markören för alla utom spelledaren och ägaren."""
-    return set_confirmed(token_id, False)
+@router.post("/api/tokens/{token_id}/hide", dependencies=FACILITATORS)
+def hide_token(token_id: int, role: CurrentRole) -> Token:
+    """Döljer markören för alla utom spelledaren, sekreteraren och ägaren."""
+    return set_confirmed(token_id, False, role)
 
 
-def set_confirmed(token_id: int, confirmed: bool) -> Token:
+def set_confirmed(token_id: int, confirmed: bool, role: CurrentRole) -> Token:
     with open_db() as connection:
         token = fetch_token(connection, token_id)
+        require_own_scenario(role, token["scenario_id"])
         if not confirmed:
             require_feature(fetch_scenario(connection, token["scenario_id"]), "hidden_tokens")
         connection.execute("UPDATE tokens SET confirmed = ? WHERE id = ?", (confirmed, token_id))
@@ -205,9 +207,12 @@ def set_confirmed(token_id: int, confirmed: bool) -> Token:
         return Token(**fetch_token(connection, token_id))
 
 
-@router.post("/api/scenarios/{scenario_id}/annotations", status_code=201, dependencies=GM_ONLY)
-def create_annotation(scenario_id: int, annotation: MapAnnotationCreate) -> MapAnnotation:
+@router.post("/api/scenarios/{scenario_id}/annotations", status_code=201, dependencies=FACILITATORS)
+def create_annotation(
+    scenario_id: int, annotation: MapAnnotationCreate, role: CurrentRole
+) -> MapAnnotation:
     """agy: Sparar en taktisk ritning (pil, linje, område eller kryss) på kartan."""
+    require_own_scenario(role, scenario_id)
     with open_db() as connection:
         scenario = fetch_scenario(connection, scenario_id)
         if not has_map(connection, scenario_id):
@@ -240,20 +245,22 @@ def create_annotation(scenario_id: int, annotation: MapAnnotationCreate) -> MapA
         return MapAnnotation(**fetch_annotation(connection, cursor.lastrowid))
 
 
-@router.delete("/api/annotations/{annotation_id}", dependencies=GM_ONLY)
-def delete_annotation(annotation_id: int) -> MapAnnotation:
+@router.delete("/api/annotations/{annotation_id}", dependencies=FACILITATORS)
+def delete_annotation(annotation_id: int, role: CurrentRole) -> MapAnnotation:
     """agy: Tar bort en enskild kartritning."""
     with open_db() as connection:
         row = fetch_annotation(connection, annotation_id)
+        require_own_scenario(role, row["scenario_id"])
         deleted = MapAnnotation(**row)
         connection.execute("DELETE FROM map_annotations WHERE id = ?", (annotation_id,))
         mark_changed(connection, deleted.scenario_id)
         return deleted
 
 
-@router.delete("/api/scenarios/{scenario_id}/annotations", dependencies=GM_ONLY)
-def clear_annotations(scenario_id: int) -> list[MapAnnotation]:
+@router.delete("/api/scenarios/{scenario_id}/annotations", dependencies=FACILITATORS)
+def clear_annotations(scenario_id: int, role: CurrentRole) -> list[MapAnnotation]:
     """agy: Rensar alla kartritningar i omgången."""
+    require_own_scenario(role, scenario_id)
     with open_db() as connection:
         fetch_scenario(connection, scenario_id)
         connection.execute("DELETE FROM map_annotations WHERE scenario_id = ?", (scenario_id,))

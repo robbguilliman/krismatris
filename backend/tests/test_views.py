@@ -151,8 +151,8 @@ def add_action(actor_id: int) -> int:
 
 
 def add_secrets() -> None:
-    create_note(1, GmNoteFields(text="Hemlig anteckning"))
-    create_insight(1, InsightCreate(kind="risk", text="Hemlig insikt"))
+    create_note(1, GmNoteFields(text="Hemlig anteckning"), GM)
+    create_insight(1, InsightCreate(kind="risk", text="Hemlig insikt"), GM)
 
 
 def test_projector_never_gets_hidden_fields() -> None:
@@ -287,26 +287,26 @@ def test_every_change_raises_the_revision(monkeypatch: pytest.MonkeyPatch) -> No
         (create_capability, own, lambda: create_capability(own, 5, card)),
         (create_indicator, own, lambda: create_indicator(own, indicator)),
         (switch_to_full_mode, basic, lambda: switch_to_full_mode(basic, why)),
-        (update_scenario, 1, lambda: update_scenario(1, conclusions)),
-        (create_note, 1, lambda: create_note(1, note)),
-        (update_note, 1, lambda: update_note(1, note)),
-        (delete_note, 1, lambda: delete_note(1)),
+        (update_scenario, 1, lambda: update_scenario(1, conclusions, GM)),
+        (create_note, 1, lambda: create_note(1, note, GM)),
+        (update_note, 1, lambda: update_note(1, note, GM)),
+        (delete_note, 1, lambda: delete_note(1, GM)),
         (update_ai, 1, lambda: update_ai(1, AiUpdate(model="haiku"))),
         (draw_card, 1, lambda: draw_card(1)),
         (create_card, 1, lambda: create_card(1, CardCreate(title="Nytt", text="Text"))),
         (return_card, 1, lambda: return_card(get_scenario(1, GM).cards[0].id)),
-        (update_token, 1, lambda: update_token(1, TokenUpdate(x=1, y=1))),
-        (confirm_token, 1, lambda: confirm_token(5)),
-        (hide_token, 1, lambda: hide_token(5)),
+        (update_token, 1, lambda: update_token(1, TokenUpdate(x=1, y=1), GM)),
+        (confirm_token, 1, lambda: confirm_token(5, GM)),
+        (hide_token, 1, lambda: hide_token(5, GM)),
         (
             create_annotation,
             1,
             lambda: create_annotation(
-                1, MapAnnotationCreate(kind="arrow", x1=10, y1=10, x2=50, y2=50)
+                1, MapAnnotationCreate(kind="arrow", x1=10, y1=10, x2=50, y2=50), GM
             ),
         ),
-        (delete_annotation, 1, lambda: delete_annotation(1)),
-        (clear_annotations, 1, lambda: clear_annotations(1)),
+        (delete_annotation, 1, lambda: delete_annotation(1, GM)),
+        (clear_annotations, 1, lambda: clear_annotations(1, GM)),
         (create_action, 1, lambda: [add_action(actor_id) for actor_id in (1, 2, 3, 4)]),
         (reveal_actions, 1, lambda: reveal_actions(1)),
         (create_counter, 1, lambda: create_counter(2, objection, player)),
@@ -328,33 +328,33 @@ def test_every_change_raises_the_revision(monkeypatch: pytest.MonkeyPatch) -> No
         ),
         (create_token, 1, lambda: create_token(1, drone)),
         (create_event, 1, lambda: create_event(1, event)),
-        (create_insight, 1, lambda: create_insight(1, insight)),
-        (update_insight, 1, lambda: update_insight(1, InsightUpdate(kind="risk", text="Y"))),
-        (delete_insight, 1, lambda: delete_insight(1)),
-        (create_fact, 1, lambda: create_fact(1, FactCreate(text="Nytt"))),
-        (delete_fact, 1, lambda: delete_fact(4)),
-        (revoke_fact, 1, lambda: revoke_fact(2)),
-        (restore_fact, 1, lambda: restore_fact(2)),
-        (create_indicator_change, 1, lambda: create_indicator_change(1, step)),
-        (delete_indicator_change, 1, lambda: delete_indicator_change(1)),
+        (create_insight, 1, lambda: create_insight(1, insight, GM)),
+        (update_insight, 1, lambda: update_insight(1, InsightUpdate(kind="risk", text="Y"), GM)),
+        (delete_insight, 1, lambda: delete_insight(1, GM)),
+        (create_fact, 1, lambda: create_fact(1, FactCreate(text="Nytt"), GM)),
+        (delete_fact, 1, lambda: delete_fact(4, GM)),
+        (revoke_fact, 1, lambda: revoke_fact(2, GM)),
+        (restore_fact, 1, lambda: restore_fact(2, GM)),
+        (create_indicator_change, 1, lambda: create_indicator_change(1, step, GM)),
+        (delete_indicator_change, 1, lambda: delete_indicator_change(1, GM)),
         (next_turn, 1, finish_turn),
-        (update_scenario, 1, lambda: update_scenario(1, finished)),
+        (update_scenario, 1, lambda: update_scenario(1, finished, GM)),
         (save_reflection, 1, lambda: save_reflection(1, 1, reflection, player)),
         (reveal_goals, 1, lambda: reveal_goals(1)),
         (exclude_reflection, 1, lambda: exclude_reflection(1, ReflectionUpdate(excluded=True))),
         (
             create_action_item,
             1,
-            lambda: create_action_item(1, ActionItemCreate(text="X", owner_role="Y")),
+            lambda: create_action_item(1, ActionItemCreate(text="X", owner_role="Y"), GM),
         ),
-        (update_action_item, 1, lambda: update_action_item(1, item)),
-        (delete_action_item, 1, lambda: delete_action_item(1)),
+        (update_action_item, 1, lambda: update_action_item(1, item, GM)),
+        (delete_action_item, 1, lambda: delete_action_item(1, GM)),
         (
             update_actor,
             1,
             lambda: update_actor(1, ActorUpdate(goal_result="inte")),
         ),
-        (update_scenario, 1, lambda: update_scenario(1, finished)),
+        (update_scenario, 1, lambda: update_scenario(1, finished, GM)),
         (create_analysis, 1, lambda: create_analysis(1)),
         (update_analysis, 1, lambda: update_analysis(1, AnalysisUpdate(status="godkänd"))),
         (reset, 1, lambda: reset(1)),
@@ -390,7 +390,7 @@ def test_every_change_raises_the_revision(monkeypatch: pytest.MonkeyPatch) -> No
 
 
 def test_reading_does_not_change_the_revision() -> None:
-    create_fact(1, FactCreate(text="Nytt"))
+    create_fact(1, FactCreate(text="Nytt"), GM)
     revision = get_revision(1).revision
     assert projector().revision == get_scenario(1, GM).revision == revision
     get_report(1, GM)

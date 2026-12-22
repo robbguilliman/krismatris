@@ -7,8 +7,14 @@ import { fileName, saveFile } from './saveFile.js'
 
 const LINK = 'text-sm text-accent underline underline-offset-4'
 
+const DEFAULT_API = {
+  create: createActionItem,
+  update: updateActionItem,
+  remove: deleteActionItem,
+}
+
 // Åtgärdslistan, den viktigaste först. onChange gör en ändring och hämtar rapporten på nytt.
-function ActionItemList({ report, onChange }) {
+function ActionItemList({ report, onChange, api = DEFAULT_API, canDownload = true }) {
   const { scenario, action_items: items } = report
   const [open, setOpen] = useState(null) // 'ny', id:t på åtgärden som ändras, eller null
   const [error, setError] = useState(null)
@@ -44,7 +50,7 @@ function ActionItemList({ report, onChange }) {
               <ActionItemForm
                 item={item}
                 turns={turns}
-                onSave={(fields) => onChange(() => updateActionItem(item.id, fields))}
+                onSave={(fields) => onChange(() => api.update(item.id, fields))}
                 onClose={close}
               />
             ) : (
@@ -70,7 +76,7 @@ function ActionItemList({ report, onChange }) {
                   <ConfirmButton
                     label="Ta bort"
                     confirmLabel="Ja, ta bort"
-                    onConfirm={() => run(() => onChange(() => deleteActionItem(item.id)))}
+                    onConfirm={() => run(() => onChange(() => api.remove(item.id)))}
                   />
                 </div>
               </>
@@ -81,7 +87,7 @@ function ActionItemList({ report, onChange }) {
       {open === 'ny' && (
         <ActionItemForm
           turns={turns}
-          onSave={(fields) => onChange(() => createActionItem(scenario.id, fields))}
+          onSave={(fields) => onChange(() => api.create(scenario.id, fields))}
           onClose={close}
         />
       )}
@@ -91,7 +97,7 @@ function ActionItemList({ report, onChange }) {
             Ny åtgärd
           </Button>
         )}
-        {items.length > 0 && (
+        {canDownload && items.length > 0 && (
           <Button secondary type="button" onClick={download}>
             Ladda ner listan (CSV)
           </Button>

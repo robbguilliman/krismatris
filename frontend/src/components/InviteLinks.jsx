@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { getInvites, getNetwork } from '../api.js'
+import { getInvites, getNetwork, getScribeInvite } from '../api.js'
 import Button from './Button.jsx'
 import QrCode from './QrCode.jsx'
 
-// En länk per aktör, med datorns adress i nätverket så att den fungerar från en annan dator.
+// En länk per aktör, samt en valfri sekreterarlänk, med datorns adress i nätverket.
 function InviteLinks({ scenarioId }) {
   const [invites, setInvites] = useState(null) // null = inte hämtat än
+  const [scribePath, setScribePath] = useState(null)
   const [addresses, setAddresses] = useState([])
   const [address, setAddress] = useState('')
   const [localOnly, setLocalOnly] = useState(false) // startad så att bara den här datorn når appen
@@ -14,9 +15,10 @@ function InviteLinks({ scenarioId }) {
   const [error, setError] = useState(null)
 
   useEffect(() => {
-    Promise.all([getInvites(scenarioId), getNetwork()])
-      .then(([newInvites, network]) => {
+    Promise.all([getInvites(scenarioId), getNetwork(), getScribeInvite(scenarioId)])
+      .then(([newInvites, network, scribe]) => {
         setInvites(newInvites)
+        setScribePath(scribe?.path ?? null)
         setLocalOnly(network.local_only)
         const usable = network.local_only ? [] : network.addresses
         setAddresses(usable)
@@ -126,6 +128,48 @@ function InviteLinks({ scenarioId }) {
           )
         })}
       </ul>
+      {scribePath && (
+        <div className="space-y-2 border-t border-line pt-4">
+          <h3 className="font-mono font-bold text-accent">Sekreterare (valfritt)</h3>
+          <p className="text-sm text-muted">
+            Om ni är två som leder övningen kan en sekreterare skriva in handlingar, motargument,
+            berättelser, fakta, indikatorer, insikter, anteckningar samt flytta och rita på kartan.
+            Sekreteraren kan inte byta steg, avslöja handlingar eller slå tärning. Hoppa över om du
+            leder spelet ensam.
+          </p>
+          <p className="font-mono text-sm break-all select-all">{origin + scribePath}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              secondary
+              type="button"
+              aria-label="Kopiera länk: Sekreterare"
+              onClick={() => handleCopy('scribe', origin + scribePath)}
+            >
+              {copiedId === 'scribe' ? 'Kopierad' : 'Kopiera länk'}
+            </Button>
+            {!localOnly && addresses.length > 0 && (
+              <Button
+                secondary
+                type="button"
+                aria-expanded={qrId === 'scribe'}
+                aria-label="QR-kod: Sekreterare"
+                onClick={() => setQrId(qrId === 'scribe' ? null : 'scribe')}
+              >
+                {qrId === 'scribe' ? 'Dölj QR-kod' : 'Visa QR-kod'}
+              </Button>
+            )}
+          </div>
+          {qrId === 'scribe' && (
+            <>
+              <QrCode text={origin + scribePath} label="QR-kod med länken till sekreteraren" />
+              <p className="text-sm text-muted">
+                Länken ger full insyn i omgångens dolda mål och anteckningar. Visa den inte för
+                spelarna.
+              </p>
+            </>
+          )}
+        </div>
+      )}
       {error && <p className="text-red-400">{error}</p>}
     </div>
   )

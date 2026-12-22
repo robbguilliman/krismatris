@@ -43,6 +43,7 @@ def change(indicator_id: int, delta: int, action_id: int | None = None) -> Indic
     return create_indicator_change(
         indicator_id,
         IndicatorChangeCreate(delta=delta, reason="Därför", action_id=action_id),
+        GM,
     )
 
 
@@ -140,17 +141,17 @@ def test_delete_only_in_the_current_turn(monkeypatch: pytest.MonkeyPatch) -> Non
     old = change(POWER, 2)
     finish_turn(monkeypatch)
     typo = change(POWER, 1)
-    assert delete_indicator_change(typo.id) == typo
+    assert delete_indicator_change(typo.id, GM) == typo
     assert values() == [6, 6, 5]
-    assert_refused(lambda: delete_indicator_change(old.id), "aktuella draget")
-    assert_refused(lambda: delete_indicator_change(typo.id), "finns inte", 404)
+    assert_refused(lambda: delete_indicator_change(old.id, GM), "aktuella draget")
+    assert_refused(lambda: delete_indicator_change(typo.id, GM), "finns inte", 404)
 
 
 def test_delete_may_not_leave_the_scale() -> None:
     down = change(POWER, -2)
     for delta in (2, 2, 2, 2):
         change(POWER, delta)
-    assert_refused(lambda: delete_indicator_change(down.id), "senaste ändringen först")
+    assert_refused(lambda: delete_indicator_change(down.id, GM), "senaste ändringen först")
 
 
 def test_reset_restores_start_values(monkeypatch: pytest.MonkeyPatch) -> None:

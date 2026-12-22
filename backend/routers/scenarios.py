@@ -12,6 +12,7 @@ from db import (
     insert_token,
     insert_zones,
     mark_changed,
+    new_access_code,
     open_db,
     reset_scenario,
 )
@@ -60,7 +61,15 @@ from queries import (
     visible_reflections,
     visible_tokens,
 )
-from roles import GM, GM_ONLY, PUBLIC, CurrentRole, require_own_scenario
+from roles import (
+    FACILITATORS,
+    GM,
+    GM_ONLY,
+    PUBLIC,
+    CurrentRole,
+    is_facilitator,
+    require_own_scenario,
+)
 from rules import RuleCheck, require_all_actors_ready, require_all_decided
 from zones import DEFAULT_MAP, MAP_TEMPLATES, Zone, check_zones, pick_start, place_zones, zone_at
 
@@ -119,8 +128,8 @@ def create_scenario(scenario: ScenarioCreate) -> Scenario:
         scenario_id = connection.execute(
             """INSERT INTO scenarios
                    (title, background, question, time_scale, map_template,
-                    map_image_id, map_overlay, mode, start_mode)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    map_image_id, map_overlay, mode, start_mode, scribe_code)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 scenario.title,
                 scenario.background,
@@ -131,6 +140,7 @@ def create_scenario(scenario: ScenarioCreate) -> Scenario:
                 scenario.map_overlay if scenario.map_image_id else "none",
                 scenario.mode,
                 scenario.mode,
+                new_access_code(),
             ),
         ).lastrowid
         insert_zones(connection, scenario_id, zones)
@@ -282,12 +292,18 @@ def apply_timer_action(
     return {"timer_ends_at": None, "timer_paused_left": None}
 
 
-@router.patch("/api/scenarios/{scenario_id}", dependencies=GM_ONLY)
-def update_scenario(scenario_id: int, update: ScenarioUpdate) -> Scenario:
-    """Sparar slutsatser, metodtext, tidsram, tidsetikett och timer, samt avslutar/öppnar."""
+@router.patch("/api/scenarios/{scenario_id}", dependencies=FACILITATORS)
+def update_scenario(scenario_id: int, update: ScenarioUpdate, role: CurrentRole) -> Scenario:
+    """Sparar slutsatser, metodtext, tidsram, tidsetikett och timer, samt avslutar/öppnar.
+    Sekreteraren får bara spara slutsatser."""
+    require_own_scenario(role, scenario_id)
     with open_db() as connection:
         scenario = dict(fetch_scenario(connection, scenario_id))
         changes = update.model_dump(exclude_unset=True)
+        if role.name == "scribe" and (not changes or set(changes.keys()) - {"conclusions"}):
+            raise HTTPException(
+                status_code=403, detail="Bara spelledaren får ändra status, timer eller inställningar"
+            )
         if "turn_label" in changes:
             labels = json.loads(scenario["turn_labels"] or "{}")
             key = str(scenario["current_turn"])
@@ -407,8 +423,8 @@ def get_report(scenario_id: int, role: CurrentRole) -> Report:
         scenario = Scenario(**fetch_scenario(connection, scenario_id))
         mode = scenario.mode
         actors = build_actors(connection, scenario_id, role, scenario.goals_revealed, mode)
-        if role.name == "gm" and not scenario.goals_revealed:
-            # Spelledaren visar ofta analysen på projektorn, så målen hålls dolda även här.
+        if is_facilitator(role) and not scenario.goals_revealed:
+            # Spelledaren/sekreteraren visar ofta analysen på projektorn, så målen hålls dolda även här.
             actors = [actor.model_copy(update={"secret_goal": None}) for actor in actors]
         has_secret_goals = any(row["secret_goal"] for row in fetch_actors(connection, scenario_id))
         actions = [build_action(connection, row) for row in fetch_actions(connection, scenario_id)]
@@ -416,7 +432,7 @@ def get_report(scenario_id: int, role: CurrentRole) -> Report:
         # Spelledaren visar ofta analysen på projektorn. Därför ser spelledaren bara det som alla
         # ser, tills de dolda målen avslöjas. Sedan visas även obekräftade markörer för alla, om
         # dolda markörer är på i läget.
-        viewer = PUBLIC if role.name == "gm" else role
+        viewer = PUBLIC if is_facilitator(role) else role
         if scenario.goals_revealed and is_on(mode, "hidden_tokens"):
             viewer = GM
         tokens = visible_tokens(connection, scenario_id, viewer, mode)
@@ -430,7 +446,9 @@ def get_report(scenario_id: int, role: CurrentRole) -> Report:
         events = fetch_events(connection, scenario_id)
         zones = fetch_zones(connection, scenario_id)
         reflections = visible_reflections(connection, scenario_id, role, scenario.goals_revealed)
-        action_items = fetch_action_items(connection, scenario_id) if role.name == "gm" else []
+        action_items = (
+            fetch_action_items(connection, scenario_id) if is_facilitator(role) else []
+        )
 
     actor_results = []
     for actor in actors:

@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS scenarios (
     turn_labels  TEXT NOT NULL DEFAULT '{}',  -- agy: JSON {"1": "Dag 1, 18–22", ...}
     timer_ends_at TEXT,  -- agy: UTC ISO-tidpunkt när en mjuk beslutstimer når 00:00
     timer_paused_left INTEGER,  -- agy: återstående sekunder när timern är pausad
+    scribe_code  TEXT,  -- agy: hemlig kod i sekreterarens länk för just den här omgången
     template_key TEXT,  -- mallen som omgången startades från. NULL = skapad utan mall
     run_number   INTEGER  -- omgångens nummer för mallen
 );
@@ -756,17 +757,27 @@ def new_access_code() -> str:
 
 
 def fill_access_codes(connection: sqlite3.Connection) -> None:
-    """Ger äldre aktörer en kod och ser till att två aktörer aldrig kan få samma. En aktör som
-    spelledaren styr ska aldrig ha någon kod."""
+    """Ger äldre aktörer och omgångar en kod och ser till att två koder aldrig kan krocka.
+    En aktör som spelledaren styr ska aldrig ha någon kod."""
     for actor in connection.execute(
         "SELECT id FROM actors WHERE access_code IS NULL AND gm_controlled = 0"
     ).fetchall():
         connection.execute(
             "UPDATE actors SET access_code = ? WHERE id = ?", (new_access_code(), actor["id"])
         )
-    # Indexet skapas här och inte i SCHEMA, för i en äldre databas finns inte kolumnen än då.
+    for scenario in connection.execute(
+        "SELECT id FROM scenarios WHERE scribe_code IS NULL"
+    ).fetchall():
+        connection.execute(
+            "UPDATE scenarios SET scribe_code = ? WHERE id = ?",
+            (new_access_code(), scenario["id"]),
+        )
+    # Indexen skapas här och inte i SCHEMA, för i en äldre databas finns inte kolumnen än då.
     connection.execute(
         "CREATE UNIQUE INDEX IF NOT EXISTS unique_access_code ON actors (access_code)"
+    )
+    connection.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS unique_scribe_code ON scenarios (scribe_code)"
     )
 
 

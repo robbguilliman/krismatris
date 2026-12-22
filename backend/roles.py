@@ -21,15 +21,20 @@ SHORT_CODE = 12  # kortare än så är lätt att gissa
 
 @dataclass(frozen=True)
 class Role:
-    """Vem som frågar. Bara en spelare har aktör och scenario."""
+    """Vem som frågar. Spelare har aktör och scenario; sekreterare har scenario."""
 
-    name: Literal["gm", "player", "public"]
+    name: Literal["gm", "scribe", "player", "public"]
     actor_id: int | None = None
     scenario_id: int | None = None
 
 
 GM = Role("gm")
 PUBLIC = Role("public")
+
+
+def is_facilitator(role: Role) -> bool:
+    """Spelledare (master) eller sekreterare (servant)."""
+    return role.name in ("gm", "scribe")
 
 
 def read_gm_code() -> str:
@@ -88,19 +93,30 @@ def find_role(x_access_code: str | None) -> Role:
         actor = connection.execute(
             "SELECT id, scenario_id FROM actors WHERE access_code = ?", (x_access_code,)
         ).fetchone()
-    if actor is None:
-        raise HTTPException(status_code=401, detail="Fel kod")
-    return Role("player", actor_id=actor["id"], scenario_id=actor["scenario_id"])
+        if actor is not None:
+            return Role("player", actor_id=actor["id"], scenario_id=actor["scenario_id"])
+        scenario = connection.execute(
+            "SELECT id FROM scenarios WHERE scribe_code = ?", (x_access_code,)
+        ).fetchone()
+    if scenario is not None:
+        return Role("scribe", scenario_id=scenario["id"])
+    raise HTTPException(status_code=401, detail="Fel kod")
 
 
 def require_gm(role: Annotated[Role, Depends(get_role)]) -> None:
-    """Släpper bara igenom spelledaren."""
+    """Släpper bara igenom spelledaren (master)."""
     if role.name != "gm":
         raise HTTPException(status_code=403, detail="Det här kräver spelledarkoden")
 
 
+def require_facilitator(role: Annotated[Role, Depends(get_role)]) -> None:
+    """Släpper igenom spelledare och sekreterare."""
+    if not is_facilitator(role):
+        raise HTTPException(status_code=403, detail="Det här kräver spelledar- eller sekreterarkoden")
+
+
 def require_participant(role: Annotated[Role, Depends(get_role)]) -> None:
-    """Släpper igenom spelledaren och spelarna, inte publiken."""
+    """Släpper igenom spelledaren, sekreteraren och spelarna, inte publiken."""
     if role.name == "public":
         raise HTTPException(status_code=403, detail="Det här kräver en kod")
 
@@ -112,15 +128,15 @@ def require_player(role: Annotated[Role, Depends(get_role)]) -> None:
 
 
 def require_own_scenario(role: Role, scenario_id: int) -> None:
-    """En spelare hör bara till ett scenario."""
-    if role.name == "player" and role.scenario_id != scenario_id:
+    """En spelare eller sekreterare hör bara till en enda omgång."""
+    if role.name in ("player", "scribe") and role.scenario_id != scenario_id:
         raise HTTPException(status_code=403, detail="Din länk gäller ett annat scenario")
 
 
 def owns_actor(role: Role, actor_id: int | None) -> bool:
-    """Spelledaren får se och göra allt. En spelare bara det som hör till den egna aktören."""
+    """Spelledare och sekreterare får hantera alla aktörer i sin omgång. En spelare bara sin egen."""
     # En neutral markör har ingen ägare, och publiken har ingen aktör. None är inte en träff.
-    return role.name == "gm" or (actor_id is not None and role.actor_id == actor_id)
+    return is_facilitator(role) or (actor_id is not None and role.actor_id == actor_id)
 
 
 def require_own_actor(role: Role, actor_id: int) -> None:
@@ -130,6 +146,8 @@ def require_own_actor(role: Role, actor_id: int) -> None:
 
 # Skrivs vid varje adress som bara spelledaren får använda: dependencies=GM_ONLY
 GM_ONLY = [Depends(require_gm)]
+# Adresser för både spelledare (master) och sekreterare (servant). Funktionen kontrollerar omgången.
+FACILITATORS = [Depends(require_facilitator)]
 # Adresser som även en spelare får använda. Där kontrollerar funktionen själv aktören.
 PARTICIPANTS = [Depends(require_participant)]
 PLAYERS_ONLY = [Depends(require_player)]

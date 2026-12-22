@@ -32,7 +32,7 @@ from models import (
     TurnValue,
     UsedCapability,
 )
-from roles import Role, owns_actor
+from roles import Role, is_facilitator, owns_actor
 from zones import MAP_TEMPLATES, Zone, place_zones
 
 
@@ -245,7 +245,7 @@ def visible_reflections(
         "SELECT * FROM reflections WHERE scenario_id = ? ORDER BY actor_id", (scenario_id,)
     )
     reflections = [build_reflection(row) for row in rows]
-    return [item for item in reflections if role.name == "gm" or not item.excluded]
+    return [item for item in reflections if is_facilitator(role) or not item.excluded]
 
 
 def build_action_item(row: sqlite3.Row) -> ActionItem:
@@ -532,7 +532,7 @@ def filter_actions(
     Spelarnas motargument syns för alla när handlingen är avgjord, innan dess bara för den som
     skrev och spelledaren.
     Den låsta bedömningen är spelledarens, men siffran (announced) syns för alla."""
-    if role.name == "gm":
+    if is_facilitator(role):
         return actions
     hidden = {
         "description": "",
@@ -564,7 +564,7 @@ def visible_tokens(
 ) -> list[Token]:
     """Obekräftade markörer syns bara för spelledaren och aktören som äger dem. Är dolda markörer
     avslagna syns de bara för spelledaren."""
-    owner_sees = role.name == "gm" or is_on(mode, "hidden_tokens")
+    owner_sees = is_facilitator(role) or is_on(mode, "hidden_tokens")
     return [
         Token(**row)
         for row in fetch_tokens(connection, scenario_id)
@@ -587,8 +587,8 @@ def visible_moves(
 def visible_notes(
     connection: sqlite3.Connection, scenario_id: int, role: Role
 ) -> list[GmNote]:
-    """Anteckningarna är spelledarens egna, och finns i båda lägena."""
-    if role.name != "gm":
+    """Anteckningarna är spelledarens och sekreterarens gemensamma, och finns i båda lägena."""
+    if not is_facilitator(role):
         return []
     rows = connection.execute(
         "SELECT * FROM gm_notes WHERE scenario_id = ? ORDER BY id", (scenario_id,)
@@ -599,8 +599,8 @@ def visible_notes(
 def visible_insights(
     connection: sqlite3.Connection, scenario_id: int, role: Role, mode: Mode
 ) -> list[Insight]:
-    """Insikterna är spelledarens egna."""
-    if role.name != "gm" or not is_on(mode, "insights"):
+    """Insikterna är spelledarens och sekreterarens."""
+    if not is_facilitator(role) or not is_on(mode, "insights"):
         return []
     return [Insight(**row) for row in fetch_insights(connection, scenario_id)]
 
