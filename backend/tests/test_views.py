@@ -91,7 +91,7 @@ from routers.map import (
     update_token,
     upload_map_image,
 )
-from routers.packages import create_card, import_scenario, preview_import
+from routers.packages import create_card, import_scenario, preview_import, restore_run
 from routers.scenarios import (
     create_scenario,
     get_report,
@@ -371,6 +371,7 @@ def test_every_change_raises_the_revision(monkeypatch: pytest.MonkeyPatch) -> No
         update_ai_settings,  # gäller hela appen, sparas i .env
         import_scenario,
         preview_import,  # sparar inget
+        restore_run,  # skapar en ny omgång
         start_template,
         delete_template,
         remove_scenario,  # det finns inget kvar att räkna upp

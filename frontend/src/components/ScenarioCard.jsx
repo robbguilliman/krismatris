@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import ActorNames from './ActorNames.jsx'
+import BackupRun from './BackupRun.jsx'
 import ConfirmButton from './ConfirmButton.jsx'
 import { modeName } from '../features.js'
 
@@ -55,6 +56,7 @@ function ScenarioCard({ scenario, onDelete }) {
             Efterhandsanalys
           </a>
         )}
+        <BackupRun scenarioId={id} label="Säkerhetskopiera" compact />
         <div className="font-normal sm:ml-auto">
           <ConfirmButton
             label="Ta bort"

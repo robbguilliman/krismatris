@@ -258,6 +258,10 @@ export async function getTemplate(name) {
 // Scenariots startläge, med de dolda målen. Bara för spelledaren.
 export const getPackage = (scenarioId) => request(`/scenarios/${scenarioId}/package`)
 
+// Säkerhetskopia av hela den spelade omgången, utan åtkomstkoder. Bara för spelledaren.
+export const getRunBackup = (scenarioId) => request(`/scenarios/${scenarioId}/backup`)
+export const restoreRunBackup = (file) => requestWithCode('/scenarios/restore', 'POST', file)
+
 export const createActor = (scenarioId, actor) =>
   request(`/scenarios/${scenarioId}/actors`, 'POST', actor)
 

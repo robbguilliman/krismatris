@@ -8,6 +8,7 @@ import {
 } from '../api.js'
 import Briefing from '../components/Briefing.jsx'
 import ImportScenario from '../components/ImportScenario.jsx'
+import RestoreBackup from '../components/RestoreBackup.jsx'
 import ScenarioCard from '../components/ScenarioCard.jsx'
 import SectionTitle from '../components/SectionTitle.jsx'
 import TemplateCard from '../components/TemplateCard.jsx'
@@ -133,6 +134,8 @@ function ScenarioList() {
           </ul>
         </section>
       )}
+
+      <RestoreBackup onRestored={async () => setScenarios(await getScenarios())} />
 
       <footer className="flex flex-wrap justify-between gap-x-6 gap-y-2 border-t border-line pt-4 text-sm text-muted">
         <p>Började som en endags-hackathon · React, FastAPI och SQLite</p>

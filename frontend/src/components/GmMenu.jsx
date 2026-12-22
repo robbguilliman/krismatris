@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import BackupRun from './BackupRun.jsx'
 import Button from './Button.jsx'
 import ExportScenario from './ExportScenario.jsx'
 import Popover from './Popover.jsx'
@@ -62,6 +63,7 @@ function GmMenu({ scenario, onTool, onSwitchMode, loadPackage, onPrintSheet, onR
           </Button>
         )}
         <ExportScenario load={loadPackage} />
+        <BackupRun scenarioId={scenario.id} />
         <ResetScenario
           backToBasic={scenario.mode !== scenario.start_mode}
           onReset={handleReset}
