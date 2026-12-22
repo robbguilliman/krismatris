@@ -33,6 +33,11 @@ const PLAYER_STEP_TEXTS = [
 // feature är funktionen som förklaras. Är den avslagen i läget visas inte förklaringen.
 const TOPICS = [
   {
+    name: 'Tärning & utfall',
+    feature: 'graded_outcome',
+    gradeScale: true,
+  },
+  {
     name: 'Samordning',
     feature: 'coordination',
     text: 'I steget Handlingar kan två aktörer prata kort ihop sig i rummet och välja varandra under Samordning (högst en partner per drag, ingen avisering skickas). Har båda valt varandra när draget avslöjas får du rutan Godkänn samordning (+1) i avgörandet – bocka i den bara om handlingarna faktiskt drar åt samma håll. Valde bara ena parten uteblir bonusen och glappet syns för alla.',
@@ -85,6 +90,11 @@ const TOPICS = [
 ]
 
 const PLAYER_TOPICS = [
+  {
+    name: 'Tärning & utfall',
+    feature: 'graded_outcome',
+    gradeScale: true,
+  },
   {
     name: 'Samordning',
     feature: 'coordination',
@@ -141,12 +151,15 @@ function HowToPlay({ startOpen, mode, forPlayer = false, inDialog = false }) {
     <details
       open={open}
       onToggle={(event) => setOpen(event.currentTarget.open)}
-      className="panel px-6 py-4"
+      className="panel px-4 py-2.5"
     >
-      <summary className="cursor-pointer font-mono text-lg font-bold text-accent">
-        Så spelar ni: {modeName(mode).toLowerCase()}
+      <summary className="flex cursor-pointer items-center justify-between gap-2 font-mono text-sm font-bold tracking-wider text-accent uppercase">
+        <span>Så spelar ni: {modeName(mode).toLowerCase()}</span>
+        <span className="text-xs font-normal text-muted" aria-hidden="true">
+          {open ? 'Dölj ▴' : 'Visa ▾'}
+        </span>
       </summary>
-      <ol className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(13rem,100%),1fr))] gap-4">
+      <ol className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(13rem,100%),1fr))] gap-4 border-t border-line pt-4">
         {STEP_NAMES.map((name, index) => (
           <li key={name}>
             <h3 className="font-mono font-bold">
@@ -156,15 +169,6 @@ function HowToPlay({ startOpen, mode, forPlayer = false, inDialog = false }) {
           </li>
         ))}
       </ol>
-      {/* agy: I fullt läge visas de fem tärningsnivåerna direkt utan extra klick. */}
-      {FEATURES.graded_outcome.includes(mode) && (
-        <div className="mt-4 border border-line bg-night/60 p-3">
-          <h3 className="mb-1.5 font-mono text-sm font-bold text-accent">
-            Tärning och graderat utfall (fullt läge)
-          </h3>
-          <GradeScale forPlayer={forPlayer} />
-        </div>
-      )}
       <div className="mt-4 flex flex-wrap gap-2">
         {topics.map(({ name }) => (
           <Button
@@ -179,9 +183,9 @@ function HowToPlay({ startOpen, mode, forPlayer = false, inDialog = false }) {
         ))}
       </div>
       {shownTopic && (
-        <p className="mt-2 max-w-4xl border-l-2 border-accent pl-3 text-sm">
-          {shownTopic.text}
-        </p>
+        <div className="mt-2 max-w-4xl border-l-2 border-accent pl-3 text-sm">
+          {shownTopic.gradeScale ? <GradeScale forPlayer={forPlayer} /> : <p>{shownTopic.text}</p>}
+        </div>
       )}
       <p className="mt-4 text-sm text-muted">
         Målet är inte att vinna, utan att få svar på analysfrågan. Allt loggas till
