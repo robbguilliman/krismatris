@@ -34,12 +34,16 @@ import {
   capitalize,
   detailProblem,
   firstOpenStep,
+  forgetDraft,
   newDraft,
   problemIn,
+  readDraft,
+  readHistory,
   stepOfError,
   toPackage,
   toScenario,
   usedZones,
+  writeDraft,
   zonesOf,
 } from '../components/setupDraft.js'
 import { remember, undoLast } from '../components/setupHistory.js'
@@ -62,52 +66,12 @@ import {
 } from '../components/setupSuggestions.js'
 
 const LAST_STEP = SETUP_STEPS.length
-const DRAFT_STORAGE_KEY = 'krismatris-nytt-utkast'
-
-// Finns kvar när man går till en annan sida och tillbaka, och överlever även sidomladdning via sessionStorage.
-// null = inget är ifyllt.
-let keptDraft = null
-let keptHistory = [] // se setupHistory.js
-
-function loadStoredDraft() {
-  if (keptDraft) return keptDraft
-  try {
-    const raw = sessionStorage.getItem(DRAFT_STORAGE_KEY)
-    if (!raw) return null
-    const parsed = JSON.parse(raw)
-    if (parsed && typeof parsed === 'object') {
-      keptDraft = { ...newDraft(), ...parsed }
-      return keptDraft
-    }
-  } catch {
-    // Privat läge eller ogiltig JSON: börja tomt.
-  }
-  return null
-}
-
-function saveStoredDraft(draft) {
-  try {
-    sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft))
-  } catch {
-    // Ignorera lagringskvot eller privat läge.
-  }
-}
-
-function forgetDraft() {
-  keptDraft = null
-  keptHistory = []
-  try {
-    sessionStorage.removeItem(DRAFT_STORAGE_KEY)
-  } catch {
-    // Ignorera.
-  }
-}
 
 // Förberedelserna för ett nytt scenario, i fem steg. Inget sparas förrän spelet startas eller
 // scenariot sparas som mall. wantedStep kommer från adressen, så att bakåtknappen går ett steg bakåt.
 function NewScenario({ wantedStep }) {
-  const [draft, setDraft] = useState(() => loadStoredDraft() ?? newDraft())
-  const [lastChange, setLastChange] = useState(() => keptHistory.at(-1) ?? null) // går att ångra
+  const [draft, setDraft] = useState(() => readDraft() ?? newDraft())
+  const [lastChange, setLastChange] = useState(() => readHistory().at(-1) ?? null) // går att ångra
   const [maps, setMaps] = useState([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -129,9 +93,7 @@ function NewScenario({ wantedStep }) {
   const step = Math.min(wantedStep, openStep)
 
   function show(next, history) {
-    keptDraft = next
-    keptHistory = history
-    saveStoredDraft(next)
+    writeDraft(next, history)
     setDraft(next)
     setLastChange(history.at(-1) ?? null)
     setError(null)
@@ -139,15 +101,16 @@ function NewScenario({ wantedStep }) {
   }
 
   function change(fields, byAi = false) {
-    // keptDraft är alltid det senaste, även när svaret från AI:n dröjer.
-    const before = keptDraft ?? draft
+    // readDraft() är alltid det senaste, även när svaret från AI:n dröjer.
+    const before = readDraft() ?? draft
     const next = { ...before, ...fields }
-    show(next, remember(keptHistory, before, next, byAi))
+    show(next, remember(readHistory(), before, next, byAi))
   }
 
   function handleUndo() {
-    const { step: changedStep } = keptHistory.at(-1)
-    show(undoLast(keptHistory, keptDraft), keptHistory.slice(0, -1))
+    const history = readHistory()
+    const { step: changedStep } = history.at(-1)
+    show(undoLast(history, readDraft()), history.slice(0, -1))
     setNotes({})
     window.location.hash = `#/nytt/${changedStep}` // visar det som ändrades
   }
@@ -167,7 +130,7 @@ function NewScenario({ wantedStep }) {
   // Webbläsaren frågar innan sidan laddas om eller stängs.
   useEffect(() => {
     const warn = (event) => {
-      if (keptDraft) event.preventDefault()
+      if (readDraft()) event.preventDefault()
     }
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
@@ -176,14 +139,15 @@ function NewScenario({ wantedStep }) {
   // Frågar AI:n och lägger in svaret. key säger var texten om resultatet visas. takeAnswer ger
   // { changes, filled } eller null, se setupSuggestions.js. Ger kostnaden, som visas vid knappen.
   async function askAi(key, call, takeAnswer, describe) {
-    const before = keptDraft ?? draft
+    const before = readDraft() ?? draft
     const setNote = (text) => setNotes((old) => ({ ...old, [key]: text }))
     setNote(null)
     try {
       const answer = await call(before)
       // Utkastet kan ha kastats medan AI:n svarade.
-      if (keptDraft?.id === before.id) {
-        const result = takeAnswer(keptDraft, before, answer)
+      const current = readDraft()
+      if (current?.id === before.id) {
+        const result = takeAnswer(current, before, answer)
         if (result) change(result.changes, true)
         setNote(describe(result, answer))
       }
@@ -213,7 +177,7 @@ function NewScenario({ wantedStep }) {
       (...drafts) => takeActors(...drafts, redo),
       (result) =>
         describeFilled(result) +
-        (redo && filledParts(keptDraft).length > 0
+        (redo && filledParts(readDraft()).length > 0
           ? ' Texterna i steg 4 kan handla om de gamla aktörerna.'
           : ''),
     )

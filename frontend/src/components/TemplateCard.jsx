@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { getTemplatePackage } from '../api.js'
+import { getMapTemplates, getTemplatePackage } from '../api.js'
 import ActorNames from './ActorNames.jsx'
 import AdvisorStats from './AdvisorStats.jsx'
 import Button from './Button.jsx'
 import ConfirmButton from './ConfirmButton.jsx'
 import ExportScenario from './ExportScenario.jsx'
 import MapPreview from './MapPreview.jsx'
+import { fromPackage, hasDraft, seedDraft } from './setupDraft.js'
 import { MODES } from '../features.js'
 
 // Vad platserna kallas på kartorna med färdiga koordinater.
@@ -31,6 +32,20 @@ function TemplateCard({ template, runCount, open, onToggle, onStart, onDelete })
       setError(err.message)
     }
     setBusy(false)
+  }
+
+  async function handleAdapt() {
+    if (
+      hasDraft() &&
+      !window.confirm(
+        'Du har ett påbörjat utkast under Nytt scenario. Vill du ersätta det med den här mallen?',
+      )
+    ) {
+      return
+    }
+    const [pkg, maps] = await Promise.all([getTemplatePackage(key), getMapTemplates()])
+    seedDraft(fromPackage(pkg, maps, { copyTitle: builtIn }))
+    window.location.hash = '#/nytt/1'
   }
 
   return (
@@ -115,6 +130,9 @@ function TemplateCard({ template, runCount, open, onToggle, onStart, onDelete })
           </Button>
         ))}
         <div className="flex flex-wrap items-center gap-3">
+          <Button secondary type="button" disabled={busy} onClick={() => run(handleAdapt)}>
+            Anpassa som eget scenario
+          </Button>
           <ExportScenario label="Exportera mall" load={() => getTemplatePackage(key)} />
           {!builtIn && (
             <ConfirmButton
