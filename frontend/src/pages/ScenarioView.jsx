@@ -56,6 +56,7 @@ import GmEvents from '../components/GmEvents.jsx'
 import GmMenu from '../components/GmMenu.jsx'
 import HowToPlay from '../components/HowToPlay.jsx'
 import IndicatorMeters from '../components/IndicatorMeters.jsx'
+import InputModeToggle from '../components/InputModeToggle.jsx'
 import Button from '../components/Button.jsx'
 import Improvise from '../components/Improvise.jsx'
 import InsightButton from '../components/InsightButton.jsx'
@@ -90,6 +91,7 @@ import {
   reachedStep,
 } from '../components/gmStep.js'
 import { useRoomSound } from '../components/roomSound.js'
+import { useInputMode } from '../components/inputMode.js'
 import { GM_VIEW } from '../components/soundSettings.js'
 import { withLabels } from '../components/moveLabels.js'
 import {
@@ -139,6 +141,8 @@ function ScenarioView({ scenarioId }) {
   const [tab, setTab] = useState('draget') // fliken på en smal skärm
   const [playerSheet, setPlayerSheet] = useState(null) // agy: spelarbladet som skrivs ut
   const [nextTurnLabel, setNextTurnLabel] = useState('') // agy: valfri tidsetikett för nästa drag
+  const [inputMode, setInputMode] = useInputMode(scenarioId, { detectLocalOnly: true })
+  const waitForPlayers = inputMode === 'own'
   const closePlayerSheet = useCallback(() => setPlayerSheet(null), []) // agy
   const workRef = useRef(null)
   const mapRef = useRef(null)
@@ -273,11 +277,13 @@ function ScenarioView({ scenarioId }) {
     else if (what.closing) openReport()
   }
 
-  // Efter en sparad handling visas nästa aktör som inte har lämnat in.
+  // Efter en sparad handling visas nästa aktör som inte har lämnat in (i en-skärmsläge eller för
+  // aktörer som spelledaren själv styr).
   async function handleCreateAction(action) {
     const saved = await runAndDeselect(() => createAction(scenarioId, action))
     const others = openActors(scenario, turnActions, step).filter(({ id }) => id !== action.actor_id)
-    const next = nextOpen(scenario, others, action.actor_id)
+    const pool = waitForPlayers ? others.filter((actor) => actor.gm_controlled) : others
+    const next = nextOpen(scenario, pool, action.actor_id)
     if (saved && view === WRITE && step === WRITE && next) pickActor(next.id)
     return saved
   }
@@ -392,7 +398,7 @@ function ScenarioView({ scenarioId }) {
     { id: 'mer', label: 'Mer' },
   ].filter(Boolean)
 
-  const choice = mainChoice({ scenario, turnActions, step, view, shown })
+  const choice = mainChoice({ scenario, turnActions, step, view, shown, waitForPlayers })
   const confirmKey = choice.run?.reveal
     ? `reveal-${scenario.current_turn}`
     : choice.run?.nextTurn
@@ -593,7 +599,16 @@ function ScenarioView({ scenarioId }) {
                 </section>
 
                 <div hidden={!showsActors} className="space-y-4">
-                  <h2 className={HEADING}>{STEP_HEADINGS[view]}</h2>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 className={HEADING}>
+                      {view === WRITE && waitForPlayers
+                        ? 'Handlingar från spelarna'
+                        : STEP_HEADINGS[view]}
+                    </h2>
+                    {view === WRITE && (
+                      <InputModeToggle value={inputMode} onChange={setInputMode} />
+                    )}
+                  </div>
                   {scenario.actors.map((actor) => (
                     <div
                       key={actor.id}
@@ -620,6 +635,7 @@ function ScenarioView({ scenarioId }) {
                         countering={view === COUNTER}
                         hideDecision={revealed && view !== DECIDE}
                         deciding={view === DECIDE}
+                        waitForPlayer={waitForPlayers && !actor.gm_controlled}
                         slot={actor === shown ? slot : null}
                         formStatus={`Skriv handlingen för ${actor.name}.`}
                         formHint={choice.hint}
