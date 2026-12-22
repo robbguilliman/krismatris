@@ -21,7 +21,7 @@ function TextField({
         maxLength={maxLength}
         required={required}
         rows={multiline ? rows : undefined}
-        className="mt-1 block w-full border border-line bg-night px-3 py-2"
+        className="mt-1 block w-full border border-line bg-night px-3 py-2 placeholder:text-muted/55"
       />
     </label>
   )

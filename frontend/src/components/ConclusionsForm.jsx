@@ -6,7 +6,15 @@ import TextField from './TextField.jsx'
 // children är en valfri funktion som ritar förslag ovanför fältet. Den får texten och en funktion som
 // lägger till en rad i fältet. Raden sparas först med knappen.
 // onSave sparar texten och kastar ett fel om det inte gick.
-function ConclusionsForm({ label, button, conclusions, onSave, onDirtyChange, children }) {
+function ConclusionsForm({
+  label,
+  button,
+  conclusions,
+  placeholder,
+  onSave,
+  onDirtyChange,
+  children,
+}) {
   const [text, setText] = useState(conclusions)
   const [savedText, setSavedText] = useState(conclusions)
   const [saving, setSaving] = useState(false)
@@ -42,7 +50,13 @@ function ConclusionsForm({ label, button, conclusions, onSave, onDirtyChange, ch
     <>
       {children?.(text, addLine)}
       <form onSubmit={handleSubmit} className="max-w-3xl space-y-3">
-        <TextField label={label} value={text} onChange={updateText} multiline />
+        <TextField
+          label={label}
+          value={text}
+          onChange={updateText}
+          placeholder={placeholder}
+          multiline
+        />
         <div className="flex items-center gap-4">
           <Button disabled={saving}>{button}</Button>
           <span className={error ? 'text-red-400' : 'text-sm text-muted'}>{error ?? status}</span>

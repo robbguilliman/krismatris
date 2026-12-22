@@ -57,7 +57,8 @@ function InsightButton({ actionId = null, onAdd }) {
             maxLength={MAX_INSIGHT}
             value={text}
             onChange={(event) => setText(event.target.value)}
-            className="mt-1 block w-full border border-line bg-night px-3 py-2"
+            placeholder="1 kort mening"
+            className="mt-1 block w-full border border-line bg-night px-3 py-2 placeholder:text-muted/55"
           />
         </label>
         <div className="flex items-center justify-between gap-3">

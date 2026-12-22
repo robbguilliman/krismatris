@@ -42,6 +42,7 @@ function CounterForm({ open = true, onSave }) {
         label="Vad talar emot? (högst 200 tecken)"
         value={draft}
         onChange={setDraft}
+        placeholder="Kort invändning"
         maxLength={200}
         multiline
         required

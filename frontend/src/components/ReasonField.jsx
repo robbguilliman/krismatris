@@ -14,7 +14,8 @@ function ReasonField({ value, onChange, autoFocus = false }) {
         maxLength={MAX_REASON}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="mt-1 block w-full border border-line bg-night px-3 py-2"
+        placeholder="1 kort mening"
+        className="mt-1 block w-full border border-line bg-night px-3 py-2 placeholder:text-muted/55"
       />
     </label>
   )

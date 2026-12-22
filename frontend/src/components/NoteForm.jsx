@@ -18,7 +18,14 @@ function NoteForm({ onAdd }) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
-      <TextField label="Ny anteckning" value={text} onChange={setText} multiline required />
+      <TextField
+        label="Ny anteckning"
+        value={text}
+        onChange={setText}
+        placeholder="Kort minnesstöd"
+        multiline
+        required
+      />
       <Button disabled={saving}>Spara anteckning</Button>
     </form>
   )
