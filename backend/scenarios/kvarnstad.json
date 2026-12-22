@@ -47,7 +47,7 @@
           "name": "Trygghetspunkter",
           "text": "Handlingar som når invånarna direkt",
           "kind": "bonus",
-          "value": 1,
+          "value": 2,
           "uses": 1
         },
         {
@@ -97,9 +97,9 @@
         {
           "name": "Läkarnas ord",
           "text": "Handlingar som ska övertyga andra",
-          "kind": "bonus",
+          "kind": "privileged",
           "value": 1,
-          "uses": 1
+          "uses": null
         }
       ]
     },
@@ -162,6 +162,18 @@
       "text": "Många hör av sig med egna uppgifter.",
       "modifier": 1,
       "actor": "Lokalradion"
+    },
+    {
+      "title": "Felkoppling i nätet",
+      "text": "En reservledning löser ut när belastningen stiger.",
+      "modifier": -1,
+      "actor": "Elnätsbolaget"
+    },
+    {
+      "title": "Grannkommun skickar hjälp",
+      "text": "Extra väktare och mobila strålkastare når staden.",
+      "modifier": 1,
+      "actor": null
     }
   ],
   "indicators": [

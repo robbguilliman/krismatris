@@ -42,7 +42,7 @@
           "name": "Frivilliga",
           "text": "Handlingar som kräver många händer",
           "kind": "bonus",
-          "value": 1,
+          "value": 2,
           "uses": 1
         },
         {
@@ -70,9 +70,9 @@
         {
           "name": "Försäkringen",
           "text": "Handlingar som kräver pengar",
-          "kind": "bonus",
+          "kind": "privileged",
           "value": 1,
-          "uses": 1
+          "uses": null
         }
       ]
     },
@@ -114,9 +114,9 @@
         {
           "name": "Biologer",
           "text": "Handlingar som bygger på fakta om miljön",
-          "kind": "bonus",
+          "kind": "privileged",
           "value": 1,
-          "uses": 1
+          "uses": null
         }
       ]
     }
@@ -156,6 +156,18 @@
       "title": "Sjöräddningen övar",
       "text": "Extra båtar finns i närheten i dag.",
       "modifier": 0,
+      "actor": null
+    },
+    {
+      "title": "Bärgningsplan godkänd",
+      "text": "Sjöfartsverket godkänner läktringsplanen och arbetet vid skrovet kan börja.",
+      "modifier": 1,
+      "actor": "Rederiet"
+    },
+    {
+      "title": "Lugnare sjö",
+      "text": "Vågorna lägger sig och länsorna håller bättre längs kusten.",
+      "modifier": 1,
       "actor": null
     }
   ],
