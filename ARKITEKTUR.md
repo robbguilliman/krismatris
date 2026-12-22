@@ -9,8 +9,9 @@ Hur koden i Krigsspelsledaren hänger ihop. Läs den innan du ändrar något. Va
 |---|---|---|
 | Frontend | React, Vite och Tailwind CSS | `frontend/src/`: `pages/` är sidorna, `components/` är delarna, `api.js` gör alla anrop |
 | Backend | FastAPI (Python) | `backend/`: `routers/` är adresserna, en fil per område |
-| Databas | SQLite, utan ORM | `backend/wargame.db`, skapas vid start |
+| Databas | SQLite, utan ORM | `backend/wargame.db` (eller `$KRISMATRIS_DATA_DIR/wargame.db`), skapas vid start |
 | AI | Claude via Anthropics Python-bibliotek | `backend/ai_*.py`, `scenario_ai.py` och `analysis_ai.py` |
+| E2E-tester | Playwright | `frontend/e2e/` mot isolerad testserver (`server.py`) |
 
 Under utveckling anropar webbläsaren `/api` på port 5173, och Vite skickar det vidare till backend på port 8000. Alla adresser
 finns på <http://localhost:8000/docs> när backend är igång med `uvicorn`. Startfilerna stänger av den sidan.
@@ -18,10 +19,15 @@ finns på <http://localhost:8000/docs> när backend är igång med `uvicorn`. St
 Hos en spelledare är appen ett enda program: `start.py` startar backend, som också visar den färdigbyggda webbsidan
 (`website.py`). Se [Startprogrammet och zip-filen](#startprogrammet-och-zip-filen).
 
-Testerna körs i mappen `backend`, med den virtuella miljön aktiverad:
+Backend-testerna körs i mappen `backend` med den virtuella miljön aktiverad, och webbläsartesterna (Playwright E2E)
+i mappen `frontend`:
 
 ```bash
 pytest
+```
+
+```bash
+npm run test:e2e
 ```
 
 ## Kärnbegrepp
@@ -42,8 +48,13 @@ pytest
 - **Kort:** händelsekort dras ur en gemensam lek, förmågekort tillhör en aktör.
 - **Markör:** en pjäs på kartan. En obekräftad markör syns bara för ägaren och spelledaren.
 - **Kartritning:** en taktisk vektorform (`arrow`, `line`, `circle`, `cross`) i `map_annotations` (högst 15 samtidigt, procentkoordinater 0–100). Syns i båda lägena och på rapportens slutkarta, men hör bara till omgången och rensas vid nollställning.
-- **Roll:** spelledare, spelare eller publik. Koden i headern `X-Access-Code` avgör.
-- **Scenariopaket:** ett scenarios startläge som JSON. Västerö är `backend/scenarios/vastero.json`.
+- **Roll:** fem roller styrda av headern `X-Access-Code` i `roles.py`: `gm` (spelledare, `GM_CODE`), `scribe`
+  (sekreterare, `scenarios.scribe_code`, knuten till en omgång), `player` (skrivande spelare, `actors.access_code`),
+  `viewer` (lagmedlem i 100 % läsläge, `actors.view_code`, nekas på alla skrivande adresser med `403`) och `public`
+  (ingen kod).
+- **Scenariopaket och omgångs-backup:** ett **scenariopaket** (`packages.py`) beskriver bara startläget som JSON
+  (Västerö är `backend/scenarios/vastero.json`). En **säkerhetskopia av omgång** (`run_backup.py`) arkiverar hela den
+  spelade omgången inkl. drag, logg och inbäddad kartbild, men aldrig åtkomstkoder.
 - **Kartmall:** en av kartorna ö, kust, stad, gräns, rutnät, tomt rutnät och tomt hexagonnät
   (`map_template`). Mallen ritar
   kartan och bestämmer platserna, scenariot namnger zonerna.
@@ -75,9 +86,10 @@ pytest
    indikatorer, för att vyerna och exporten är byggda för det, och att bara aktuellt drag går att
    återöppna, för att senare drag bygger på utfallet.
 6. **Allt nytt i databasen går via migreringen i `db.py`**, så att gamla databaser fungerar.
-7. **Exporten innehåller bara startläget**, aldrig åtkomstkoder eller något som har spelats.
+7. **Mall-export innehåller bara startläget, och varken mall-export eller omgångs-backup innehåller åtkomstkoder.**
    Får ett scenario ny grunddata ska den med i `ScenarioPackage`, importen och exporten,
-   och i `package_text.py`, mallarna i `frontend/public/mallar/` och `ImportChecklist`.
+   och i `package_text.py`, mallarna i `frontend/public/mallar/` och `ImportChecklist`. Får en spelad omgång nya
+   tabeller eller kolumner ska de också med i `run_backup.py` med korrekt ID-ommappning vid återställning.
 8. **Nollställningen återställer varje markör till `start_x`, `start_y` och `start_confirmed` och tömmer `map_annotations`.**
 9. **Det som improviseras får `improvised_turn` och ett ingrepp.** Nollställningen tar bort det
    (`delete_improvised`) och exporten hoppar över det. Får en ny tabell improviserat innehåll ska
@@ -146,6 +158,7 @@ Beroendena går åt ett håll: `routers` → `rules` och `templates` →
 | `queries.py` | hämtar, bygger svar och filtrerar efter roll |
 | `rules.py` | regler som kan säga nej, och loggen över ingrepp |
 | `packages.py` | scenariopaketen: kontroll, felmeddelanden, import och export |
+| `run_backup.py` | säkerhetskopiering och atomisk återställning av en hel spelad omgång (med ID-ommappning och färska koder) |
 | `package_map.py` | granskning före import (`PackagePreview`, sparar inget) och byte av karta |
 | `templates.py` | läser in inbyggda mallar, sparar egna och startar omgångar |
 | `package_text.py` | gör om ett underlag i vanlig text till samma innehåll som JSON, och tillbaka (`write_text`) |
@@ -185,12 +198,17 @@ egna datorn.
 `website.py` gör inget när `frontend/dist` saknas. Har du byggt den visar även `uvicorn` den på port 8000, men den följer
 inte med när du ändrar i koden. Använd port 5173 under utveckling.
 
-**Ge ut en ny version:** committa, och kör `backend/.venv/Scripts/python scripts/bygg_release.py 1.7`. Skriptet bygger
+**Ge ut en ny version:** committa, och kör `backend/.venv/Scripts/python scripts/bygg_release.py 1.9`. Skriptet bygger
 webbsidan, hämtar det officiella Windows embeddable-paketet från python.org (kontrollerat mot låst SHA-256), installerar
 alla låsta Windows-paket direkt in i `python/Lib/site-packages/` utan `.pyc`-filer, och skriver zip-filen och dess
 kontrollsumma till `release/`.
 Det tar bara med filer som finns i git, så databasen, `.env` och egna anteckningar kan inte följa med. Ladda upp båda
 filerna under Releases.
+
+**Docker och egen server:** `Dockerfile` (tvåstegsbygge `node:22-slim` → `python:3.14-slim`, kör som icke-root `app`
+med `HIDE_DOCS=1`) och `docker-compose.yml` lagrar databas och `.env` i volymen `/data` via miljövariabeln
+`KRISMATRIS_DATA_DIR`. När appen nås via HTTPS eller egen domän (inte `localhost`) använder `InviteLinks.jsx`
+automatiskt `window.location.origin` för alla länkar och QR-koder. Se [DRIFT.md](DRIFT.md).
 
 ### Kontrollen på GitHub
 
@@ -202,7 +220,8 @@ anropar aldrig AI:n. Resultatet syns under **Actions** och som ett märke övers
 | Tester | `pytest` på Windows med Python 3.14 och 3.15 | Läs vilket test som föll, och kör det lokalt |
 | Webbsidan och zip-filen | `npm ci`, lint, bygge och `bygg_release.py` | Kör `npm run lint` och `npm run build` i `frontend` |
 | Starta zip-filen utan Python och utan internet | `prova_zip.py` packar upp och kör `starta.bat` utan internet och med systemets Python bortrensad ur `PATH` | Texten från det svarta fönstret står sist i loggen |
-| Kända sårbarheter | `pip-audit` och `npm audit` | Uppdatera paketet som nämns, och kör testerna. Det kan hända utan att koden har ändrats |
+| Webbläsartester (E2E) | `npm run test:e2e` med Playwright mot isolerad testserver (`frontend/e2e/server.py`, temporär databas och `.env`) | Kör `npm run test:e2e` i `frontend` och läs spårningen i `test-results/` |
+| Kända sårbarheter | `pip-audit` och `npm audit --omit=dev` | Uppdatera paketet som nämns, och kör testerna. Det kan hända utan att koden har ändrats |
 
 Ändras `PYTHONS` i `bygg_release.py` ska versionerna i kontrollfilen också ändras.
 
@@ -310,18 +329,18 @@ Komponenterna ligger i `frontend/src/components/`, sidorna i `frontend/src/pages
 
 | Del | Router | Frontend |
 |---|---|---|
-| Scenario, drag, rapport | `scenarios.py` | `ScenarioView`, `StepPath`, `DecisionTimer`, `TurnTimeEditor`, `ActorList`, `ToolList`, `ToolDialog`, `SituationSummary`, `TurnSummary`, `GmMenu`, `Report`, `TurnStepper` |
-| Mallar, omgångar | `templates.py` | `TemplateCard`, `PlayIntro`, `ScenarioCard` |
-| Import och export | `packages.py`, `package_map.py` | `ImportScenario`, `ImportReview`, `ScenarioReview` och `MaterialReview` (delas med Nytt scenario), `ImportChecklist`, `AiInstruction`, `ExportScenario` |
+| Scenario, drag, rapport | `scenarios.py` | `ScenarioView`, `StepPath`, `InputModeToggle` (`inputMode.js`), `DecisionTimer`, `TurnTimeEditor`, `ActorList`, `ToolList`, `ToolDialog`, `SituationSummary`, `TurnSummary`, `GmMenu`, `Report`, `TurnStepper` |
+| Mallar, omgångar | `templates.py` | `TemplateCard` (inkl. *Anpassa som eget scenario* via `fromPackage` i `setupDraft.js`), `PlayIntro`, `ScenarioCard` |
+| Import, export och säkerhetskopia | `packages.py`, `package_map.py`, `run_backup.py` | `ImportScenario`, `ImportReview`, `ScenarioReview` och `MaterialReview` (delas med Nytt scenario), `ImportChecklist`, `AiInstruction`, `ExportScenario`, `BackupRun`, `RestoreBackup` |
 | Nytt scenario | `scenarios.py` | `NewScenario`, `SetupActors`, `SetupDetails` (med `DetailRows`), `SetupReview`, `SavedTemplate` |
 | AI-hjälp i Nytt scenario | `ai.py` (med `scenario_ai.py`) | `SetupAi`, `AiButtons`, `DetailsPlan` |
 | Lägen | `gm.py` | `Feature`, `SwitchMode`, `ModePicker`, `TurnLine` |
 | Aktörer | `actors.py` | `ActorColumn`, `ActorForm` |
 | Handlingar, avgörande | `actions.py` | `ActionCard`, `ActionOutcome`, `AdjudicateForm`, `CoordinationBadge`, `LockedRoll`, `AnnouncedNumber`, `Outcome`, `GradeScale`, `OwnAction` |
-| Karta | `map.py` | `Map`, `MapSheet`, `MapBackdrop`, `MapAnnotations`, `MapDrawBar`, `CustomMapUpload`, `IslandSvg` och de andra kartorna, `Token`, `MoveToken` |
+| Karta | `map.py` | `Map`, `MapSheet`, `MapBackdrop`, `MapAnnotations`, `MapDrawBar`, `MapModal`, `CustomMapUpload`, `IslandSvg` och de andra kartorna, `Token`, `MoveToken` |
 | Kort | `cards.py`, `packages.py` (nytt händelsekort) | `EventDeck`, `CapabilityHand`, `CapabilityPicker` |
 | Fakta, indikatorer, insikter, anteckningar | `situation.py` | `SituationFacts`, `IndicatorMeters`, `InsightButton`, `NoteForm`, `NoteList` |
-| Roller, inbjudningar, avslöja | `gm.py` | `GmCodeDialog`, `InviteLinks`, `ScenarioView` (visa handlingarna) |
+| Roller, inbjudningar, avslöja | `gm.py` | `GmCodeDialog`, `InviteLinks`, `Player`, `PlayerGame` (`readOnly` för `#/lag`), `Scribe`, `ScribeGame` (`#/sekreterare`), `ScenarioView` (visa handlingarna) |
 | Ingrepp | `rules.py`, `actions.py`, `cards.py` | `OverrideDialog`, `GmDecision`, `InterventionReport` |
 | Improvisera | `cards.py`, `packages.py`, `map.py`, `actors.py`, `situation.py` (händelser) | `Improvise` och `Improvise*`, `PlacePicker`, `GmEvents` |
 | AI | `ai.py` (med `ai_advisor.py`, `ai_cost.py`, `ai_log.py`) | `AiAdvice`, `Narrative`, `AiPanel`, `AiMaterial`, `AiPrice` |
