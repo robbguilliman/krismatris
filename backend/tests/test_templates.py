@@ -109,7 +109,7 @@ def test_a_changed_run_does_not_change_the_template() -> None:
 
 
 def test_the_actors_of_a_run_are_locked() -> None:
-    run = gm("POST", "/api/templates/tallmo/start")
+    run = gm("POST", "/api/templates/systemfelet/start")
     new = {"name": "Pressen", "color": "#ffffff"}
     assert request("POST", f"/api/scenarios/{run['id']}/actors", GM, new)[0] == 409
     assert len(gm("GET", f"/api/scenarios/{run['id']}")["actors"]) == 3
@@ -127,7 +127,16 @@ def test_built_in_templates_are_restored_from_the_files() -> None:
     assert stored_package("vastero") == original
     templates = gm("GET", "/api/templates")
     assert (templates[0]["title"], templates[0]["intro"]) == (TITLE, True)
-    assert "borttagen" not in [template["key"] for template in templates]
+    keys = {template["key"] for template in templates}
+    assert "borttagen" not in keys
+    assert "tallmo" not in keys
+    assert {"almvik", "sundby", "tystnad"} <= keys
+    for key in ("almvik", "sundby", "tystnad"):
+        run = gm("POST", f"/api/templates/{key}/start")
+        detail = gm("GET", f"/api/scenarios/{run['id']}")
+        assert detail["mode"] == "full"
+        assert len(detail["actors"]) == 5
+        assert detail["time_scale"]
 
 
 def test_a_new_built_in_file_does_not_replace_an_own_template(tmp_path: Path) -> None:

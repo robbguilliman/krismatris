@@ -95,8 +95,9 @@ drag 1. "Omgång 2" är alltså det andra spelet på samma mall, inte drag 2.
 
 Klicka på ett kort för att öppna det. Där väljer ni läge och startar.
 
-Börja med **Stormen över Västerö**. Fyra av mallarna är kortare och visar varsin karta: kust, stad, gräns och rutnät.
-**Spänning vid Norrvallsgränsen** är större och gjord för fullt läge.
+Börja med **Stormen över Västerö** (intro i grundläge). Övriga mallar täcker allt från kortare övningar (**Systemfelet**,
+**Mörkt i Kvarnstad**, **Oljan vid Klippevik**) till större scenarier gjorda för fullt läge (**Låsta system i Almvik**,
+**Brus före beslutet**, **Tystnad i nätet** och **Spänning vid Norrvallsgränsen**).
 
 ### Göra ett eget
 

@@ -134,7 +134,7 @@ def test_every_example_can_be_started(key: str) -> None:
         token.zone or OUTSIDE_ZONES for token in package.tokens
     ]
     if key != "vastero":
-        assert 3 <= len(package.actors) <= 4
+        assert 3 <= len(package.actors) <= 6
         owners = {token.actor for token in package.tokens}
         for actor in package.actors:
             assert actor.goal and actor.secret_goal and actor.capabilities
@@ -153,7 +153,7 @@ def exported(package, scenario: dict) -> dict:
 def test_only_vastero_is_the_intro() -> None:
     templates = request("GET", "/api/templates")[1]
     assert [template["key"] for template in templates if template["intro"]] == ["vastero"]
-    assert len(templates) == len(EXAMPLES) == 6
+    assert len(templates) == len(EXAMPLES) == 8
     assert all(template["built_in"] for template in templates)
 
 
@@ -305,7 +305,7 @@ def test_a_new_actor_gets_a_token_only_when_the_map_is_shown() -> None:
 
 def test_the_map_is_shown_even_if_every_visible_token_is_hidden() -> None:
     """Publiken ska inte få veta att gruppen spelar på en egen karta när markörerna är dolda."""
-    path = f"/api/scenarios/{gm('POST', '/api/templates/tallmo/start')['id']}"
+    path = f"/api/scenarios/{gm('POST', '/api/templates/systemfelet/start')['id']}"
     for token in gm("GET", path)["tokens"]:
         gm("POST", f"/api/tokens/{token['id']}/hide")
     public = request("GET", path)[1]
