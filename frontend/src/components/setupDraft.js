@@ -306,3 +306,172 @@ export function stepOfError(message) {
   if (/^(Zon|Kart|Välj)/.test(message)) return 2
   return /^(Titel|Bakgrund|Analysfråga|Tidsram)|inbyggd/.test(message) ? 1 : null
 }
+
+// Gör om ett befintligt scenariopaket (t.ex. en inbyggd eller egen mall) till ett redigerbart
+// utkast för 5-stegsguiden Nytt scenario.
+export function fromPackage(pkg, maps, { copyTitle = false } = {}) {
+  const base = newDraft()
+  const rawTitle = (pkg.title ?? '').trim()
+  const suffix = copyTitle ? ' (egen)' : ' (kopia)'
+  const title = rawTitle.endsWith(suffix)
+    ? rawTitle
+    : `${rawTitle.slice(0, 120 - suffix.length).trimEnd()}${suffix}`
+
+  const customMap = Boolean(pkg.map_image_id)
+  const mapOverlay = customMap ? (pkg.map_overlay ?? 'blank') : 'blank'
+  const mapId = customMap
+    ? mapOverlay === 'none'
+      ? null
+      : mapOverlay
+    : (pkg.map_template ?? null)
+  const map = mapId ? (maps.find((option) => option.id === mapId) ?? null) : null
+
+  const bySlot = new Map((pkg.zones ?? []).map((zone) => [zone.slot, zone]))
+  const zones =
+    !customMap && map && !map.fixed
+      ? map.slots.map(({ slot, label }) => {
+          const saved = bySlot.get(slot)
+          return {
+            slot,
+            place: label,
+            name: saved?.name ?? '',
+            supports: saved?.supports ?? '',
+          }
+        })
+      : []
+
+  const sourceActors = (pkg.actors ?? []).slice(0, MAX_ACTORS)
+  const actorIndex = new Map(sourceActors.map((actor, index) => [actor.name, index]))
+  const zoneSlotByName = new Map(
+    map?.fixed
+      ? map.slots.map((slot) => [slot.label, slot.slot])
+      : zones.filter((zone) => zone.name.trim()).map((zone) => [zone.name.trim(), zone.slot]),
+  )
+
+  const tokens = (pkg.tokens ?? []).slice(0, MAX_OWN_TOKENS).map((token) => ({
+    label: token.label ?? '',
+    actor:
+      token.actor !== null && token.actor !== undefined && actorIndex.has(token.actor)
+        ? actorIndex.get(token.actor)
+        : null,
+    slot: token.zone ? (zoneSlotByName.get(token.zone) ?? null) : null,
+    confirmed: token.confirmed ?? true,
+  }))
+
+  const actors = ACTOR_COLORS.map((fallbackColor, index) => {
+    const src = sourceActors[index]
+    if (!src) return newActor(fallbackColor)
+    const firstToken = tokens.find((token) => token.actor === index && token.slot)
+    return {
+      name: src.name ?? '',
+      goal: src.goal ?? '',
+      secret_goal: src.secret_goal ?? '',
+      color: src.color || fallbackColor,
+      capabilities: (src.capabilities ?? []).slice(0, MAX_CAPABILITIES).map((card) => ({
+        name: card.name ?? '',
+        text: card.text ?? '',
+        kind: card.kind === 'privileged' ? 'privileged' : 'bonus',
+        value: card.value ?? 1,
+        uses: card.kind === 'bonus' ? (card.uses ?? 1) : null,
+      })),
+      start: firstToken?.slot ?? null,
+    }
+  })
+
+  return {
+    ...base,
+    title,
+    background: pkg.background ?? '',
+    question: pkg.question ?? '',
+    timeScale: pkg.time_scale ?? '',
+    mode: pkg.default_mode === 'grund' ? 'grund' : 'full',
+    map,
+    customMap,
+    mapImageId: customMap ? pkg.map_image_id : null,
+    mapOverlay,
+    mapChosen: true,
+    mapByAi: false,
+    zones,
+    actorCount: sourceActors.length >= MIN_ACTORS ? sourceActors.length : null,
+    actors,
+    cards: (pkg.event_cards ?? []).slice(0, MAX_CARDS).map((card) => ({
+      title: card.title ?? '',
+      text: card.text ?? '',
+      modifier: card.modifier ?? 0,
+      actor:
+        card.actor !== null && card.actor !== undefined && actorIndex.has(card.actor)
+          ? actorIndex.get(card.actor)
+          : null,
+    })),
+    indicators: (pkg.indicators ?? []).slice(0, MAX_INDICATORS).map((item) => ({
+      name: item.name ?? '',
+      description: item.description ?? '',
+      start_value: item.start_value ?? 5,
+      higher_is_better: item.higher_is_better ?? true,
+    })),
+    facts: [...(pkg.start_facts ?? []).slice(0, MAX_FACTS)],
+    tokens,
+    aiBackground: pkg.ai_background ?? '',
+    aiCriteria: pkg.ai_criteria ?? '',
+  }
+}
+
+const DRAFT_STORAGE_KEY = 'krismatris-nytt-utkast'
+
+// Delat utkastlager i minne + sessionStorage så både Nytt scenario och "Anpassa som eget scenario"
+// på mallkorten läser och skriver samma utkast utan att dra in hela NewScenario-paketet på startsidan.
+let keptDraft = null
+let keptHistory = [] // se setupHistory.js
+
+export function readDraft() {
+  if (keptDraft) return keptDraft
+  try {
+    const raw = sessionStorage.getItem(DRAFT_STORAGE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    if (parsed && typeof parsed === 'object') {
+      keptDraft = { ...newDraft(), ...parsed }
+      return keptDraft
+    }
+  } catch {
+    // Privat läge eller ogiltig JSON: börja tomt.
+  }
+  return null
+}
+
+export const readHistory = () => keptHistory
+
+export function hasDraft() {
+  const current = readDraft()
+  if (!current) return false
+  return Boolean(
+    current.title?.trim() ||
+      current.background?.trim() ||
+      current.theme?.trim() ||
+      current.actorCount,
+  )
+}
+
+export function writeDraft(draft, history) {
+  keptDraft = draft
+  keptHistory = history
+  try {
+    sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft))
+  } catch {
+    // Ignorera lagringskvot eller privat läge.
+  }
+}
+
+export function seedDraft(draft) {
+  writeDraft(draft, [])
+}
+
+export function forgetDraft() {
+  keptDraft = null
+  keptHistory = []
+  try {
+    sessionStorage.removeItem(DRAFT_STORAGE_KEY)
+  } catch {
+    // Ignorera.
+  }
+}
