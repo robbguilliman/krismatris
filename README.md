@@ -10,40 +10,46 @@ Spelledaren bedömer argumenten, två tärningar avgör, och appen sammanställe
 Ingen vinner. Målet är att få svar på en **analysfråga**, till exempel hur en kommun klarar ett strömavbrott när falska
 rykten sprids samtidigt.
 
-**[Kom igång](#kom-igång)** · **[Ditt första spel](FORSTA-SPELET.md)** · **[Spelregler](SPELREGLER.md)** · **[Guide för spelledaren](SPELGUIDE.md)** · **[Säkerhet](SÄKERHET.md)**
+**[Kom igång](#kom-igång)** · **[Ditt första spel](FORSTA-SPELET.md)** · **[Spelregler](SPELREGLER.md)** · **[Guide för spelledaren](SPELGUIDE.md)** · **[Drift med Docker](DRIFT.md)** · **[Säkerhet](SÄKERHET.md)**
 
 | | |
 |---|---|
-| **Vilka** | En spelledare och 2–6 aktörer. En aktör kan vara en person eller en grupp |
+| **Vilka** | En spelledare (plus valfri sekreterare om ni är två som leder övningen) och 2–6 aktörer. En aktör kan vara en person eller ett lag |
 | **Var** | Alla i samma rum, gärna med en projektor |
-| **Vad ni behöver** | En Windows-dator (Python följer med i zip-filen, inget behöver installeras). Spelarna kan använda egna mobiler, men måste inte |
-| **Vad ni får** | En färdig efterhandsanalys som presentation, PDF, PowerPoint, Markdown eller CSV |
+| **Vad ni behöver** | En Windows-dator (Python följer med i zip-filen, inget behöver installeras) eller egen server med Docker. Spelarna kan använda egna mobiler eller datorer, men måste inte |
+| **Vad ni får** | En färdig efterhandsanalys som presentation, PDF, PowerPoint, Markdown eller CSV, samt möjlighet att säkerhetskopiera och återställa hela den spelade omgången |
 
-## Ett spel, tre skärmar
+## Ett spel, flera roller och skärmar
 
-**Spelledaren** ser allt och styr spelet. Aktörerna och verktygen ligger till vänster, kartan (med **Rita** och
+**Spelledaren** ser allt och leder spelet. Aktörerna och verktygen ligger till vänster, kartan (med **Rita** och
 **Förstora**) och läget till höger, och knappen längst ned till höger säger alltid vad som är nästa steg. I sidhuvudet
 finns även en valfri nedräkningstimer och tidsetikett för draget.
+
+Är ni två som leder övningen kan en valfri **sekreterare** ansluta på en egen dator (`#/sekreterare/<kod>`) och sköta
+text, berättelser, fakta, indikatorer, insikter, delade anteckningar och kartan, medan spelledaren leder samtalet, byter
+steg, avslöjar handlingar och slår tärning.
 
 ![Spelledarens vy: stegen, tidsetiketten och timern överst, aktörer och verktyg till vänster, en avgjord samordnad handling i mitten, karta med ritningar, fakta och indikatorer till höger](screenshots/spelledarvy.png)
 
 <table>
 <tr>
 <td width="68%"><img src="screenshots/projektor.png" alt="Projektorn: dragnummer, tidsetikett, nedräkningstimer, stegen i draget, fakta och indikatorer"></td>
-<td width="32%"><img src="screenshots/mobil-handling.png" alt="Spelarens mobil: förmågekort, valfri samordning med en annan aktör och knappen Lämna in handlingen"></td>
+<td width="32%"><img src="screenshots/mobil-handling.png" alt="Spelarens mobil: aktörshuvud med timer och ljud, samt fält för handling, önskat resultat och argument för"></td>
 </tr>
 <tr>
 <td><b>Projektorn</b> visar det gemensamma läget, eventuell tidsetikett, nedräkning och kartan med ritningar i helskärm.</td>
-<td><b>Mobilen</b> är spelarens egen. Här skrivs handlingar, valfri samordning och motargument i hemlighet.</td>
+<td><b>Spelarens mobil eller dator</b> visar aktörens eget mål, kort, karta (med <b>Förstora</b>) och inlämningsformulär. Övriga medlemmar i samma lag kan öppna lagets <b>läslänk</b> (<code>#/lag</code>) för egen skärm i rent läsläge.</td>
 </tr>
 </table>
+
+<p align="center"><img src="screenshots/spelarvy.png" width="760" alt="Spelarvyn på dator i fullt läge: aktörshuvud överst, ihopfällda referensrader för bakgrund och regler, handlingsformulär till vänster samt dolt mål, förmågekort och karta med Förstora till höger"></p>
 
 ## Ett drag i fem steg
 
 | Steg | Vad som händer |
 |---|---|
 | **1. Läget** | Spelledaren läser upp läget, kan sätta en tidsetikett för draget och dra ett händelsekort |
-| **2. Handlingar** | Alla skriver samtidigt vad de gör och varför det borde lyckas. I fullt läge kan två aktörer prata kort ihop sig i rummet och välja varandra under **Samordning** (högst en partner per drag). En valfri mjuk timer kan räkna ned utan att låsa inlämningen. Sedan visas allt på en gång |
+| **2. Handlingar** | Alla aktörer skriver samtidigt vad de gör och varför det borde lyckas (spelledaren växlar med ett klick mellan **Egna skärmar** och **Skriv på denna skärm**). I fullt läge kan två aktörer prata kort ihop sig i rummet och välja varandra under **Samordning** (högst en partner per drag). En valfri mjuk timer kan räkna ned utan att låsa inlämningen. Sedan visas allt på en gång |
 | **3. Motargument** | De andra letar efter svagheter. Här syns direkt vilka aktörer som samordnade ömsesidigt – och var samordningen brast |
 | **4. Avgör** | Starka argument ger +1, starka motargument −1 och godkänd ömsesidig samordning +1. Två tärningar plus summan: **7 eller mer lyckas** |
 | **5. Klart** | Utfallet är det nya läget, och nästa drag bygger vidare på det |
@@ -95,11 +101,12 @@ Appen innehåller åtta färdiga scenarier, och ni kan skapa egna för 2–6 akt
 lägger till graderat utfall, samordning, händelsekort, förmågekort, fakta, indikatorer och insikter. Reglerna är
 desamma, och ni kan byta från grundläge till fullt läge mitt i spelet.
 
-Egna scenarier bygger ni i fem steg i appen (för hand eller med AI-hjälp) eller importerar från en vanlig textfil. Ni
+Egna scenarier bygger ni i fem steg i appen (för hand eller med AI-hjälp), utgår från en befintlig mall via
+**Anpassa som eget scenario** på valfritt mallkort eller importerar från en vanlig textfil. Ni
 kan välja mellan sju inbyggda kartor, ladda upp en **egen kartbild** (PNG, JPG eller WebP med valfritt rutnät,
-hexagonnät eller fri yta) eller spela med en fysisk karta på bordet. Under spelet kan spelledaren i båda lägena rita
+hexagonnät eller fri yta) eller spela med en fysisk karta på bordet. Under spelet kan spelledaren (och sekreteraren) i båda lägena rita
 skarpa **taktiska markeringar** direkt på kartan (**Pil**, **Spärrlinje**, **Område** och **Kryss ✕** med kort etikett)
-som synkas till projektorn, mobilerna och slutkartan i efterhandsanalysen.
+som synkas till projektorn, spelarskärmarna och slutkartan i efterhandsanalysen.
 
 <table>
 <tr>
@@ -121,7 +128,9 @@ taktiska ritningar, samordnade drag och alla argument finns med.
 ![Utfall per aktör: lyckade och misslyckade handlingar, det dolda målet och om det uppnåddes](screenshots/aar.png)
 
 Lärdomarna görs till konkreta åtgärder med en ansvarig roll (aldrig personnamn). Hela analysen går att visa i helskärm
-och spara som **PDF, PowerPoint, Markdown** och **CSV** (för åtgärdslistan).
+och spara som **PDF, PowerPoint, Markdown** och **CSV** (för åtgärdslistan). Hela den spelade omgången kan dessutom
+arkiveras med **Säkerhetskopiera omgång** (JSON utan åtkomstkoder) och senare läsas in igen via **Återställ
+säkerhetskopia** på startsidan.
 
 <table>
 <tr>
@@ -177,6 +186,12 @@ På Mac heter startfilerna `starta.command` och `starta-med-spelare.command` (in
 Releases tom, använd stegen [för utvecklare](#för-utvecklare). Mer om rum, projektor, mobiler och felsökning finns i
 [SPELGUIDE.md](SPELGUIDE.md#1-förbered-rummet) och [FORSTA-SPELET.md](FORSTA-SPELET.md).
 
+### På egen server (Docker och HTTPS)
+
+För organisationer där arbetsplatsens Wi-Fi blockerar trafik till en lokal laptop följer det med en färdig
+[Dockerfile](Dockerfile) och [docker-compose.yml](docker-compose.yml). Appen använder då automatiskt er HTTPS-adress i
+spelarlänkar och QR-koder. Se [DRIFT.md](DRIFT.md).
+
 ### För utvecklare
 
 Installera Python 3.14, Node 22 och Git. Kommandona nedan är för Git Bash i Windows.
@@ -213,11 +228,12 @@ npm run dev -- --host
 
 **4. Öppna** <http://localhost:5173>.
 
-Testerna körs med `pytest` i mappen `backend`. Release-zippen för spelledare byggs med `scripts/bygg_release.py` (se
+Backend-testerna körs med `pytest` i mappen `backend` och webbläsartesterna (Playwright E2E) körs med
+`npm run test:e2e` i mappen `frontend`. Release-zippen för spelledare byggs med `scripts/bygg_release.py` (se
 [ARKITEKTUR.md](ARKITEKTUR.md)):
 
 ```bash
-backend/.venv/Scripts/python scripts/bygg_release.py 1.5
+backend/.venv/Scripts/python scripts/bygg_release.py 1.9
 ```
 
 ## Säkerhet
@@ -234,6 +250,7 @@ Använder ni AI:n skickas texterna om spelet (aldrig kartbilder, ritningar, kode
 | [SPELARBLAD.md](SPELARBLAD.md) | Vad behöver spelarna veta på en A4-sida? |
 | [SPELREGLER.md](SPELREGLER.md) | Hur spelar man? |
 | [SPELGUIDE.md](SPELGUIDE.md) | Hur leder man spelet med appen? |
+| [DRIFT.md](DRIFT.md) | Hur körs appen på en egen server med Docker och HTTPS? |
 | [SÄKERHET.md](SÄKERHET.md) | Vad sparas, och vad lämnar datorn? |
 | [KOSTNADER.md](KOSTNADER.md) | Vad kostar AI:n? |
 | [ARKITEKTUR.md](ARKITEKTUR.md) | Hur är koden byggd? |

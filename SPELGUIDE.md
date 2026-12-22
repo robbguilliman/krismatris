@@ -25,14 +25,17 @@ Mer behövs inte. Ni kan skriva in allas handlingar själva, utan spelarlänkar.
 
 ### Vem ser vad?
 
-| Vem | Kommer in med | Ser |
+| Vem | Kommer in med | Ser och gör |
 |---|---|---|
-| Spelledare | spelledarkoden | allt |
-| Spelare | sin egen länk | det gemensamma läget, sitt dolda mål, sina kort och sina handlingar |
-| Publik | ingen kod | startsidan och projektorn |
+| **Spelledare** | spelledarkoden | allt; styr steg, avslöjande, tärning och ingrepp |
+| **Sekreterare** *(valfri)* | omgångens sekreterarlänk (`#/sekreterare/...`) | full insyn i omgången; skriver in handlingar, motargument, berättelser, fakta, indikatorer, insikter, delade anteckningar, slutsatser, åtgärder samt flyttar och ritar på kartan. Byter aldrig steg, avslöjar inte och slår inte tärning |
+| **Spelare (skrivare)** | aktörens spelarlänk (`#/spela/...`) | det gemensamma läget, aktörens dolda mål, kort, dolda markörer och handlingar; lämnar in handlingar, motargument och avslutningssvar |
+| **Lagmedlem (läsvy)** *(valfri)* | aktörens läslänk (`#/lag/...`) | samma vy som spelaren (inkl. dolda mål, kort, dolda markörer och karta), men helt utan skrivformulär — 100 % läsning |
+| **Publik** | ingen kod | startsidan och projektorn |
 
-Koderna finns för att ingen ska öppna fel vy av misstag. Trafiken är inte krypterad, så använd ett nätverk ni
-litar på. Mer står i [SÄKERHET.md](SÄKERHET.md).
+Koderna finns för att ingen ska öppna fel vy av misstag. Vid lokal körning är trafiken inte krypterad, så använd ett
+nätverk ni litar på (eller kör bakom HTTPS på egen server, se [DRIFT.md](DRIFT.md)). Mer står i
+[SÄKERHET.md](SÄKERHET.md).
 
 ### Spelledarkoden
 
@@ -65,23 +68,35 @@ inte också syns.
 tystnar. Står projektorn på en annan dator stänger ni av ljudet där med **Ljud på**. Ha bara ett projektorfönster öppet,
 annars hörs ljuden dubbelt.
 
-Spelarnas mobiler ger bara ett svagt ljud när den egna handlingen är inlämnad. Det stängs av på fliken **Mitt**.
+Spelarnas skärmar ger bara ett svagt ljud när den egna handlingen är inlämnad. Det stängs av direkt i sidhuvudet uppe till höger (**Ljud på**).
 
-### Spelarnas mobiler
+### Spelarnas skärmar, lagmedlemmar och sekreterare
 
-1. Anslut alla enheter till samma wifi.
-2. Starta appen med **`starta-med-spelare`**. Med `starta` når bara er egen dator den.
+1. Anslut alla enheter till samma wifi (eller öppna appens HTTPS-adress om ni kör på egen server, se [DRIFT.md](DRIFT.md)).
+2. Vid lokal körning startar ni appen med **`starta-med-spelare`**. Med `starta` når bara er egen dator den.
 3. Frågar Windows om Python får använda nätverket, välj **Tillåt** för privata nätverk.
 4. Klicka **Bjud in spelare** bland verktygen till vänster. Den finns där under hela spelet.
 5. Klicka **Visa QR-kod** vid en aktör och låt spelaren skanna den med mobilens kamera. Eller klicka **Kopiera länk** och
    skicka länken.
-6. Be spelaren kontrollera att rätt aktör står överst.
+6. **Flera personer i samma lag?** Utse en skrivare som får den vanliga spelarlänken ovan. Fäll sedan ut
+   **Flera i laget? Visa läslänk** under aktören för att ge övriga i laget egna skärmar (`#/lag/...`) med karta, dolda
+   mål, förmågekort och handlingar i rent läsläge, så att laget diskuterar runt bordet utan att flera skriver över varandra.
+7. **Två som leder övningen?** Längst ned i samma ruta finns **Sekreterare (valfritt)** (`#/sekreterare/...`). Med en
+   sekreterare på en andra laptop slipper spelledaren vara flaskhals i steg 3–4 — sekreteraren renskriver berättelser,
+   motargument, fakta, indikatorer, insikter, delade anteckningar, slutsatser och åtgärder samt flyttar och ritar på
+   kartan, medan spelledaren äger flödet, samtalet och tärningen. Leder du spelet ensam hoppar du bara över den länken.
+8. Be spelarna kontrollera att rätt aktör står överst.
 
-QR-koden är spelarens egen nyckel. Visa den på er skärm, aldrig på projektorn.
+<p align="center"><img src="screenshots/bjud-in.png" width="560" alt="Dialogen Bjud in spelare med spelarlänkar, utfälld läslänk för flera i samma lag och den valfria sekreterarlänken längst ned"></p>
 
-Prova en kod på en mobil innan gruppen kommer. Datorns adress kan ändras när den byter nätverk, så bjud in på nytt på
-plats. På skol- och arbetsplatsnätverk blockeras ibland trafik mellan enheter — dela då internet (hotspot) från en mobil
-och anslut datorn och spelarnas mobiler dit.
+<p align="center"><img src="screenshots/sekreterare.png" width="760" alt="Sekreterarvyn i drag 1: aktörsflikar, växeln Egna skärmar / Skriv på denna skärm, aktörens kort och karta med taktiska ritningar"></p>
+
+Varje QR-kod är en personlig nyckel. Visa den på er skärm, aldrig på projektorn.
+
+Prova en kod på en mobil innan gruppen kommer. Vid lokal körning kan datorns adress ändras när den byter nätverk, så
+bjud in på nytt på plats. På skol- och arbetsplatsnätverk blockeras ibland trafik mellan enheter — dela då internet
+(hotspot) från en mobil och anslut datorn och spelarnas mobiler dit, eller kör via egen server ([DRIFT.md](DRIFT.md)).
+Körs appen på en egen domän med HTTPS använder **Bjud in spelare** automatiskt den adressen i länkar och QR-koder.
 
 **Spelarblad på papper:** under **Inställningar** i spelet finns **Skriv ut spelarblad**, som skriver ut en A4-sida med
 spelets fråga och de fem stegen åt spelarna (aldrig dolda mål eller koder).
@@ -91,9 +106,11 @@ spelets fråga och de fem stegen åt spelarna (aldrig dolda mål eller koder).
 En **mall** är ett färdigt scenario som aldrig ändras. Varje gång ni startar den skapas en **omgång**: ett helt spel från
 drag 1. "Omgång 2" är alltså det andra spelet på samma mall, inte drag 2.
 
-![Mallar på startsidan. Kortet för Stormen över Västerö är öppet och visar knapparna Spela grundläge och Spela fullt läge](screenshots/mallar.png)
+![Mallar på startsidan. Kortet för Stormen över Västerö är öppet och visar knapparna Spela grundläge, Spela fullt läge och Anpassa som eget scenario](screenshots/mallar.png)
 
-Klicka på ett kort för att öppna det. Där väljer ni läge och startar.
+Klicka på ett kort för att öppna det. Där väljer ni läge och startar — eller klickar på **Anpassa som eget scenario**
+om ni vill utgå från mallen, byta orts- eller aktörsnamn och lägga in er egen organisations kontext direkt i
+femstegsguiden.
 
 Börja med **Stormen över Västerö** (intro i grundläge). Övriga mallar täcker allt från kortare övningar (**Systemfelet**,
 **Mörkt i Kvarnstad**, **Oljan vid Klippevik**) till större scenarier gjorda för fullt läge (**Låsta system i Almvik**,
@@ -101,12 +118,12 @@ Börja med **Stormen över Västerö** (intro i grundläge). Övriga mallar täc
 
 ### Göra ett eget
 
-| | Nytt scenario | Importera scenario |
-|---|---|---|
-| Så gör ni | fyller i fem steg i appen | skriver ett underlag som vanlig text |
-| Passar när | ni vill bygga direkt i appen, gärna med AI-hjälp | ni har texten klar, eller någon annan skriver scenariot |
-| Händelsekort, indikatorer och startfakta | ja, i steg 4 | ja |
-| Resultat | ett spel som startar direkt, eller en mall | en mall |
+| | Anpassa en färdig mall | Nytt scenario | Importera scenario |
+|---|---|---|---|
+| Så gör ni | klickar **Anpassa som eget scenario** på ett mallkort och ändrar i femstegsguiden | fyller i fem steg i appen från grunden | skriver ett underlag som vanlig text |
+| Passar när | ni gillar en befintlig mall men vill lägga in egna namn, platser eller mål | ni vill bygga ett helt eget case, gärna med AI-hjälp | ni har texten klar, eller någon annan skriver scenariot |
+| Händelsekort, indikatorer och startfakta | ja, förifyllda och fria att ändra | ja, i steg 4 | ja |
+| Resultat | ett nytt spel eller en ny egen mall | ett spel som startar direkt, eller en mall | en mall |
 
 **Nytt scenario:**
 
@@ -204,14 +221,22 @@ handlingen är avgjord.
 
 ### 2. Handlingar
 
-Spelarna lämnar in från sina egna skärmar, eller så skriver ni in åt dem. På projektorn står bara vilka som är klara.
-I **fullt läge** kan två aktörer som vill samordna sina drag prata kort ihop sig i rummet och välja varandra under
-**Samordning** innan de lämnar in (högst en partner per drag – appen skickar ingen avisering, och **Timer** i sidhuvudet
-hjälper er hålla tempot).
+Högst upp i steget finns växeln **Egna skärmar** | **Skriv på denna skärm** (valet sparas per omgång):
 
-Klicka **Visa handlingarna för alla** när alla har lagt sina. Det går inte att ångra: handlingarna visas på projektorn, och
-spelarna kan inte längre ändra dem. Saknas någon kan ni välja **Visa handlingarna ändå** och skriva varför. Draget väntar då
-inte på den aktören.
+- **Egna skärmar** *(förval när spelarnätverket är på)*: ni ser en lugn inlämningsstatus utan tomma spelarformulär som
+  stjäl fokus. Om en enstaka deltagares mobil strular finns knappen **Skriv in handling åt …** direkt under aktören.
+  Improviserade aktörer som spelledaren styr själv visar fortfarande formuläret direkt.
+- **Skriv på denna skärm** *(förval när appen startats med `starta.bat` utan spelarnätverk)*: handlingsformulären ligger
+  öppna direkt för aktör efter aktör, så att ni snabbt kan skriva in muntliga drag eller papperslappar. (Samma växel
+  finns i sekreterarvyn.)
+
+På projektorn står bara vilka som är klara. I **fullt läge** kan två aktörer som vill samordna sina drag prata kort
+ihop sig i rummet och välja varandra under **Samordning** innan de lämnar in (högst en partner per drag – appen
+skickar ingen avisering, och **Timer** i sidhuvudet hjälper er hålla tempot).
+
+Klicka **Visa handlingarna för alla** när alla har lagt sina (kräver ett extra bekräftelseklick så att inget avslöjas av
+misstag). Det går inte att ångra: handlingarna visas på projektorn, och spelarna kan inte längre ändra dem. Saknas någon
+kan ni välja **Visa handlingarna ändå** och skriva varför. Draget väntar då inte på den aktören.
 
 ### 3. Motargument
 
@@ -391,6 +416,12 @@ Kryssa i vad som ska med. Varje bild visar sin källa.
 - **Metod och begränsningar** säger vad spelet inte visar. Ni kan ändra texten.
 - **Personnamn:** skriver någon ett namn i en handling eller ett svar syns det på bilden.
 
+**Säkerhetskopiera och arkivera en omgång:** knappen **Säkerhetskopiera omgång** (finns uppe i efterhandsanalysen,
+under **Inställningar** i spelet samt på varje omgångskort på startsidan) laddar ner hela den spelade omgången som en
+JSON-fil — alla drag, handlingar, kartritningar, fakta, indikatorer, anteckningar, spelarnas svar, åtgärder och ev. egen
+kartbild, men **aldrig** några spelarlänkar eller koder. Filen går att läsa in igen på startsidan med **Återställ
+säkerhetskopia**, som skapar en ny omgång med färska länkar.
+
 **Ta bort** på startsidan raderar en omgång för gott. Mallen finns kvar.
 
 # När det behövs
@@ -470,9 +501,12 @@ Avsluta omgången och avslöja de dolda målen först. Prata helst igenom spelet
 
 ### Bra att veta
 
-- Allt sparas i `backend/wargame.db` på spelledarens dator. Stäng appen och kopiera filen om ni vill ha en säkerhetskopia.
+- **Säkerhetskopiera en enskild omgång** direkt i gränssnittet med **Säkerhetskopiera omgång** (återställs med
+  **Återställ säkerhetskopia** på startsidan). För att säkerhetskopiera *hela* databasen med alla omgångar och egna
+  mallar samtidigt: stäng appen och kopiera `backend/wargame.db`.
 - **Ny version av appen:** stäng den, packa upp den nya zip-filen och kopiera `backend/wargame.db` och `backend/.env` från den
   gamla mappen till den nya. Spelen och koden följer med.
+- **Kör på egen server (Docker/HTTPS):** se [DRIFT.md](DRIFT.md).
 - Projektorn går att öppna från en annan dator: `http://<spelledarens adress>:8000/#/scenarios/1/projektor`. Adressen står
   i det svarta fönstret. Siffran är omgångens nummer, samma som i er adressrad.
 - Ljudet stängs av under **Inställningar** i spelet, eller uppe till höger på startsidan. Hörs inget: se [Ljudet](#ljudet).

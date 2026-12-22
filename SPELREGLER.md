@@ -19,8 +19,9 @@ Ingen vinner. Spelet har lyckats när ni har hittat risker och samband som ni in
 
 | Roll | Gör |
 |---|---|
-| **Spelledare** | leder spelet, bedömer argumenten och berättar vad som händer |
-| **Aktörer**, 2–6 | spelar varsin part, en person eller en liten grupp var |
+| **Spelledare** | leder spelet, bedömer argumenten, slår tärning och berättar vad som händer |
+| **Sekreterare** *(valfri)* | hjälper spelledaren vid större övningar med text, karta, fakta, indikatorer och anteckningar |
+| **Aktörer**, 2–6 | spelar varsin part, en person eller ett litet lag var |
 | **Publik** | följer med på projektorn |
 
 Alla sitter i samma rum. Prata med varandra. Det är samtalet som ger analysen, appen hjälper bara till att minnas.
@@ -41,24 +42,30 @@ som bara hjälper tempot och aldrig låser inlämningen. Varje drag har fem steg
 
 **Varför hemligt?** I verkligheten agerar parterna samtidigt. Ingen ska kunna vänta och anpassa sig.
 
-## Så gör du på mobilen
+## Så gör du på din skärm
 
-Öppna länken du har fått av spelledaren och kontrollera att rätt aktör står överst. Raden **Nu** säger vad du ska göra.
+Öppna länken du har fått av spelledaren och kontrollera att rätt aktör står överst. Direkt under aktörshuvudet finns två
+hopfällda rader — **Analysfrågan & bakgrund** och **Så spelar ni** (där bland annat **Tärning & utfall** ligger) — och
+under dem raden **Nu**, som alltid säger vad du ska göra. På dator ser du dina skrivboxar till vänster och mål, kort,
+karta (med **Förstora**), fakta och indikatorer direkt till höger.
 
 <table>
 <tr>
-<td width="50%"><img src="screenshots/mobil-handling.png" alt="Mobilen i steget Handlingar: förmågekort, valfri samordning med en annan aktör och knappen Lämna in handlingen"></td>
+<td width="50%"><img src="screenshots/mobil-handling.png" alt="Mobilen i steget Handlingar: aktörshuvud med timer och ljud samt fält för handling, önskat resultat och argument för"></td>
 <td width="50%"><img src="screenshots/mobil-motargument.png" alt="Mobilen i steget Motargument: en annan aktörs handling och ett fält för motargument"></td>
 </tr>
 <tr>
 <td><b>Handlingar:</b> skriv vad du gör och varför det borde lyckas (och i fullt läge vad du vill uppnå). Klicka <b>Lämna in handlingen</b>. Du kan
 ändra den tills alla handlingar visas.</td>
-<td><b>Motargument:</b> läs de andras handlingar och klicka <b>Skriv motargument</b>. Bara du och spelledaren ser texten tills
+<td><b>Motargument:</b> när handlingarna avslöjas lyfts de andras handlingar upp överst. Klicka <b>Skriv motargument</b>. Bara du och spelledaren ser texten tills
 handlingen är avgjord.</td>
 </tr>
 </table>
 
-Har du ingen egen skärm säger du allt högt, så skriver spelledaren in det.
+**Flera personer i samma lag?** Utse en **skrivare** i laget som använder den vanliga spelarlänken. Övriga lagmedlemmar
+kan öppna lagets **läslänk** (`#/lag/...`) och se samma dolda mål, förmågekort, dolda markörer, karta och handlingar på
+egna skärmar utan skrivformulär, så att ni pratar ihop er runt bordet. Har du ingen egen skärm alls säger du allt högt,
+så skriver spelledaren in det.
 
 ## Lyckas handlingen?
 
@@ -99,8 +106,8 @@ Svaga argument ger varken plus eller minus. Fråga "varför?" tills argumentet b
 
 ## Karta och dolda mål
 
-- **Kartan** kan vara en inbyggd karta, en uppladdad egen kartbild (med rutnät, hexagonnät eller fri yta) eller en fysisk karta på bordet. Den visar var alla är. Platsen ger inga plus av sig själv, men den är ett bra argument.
-- **Markörer** flyttas av spelledaren som en följd av en avgjord handling, inte som ett eget drag.
+- **Kartan** kan vara en inbyggd karta, en uppladdad egen kartbild (med rutnät, hexagonnät eller fri yta) eller en fysisk karta på bordet. Den visar var alla är. Klicka på **Förstora** vid kartan om du vill se zoner och markörer i full storlek. Platsen ger inga plus av sig själv, men den är ett bra argument.
+- **Markörer** flyttas av spelledaren som en följd av en avgjord handling, inte som ett eget drag. Dina egna markörer har en vit ytterram (streckad om markören är dold för de andra), medan neutrala händelser på kartan är grå.
 - **Ritningar på kartan:** spelledaren kan märka ut riktningar, avspärrningar, drabbade områden och skadade punkter med enkla vektorformer (**Pil**, **Spärrlinje**, **Område**, **Kryss ✕**) som syns på projektorn, mobilerna och slutkartan efter spelet.
 - **Dolt mål:** en aktör kan ha ett mål som bara den och spelledaren känner till. Säg det inte under spelet, men låt
   det styra era val.

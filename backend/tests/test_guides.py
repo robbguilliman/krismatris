@@ -40,6 +40,7 @@ NON_BUTTON_BOLD = {
 DYNAMIC_BUTTON_PREFIXES = {
     "Spela exemplet: Stormen över Västerö": "Spela exemplet:",
     "Starta drag 2": "Starta drag ",
+    "Skriv in handling åt …": "Skriv in handling åt ",
 }
 
 

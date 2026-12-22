@@ -10,19 +10,20 @@ personnamn, riktiga planer eller sårbarheter i spelet.
 
 | Fråga | Svar |
 |---|---|
-| Var sparas spelet? | I en fil på spelledarens dator. Ingen molntjänst, inga konton |
+| Var sparas spelet? | I en lokal SQLite-fil på spelledarens dator (eller i Docker-volymen `/data` vid serverdrift). Ingen molntjänst, inga konton |
 | Lämnar något datorn? | Bara om ni har lagt in en API-nyckel och klickar på en AI-knapp |
-| Vem når appen? | Med `starta` bara er egen dator. Med `starta-med-spelare` alla i samma nätverk |
-| Är trafiken krypterad? | Nej. Använd ett nätverk ni litar på |
+| Vem når appen? | Med `starta` bara er egen dator. Med `starta-med-spelare` alla i samma nätverk. På egen server de som når er HTTPS-adress |
+| Är trafiken krypterad? | Nej vid lokal körning med startfilerna (använd ett nätverk ni litar på). Ja vid serverdrift bakom HTTPS-proxy, se [DRIFT.md](DRIFT.md) |
 | Samlar appen in statistik? | Nej |
 
 ## Vad som sparas på datorn
 
 | Fil | Innehåll |
 |---|---|
-| `backend/wargame.db` | Allt i spelen: handlingar (inkl. samordning), kartritningar, dolda mål, anteckningar, spelarnas svar och koder, uppladdade egna kartbilder (PNG, JPG eller WebP, max 5 MB) och vad AI:n har kostat |
-| `backend/.env` | Spelledarkoden och API-nyckeln, i klartext |
-| Webbläsaren | Koden för den som har loggat in, och ljudinställningen |
+| `backend/wargame.db` *(eller `$KRISMATRIS_DATA_DIR/wargame.db`)* | Allt i spelen: handlingar (inkl. samordning), kartritningar, dolda mål, anteckningar, spelarnas svar, åtkomstkoder (spelare, läsvy och sekreterare), uppladdade egna kartbilder (PNG, JPG eller WebP, max 5 MB) och vad AI:n har kostat |
+| `backend/.env` *(eller `$KRISMATRIS_DATA_DIR/.env`)* | Spelledarkoden och API-nyckeln, i klartext |
+| Säkerhetskopior av omgångar (`*-omgang.json`) | Hela den spelade omgången inkl. dolda mål, anteckningar och ev. inbäddad kartbild – men **aldrig** några åtkomstkoder eller API-kostnadsloggar. Dela inte filen med spelarna |
+| Webbläsaren | Koden för den som har loggat in, ljudinställningen och valt inmatningsläge per omgång |
 
 Filerna är inte krypterade. Slå på diskkryptering, till exempel BitLocker, och lås datorn när ni lämnar den. Tar ni bort en
 omgång försvinner den ur appen. Vill ni ta bort allt raderar ni hela mappen, och kopiorna ni har gjort.
@@ -53,18 +54,22 @@ vara helt säkra spärrar ni även `api.anthropic.com` i brandväggen.
 
 ## Nätverket och koderna
 
-- **Trafiken är okrypterad (http).** Den som kan avlyssna nätverket kan se koderna och handlingarna. Använd ert eget nät eller
-  en mobils internetdelning, inte ett öppet gästnät.
+- **Trafiken är okrypterad (http) vid lokal körning.** Den som kan avlyssna nätverket kan se koderna och handlingarna. Använd ert eget nät eller
+  en mobils internetdelning, inte ett öppet gästnät. Körs appen på en egen server ska den alltid ligga bakom HTTPS (se [DRIFT.md](DRIFT.md)).
 - **Koderna** avgör vem som ser vad. Startfilen skapar en spelledarkod på 16 tecken. Byter ni till en egen bör den ha minst
-  12 tecken, annars varnar det svarta fönstret.
+  12 tecken (gärna 16 vid serverdrift), annars varnar det svarta fönstret.
 - **Den som gissar spärras.** Tio olika felaktiga koder från samma enhet inom tio minuter ger tio minuters spärr. Försöken syns i
   det svarta fönstret, men aldrig koderna. Spelledarens egen dator spärras inte.
-- **En spelarlänk eller QR-kod är en nyckel.** Visa den bara för rätt spelare.
+- **Varje länk eller QR-kod är en nyckel:**
+  - **Spelarlänken** (`#/spela/<kod>`) ger skriv- och läsrätt för en aktör i en omgång.
+  - **Lagets läslänk** (`#/lag/<kod>`) visar samma dolda mål, kort och markörer för aktören men nekar alla ändringar på servern (`403`).
+  - **Sekreterarlänken** (`#/sekreterare/<kod>`) ger full insyn i omgångens dolda mål och delade anteckningar samt rätt att redigera text, karta och logg, men kan inte byta steg, avslöja, avgöra, se andra omgångar eller ändra AI-inställningar.
+  Visa aldrig någon av dessa QR-koder på projektorn.
 - **Startsidan, projektorn, kartritningar och uppladdade kartbilder är öppna** för alla i nätverket. De visar aldrig dolda mål före avslöjandet, anteckningar eller
   handlingar (och samordningsval) som inte är avslöjade. Ladda bara upp öppna, påhittade eller skissade kartbilder — aldrig skyddade kartor, anläggningsritningar eller personuppgifter. Appen accepterar bara PNG, JPG och WebP (verifierat via filhuvud, max 5 MB, aldrig SVG).
 - **API-nyckeln** går bara att spara på spelledarens dator och visas aldrig igen.
 
-Koderna skyddar mot misstag och enklare försök, inte mot en angripare med tid och verktyg. Öppna aldrig appen mot internet.
+Koderna skyddar mot misstag och enklare försök, inte mot en angripare med tid och verktyg. Öppna aldrig appen direkt med oskyddad HTTP mot internet.
 
 ## Kontrollera nedladdningen
 
@@ -86,10 +91,10 @@ sårbarheter. Bara paketens namn och versioner skickas till registren.
 pip install pip-audit
 pip-audit -r backend/requirements.txt --no-deps --disable-pip
 cd frontend
-npm audit
+npm audit --omit=dev
 ```
 
-Samma kontroll körs på GitHub vid varje push. Den 22 december 2026 fanns inga kända sårbarheter.
+Samma kontroll körs automatiskt i GitHub Actions vid varje push, så eventuella nyupptäckta brister i beroenden syns direkt under **Actions**.
 
 ## Rapportera en sårbarhet
 
