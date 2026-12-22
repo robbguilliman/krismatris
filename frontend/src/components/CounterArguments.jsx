@@ -22,7 +22,13 @@ function CounterArguments({ text, onSave }) {
         <p className="text-sm text-muted">
           Övriga aktörer: vad talar emot? Vad har handlingen inte räknat med?
         </p>
-        <TextField label="Motargument från övriga" value={draft} onChange={setDraft} multiline />
+        <TextField
+          label="Motargument från övriga"
+          value={draft}
+          onChange={setDraft}
+          placeholder="Korta invändningar"
+          multiline
+        />
         <div className="flex flex-wrap items-center gap-3">
           <Button disabled={saving}>Spara motargument</Button>
           <Button secondary type="button" onClick={() => setDraft(null)}>

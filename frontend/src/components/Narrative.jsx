@@ -67,7 +67,14 @@ function Narrative({ actionId, narrative, onSave }) {
 
   return (
     <form id={formId} onSubmit={handleSubmit} className="space-y-2">
-      <TextField label="Vad hände?" value={text} onChange={setText} multiline required />
+      <TextField
+        label="Vad hände?"
+        value={text}
+        onChange={setText}
+        placeholder="1–3 meningar"
+        multiline
+        required
+      />
       {text === '' && usesAi && (
         <div className="space-y-2">
           <Button secondary type="button" disabled={drafting || isBudgetSpent(status)} onClick={handleDraft}>

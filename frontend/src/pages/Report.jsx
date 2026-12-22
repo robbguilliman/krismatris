@@ -228,6 +228,7 @@ function Report({ scenarioId }) {
           <ConclusionsForm
             label="Vad säger spelet om analysfrågan?"
             button="Spara slutsatser"
+            placeholder="2–3 korta punkter"
             conclusions={scenario.conclusions}
             onDirtyChange={setUnsavedConclusions}
             onSave={(conclusions) => updateScenario(scenarioId, { conclusions })}

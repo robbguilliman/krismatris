@@ -92,6 +92,7 @@ function ActionForm({
         label="Handling"
         value={fields.description}
         onChange={setField('description')}
+        placeholder="1–2 meningar"
         multiline
         required
       />
@@ -100,6 +101,7 @@ function ActionForm({
           label="Önskat resultat"
           value={fields.desired_result}
           onChange={setField('desired_result')}
+          placeholder="1 mening"
           multiline
         />
       </Feature>
@@ -107,6 +109,7 @@ function ActionForm({
         label="Argument för"
         value={fields.pro_arguments}
         onChange={setField('pro_arguments')}
+        placeholder="2–3 korta skäl"
         multiline
       />
       {places.some((place) => place.zone) && (
