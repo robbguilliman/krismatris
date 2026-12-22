@@ -21,9 +21,9 @@ SHORT_CODE = 12  # kortare än så är lätt att gissa
 
 @dataclass(frozen=True)
 class Role:
-    """Vem som frågar. Spelare har aktör och scenario; sekreterare har scenario."""
+    """Vem som frågar. Spelare och lagmedlem har aktör och scenario; sekreterare har scenario."""
 
-    name: Literal["gm", "scribe", "player", "public"]
+    name: Literal["gm", "scribe", "player", "viewer", "public"]
     actor_id: int | None = None
     scenario_id: int | None = None
 
@@ -95,6 +95,11 @@ def find_role(x_access_code: str | None) -> Role:
         ).fetchone()
         if actor is not None:
             return Role("player", actor_id=actor["id"], scenario_id=actor["scenario_id"])
+        viewer = connection.execute(
+            "SELECT id, scenario_id FROM actors WHERE view_code = ?", (x_access_code,)
+        ).fetchone()
+        if viewer is not None:
+            return Role("viewer", actor_id=viewer["id"], scenario_id=viewer["scenario_id"])
         scenario = connection.execute(
             "SELECT id FROM scenarios WHERE scribe_code = ?", (x_access_code,)
         ).fetchone()
@@ -116,20 +121,22 @@ def require_facilitator(role: Annotated[Role, Depends(get_role)]) -> None:
 
 
 def require_participant(role: Annotated[Role, Depends(get_role)]) -> None:
-    """Släpper igenom spelledaren, sekreteraren och spelarna, inte publiken."""
+    """Släpper igenom spelledaren, sekreteraren och skrivande spelare, inte publik eller läsvy."""
     if role.name == "public":
         raise HTTPException(status_code=403, detail="Det här kräver en kod")
+    if role.name == "viewer":
+        raise HTTPException(status_code=403, detail="Läsvyn kan inte göra ändringar")
 
 
 def require_player(role: Annotated[Role, Depends(get_role)]) -> None:
-    """Släpper bara igenom spelare. Spelledaren har ett eget fält för motargument."""
+    """Släpper bara igenom skrivande spelare. Spelledaren har ett eget fält för motargument."""
     if role.name != "player":
         raise HTTPException(status_code=403, detail="Det här är bara för spelare")
 
 
 def require_own_scenario(role: Role, scenario_id: int) -> None:
-    """En spelare eller sekreterare hör bara till en enda omgång."""
-    if role.name in ("player", "scribe") and role.scenario_id != scenario_id:
+    """En spelare, lagmedlem eller sekreterare hör bara till en enda omgång."""
+    if role.name in ("player", "viewer", "scribe") and role.scenario_id != scenario_id:
         raise HTTPException(status_code=403, detail="Din länk gäller ett annat scenario")
 
 

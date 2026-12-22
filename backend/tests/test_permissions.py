@@ -8,7 +8,7 @@ from fastapi.routing import APIRoute
 
 import db
 import roles
-from api_client import player_codes, request
+from api_client import player_codes, request, view_codes
 from fake_ai import fake_claude
 from queries import fetch_action
 from routers import ROUTERS
@@ -275,6 +275,7 @@ def test_writing(method: str, template: str, stage: str, body: dict, ids: dict) 
     assert request(method, path, None, body)[0] == 403
     assert request(method, path, None)[0] == 403  # nekas även med tomt innehåll
     assert request(method, path, "fel", body)[0] == 401
+    assert request(method, path, view_codes()[0], body)[0] == 403  # läsvy får aldrig skriva
     if not player_may:
         assert request(method, path, player_codes()[0], body)[0] == 403
     assert gm("GET", "/api/scenarios/1") == before  # inget har ändrats
@@ -463,3 +464,30 @@ def test_player_cannot_submit_duplicate_action_in_same_turn() -> None:
     assert "redan lämnat in" in body["detail"]
     # Spelledaren kan fortfarande lägga en extra handling åt samma aktör.
     assert request("POST", "/api/scenarios/1/actions", GM, action_of(1))[0] == 201
+
+
+@pytest.mark.parametrize("path", ["/api/scenarios/1", "/api/scenarios/1/report"])
+def test_viewer_sees_own_team_only_and_cannot_write_or_read_other_scenario(path: str) -> None:
+    """Lagmedlemmens läskod ser samma sak som aktören själv men kan inte lämna in, svara eller läsa andra omgångar."""
+    play_to("notes")
+    lay_actions((1, 2))
+    viewer_code = view_codes()[0]
+    status, data = request("GET", path, viewer_code)
+    text = json.dumps(data, ensure_ascii=False)
+    assert status == 200
+    assert SECRETS[0] in text and "Plan 1" in text
+    assert not [
+        item for item in [*SECRETS[1:], "Hemlig anteckning", "Hemlig insikt", "Plan 2"] if item in text
+    ]
+    assert [len(actor["capabilities"]) for actor in data["actors"]] == [3, 0, 0, 0]
+    # Lagmedlem ser sin egen dolda markör men inte andras dolda markörer.
+    gm("POST", "/api/tokens/1/hide")
+    gm("POST", "/api/tokens/2/hide")
+    if path == "/api/scenarios/1":
+        tokens = request("GET", path, viewer_code)[1]["tokens"]
+        token_ids = {token["id"] for token in tokens}
+        assert 1 in token_ids and 2 not in token_ids
+    # Nekas annat scenario och reflektionsstatus.
+    assert request("GET", "/api/scenarios/2", viewer_code)[0] == 403
+    assert request("GET", "/api/scenarios/2/report", viewer_code)[0] == 403
+    assert request("GET", "/api/scenarios/1/reflections", viewer_code)[0] == 403

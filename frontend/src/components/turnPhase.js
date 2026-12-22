@@ -140,29 +140,39 @@ function turnLine(scenario, phase) {
 const genitive = (name) => (/[sxz]$/i.test(name) ? name : `${name}s`)
 
 // Vad spelaren själv ska göra nu, som en enda rad. me är spelarens aktör.
-export function playerTask(scenario, me) {
+// readOnly är true i lagmedlemmens läsvy (#/lag).
+export function playerTask(scenario, me, { readOnly = false } = {}) {
   if (scenario.status === 'finished') {
-    return scenario.goals_revealed
-      ? 'Spelet är avslutat.'
+    if (scenario.goals_revealed) return 'Spelet är avslutat.'
+    return readOnly
+      ? 'Spelet är avslutat. Prata ihop er – er skrivare svarar på tre frågor om det.'
       : 'Spelet är avslutat. Svara på tre frågor om det.'
   }
   const actions = scenario.actions.filter((action) => action.turn === scenario.current_turn)
   if (!isRevealed(scenario)) {
     if (!actions.some((action) => action.actor_id === me.id)) {
-      return 'Skriv din handling och lämna in den.'
+      return readOnly
+        ? 'Prata ihop er i laget. Er skrivare lämnar in handlingen.'
+        : 'Skriv din handling och lämna in den.'
     }
     const waiting = missingActors(scenario.actors, actions, scenario.skipped_actor_ids).length
-    return waiting > 0
-      ? `Din handling är inlämnad. Väntar på ${waiting} till.`
-      : 'Alla har lämnat in. Spelledaren visar snart handlingarna.'
+    if (waiting > 0) {
+      return readOnly
+        ? `Lagets handling är inlämnad. Väntar på ${waiting} till.`
+        : `Din handling är inlämnad. Väntar på ${waiting} till.`
+    }
+    return 'Alla har lämnat in. Spelledaren visar snart handlingarna.'
   }
   const pending = actions.filter((action) => action.success === null)
   if (pending.some((action) => action.actor_id !== me.id)) {
-    return 'Läs de andras handlingar och skriv motargument.'
+    return readOnly
+      ? 'Läs de andras handlingar. Ta upp motargument i rummet eller via er skrivare.'
+      : 'Läs de andras handlingar och skriv motargument.'
   }
-  return pending.length > 0
-    ? 'Spelledaren avgör din handling.'
-    : 'Draget är avgjort. Vänta på nästa drag.'
+  if (pending.length > 0) {
+    return readOnly ? 'Spelledaren avgör lagets handling.' : 'Spelledaren avgör din handling.'
+  }
+  return 'Draget är avgjort. Vänta på nästa drag.'
 }
 
 // Samma sak för ett helt scenario från API:et. Används av alla tre vyerna. line är raden som visas

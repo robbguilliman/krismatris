@@ -13,6 +13,12 @@ def player_codes() -> list[str]:
     return [row["access_code"] for row in rows]
 
 
+def view_codes() -> list[str]:
+    with db.open_db() as connection:
+        rows = connection.execute("SELECT view_code FROM actors ORDER BY id").fetchall()
+    return [row["view_code"] for row in rows]
+
+
 def request(
     method: str,
     path: str,

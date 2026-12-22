@@ -9,7 +9,7 @@ from fastapi.routing import APIRoute
 
 import db
 import roles
-from api_client import player_codes, request
+from api_client import player_codes, request, view_codes
 from models import ActorCreate, ScenarioCreate
 from roles import GM as GM_ROLE
 from roles import PUBLIC, Role, find_role
@@ -79,6 +79,7 @@ def test_role_follows_the_code() -> None:
     assert find_role(GM) == Role("gm")
     assert find_role(None) == find_role("") == Role("public")
     assert find_role(player_codes()[1]) == Role("player", actor_id=2, scenario_id=1)
+    assert find_role(view_codes()[1]) == Role("viewer", actor_id=2, scenario_id=1)
 
 
 @pytest.mark.parametrize("code", ["fel", GM + "x", "åäö"])
@@ -95,6 +96,10 @@ def test_me() -> None:
     assert (status, me["role"]) == (200, "player")
     assert me["actor"] == {"id": 2, "name": "Kraftbolaget", "color": "#eab308"}
     assert me["scenario"] == {"id": 1, "title": f"{TITLE}, omgång 1"}
+    status, viewer = request("GET", "/api/me", view_codes()[1])
+    assert (status, viewer["role"]) == (200, "viewer")
+    assert viewer["actor"] == {"id": 2, "name": "Kraftbolaget", "color": "#eab308"}
+    assert viewer["scenario"] == {"id": 1, "title": f"{TITLE}, omgång 1"}
     assert request("GET", "/api/me", "fel") == (401, {"detail": "Fel kod"})
 
 
@@ -103,9 +108,11 @@ def test_invites_and_network_are_only_for_the_gm(monkeypatch: pytest.MonkeyPatch
     for path in ("/api/scenarios/1/invites", "/api/network"):
         assert request("GET", path)[0] == 403
         assert request("GET", path, player_codes()[0])[0] == 403
+        assert request("GET", path, view_codes()[0])[0] == 403
         assert request("GET", path, "fel")[0] == 401
     _, invites = request("GET", "/api/scenarios/1/invites", GM)
     assert [invite["path"] for invite in invites] == [f"/#/spela/{c}" for c in player_codes()]
+    assert [invite["view_path"] for invite in invites] == [f"/#/lag/{c}" for c in view_codes()]
     assert (invites[1]["name"], invites[1]["color"]) == ("Kraftbolaget", "#eab308")
     assert request("GET", "/api/network", GM) == (
         200,
@@ -193,31 +200,47 @@ def test_player_codes_never_leak() -> None:
         get_report(1, GM_ROLE).model_dump_json(),
         *(scenario.model_dump_json() for scenario in list_scenarios()),
     ]
-    assert not any(code in answer for code in (*player_codes(), *scribe_codes) for answer in answers)
+    assert not any(
+        code in answer
+        for code in (*player_codes(), *view_codes(), *scribe_codes)
+        for answer in answers
+    )
 
 
 def test_new_actors_get_their_own_code_and_reset_keeps_it() -> None:
     before = player_codes()
+    before_view = view_codes()
     reset(1)
     assert player_codes() == before
+    assert view_codes() == before_view
     own = create_scenario(ScenarioCreate(title="Eget")).id
     create_actor(own, ActorCreate(name="A", color="#ffffff"))
     codes = player_codes()
+    views = view_codes()
     assert len(set(codes)) == 5
-    assert all(len(code) == 16 for code in codes)
+    assert len(set(views)) == 5
+    assert set(codes).isdisjoint(views)
+    assert all(len(code) == 16 for code in (*codes, *views))
     with pytest.raises(sqlite3.IntegrityError), db.open_db() as connection:
         connection.execute("UPDATE actors SET access_code = ? WHERE id = 2", (codes[0],))
+    with pytest.raises(sqlite3.IntegrityError), db.open_db() as connection:
+        connection.execute("UPDATE actors SET view_code = ? WHERE id = 2", (views[0],))
 
 
 def test_older_database_gets_codes() -> None:
     with db.open_db() as connection:
         connection.execute("DROP INDEX unique_access_code")
+        connection.execute("DROP INDEX unique_view_code")
         connection.execute("ALTER TABLE actors DROP COLUMN access_code")
+        connection.execute("ALTER TABLE actors DROP COLUMN view_code")
     db.init_db()
     codes = player_codes()
+    views = view_codes()
     assert len(set(codes)) == 4 and all(codes)
+    assert len(set(views)) == 4 and all(views)
     db.init_db()
     assert player_codes() == codes  # koderna byts inte vid nästa start
+    assert view_codes() == views
 
 
 def test_random_code_is_printed_when_none_is_set(monkeypatch: pytest.MonkeyPatch) -> None:

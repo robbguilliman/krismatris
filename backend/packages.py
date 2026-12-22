@@ -410,14 +410,16 @@ def create_scenario_from_package(
     actor_ids: dict[str | None, int | None] = {None: None}
     for actor in package.actors:
         actor_id = connection.execute(
-            """INSERT INTO actors (scenario_id, name, goal, color, secret_goal, access_code)
-               VALUES (?, ?, ?, ?, ?, ?)""",
+            """INSERT INTO actors (scenario_id, name, goal, color, secret_goal, access_code,
+                                   view_code)
+               VALUES (?, ?, ?, ?, ?, ?, ?)""",
             (
                 scenario_id,
                 actor.name,
                 actor.goal,
                 actor.color,
                 actor.secret_goal,
+                new_access_code(),
                 new_access_code(),
             ),
         ).lastrowid
