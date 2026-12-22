@@ -1,9 +1,10 @@
 """Bygger zip-filen som en spelledare laddar ner. Körs i projektets rot av den som ger ut en ny version:
 
-    backend/.venv/Scripts/python scripts/bygg_release.py 1.0
+    backend/.venv/Scripts/python scripts/bygg_release.py 1.7
 
-Bara filer som finns i git tas med, plus den färdigbyggda webbsidan och Python-paketen. Därför kan
-varken databasen, .env eller egna anteckningar följa med.
+Bara filer som finns i git tas med, plus den färdigbyggda webbsidan och en inbäddad Windows-Python
+med alla beroenden färdiginstallerade. Därför behöver en spelledare på Windows varken installera
+Python eller ha internet, och varken databasen, .env eller egna anteckningar kan följa med.
 """
 
 import argparse
@@ -12,11 +13,22 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
+import urllib.request
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PYTHONS = ("3.14", "3.15")  # versionerna som startar utan internet. Ändras de ska README också ändras
+# agy: Officiellt signerat Windows Embeddable Package från python.org (låst version + SHA-256).
+EMBED_PYTHON_VERSION = "3.14.0"
+EMBED_PYTHON_SHORT = "3.14"
+EMBED_PYTHON_URL = (
+    f"https://www.python.org/ftp/python/{EMBED_PYTHON_VERSION}/"
+    f"python-{EMBED_PYTHON_VERSION}-embed-amd64.zip"
+)
+EMBED_PYTHON_SHA256 = "8d4d3590c10449d78aa4375f534e6d5f3027d67fdc362dd1a882279db6f90fdf"
+EMBED_DIR = "python"
+
 APP_FILES = (
     "starta.bat",
     "starta-med-spelare.bat",
@@ -39,11 +51,9 @@ FORBIDDEN_ENDINGS = (".db", ".pyc")
 READ_ME_FIRST = """KRIGSSPELSLEDAREN
 
 1. Packa upp hela zip-filen, till exempel i Dokument.
-2. Installera Python från https://www.python.org/downloads/ om datorn saknar det. Med 3.14 eller 3.15
-   startar appen utan internet.
-   Kryssa i "Add python.exe to PATH".
-3. Dubbelklicka på starta.bat. Webbläsaren öppnas och ni är inloggade som spelledare.
-   Varnar Windows: klicka på Mer information och Kör ändå. Första starten tar ett par minuter.
+2. Dubbelklicka på starta.bat. Python och alla paket följer med i mappen — inget behöver installeras.
+   Webbläsaren öppnas efter några sekunder och ni är inloggade som spelledare.
+   Varnar Windows: klicka på Mer information och Kör ändå.
 
 Ska spelare ansluta med mobilen: dubbelklicka på starta-med-spelare.bat i stället, och öppna
 Bjud in spelare i spelet. Frågar Windows om Python får använda nätverket, välj Tillåt.
@@ -62,7 +72,7 @@ Det beror oftast på ett webbläsartillägg (särskilt i Firefox). Stäng av til
 
 Ny version: stäng appen och kopiera backend/wargame.db och backend/.env från den gamla mappen till den nya.
 
-Mac: starta.command och starta-med-spelare.command. De är inte provade på en riktig Mac.
+Mac: starta.command och starta-med-spelare.command (kräver Python 3.12+ på Mac; inte provade på en riktig Mac).
 
 Börja gärna med FORSTA-SPELET.md. Reglerna står i SPELREGLER.md och guiden för spelledaren i
 SPELGUIDE.md. De är lättast att läsa på https://github.com/robbguilliman/krismatris
@@ -86,7 +96,7 @@ def pick_files(root: Path, tracked: list[str]) -> list[str]:
         for name in tracked
         if name in APP_FILES or (name.startswith("backend/") and not name.startswith(NOT_NEEDED))
     ]
-    for folder in ("frontend/dist", "wheelhouse"):
+    for folder in ("frontend/dist", EMBED_DIR):
         chosen += [
             path.relative_to(root).as_posix()
             for path in sorted((root / folder).rglob("*"))
@@ -134,40 +144,124 @@ def build_website(root: Path) -> None:
     subprocess.run([npm, "run", "build"], cwd=root / "frontend", check=True)
 
 
-def download_packages(root: Path) -> None:
-    """Alla paket för Windows. Andra datorer hämtar sina från internet."""
-    wheels = root / "wheelhouse"
-    shutil.rmtree(wheels, ignore_errors=True)
-    requirements = root / "backend" / "requirements.txt"
-    for python in PYTHONS:  # paket som passar båda versionerna hämtas bara en gång
-        command = [sys.executable, "-m", "pip", "download", "--quiet", "--only-binary=:all:"]
-        command += ["--platform", "win_amd64", "--python-version", python]
-        command += ["-r", str(requirements), "-d", str(wheels)]
-        subprocess.run(command, check=True)
+def fetch_embed_python() -> bytes:
+    """agy: Hämtar det officiella Windows embeddable-paketet och verifierar SHA-256."""
+    with urllib.request.urlopen(EMBED_PYTHON_URL, timeout=60) as response:
+        data = response.read()
+    digest = hashlib.sha256(data).hexdigest()
+    if digest != EMBED_PYTHON_SHA256:
+        raise SystemExit(
+            f"Kontrollsumman för {EMBED_PYTHON_URL} stämmer inte "
+            f"(fick {digest}, väntade {EMBED_PYTHON_SHA256})"
+        )
+    return data
 
 
-def missing_wheels(requirements: str, names: list[str]) -> list[str]:
-    """Paketen som saknas för någon Python-version, till exempel "pillow 13.0.0 för Python 3.15".
-    names är filerna i zip-filen. Ett filnamn slutar på version, Python, abi och system."""
-    wheels = []
-    for name in names:
-        if name.startswith("wheelhouse/") and name.endswith(".whl"):
-            package, version, *_, python, _abi, system = Path(name).stem.split("-")
-            wheels.append((plain(package), version, python.split("."), system))
+def prepare_embedded_python(root: Path, embed_zip_bytes: bytes | None = None) -> None:
+    """agy: Skapar python/ med inbäddad Windows-Python och alla beroenden färdiginstallerade."""
+    embed = root / EMBED_DIR
+    shutil.rmtree(embed, ignore_errors=True)
+    embed.mkdir(parents=True)
+
+    raw = fetch_embed_python() if embed_zip_bytes is None else embed_zip_bytes
+    with tempfile.TemporaryDirectory(prefix="embed_build_") as temp_dir:
+        temp = Path(temp_dir)
+        archive_path = temp / "python-embed.zip"
+        archive_path.write_bytes(raw)
+        with zipfile.ZipFile(archive_path) as archive:
+            archive.extractall(embed)
+
+        # Installera alla Windows-beroenden direkt in i python/Lib/site-packages utan .pyc-filer.
+        site_packages = embed / "Lib" / "site-packages"
+        site_packages.mkdir(parents=True, exist_ok=True)
+        requirements = root / "backend" / "requirements.txt"
+        wheels = temp / "wheels"
+        wheels.mkdir()
+        subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "pip",
+                "download",
+                "--quiet",
+                "--only-binary=:all:",
+                "--platform",
+                "win_amd64",
+                "--python-version",
+                EMBED_PYTHON_SHORT,
+                "-r",
+                str(requirements),
+                "-d",
+                str(wheels),
+            ],
+            check=True,
+        )
+        subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "pip",
+                "install",
+                "--quiet",
+                "--no-index",
+                "--find-links",
+                str(wheels),
+                "--no-compile",
+                "--only-binary=:all:",
+                "--platform",
+                "win_amd64",
+                "--python-version",
+                EMBED_PYTHON_SHORT,
+                "--implementation",
+                "cp",
+                "--target",
+                str(site_packages),
+                "-r",
+                str(requirements),
+            ],
+            check=True,
+        )
+
+    # Städa bort ev. kvarvarande __pycache__ eller .pyc (t.ex. från paket utan --no-compile-stöd).
+    for pyc in list(embed.rglob("*.pyc")):
+        pyc.unlink(missing_ok=True)
+    for cache_dir in list(embed.rglob("__pycache__")):
+        shutil.rmtree(cache_dir, ignore_errors=True)
+
+    # Konfigurera sökvägarna för den inbäddade Python-tolken så både site-packages och backend hittas.
+    tag = EMBED_PYTHON_SHORT.replace(".", "")
+    pth = embed / f"python{tag}._pth"
+    pth.write_text(
+        f"python{tag}.zip\n.\nLib\\site-packages\n..\\backend\nimport site\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    req_hash = hashlib.sha256((root / "backend" / "requirements.txt").read_bytes()).hexdigest()
+    (embed / "inbaddad.txt").write_text(
+        f"{EMBED_PYTHON_VERSION} {req_hash}\n", encoding="utf-8", newline="\n"
+    )
+
+
+def missing_embedded_packages(requirements: str, names: list[str]) -> list[str]:
+    """agy: Kontrollerar att inbäddad python.exe, ._pth och varje låst paket finns i zip-filen."""
     missing = []
+    if f"{EMBED_DIR}/python.exe" not in names:
+        missing.append("python/python.exe")
+    tag = EMBED_PYTHON_SHORT.replace(".", "")
+    if f"{EMBED_DIR}/python{tag}._pth" not in names:
+        missing.append(f"python/python{tag}._pth")
+    dist_infos = {
+        plain(Path(name).parent.name.split("-", 1)[0])
+        for name in names
+        if name.startswith(f"{EMBED_DIR}/Lib/site-packages/")
+        and Path(name).parent.name.endswith(".dist-info")
+    }
     for line in requirements.splitlines():
         package, _, version = line.strip().partition("==")
         if not version or line.startswith("#"):
             continue
-        for python in PYTHONS:
-            fits = {"py3", "cp" + python.replace(".", "")}
-            if not any(
-                (package_found, version_found) == (plain(package), version)
-                and fits & set(tags)
-                and system in ("any", "win_amd64")
-                for package_found, version_found, tags, system in wheels
-            ):
-                missing.append(f"{package} {version} för Python {python}")
+        if plain(package) not in dist_infos:
+            missing.append(f"{package} {version}")
     return missing
 
 
@@ -178,7 +272,7 @@ def plain(package: str) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Bygger zip-filen som spelledare laddar ner.")
-    parser.add_argument("version", help="till exempel 1.0")
+    parser.add_argument("version", help="till exempel 1.7")
     version = parser.parse_args().version
     changed = subprocess.run(
         ["git", "status", "--porcelain", "--untracked-files=no"],
@@ -188,15 +282,17 @@ def main() -> None:
         check=True,
     ).stdout
     if changed:
-        raise SystemExit(f"Committa först, annars går det inte att säga vad som är i filen:\n{changed}")
+        raise SystemExit(
+            f"Committa först, annars går det inte att säga vad som är i filen:\n{changed}"
+        )
     build_website(ROOT)
-    download_packages(ROOT)
+    prepare_embedded_python(ROOT)
     target = ROOT / "release" / f"krigsspelsledaren-{version}.zip"
     target.parent.mkdir(exist_ok=True)
     names = pick_files(ROOT, tracked_files(ROOT))
     requirements = (ROOT / "backend" / "requirements.txt").read_text(encoding="utf-8")
-    if missing := missing_wheels(requirements, names):
-        raise SystemExit(f"Paket saknas i wheelhouse: {', '.join(missing)}")
+    if missing := missing_embedded_packages(requirements, names):
+        raise SystemExit(f"Delar saknas i inbäddad Python: {', '.join(missing)}")
     write_zip(ROOT, names, target)
     checksum = write_checksum(target)
     print(f"Klart: {target} ({target.stat().st_size / 1e6:.0f} MB)\nSumma: {checksum}")

@@ -1,8 +1,9 @@
-"""Provar zip-filen som en spelledare: packar upp, kör starta.bat utan internet och öppnar appen.
+"""Provar zip-filen som en spelledare på en helt ren Windows-dator:
+packar upp, rensar systemets Python ur PATH, blockerar internet och kör starta.bat.
 
 Körs av kontrollen på GitHub. På en egen Windows-dator, i projektets rot:
 
-    backend/.venv/Scripts/python scripts/prova_zip.py release/krigsspelsledaren-1.0.zip 3.14
+    backend/.venv/Scripts/python scripts/prova_zip.py release/krigsspelsledaren-1.7.zip
 """
 
 import argparse
@@ -16,8 +17,8 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-NOWHERE = "http://127.0.0.1:9/"  # ingen svarar där, så pip kan bara använda wheelhouse/
-MAX_WAIT = 480  # sekunder. Första starten installerar paketen
+NOWHERE = "http://127.0.0.1:9/"  # ingen svarar där, så inget kan hämtas från internet
+MAX_WAIT = 90  # sekunder (med inbäddad Python startar appen på några sekunder)
 
 
 def check_sum(target: Path) -> None:
@@ -26,12 +27,14 @@ def check_sum(target: Path) -> None:
         raise SystemExit("Kontrollsumman stämmer inte")
 
 
-def start_app(folder: Path, python: str, log: Path) -> subprocess.Popen:
-    """starta.bat provar py först. PY_PYTHON3 säger vilken version den ska välja."""
+def start_app(folder: Path, log: Path) -> subprocess.Popen:
+    """Kör starta.bat helt utan systemets Python i PATH och utan internet."""
+    system_root = os.environ.get("SystemRoot", r"C:\Windows")
+    clean_path = f"{system_root}\\System32;{system_root}"
     environment = os.environ | {
+        "PATH": clean_path,
         "PIP_INDEX_URL": NOWHERE,
         "PIP_RETRIES": "0",
-        "PY_PYTHON3": python,
     }
     with log.open("wb") as output:
         return subprocess.Popen(
@@ -54,7 +57,7 @@ def wait_for_address(app: subprocess.Popen, log: Path) -> str:
                 return found[0]
             except OSError:
                 pass  # servern är inte uppe än
-        time.sleep(0.5)
+        time.sleep(0.4)
     raise SystemExit("Appen startade inte")
 
 
@@ -63,24 +66,25 @@ def read(address: str) -> str:
         return answer.read().decode()
 
 
-def check_app(folder: Path, address: str, python: str, log: Path) -> None:
+def check_app(folder: Path, address: str, log: Path) -> None:
     page = read(address)
     script = re.search(r'src="(/assets/[^"]+\.js)"', page)
     if script is None or not read(address + script[1]):
         raise SystemExit("Webbsidan är tom")
-    if "Västerö" not in read(address + "/api/templates"):
-        raise SystemExit("Exempelscenariot saknas")
-    used = (folder / "backend" / ".venv" / "installerat.txt").read_text(encoding="utf-8")
-    if used.split()[0] != python:
-        raise SystemExit(f"Appen startade med Python {used.split()[0]} och inte {python}")
+    templates = read(address + "/api/templates")
+    if "Västerö" not in templates or "Almvik" not in templates:
+        raise SystemExit("Inbyggda scenarier saknas")
+    if (folder / "backend" / ".venv").exists():
+        raise SystemExit("Appen skapade .venv i stället för att använda den inbäddade Python-miljön")
     if "internet" in log.read_text(encoding="utf-8", errors="replace"):
-        raise SystemExit("Paketen i zip-filen räckte inte, appen försökte hämta från internet")
+        raise SystemExit("Appen försökte hämta paket från internet")
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Provar att zip-filen startar utan internet.")
+    parser = argparse.ArgumentParser(
+        description="Provar att zip-filen startar utan internet och utan systemets Python."
+    )
     parser.add_argument("zip", type=Path)
-    parser.add_argument("python", help="versionen som ska användas, till exempel 3.15")
     options = parser.parse_args()
     check_sum(options.zip)
     # Mellanslag och å, ä, ö i mappen, som i Windows på svenska.
@@ -89,15 +93,18 @@ def main() -> None:
             archive.extractall(place)
         folder = Path(place) / options.zip.stem
         log = Path(place) / "fonstret.txt"
-        app = start_app(folder, options.python, log)
+        started = time.monotonic()
+        app = start_app(folder, log)
         try:
             address = wait_for_address(app, log)
-            check_app(folder, address, options.python, log)
+            elapsed = time.monotonic() - started
+            check_app(folder, address, log)
         finally:
-            # /T stoppar även Python, som startfilen har startat.
-            subprocess.run(["taskkill", "/F", "/T", "/PID", str(app.pid)], capture_output=True, check=False)
+            subprocess.run(
+                ["taskkill", "/F", "/T", "/PID", str(app.pid)], capture_output=True, check=False
+            )
             print(log.read_text(encoding="utf-8", errors="replace"))
-    print(f"Klart: zip-filen startade utan internet med Python {options.python}")
+    print(f"Klart: zip-filen startade utan Python på datorn och utan internet på {elapsed:.1f} s")
 
 
 if __name__ == "__main__":

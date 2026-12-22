@@ -32,3 +32,4 @@ dist/
 # Zip-filen från scripts/bygg_release.py
 release/
 wheelhouse/
+/python/

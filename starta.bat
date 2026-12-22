@@ -9,6 +9,12 @@ if not exist "backend\start.py" (
   goto stopp
 )
 
+rem agy: Zip-filen innehåller en egen inbäddad Python med alla paket klara — ingen installation krävs.
+if exist "python\python.exe" (
+  "python\python.exe" "backend\start.py" %*
+  goto klar
+)
+
 rem Py är Pythons egen startare. Saknas den provas python.
 py -3 -c "" >nul 2>nul
 if not errorlevel 1 (

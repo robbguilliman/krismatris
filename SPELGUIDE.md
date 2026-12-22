@@ -442,9 +442,9 @@ Avsluta omgången och avslöja de dolda målen först. Prata helst igenom spelet
 | Det här händer | Gör så här |
 |---|---|
 | "Windows skyddade datorn" | Klicka **Mer information** och **Kör ändå**. Windows varnar för nedladdade startfiler som det inte känner igen |
-| "Python saknas på den här datorn" | Installera Python från python.org och kryssa i **Add python.exe to PATH** |
+| "Python saknas på den här datorn" | Gäller bara om ni startar direkt ur källkoden (inte zip-filen) eller om `python\`-mappen saknas. Packa upp zip-filen på nytt, eller installera Python från python.org |
 | "Filerna saknas" | Startfilen kördes inne i zip-filen. Högerklicka på zip-filen och välj **Extrahera alla** |
-| "Paketen gick inte att installera" | Datorn har en annan version än Python 3.14 eller 3.15 och saknar internet. Anslut den, eller installera 3.15 |
+| "Paketen gick inte att installera" | Gäller bara på Mac eller vid start utan den medföljande `python\`-mappen när datorn saknar internet |
 | "Appen får inte skriva i sin mapp" | Flytta mappen till Dokument |
 | Webbläsaren öppnas inte | Öppna adressen som står i det svarta fönstret |
 | Appen öppnades två gånger | Stäng det ena svarta fönstret. Båda använder samma sparade spel |
