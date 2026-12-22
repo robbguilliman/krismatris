@@ -3,12 +3,15 @@ import { getReflections, saveReflection } from '../api.js'
 import Button from './Button.jsx'
 import ReflectionAnswer from './ReflectionAnswer.jsx'
 import TextField from './TextField.jsx'
+import UnsavedDraft from './UnsavedDraft.jsx'
+import { formatReflectionDraft } from './draftText.js'
 
 const MAX_LENGTH = 300 // samma gräns som i models.py
 
 // Spelarens tre frågor efter spelet. Svaret går att ändra tills spelledaren avslöjar målen.
 function ReflectionForm({ scenario, me, others }) {
   const [saved, setSaved] = useState(undefined) // undefined = inte hämtat, null = inget svar
+  const [draft, setDraft] = useState(null) // osparade svar om spelledaren låser medan spelaren skriver
   const [error, setError] = useState(null)
   const locked = scenario.goals_revealed
 
@@ -26,11 +29,19 @@ function ReflectionForm({ scenario, me, others }) {
     return <p className={error ? 'text-red-400' : 'text-muted'}>{error ?? 'Hämtar dina svar'}</p>
   }
   if (locked) {
+    const lostText = formatReflectionDraft(draft, others)
     return (
       <div className="space-y-4">
         <p className="text-muted">
           {saved ? 'Svaren är låsta.' : 'Svaren är låsta. Du hann inte svara.'}
         </p>
+        {lostText && (
+          <UnsavedDraft
+            reason="Spelledaren låste svaren innan du hann spara. Kopiera texten eller läs upp den i genomgången."
+            text={lostText}
+            onDismiss={() => setDraft(null)}
+          />
+        )}
         {saved && <ReflectionAnswer reflection={saved} actors={others} />}
       </div>
     )
@@ -39,12 +50,17 @@ function ReflectionForm({ scenario, me, others }) {
     <Questions
       saved={saved}
       others={others}
-      onSave={async (fields) => setSaved(await saveReflection(scenario.id, me.id, fields))}
+      onDraftChange={setDraft}
+      onSave={async (fields) => {
+        const result = await saveReflection(scenario.id, me.id, fields)
+        setSaved(result)
+        setDraft(null)
+      }}
     />
   )
 }
 
-function Questions({ saved, others, onSave }) {
+function Questions({ saved, others, onSave, onDraftChange }) {
   const [intent, setIntent] = useState(saved?.intent ?? '')
   const [surprise, setSurprise] = useState(saved?.surprise ?? '')
   const [beliefs, setBeliefs] = useState(() =>
@@ -54,9 +70,9 @@ function Questions({ saved, others, onSave }) {
   const [error, setError] = useState(null)
   const [changed, setChanged] = useState(false) // ändrat sedan det sparades
 
-  const change = (set) => (value) => {
-    set(value)
+  function updateDraft(nextIntent, nextSurprise, nextBeliefs) {
     setChanged(true)
+    onDraftChange?.({ intent: nextIntent, surprise: nextSurprise, beliefs: nextBeliefs })
   }
   const isEmpty = ![intent, surprise, ...Object.values(beliefs)].some((text) => text.trim())
 
@@ -86,20 +102,35 @@ function Questions({ saved, others, onSave }) {
           Skriv som din roll, inte som dig själv. Svaren visas för alla när spelledaren har låst dem.
           Till dess går de att ändra.
         </p>
-        <TextField label="Vad ville ni uppnå?" value={intent} onChange={change(setIntent)} {...field} />
+        <TextField
+          label="Vad ville ni uppnå?"
+          value={intent}
+          onChange={(value) => {
+            setIntent(value)
+            updateDraft(value, surprise, beliefs)
+          }}
+          {...field}
+        />
         {others.map((actor) => (
           <TextField
             key={actor.id}
             label={`Vad trodde ni att ${actor.name} ville?`}
             value={beliefs[actor.id] ?? ''}
-            onChange={change((text) => setBeliefs((old) => ({ ...old, [actor.id]: text })))}
+            onChange={(text) => {
+              const nextBeliefs = { ...beliefs, [actor.id]: text }
+              setBeliefs(nextBeliefs)
+              updateDraft(intent, surprise, nextBeliefs)
+            }}
             {...field}
           />
         ))}
         <TextField
           label="Vad överraskade er?"
           value={surprise}
-          onChange={change(setSurprise)}
+          onChange={(value) => {
+            setSurprise(value)
+            updateDraft(intent, value, beliefs)
+          }}
           {...field}
         />
         <div className="flex flex-wrap items-center gap-4">

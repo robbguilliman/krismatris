@@ -38,7 +38,7 @@ function OtherActor({
               ownActorId={ownActorId}
               onDelete={open ? onDeleteCounter : undefined}
             />
-            {open && <CounterForm onSave={(text) => onAddCounter(action.id, text)} />}
+            <CounterForm open={open} onSave={(text) => onAddCounter(action.id, text)} />
           </div>
         )
       })}

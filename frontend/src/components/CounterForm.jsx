@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import Button from './Button.jsx'
 import TextField from './TextField.jsx'
+import UnsavedDraft from './UnsavedDraft.jsx'
 
 // En spelares eget motargument. onSave(text) ger true om det gick bra.
-function CounterForm({ onSave }) {
+// open blir false när handlingen avgörs – då visas eventuell osparad text så den inte försvinner.
+function CounterForm({ open = true, onSave }) {
   const [draft, setDraft] = useState(null) // null = formuläret är stängt
   const [saving, setSaving] = useState(false)
 
@@ -13,6 +15,17 @@ function CounterForm({ onSave }) {
     const saved = await onSave(draft.trim())
     setSaving(false)
     if (saved) setDraft(null)
+  }
+
+  if (!open) {
+    if (!draft?.trim()) return null
+    return (
+      <UnsavedDraft
+        reason="Handlingen avgjordes medan du skrev ditt motargument. Du kan läsa upp eller kopiera det."
+        text={draft.trim()}
+        onDismiss={() => setDraft(null)}
+      />
+    )
   }
 
   if (draft === null) {

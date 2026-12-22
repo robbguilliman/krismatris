@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import ActionForm from './ActionForm.jsx'
 import ActionOutcome from './ActionOutcome.jsx'
 import AdjudicateForm from './AdjudicateForm.jsx'
@@ -10,6 +10,7 @@ import InsightButton from './InsightButton.jsx'
 import PlayerCounters from './PlayerCounters.jsx'
 import SupportingFacts from './SupportingFacts.jsx'
 import { coordinationInfo } from './coordination.js'
+import { MainSlot } from './mainSlot.js'
 
 const NO_TOOLS = {}
 const HALF = 'min-w-0 flex-1 basis-72 space-y-3 empty:hidden'
@@ -64,27 +65,28 @@ function ActionCard({
 
   const otherActors = actors.filter((item) => item.id !== action.actor_id)
   const coord = coordinationInfo(action, turnActions, actors, canAdjudicate || adjudicated)
-
-  if (editing) {
-    return (
-      <ActionForm
-        action={action}
-        places={places}
-        facts={facts.filter((fact) => fact.revoked_turn === null)}
-        otherActors={otherActors}
-        onSave={handleSave}
-        onCancel={() => setEditing(false)}
-      />
-    )
-  }
+  const mainSlot = useContext(MainSlot)
 
   const details = [
     ['Önskat resultat', action.desired_result],
     ['Argument för', action.pro_arguments],
   ]
 
+  // Håll CounterArguments och AdjudicateForm monterade även under Redigera så påbörjad
+  // bedömning och redan hämtat AI-råd inte går förlorade.
   return (
     <article className="space-y-3 border border-line bg-night/80 p-3">
+      {editing && (
+        <ActionForm
+          action={action}
+          places={places}
+          facts={facts.filter((fact) => fact.revoked_turn === null)}
+          otherActors={otherActors}
+          onSave={handleSave}
+          onCancel={() => setEditing(false)}
+        />
+      )}
+      <div hidden={editing} className="space-y-3">
       <p className="text-lg leading-snug whitespace-pre-line">{action.description}</p>
       <CoordinationBadge
         action={action}
@@ -150,18 +152,20 @@ function ActionCard({
         </div>
       )}
       {!adjudicated && onAdjudicate && (canAdjudicate || early || action.announced) && (
-        <div hidden={hideDecision}>
-          <AdjudicateForm
-            action={action}
-            hand={capabilities.filter((card) => card.in_hand)}
-            wishedIds={action.chosen_capability_ids}
-            cardEffect={cardEffect}
-            mutualPartner={coord?.mutual ? coord.target : null}
-            onAdjudicate={(strong) => onAdjudicate(action.id, strong)}
-            onLock={(strong) => tools.onLock(action.id, strong)}
-            onUnlock={() => tools.onUnlock(action.id)}
-          />
-        </div>
+        <MainSlot value={editing ? null : mainSlot}>
+          <div hidden={hideDecision}>
+            <AdjudicateForm
+              action={action}
+              hand={capabilities.filter((card) => card.in_hand)}
+              wishedIds={action.chosen_capability_ids}
+              cardEffect={cardEffect}
+              mutualPartner={coord?.mutual ? coord.target : null}
+              onAdjudicate={(strong) => onAdjudicate(action.id, strong)}
+              onLock={(strong) => tools.onLock(action.id, strong)}
+              onUnlock={() => tools.onUnlock(action.id)}
+            />
+          </div>
+        </MainSlot>
       )}
       {adjudicated && (
         <ActionOutcome
@@ -183,6 +187,7 @@ function ActionCard({
           </div>
         </Feature>
       )}
+      </div>
     </article>
   )
 }

@@ -85,7 +85,7 @@ function ActionOutcome({
         {settled && onReopen && (
           <ReasonButton
             label="Återöppna avgörande"
-            note="Slaget, utfallet och berättelsen tas bort, och korten ges tillbaka. Flyttade markörer står kvar."
+            note="Slaget och utfallet tas bort och korten ges tillbaka. Skriven berättelse och flyttade markörer behålls."
             onConfirm={onReopen}
           />
         )}

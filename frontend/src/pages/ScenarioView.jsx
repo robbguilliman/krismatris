@@ -134,6 +134,8 @@ function ScenarioView({ scenarioId }) {
   const [bigMap, setBigMap] = useState(false)
   const [drawingMap, setDrawingMap] = useState(false) // agy: ritläge på kartan
   const [slotElement, setSlotElement] = useState(null) // huvudknappens plats, se MainAction
+  const [armed, setArmed] = useState(null) // skydd mot oavsiktligt dubbelklick på oåterkalleliga övergångar
+  const [mainBusy, setMainBusy] = useState(false)
   const [tab, setTab] = useState('draget') // fliken på en smal skärm
   const [playerSheet, setPlayerSheet] = useState(null) // agy: spelarbladet som skrivs ut
   const [nextTurnLabel, setNextTurnLabel] = useState('') // agy: valfri tidsetikett för nästa drag
@@ -228,17 +230,27 @@ function ScenarioView({ scenarioId }) {
   }
 
   async function handleReveal() {
-    if (await runAndDeselect(() => revealActions(scenarioId))) goTo(COUNTER)
+    setMainBusy(true)
+    try {
+      if (await runAndDeselect(() => revealActions(scenarioId))) goTo(COUNTER)
+    } finally {
+      setMainBusy(false)
+    }
   }
 
   async function handleNextTurn() {
-    const label = nextTurnLabel.trim()
-    const body = label ? { turn_label: label } : undefined
-    if (!(await runAndDeselect(() => nextTurn(scenarioId, body)))) return
-    setNextTurnLabel('')
-    setPickedId(null)
-    setLookBack(null)
-    toTop()
+    setMainBusy(true)
+    try {
+      const label = nextTurnLabel.trim()
+      const body = label ? { turn_label: label } : undefined
+      if (!(await runAndDeselect(() => nextTurn(scenarioId, body)))) return
+      setNextTurnLabel('')
+      setPickedId(null)
+      setLookBack(null)
+      toTop()
+    } finally {
+      setMainBusy(false)
+    }
   }
 
   function openReport() {
@@ -381,6 +393,22 @@ function ScenarioView({ scenarioId }) {
   ].filter(Boolean)
 
   const choice = mainChoice({ scenario, turnActions, step, view, shown })
+  const confirmKey = choice.run?.reveal
+    ? `reveal-${scenario.current_turn}`
+    : choice.run?.nextTurn
+      ? `next-${scenario.current_turn}`
+      : null
+  const isArmed = Boolean(confirmKey) && armed === confirmKey
+  const mainStatus = isArmed
+    ? choice.run?.reveal
+      ? 'Bekräfta att du vill visa handlingarna.'
+      : `Bekräfta att du vill starta drag ${scenario.current_turn + 1}.`
+    : choice.status
+  const mainHint = isArmed
+    ? choice.run?.reveal
+      ? 'Handlingarna visas på projektorn och spelarna kan inte längre ändra dem.'
+      : `Drag ${scenario.current_turn} låses permanent och går inte att återöppna.`
+    : choice.hint
   const skip = choice.skip?.asButton ? (
     <Button secondary type="button" onClick={() => run(choice.skip.run)}>
       {choice.skip.label}
@@ -728,10 +756,33 @@ function ScenarioView({ scenarioId }) {
             <div aria-live="polite">
               <div ref={setSlotElement} className="peer" />
               <div className="peer-not-empty:hidden">
-                <MainLine status={choice.status} hint={choice.hint} skip={skip}>
+                <MainLine
+                  status={mainStatus}
+                  hint={mainHint}
+                  skip={
+                    isArmed ? (
+                      <Button secondary type="button" onClick={() => setArmed(null)}>
+                        Avbryt
+                      </Button>
+                    ) : (
+                      skip
+                    )
+                  }
+                >
                   {choice.label && (
-                    <Button type="button" onClick={() => run(choice.run)}>
-                      {choice.label}
+                    <Button
+                      type="button"
+                      disabled={mainBusy}
+                      onClick={() => {
+                        if (confirmKey && !isArmed) {
+                          setArmed(confirmKey)
+                          return
+                        }
+                        setArmed(null)
+                        run(choice.run)
+                      }}
+                    >
+                      {isArmed ? `Bekräfta: ${choice.label}` : choice.label}
                     </Button>
                   )}
                 </MainLine>

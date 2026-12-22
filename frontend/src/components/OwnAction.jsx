@@ -5,6 +5,8 @@ import Button from './Button.jsx'
 import CapabilityChip from './CapabilityChip.jsx'
 import PlayerCounters from './PlayerCounters.jsx'
 import ProjectorAction from './ProjectorAction.jsx'
+import UnsavedDraft from './UnsavedDraft.jsx'
+import { formatActionDraft } from './draftText.js'
 import { outcomeInfo } from './modifier.js'
 
 // Spelarens egen handling och hur långt den har kommit:
@@ -23,6 +25,7 @@ function OwnAction({
   onSave,
 }) {
   const [editing, setEditing] = useState(false)
+  const [editDraft, setEditDraft] = useState(null)
   const [settled, setSettled] = useState(false) // true när tärningarna har stannat
   const graded = useFeature('graded_outcome')
   const decided = action.success !== null
@@ -39,9 +42,15 @@ function OwnAction({
 
   async function handleSave(fields) {
     const saved = await onSave(action.id, fields)
-    if (saved) setEditing(false)
+    if (saved) {
+      setEditing(false)
+      setEditDraft(null)
+    }
     return saved
   }
+
+  const lostEditText =
+    editing && !canEdit && editDraft ? formatActionDraft(editDraft) : ''
 
   return (
     <div className="space-y-4">
@@ -69,10 +78,24 @@ function OwnAction({
           otherActors={actors.filter((actor) => actor.id !== action.actor_id)}
           submitLabel="Spara ändringen"
           onSave={handleSave}
-          onCancel={() => setEditing(false)}
+          onDraftChange={setEditDraft}
+          onCancel={() => {
+            setEditing(false)
+            setEditDraft(null)
+          }}
         />
       ) : (
         <>
+          {lostEditText && (
+            <UnsavedDraft
+              reason="Handlingen låstes medan du ändrade den. Här är texten du skrev."
+              text={lostEditText}
+              onDismiss={() => {
+                setEditing(false)
+                setEditDraft(null)
+              }}
+            />
+          )}
           <ProjectorAction
             action={action}
             actors={actors}

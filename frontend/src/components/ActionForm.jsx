@@ -35,6 +35,7 @@ function ActionForm({
   hint,
   onSave,
   onCancel,
+  onDraftChange,
 }) {
   const [fields, setFields] = useState({
     description: action.description,
@@ -53,7 +54,11 @@ function ActionForm({
   const asksResult = useFeature('desired_result')
   const canCoordinate = useFeature('coordination')
 
-  const setField = (name) => (value) => setFields((current) => ({ ...current, [name]: value }))
+  const setField = (name) => (value) => {
+    const next = { ...fields, [name]: value }
+    setFields(next)
+    onDraftChange?.(next)
+  }
 
   function addPlace({ label, zone }) {
     const text = `${label} är på plats: ${zone.name}.`
@@ -63,7 +68,7 @@ function ActionForm({
   async function handleSubmit(event) {
     event.preventDefault() // hindrar webbläsaren från att ladda om sidan
     setSaving(true)
-    await onSave({
+    const saved = await onSave({
       ...fields,
       supporting_fact_ids: validIds,
       ...(canCoordinate && {
@@ -74,6 +79,7 @@ function ActionForm({
         chosen_capability_ids: wishedIds.filter((id) => hand.some((card) => card.id === id)),
       }),
     })
+    if (saved) onDraftChange?.(null)
     setSaving(false)
   }
 

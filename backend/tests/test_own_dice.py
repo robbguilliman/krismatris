@@ -147,3 +147,13 @@ def test_number_is_hidden_until_the_reveal():
 def test_report_marks_own_dice():
     gm("POST", DECIDE, {"own_roll": 8}, 200)
     assert "8 (egna tärningar) + 0 = 8" in str(gm("GET", "/api/scenarios/1/deck", status=200))
+
+
+def test_cards_cannot_change_while_assessment_is_locked():
+    """Händelsekort får inte dras eller läggas tillbaka medan en utannonserad siffra är låst."""
+    drawn = gm("POST", "/api/scenarios/1/draw-card", status=200)
+    gm("POST", LOCK, {"strong_pro": 1}, 200)
+    gm("POST", "/api/scenarios/1/draw-card", status=409)
+    gm("POST", f"/api/cards/{drawn['id']}/return", status=409)
+    gm("DELETE", LOCK, status=200)
+    gm("POST", f"/api/cards/{drawn['id']}/return", status=200)

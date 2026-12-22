@@ -4,6 +4,8 @@ import ActionForm from './ActionForm.jsx'
 import Button from './Button.jsx'
 import CapabilityHand from './CapabilityHand.jsx'
 import SecretGoal from './SecretGoal.jsx'
+import UnsavedDraft from './UnsavedDraft.jsx'
+import { formatActionDraft } from './draftText.js'
 import { cardEffectFor, formatModifier } from './cardEffect.js'
 import { isDecided } from './turnPhase.js'
 import { MainSlot } from './mainSlot.js'
@@ -48,6 +50,7 @@ function ActorColumn({
   onRestoreCapability,
 }) {
   const [addingExtra, setAddingExtra] = useState(false)
+  const [gmDraft, setGmDraft] = useState(null) // osparad text om aktören lämnar in från mobilen samtidigt
   const cardEffect = cardEffectFor(actor.id, cards)
   const showForm = actions.length === 0 || addingExtra
   const current = deciding
@@ -69,7 +72,10 @@ function ActorColumn({
 
   async function handleCreate(fields) {
     const saved = await onCreateAction({ actor_id: actor.id, ...fields })
-    if (saved) setAddingExtra(false)
+    if (saved) {
+      setAddingExtra(false)
+      setGmDraft(null)
+    }
     return saved
   }
 
@@ -129,6 +135,13 @@ function ActorColumn({
         {countering && actions.length === 0 && (
           <p className="text-muted">Ingen handling i det här draget.</p>
         )}
+        {!showForm && gmDraft && (
+          <UnsavedDraft
+            reason="Aktören lämnade in sin handling från mobilen medan du skrev. Här är texten du påbörjade."
+            text={formatActionDraft(gmDraft)}
+            onDismiss={() => setGmDraft(null)}
+          />
+        )}
         {showForm && (
           <div hidden={countering}>
             <MainSlot value={current ? null : slot}>
@@ -139,7 +152,15 @@ function ActorColumn({
                 facts={facts.filter((fact) => fact.revoked_turn === null)}
                 otherActors={actors.filter((item) => item.id !== actor.id)}
                 onSave={handleCreate}
-                onCancel={addingExtra ? () => setAddingExtra(false) : undefined}
+                onDraftChange={setGmDraft}
+                onCancel={
+                  addingExtra
+                    ? () => {
+                        setAddingExtra(false)
+                        setGmDraft(null)
+                      }
+                    : undefined
+                }
               />
             </MainSlot>
           </div>
