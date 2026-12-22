@@ -1,6 +1,7 @@
 """Databasanslutning, tabeller, migrering och nollställning (SQLite)."""
 
 import json
+import os
 import secrets
 import sqlite3
 import textwrap
@@ -10,8 +11,13 @@ from pathlib import Path
 
 from zones import Zone, place_zones
 
-# Ligger alltid i backend/, oavsett vilken mapp servern startas från.
-DB_PATH = Path(__file__).parent / "wargame.db"
+# Ligger i backend/ som standard, eller i KRISMATRIS_DATA_DIR (t.ex. Docker-volym /data).
+DATA_DIR = (
+    Path(os.environ["KRISMATRIS_DATA_DIR"])
+    if os.environ.get("KRISMATRIS_DATA_DIR")
+    else Path(__file__).parent
+)
+DB_PATH = DATA_DIR / "wargame.db"
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS scenarios (
@@ -428,6 +434,7 @@ def open_db() -> Iterator[sqlite3.Connection]:
 
 def init_db() -> None:
     """Skapar de tabeller och kolumner som saknas. Sparade spel finns kvar."""
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     with closing(get_connection()) as connection:
         connection.execute("PRAGMA journal_mode = WAL")
         connection.executescript(SCHEMA)

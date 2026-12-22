@@ -1,0 +1,24 @@
+services:
+  krismatris:
+    build: .
+    container_name: krigsspelsledaren
+    restart: unless-stopped
+    ports:
+      # Byt till "127.0.0.1:8000:8000" om du kör en reverse proxy (Caddy/Nginx) på samma värd.
+      - "8000:8000"
+    environment:
+      # Sätt en egen, lång spelledarkod (minst 16 tecken) i en .env-fil bredvid docker-compose.yml.
+      GM_CODE: ${GM_CODE:?Ange GM_CODE i miljön eller i .env}
+      KRISMATRIS_DATA_DIR: /data
+      # Tryggt förval: AI avstängd tills ni aktivt slår på den med egen nyckel.
+      KRISMATRIS_AI: ${KRISMATRIS_AI:-av}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AI_MONTHLY_BUDGET: ${AI_MONTHLY_BUDGET:-50}
+      # Avkommentera bakom en betrodd reverse proxy (t.ex. Caddy/Nginx i samma Docker-nätverk)
+      # så att spärren mot gissade koder ser deltagarnas riktiga IP-adresser:
+      # FORWARDED_ALLOW_IPS: "172.16.0.0/12,127.0.0.1"
+    volumes:
+      - krismatris_data:/data
+
+volumes:
+  krismatris_data:

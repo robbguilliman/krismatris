@@ -45,16 +45,22 @@ function InviteLinks({ scenarioId }) {
     )
   }
 
+  const isLocalHost = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(window.location.hostname)
+  const hosted = window.location.protocol === 'https:' || !isLocalHost
   const { port } = window.location
-  const origin = `http://${address}${port && `:${port}`}`
+  const origin = hosted
+    ? window.location.origin
+    : `http://${address}${port && `:${port}`}`
+  const canShowQr = !localOnly && (hosted || addresses.length > 0)
 
   return (
     <div className="mt-4 space-y-4">
       <p className="text-sm text-muted">
-        Ge varje spelare sin egen länk eller QR-kod. Där lämnar de in sina handlingar. Spelarens
-        dator eller mobil måste vara på samma nätverk.
-        {/* agy: praktiskt tips på skol- och arbetsplatsnätverk */}
-        {!localOnly &&
+        Ge varje spelare sin egen länk eller QR-kod. Där lämnar de in sina handlingar.
+        {!hosted && ' Spelarens dator eller mobil måste vara på samma nätverk.'}
+        {/* agy: praktiskt tips på skol- och arbetsplatsnätverk vid lokal körning */}
+        {!hosted &&
+          !localOnly &&
           ' Blockerar skol- eller jobbnätverket? Dela internet (hotspot) från en mobil och anslut datorn och spelarnas mobiler dit.'}
       </p>
       {localOnly && (
@@ -63,10 +69,10 @@ function InviteLinks({ scenarioId }) {
           fönstret och dubbelklickar på starta-med-spelare. Spelet finns kvar.
         </p>
       )}
-      {!localOnly && addresses.length === 0 && (
+      {!hosted && !localOnly && addresses.length === 0 && (
         <p>Datorn har inget nätverk, så länkarna fungerar bara här på datorn.</p>
       )}
-      {addresses.length > 1 && (
+      {!hosted && addresses.length > 1 && (
         <label className="block">
           <span className="text-sm text-muted">
             Datorns adress. Byt om länkarna inte fungerar.
@@ -108,7 +114,7 @@ function InviteLinks({ scenarioId }) {
                 >
                   {copiedId === invite.actor_id ? 'Kopierad' : 'Kopiera länk'}
                 </Button>
-                {!localOnly && addresses.length > 0 && (
+                {canShowQr && (
                   <Button
                     secondary
                     type="button"
@@ -148,7 +154,7 @@ function InviteLinks({ scenarioId }) {
                       >
                         {copiedId === viewKey ? 'Kopierad' : 'Kopiera läslänk'}
                       </Button>
-                      {!localOnly && addresses.length > 0 && (
+                      {canShowQr && (
                         <Button
                           secondary
                           type="button"
@@ -198,7 +204,7 @@ function InviteLinks({ scenarioId }) {
             >
               {copiedId === 'scribe' ? 'Kopierad' : 'Kopiera länk'}
             </Button>
-            {!localOnly && addresses.length > 0 && (
+            {canShowQr && (
               <Button
                 secondary
                 type="button"
