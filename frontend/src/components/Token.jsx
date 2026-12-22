@@ -68,7 +68,7 @@ function Token({
         />
       </span>
       <span
-        className={`flex max-w-[105px] items-center gap-1 px-1 py-0 group-hover:max-w-none group-focus-visible:max-w-none @min-[460px]:max-w-[140px] @min-[460px]:px-1.5 @min-[460px]:py-[1px] @min-[680px]:max-w-none @min-[680px]:py-0.5 ${
+        className={`token-label flex max-w-[105px] items-center gap-1 px-1 py-0 group-hover:max-w-none group-focus-visible:max-w-none @min-[460px]:max-w-[140px] @min-[460px]:px-1.5 @min-[460px]:py-[1px] @min-[680px]:max-w-none @min-[680px]:py-0.5 ${
           token.confirmed ? 'border' : 'border-2 border-dashed'
         } ${near ? 'bg-accent text-night' : 'bg-night/85 text-ink'} ${
           selected || own ? 'outline-2 outline-white' : ''

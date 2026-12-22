@@ -24,6 +24,10 @@ import { ModeContext } from '../features.js'
 import { useRoomSound } from '../components/roomSound.js'
 import { PROJECTOR } from '../components/soundSettings.js'
 import { withLabels } from '../components/moveLabels.js'
+import {
+  openPresentationChannel,
+  PRESENTATION_RETURN_KEY,
+} from '../components/presentationChannel.js'
 import { usePolledScenario } from '../usePolledScenario.js'
 
 // Det gemensamma läget för den delade skärmen. Bara läsning: spelledaren styr allt i sin vy.
@@ -37,6 +41,28 @@ function Projector({ scenarioId }) {
     document.documentElement.classList.add('projector') // större text, se index.css
     return () => document.documentElement.classList.remove('projector')
   }, [])
+
+  // Lyssna efter "Presentera" från spelledarens fönster så bildspelet öppnas direkt här på projektorn.
+  useEffect(() => {
+    const channel = openPresentationChannel()
+    if (!channel) return undefined
+    channel.onmessage = (event) => {
+      const msg = event.data
+      if (!msg || String(msg.scenarioId) !== String(scenarioId)) return
+      if (msg.type === 'ping') {
+        channel.postMessage({ type: 'pong', scenarioId })
+      } else if (msg.type === 'present' && msg.include) {
+        channel.postMessage({ type: 'ack', scenarioId })
+        sessionStorage.setItem(PRESENTATION_RETURN_KEY, 'projector')
+        window.location.hash = `#/scenarios/${scenarioId}/presentation/${msg.include}`
+      }
+    }
+    channel.postMessage({ type: 'pong', scenarioId })
+    return () => {
+      channel.postMessage({ type: 'bye', scenarioId })
+      channel.close()
+    }
+  }, [scenarioId])
 
   // agy: stäng förstorad karta med Escape
   useEffect(() => {
@@ -154,7 +180,7 @@ function Projector({ scenarioId }) {
                   </p>
                 </Feature>
               )}
-              <div className="grid items-start gap-4 @xl:grid-cols-2 @7xl:grid-cols-4">
+              <div className="grid items-start gap-4 @[26rem]:grid-cols-2 @7xl:grid-cols-4">
                 {scenario.actors.map((actor) => {
                   const actions = turnActions.filter((action) => action.actor_id === actor.id)
                   return (

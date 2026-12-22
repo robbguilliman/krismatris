@@ -248,7 +248,7 @@ function MapAnnotations({ annotations = [], draft = null, aspectRatio = 1.6, era
                   : undefined
               }
               title={erasable && !isDraft ? 'Klicka för att ta bort' : undefined}
-              className={`absolute -translate-x-1/2 -translate-y-1/2 border bg-night/90 px-1.5 py-0.5 font-mono text-[10px] leading-tight whitespace-nowrap text-ink shadow-sm @[460px]:text-[11px] ${
+              className={`annotation-label absolute -translate-x-1/2 -translate-y-1/2 border bg-night/90 px-1.5 py-0.5 font-mono text-[10px] leading-tight whitespace-nowrap text-ink shadow-sm @[460px]:text-[11px] ${
                 erasable && !isDraft ? 'cursor-pointer hover:bg-red-950/80' : 'pointer-events-none'
               } ${isDraft ? 'opacity-75' : ''}`}
             >
