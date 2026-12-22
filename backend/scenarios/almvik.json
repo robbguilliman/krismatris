@@ -1,0 +1,328 @@
+{
+  "title": "Låsta system i Almvik",
+  "background": "Måndag morgon klockan 06:00 möts personalen i den fiktiva kommunen Almvik (45 000 invånare) av låsta skärmar och ett utpressningskrav. Centrala IT-system, journalsystem för hemtjänsten och delar av telefoni och larm har krypterats. Utpressargruppen \"Krypton\" hotar att publicera känsliga personuppgifter inom 24 timmar om kommunen inte betalar. Kartan visar delar av verksamheten, inte geografi.",
+  "question": "Hur upprätthåller en kommun livsviktig omsorg och beslutsförmåga när IT-systemen krypteras och utpressare kräver lösen?",
+  "time_scale": "Varje drag motsvarar 6 timmar. Drag 1: måndag kl. 06:00 när angreppet upptäcks.",
+  "default_mode": "full",
+  "map_template": "grid",
+  "zones": [
+    {
+      "slot": "cell1",
+      "name": "Ledning & krisstab",
+      "supports": "beslut, prioriteringar och kommunikation"
+    },
+    {
+      "slot": "cell2",
+      "name": "IT & nätverk",
+      "supports": "isolering, felsökning och säkerhet"
+    },
+    {
+      "slot": "cell3",
+      "name": "Backup & drift",
+      "supports": "återställning och reservsystem"
+    },
+    {
+      "slot": "cell4",
+      "name": "Äldreomsorg",
+      "supports": "trygghetslarm, medicinlistor och bemanning"
+    },
+    {
+      "slot": "cell5",
+      "name": "Skola & förvaltning",
+      "supports": "reservrutiner, lokaler och personalresurser"
+    },
+    {
+      "slot": "cell6",
+      "name": "Media & invånare",
+      "supports": "förtroende, öppenhet och ryktesspridning"
+    }
+  ],
+  "actors": [
+    {
+      "name": "Almviks kommunledning",
+      "goal": "Hålla livsviktig verksamhet igång och behålla invånarnas förtroende",
+      "secret_goal": "Undvika att det blir känt att en föreslagen säkerhetsuppgradering sköts upp i förra budgeten.",
+      "color": "#3b82f6",
+      "capabilities": [
+        {
+          "name": "Krisledningsnämnd",
+          "text": "Snabba beslut som samordnar flera förvaltningar",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 1
+        },
+        {
+          "name": "Kommunens kanaler",
+          "text": "Tydlig information till invånare och anhöriga",
+          "kind": "privileged",
+          "value": 1,
+          "uses": null
+        },
+        {
+          "name": "Nödbudget",
+          "text": "Snabb inhyrning av extra resurser eller konsulter",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
+        }
+      ]
+    },
+    {
+      "name": "IT-avdelningen",
+      "goal": "Stoppa spridningen i nätet och återställa systemen säkert",
+      "secret_goal": "Dölja att den senaste skarpa återställningstesten av backupen misslyckades för tre månader sedan.",
+      "color": "#14b8a6",
+      "capabilities": [
+        {
+          "name": "Nätverksisolering",
+          "text": "Koppla bort smittade segment och stoppa spridning",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 1
+        },
+        {
+          "name": "Systemkännedom",
+          "text": "Tekniska ingrepp i kommunens egna miljöer",
+          "kind": "privileged",
+          "value": 1,
+          "uses": null
+        },
+        {
+          "name": "Offline-backup",
+          "text": "Försök att bygga upp rena kärnsystem",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
+        }
+      ]
+    },
+    {
+      "name": "Omsorgsförvaltningen",
+      "goal": "Säkra medicinering, trygghetslarm och tillsyn för äldre och sjuka",
+      "secret_goal": "Få loss personal och fordon från andra förvaltningar redan i dag innan ordinarie personal går på knäna.",
+      "color": "#22c55e",
+      "capabilities": [
+        {
+          "name": "Pappersrutiner",
+          "text": "Manuell drift med utskrivna listor och telefonkedjor",
+          "kind": "privileged",
+          "value": 1,
+          "uses": null
+        },
+        {
+          "name": "Extrabemanning",
+          "text": "Kalla in timvikarier och omfördela vårdpersonal",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 1
+        },
+        {
+          "name": "Anhörigkontakt",
+          "text": "Avlasta omsorgen med stöd från anhöriga",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
+        }
+      ]
+    },
+    {
+      "name": "Incidentrespons / CERT",
+      "goal": "Säkra tekniska spår, hindra spridning till grannkommuner och hålla linjen att inte betala",
+      "secret_goal": "Prioritera forensisk kartläggning av angriparna även om det fördröjer kommunens återstart.",
+      "color": "#eab308",
+      "capabilities": [
+        {
+          "name": "Forensisk analys",
+          "text": "Spåra intrångsvägen och hitta gömda bakdörrar",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 1
+        },
+        {
+          "name": "Nationellt nätverk",
+          "text": "Samordna varningar, polis och andra myndigheter",
+          "kind": "privileged",
+          "value": 1,
+          "uses": null
+        },
+        {
+          "name": "Dekrypteringsstöd",
+          "text": "Pröva kända verktyg och signaturer mot skadlig kod",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
+        }
+      ]
+    },
+    {
+      "name": "Utpressargruppen Krypton",
+      "goal": "Pressa kommunen att betala lösensumma eller maximera skadan vid läcka",
+      "secret_goal": "Skapa maximalt medietryck inom 24 timmar – gruppen saknar tid att driva ärendet länge.",
+      "color": "#ef4444",
+      "capabilities": [
+        {
+          "name": "Dold bakdörr",
+          "text": "Slå ut nyuppsatta system eller störa återställningen",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 1
+        },
+        {
+          "name": "Läckagesajt",
+          "text": "Publicera smakprov på stulna dokument för att öka trycket",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 1
+        },
+        {
+          "name": "Direktutpressning",
+          "text": "Skicka krav direkt till medier, anställda eller anhöriga",
+          "kind": "privileged",
+          "value": 1,
+          "uses": null
+        }
+      ]
+    }
+  ],
+  "event_cards": [
+    {
+      "title": "Läckta namnlistor",
+      "text": "Utpressarna lägger ut ett utdrag med skyddade personuppgifter på nätet.",
+      "modifier": -1,
+      "actor": "Almviks kommunledning"
+    },
+    {
+      "title": "Trygghetslarm tystnar",
+      "text": "En central larmlänk slutar svara under två timmar i södra kommundelen.",
+      "modifier": -1,
+      "actor": "Omsorgsförvaltningen"
+    },
+    {
+      "title": "Ren reservkopia hittad",
+      "text": "En äldre men hel säkerhetskopia av omsorgsregistret hittas offline.",
+      "modifier": 1,
+      "actor": "IT-avdelningen"
+    },
+    {
+      "title": "Riksmedia på plats",
+      "text": "Nyhetsteam står utanför kommunhuset och kräver svar om lösensumman.",
+      "modifier": 0,
+      "actor": null
+    },
+    {
+      "title": "Smittad leverantör",
+      "text": "En molnleverantör stänger sin koppling mot kommunen i förebyggande syfte.",
+      "modifier": -1,
+      "actor": null
+    },
+    {
+      "title": "Spår i loggarna",
+      "text": "Analytiker hittar hur angriparna kom in via ett gammalt fjärrkonto.",
+      "modifier": 1,
+      "actor": "Incidentrespons / CERT"
+    },
+    {
+      "title": "Grannkommun hjälper till",
+      "text": "En grannkommun erbjuder utlånade IT-tekniker och tryckta reservlistor.",
+      "modifier": 1,
+      "actor": null
+    },
+    {
+      "title": "Nytt utpressningskrav",
+      "text": "Krypton halverar tidsfristen och kontaktar lokalredaktionen direkt.",
+      "modifier": 1,
+      "actor": "Utpressargruppen Krypton"
+    },
+    {
+      "title": "Personalens trötthet",
+      "text": "Många har arbetat dubbla skift utan ordinarie stödverktyg.",
+      "modifier": -1,
+      "actor": null
+    }
+  ],
+  "indicators": [
+    {
+      "name": "Omsorgens funktion",
+      "description": "Hur säkert vård, medicinering och trygghetslarm fungerar för äldre och sjuka.",
+      "start_value": 4,
+      "higher_is_better": true
+    },
+    {
+      "name": "IT-återhämtning",
+      "description": "Hur stor del av kommunens kritiska system som är säkrade och igång.",
+      "start_value": 2,
+      "higher_is_better": true
+    },
+    {
+      "name": "Läckagerisk",
+      "description": "Risken att känsliga personuppgifter sprids och skadar invånare.",
+      "start_value": 6,
+      "higher_is_better": false
+    }
+  ],
+  "start_facts": [
+    "Kommunens centrala IT-system är krypterade",
+    "Äldreomsorgen kör på manuella reservrutiner",
+    "Utpressarna kräver svar inom 24 timmar"
+  ],
+  "tokens": [
+    {
+      "label": "Krisstab",
+      "actor": "Almviks kommunledning",
+      "zone": "Ledning & krisstab",
+      "confirmed": true,
+      "x": 24,
+      "y": 28
+    },
+    {
+      "label": "IT-drift",
+      "actor": "IT-avdelningen",
+      "zone": "IT & nätverk",
+      "confirmed": true,
+      "x": 52,
+      "y": 26
+    },
+    {
+      "label": "Backupmiljö",
+      "actor": "IT-avdelningen",
+      "zone": "Backup & drift",
+      "confirmed": true,
+      "x": 82,
+      "y": 28
+    },
+    {
+      "label": "Hemtjänst",
+      "actor": "Omsorgsförvaltningen",
+      "zone": "Äldreomsorg",
+      "confirmed": true,
+      "x": 24,
+      "y": 72
+    },
+    {
+      "label": "CERT-team",
+      "actor": "Incidentrespons / CERT",
+      "zone": "IT & nätverk",
+      "confirmed": true,
+      "x": 54,
+      "y": 40
+    },
+    {
+      "label": "Bakdörr",
+      "actor": "Utpressargruppen Krypton",
+      "zone": "Backup & drift",
+      "confirmed": false,
+      "x": 80,
+      "y": 42
+    },
+    {
+      "label": "Mediatryck",
+      "actor": null,
+      "zone": "Media & invånare",
+      "confirmed": true,
+      "x": 80,
+      "y": 72
+    }
+  ],
+  "ai_background": "Almvik är en fiktiv svensk medelstor kommun. Enligt svensk praxis betalar offentliga aktörer inte lösensummor. Omsorgen har lagkrav på patientsäkerhet och personuppgifter omfattas av dataskyddsregler (anmälan till IMY inom 72 timmar). Kommunen har visst samarbete med CERT-SE och grannkommuner, men begränsad egen IT-bemanning.",
+  "ai_criteria": "Starka argument bygger på konkret prioritering mellan liv/hälsa och teknisk säkerhet, tydlig ansvarsfördelning, fungerande reservrutiner och samverkan mellan förvaltningar och CERT. Svaga argument antar att krypterade system magiskt återställs på några timmar."
+}

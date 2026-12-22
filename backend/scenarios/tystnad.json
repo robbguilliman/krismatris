@@ -1,0 +1,345 @@
+{
+  "title": "Tystnad i nätet",
+  "background": "En iskall fredagskväll i november (−11 °C) slås regionelnätets fjärrstyrning och stora delar av mobilnätet längs den fiktiva Nordkusten ut inom loppet av tio minuter. Larmnumret 112 är svårnått, kustsjukhuset har gått över till reservkraft och trafiken vid hamnterminalen står stilla. Spåren pekar mot ett samordnat cyber- och fysiskt sabotage utfört av en dold, fientlig aktör som verkar inne i området för att maximera skadan.",
+  "question": "Hur skyddar samhället liv, sjukvård och kritisk infrastruktur när både elnätets styrsystem och telekommunikation angrips samordnat?",
+  "time_scale": "Varje drag motsvarar 4 timmar. Drag 1: fredag kl. 18:00 i mörker och minusgrader.",
+  "default_mode": "full",
+  "map_template": "coast",
+  "zones": [
+    {
+      "slot": "harbor",
+      "name": "Hamnterminalen",
+      "supports": "bränsledepå, sjöfart och reservgeneratorer"
+    },
+    {
+      "slot": "inland",
+      "name": "Kuststaden & sjukhus",
+      "supports": "akutsjukvård, krisledning och fjärrvärme"
+    },
+    {
+      "slot": "north_coast",
+      "name": "Norra ställverket",
+      "supports": "högspänning, kraftöverföring och eldrift"
+    },
+    {
+      "slot": "south_coast",
+      "name": "Södra master & väg",
+      "supports": "mobilmaster, riksväg och evakuering"
+    },
+    {
+      "slot": "sea",
+      "name": "Kustfarleden & kabel",
+      "supports": "sjökabel, kustbevakning och sjöväg"
+    }
+  ],
+  "actors": [
+    {
+      "name": "Regionens krisledning",
+      "goal": "Skydda liv, akutsjukvård, värmestugor och trygghet för invånarna",
+      "secret_goal": "Undvika att tvingas evakuera kustsjukhuset i mörker och kyla, även om reservdieseln bara räcker i 18 timmar.",
+      "color": "#3b82f6",
+      "capabilities": [
+        {
+          "name": "Räddningstjänst & VMA",
+          "text": "Samordna räddningsinsatser, värmepunkter och larm via radio",
+          "kind": "privileged",
+          "value": 1,
+          "uses": null
+        },
+        {
+          "name": "Regionalt katastrofläge",
+          "text": "Mobilisera reservkraft, bussar och sjukvårdspersonal direkt",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 1
+        },
+        {
+          "name": "Länsstyrelsens stöd",
+          "text": "Begära nationella förstärkningsresurser och bränsleprioritet",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
+        }
+      ]
+    },
+    {
+      "name": "Energibolaget Kustnät",
+      "goal": "Isolera intrånget i styrsystemet och få tillbaka stabil elkraft utan följdskador",
+      "secret_goal": "Dölja att nödåtkomsten till fjärrstyrningen hade kända säkerhetsbrister som inte åtgärdats.",
+      "color": "#eab308",
+      "capabilities": [
+        {
+          "name": "Manuell ö-drift",
+          "text": "Koppla om ställverk på plats utan fjärrstyrning",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 1
+        },
+        {
+          "name": "Fälttekniker",
+          "text": "Inspektion och lagning av transformatorer och ledningar",
+          "kind": "privileged",
+          "value": 1,
+          "uses": null
+        },
+        {
+          "name": "Mobila elverk",
+          "text": "Köra fram reservkraft till sjukhus eller pumpar",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
+        }
+      ]
+    },
+    {
+      "name": "Teleoperatören",
+      "goal": "Återställa mobilnät, sjökabel och larmvägar för 112 längs kusten",
+      "secret_goal": "Prioritera huvudstationen i Kuststaden före glesbygden för att undvika kännbara avtalsviten.",
+      "color": "#22c55e",
+      "capabilities": [
+        {
+          "name": "Mobila basstationer",
+          "text": "Sätta upp tillfällig mobiltäckning för 112 i ett område",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 1
+        },
+        {
+          "name": "Nätledning",
+          "text": "Dirigera om trafik via reservlänkar och satellit",
+          "kind": "privileged",
+          "value": 1,
+          "uses": null
+        },
+        {
+          "name": "Kabelreparation",
+          "text": "Inleda lokalisering och lagning av skadad fiber",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
+        }
+      ]
+    },
+    {
+      "name": "Polis & kustbevakning",
+      "goal": "Säkra skyddsobjekt, upprätthålla ordning och oskadliggöra sabotageaktören",
+      "secret_goal": "Hålla uppgifterna om en aktiv, beväpnad sabotagecell hemliga från allmänheten tills cellen har lokaliserats.",
+      "color": "#a855f7",
+      "capabilities": [
+        {
+          "name": "Bevakning av skyddsobjekt",
+          "text": "Spärra av och skydda ställverk, hamn eller master",
+          "kind": "privileged",
+          "value": 1,
+          "uses": null
+        },
+        {
+          "name": "Insatsstyrka & spaning",
+          "text": "Spåra, gripa eller stoppa pågående sabotage",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 1
+        },
+        {
+          "name": "Kustbevakningsfartyg",
+          "text": "Kontrollera fartygstrafik och misstänkt verksamhet vid kabeln",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
+        }
+      ]
+    },
+    {
+      "name": "Sabotageaktören",
+      "goal": "Slå ut kritisk infrastruktur i kedja och maximera förlamning och kaos längs kusten",
+      "secret_goal": "Slå ut sjukhusets reservkraft eller hamnens bränsleförsörjning före gryningen och försvinna spårlöst.",
+      "color": "#ef4444",
+      "capabilities": [
+        {
+          "name": "Skadlig kod i SCADA",
+          "text": "Utlösa nya avbrott eller förstöra utrustning vid omstart",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 1
+        },
+        {
+          "name": "Fysiskt sabotage",
+          "text": "Skada master, transformatorer, kablar eller bränsletransporter",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 2
+        },
+        {
+          "name": "Dold rörlighet",
+          "text": "Verka osedd i mörker, kyla och trasiga nät",
+          "kind": "privileged",
+          "value": 1,
+          "uses": null
+        }
+      ]
+    }
+  ],
+  "event_cards": [
+    {
+      "title": "Kylan biter (−16 °C)",
+      "text": "Temperaturen sjunker snabbt. Fjärrvärmetrycket faller i utsatta bostadsområden.",
+      "modifier": -1,
+      "actor": null
+    },
+    {
+      "title": "Sjukhusets diesel larmar",
+      "text": "En reservgenerator krånglar och förbrukningen ökar. Ny bränsleleverans behövs snarast.",
+      "modifier": -1,
+      "actor": "Regionens krisledning"
+    },
+    {
+      "title": "Störsändning på radion",
+      "text": "Kraftiga störningar försvårar samband i den södra kustsektorn.",
+      "modifier": -1,
+      "actor": "Teleoperatören"
+    },
+    {
+      "title": "Misstänkt skåpbil vid ställverket",
+      "text": "Ett vittne ringer in om ett mörklagt fordon utan registreringsskylt nära norra ställverket.",
+      "modifier": 1,
+      "actor": "Polis & kustbevakning"
+    },
+    {
+      "title": "Sekundär utlösning i styrsystemet",
+      "text": "En tidsinställd logikbomb slår ifrån brytare när nätet försöker kopplas in.",
+      "modifier": -1,
+      "actor": "Energibolaget Kustnät"
+    },
+    {
+      "title": "Skadat ankare på botten",
+      "text": "Spår visar att sjökabeln skadats avsiktligt. Ett oidentifierat fartyg lämnar farleden.",
+      "modifier": 1,
+      "actor": "Sabotageaktören"
+    },
+    {
+      "title": "Rakel håller i centralorten",
+      "text": "Blåljusmyndigheternas eget radiosystem fungerar stabilt i Kuststaden.",
+      "modifier": 1,
+      "actor": "Regionens krisledning"
+    },
+    {
+      "title": "Trafikstockning vid mackarna",
+      "text": "Långa köer blockerar tillfarten till hamnterminalen när bilister försöker tanka.",
+      "modifier": -1,
+      "actor": null
+    },
+    {
+      "title": "Falskt larm om evakuering",
+      "text": "Rykten om kemutsläpp vid hamnen skapar oro när ordinarie nät ligger nere.",
+      "modifier": 1,
+      "actor": "Sabotageaktören"
+    },
+    {
+      "title": "Förstärkning från grannregion",
+      "text": "Två extra tankbilar med diesel och en mobil mast når riksvägen söderifrån.",
+      "modifier": 1,
+      "actor": null
+    }
+  ],
+  "indicators": [
+    {
+      "name": "Samhällsviktig försörjning",
+      "description": "El, värme, vatten och bränsle till sjukhus och samhällskritiska funktioner.",
+      "start_value": 4,
+      "higher_is_better": true
+    },
+    {
+      "name": "Kommunikation & 112",
+      "description": "Möjligheten för invånare att larma och för aktörer att leda insatser.",
+      "start_value": 3,
+      "higher_is_better": true
+    },
+    {
+      "name": "Skadeläge & kaos",
+      "description": "Omfattningen av fysiska skador, fara för liv och oordning i området.",
+      "start_value": 6,
+      "higher_is_better": false
+    }
+  ],
+  "start_facts": [
+    "Fjärrstyrningen av regionens elnät är utslagen",
+    "Mobilnät och 112 har allvarliga störningar längs kusten",
+    "Kustsjukhuset drivs på reservkraft i −11 °C"
+  ],
+  "tokens": [
+    {
+      "label": "Kustsjukhuset",
+      "actor": "Regionens krisledning",
+      "zone": "Kuststaden & sjukhus",
+      "confirmed": true,
+      "x": 78,
+      "y": 36
+    },
+    {
+      "label": "Driftlag",
+      "actor": "Energibolaget Kustnät",
+      "zone": "Norra ställverket",
+      "confirmed": true,
+      "x": 46,
+      "y": 18
+    },
+    {
+      "label": "Teletekniker",
+      "actor": "Teleoperatören",
+      "zone": "Södra master & väg",
+      "confirmed": true,
+      "x": 46,
+      "y": 76
+    },
+    {
+      "label": "Polispatrull",
+      "actor": "Polis & kustbevakning",
+      "zone": "Kuststaden & sjukhus",
+      "confirmed": true,
+      "x": 78,
+      "y": 56
+    },
+    {
+      "label": "Kustbevakning",
+      "actor": "Polis & kustbevakning",
+      "zone": "Kustfarleden & kabel",
+      "confirmed": true,
+      "x": 20,
+      "y": 44
+    },
+    {
+      "label": "Bränsledepå",
+      "actor": null,
+      "zone": "Hamnterminalen",
+      "confirmed": true,
+      "x": 46,
+      "y": 48
+    },
+    {
+      "label": "Sabotagecell",
+      "actor": "Sabotageaktören",
+      "zone": "Norra ställverket",
+      "confirmed": false,
+      "x": 48,
+      "y": 29
+    },
+    {
+      "label": "Fjärråtkomst",
+      "actor": "Sabotageaktören",
+      "zone": "Kustfarleden & kabel",
+      "confirmed": false,
+      "x": 22,
+      "y": 62
+    },
+    {
+      "label": "Drönarspaning",
+      "actor": "Sabotageaktören",
+      "zone": "Södra master & väg",
+      "confirmed": false,
+      "x": 48,
+      "y": 86
+    }
+  ],
+  "ai_background": "Nordkusten är en fiktiv svensk kustregion i hård vinterkyla. Utan el stannar cirkulationspumpar, bränslepumpar och basstationer efter att batteribackuperna laddat ur (ofta 1–4 timmar). Sjukhus har reservkraft men behöver kontinuerlig bränsleförsörjning och fungerande larmvägar. Polisen leder brottsbekämpning och skyddsobjekt, medan energibolag och teleoperatörer är privata/kommunala med egna tekniska resurser.",
+  "ai_criteria": "Starka argument tar hänsyn till fysisk verklighet (kyla, mörker, trasiga mobilnät, långa avstånd), konkret samordning mellan blåljus, el och tele samt prioritering av liv och sjukvård. För sabotageaktören är starka argument sådana som utnyttjar blinda fläckar, beroenden och tidsfönster innan bevakning hinner på plats."
+}

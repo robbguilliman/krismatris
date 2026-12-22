@@ -78,12 +78,14 @@ spelledarhändelse). Regler går att gå förbi, men varje ingrepp kräver en mo
 
 ## Scenarier och kartor
 
-Appen innehåller sex färdiga scenarier, och ni kan skapa egna för 2–6 aktörer.
+Appen innehåller åtta färdiga scenarier, och ni kan skapa egna för 2–6 aktörer.
 
 | Scenario | Handlar om |
 |---|---|
 | **Stormen över Västerö** | Strömavbrott och falska rykten på en ö. Börja här |
-| **Kön vid Tallmo** | Två grannländer och en övergång som slutar fungera |
+| **Låsta system i Almvik** | Cyberattack och ransomware mot en kommuns IT och äldreomsorg |
+| **Brus före beslutet** | Samordnad desinformation och förtroendekris före en folkomröstning |
+| **Tystnad i nätet** | Samordnat cyber- och fysiskt sabotage mot elnät och mobilnät i vinterkyla |
 | **Systemfelet** | När ska man berätta om ett fel man inte förstår? |
 | **Mörkt i Kvarnstad** | Elen räcker inte till alla i staden |
 | **Oljan vid Klippevik** | Miljö, hamn och turism när resurserna inte räcker |

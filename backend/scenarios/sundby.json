@@ -1,0 +1,328 @@
+{
+  "title": "Brus före beslutet",
+  "background": "Om fem dagar håller den fiktiva kommunen Sundby en lokal folkomröstning om en stor industri- och energietablering som redan delar staden. Plötsligt sprids ett manipulerat filmklipp på kommunstyrelsens ordförande tillsammans med falska påståenden om mutbrott och ogiltiga röstkort. Ryktena blandar verkliga stridsfrågor med fabrikationer.",
+  "question": "Hur skyddar samhället ett känsligt demokratiskt beslut när samordnad desinformation spelar på verkliga motsättningar?",
+  "time_scale": "Varje drag motsvarar 1 dygn. Drag 1: fem dagar före omröstningen.",
+  "default_mode": "full",
+  "map_template": "city",
+  "zones": [
+    {
+      "slot": "center",
+      "name": "Stadshuset",
+      "supports": "beslut, vallokaler och officiell information"
+    },
+    {
+      "slot": "north",
+      "name": "Norra stadsdelen",
+      "supports": "engagemang, protester och lokala nätverk"
+    },
+    {
+      "slot": "south",
+      "name": "Södra villastaden",
+      "supports": "oro för närmiljö och fastighetsvärden"
+    },
+    {
+      "slot": "west",
+      "name": "Campus & näringsliv",
+      "supports": "jobb, expertis och faktakoll"
+    },
+    {
+      "slot": "east",
+      "name": "Östra industriområdet",
+      "supports": "den planerade etableringen och arbetstillfällen"
+    },
+    {
+      "slot": "bridge",
+      "name": "Hamnbron",
+      "supports": "symbolplats för demonstrationer och synlighet"
+    }
+  ],
+  "actors": [
+    {
+      "name": "Sundby kommun",
+      "goal": "Genomföra omröstningen lagligt, lugnt och med högt valdeltagande",
+      "secret_goal": "Undvika att skjuta upp omröstningen – ett uppskov gör att en stor investerare drar sig ur.",
+      "color": "#3b82f6",
+      "capabilities": [
+        {
+          "name": "Öppna handlingar",
+          "text": "Publicera avtal, protokoll och verifierade valrutiner",
+          "kind": "privileged",
+          "value": 1,
+          "uses": null
+        },
+        {
+          "name": "Fysiska informationsmöten",
+          "text": "Möta invånare direkt i stadsdelarna utan sociala medier",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 1
+        },
+        {
+          "name": "Valnämndens garantier",
+          "text": "Visa hur rösträkning och röstkort kontrolleras öppet",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
+        }
+      ]
+    },
+    {
+      "name": "Sundby-Posten",
+      "goal": "Granska både makten och ryktena snabbt, sakligt och oberoende",
+      "secret_goal": "Bli först med avslöjandet om vem som ligger bakom klippet, utan att vänta in myndigheternas besked.",
+      "color": "#22c55e",
+      "capabilities": [
+        {
+          "name": "Faktagranskning",
+          "text": "Spåra manipulerade bilder, källor och tidslinjer",
+          "kind": "privileged",
+          "value": 1,
+          "uses": null
+        },
+        {
+          "name": "Stort avslöjande",
+          "text": "Sätta dagordningen i hela kommunen och riksmedia",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 1
+        },
+        {
+          "name": "Lokala källor",
+          "text": "Få fram ögonvittnen och interna dokument",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
+        }
+      ]
+    },
+    {
+      "name": "Medborgarinitiativet",
+      "goal": "Stoppa etableringen med sakliga argument och brett lokalt stöd",
+      "secret_goal": "Acceptera draghjälp från virala konton så länge kopplingen inte kan bindas till initiativet.",
+      "color": "#f97316",
+      "capabilities": [
+        {
+          "name": "Gräsrotsmobilisering",
+          "text": "Samla namnunderskrifter och manifestationer i stadsdelarna",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 1
+        },
+        {
+          "name": "Lokalt förtroende",
+          "text": "Argument som utgår från boendes vardag och närmiljö",
+          "kind": "privileged",
+          "value": 1,
+          "uses": null
+        },
+        {
+          "name": "Miljöexpert",
+          "text": "Teknisk kritik mot etableringens konsekvenser",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
+        }
+      ]
+    },
+    {
+      "name": "Analysmyndigheten",
+      "goal": "Identifiera och synliggöra otillbörlig påverkan utan att ta ställning i sakfrågan",
+      "secret_goal": "Skydda sina källor och analysmetoder även om bevisen då framstår som vaga för allmänheten.",
+      "color": "#a855f7",
+      "capabilities": [
+        {
+          "name": "Nätverksanalys",
+          "text": "Kartlägga samordnade konton och spridningsmönster",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 1
+        },
+        {
+          "name": "Myndighetsröst",
+          "text": "Oberoende bedömning av påverkansförsök",
+          "kind": "privileged",
+          "value": 1,
+          "uses": null
+        },
+        {
+          "name": "Plattformskontakt",
+          "text": "Rapportera falska konton och manipulerat material snabbt",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
+        }
+      ]
+    },
+    {
+      "name": "Påverkansnätverket",
+      "goal": "Undergräva tilliten till omröstningen och fördjupa splittringen i kommunen",
+      "secret_goal": "Provocera kommunen eller ordningsmakten till en överreaktion som ser auktoritär ut.",
+      "color": "#ef4444",
+      "capabilities": [
+        {
+          "name": "Djupförfalskning",
+          "text": "Släppa övertygande manipulerat ljud eller video vid rätt tillfälle",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 1
+        },
+        {
+          "name": "Samordnade konton",
+          "text": "Förstärka ilska och rykten i lokala grupper",
+          "kind": "privileged",
+          "value": 1,
+          "uses": null
+        },
+        {
+          "name": "Falska utskick",
+          "text": "Sprida felaktiga tider eller regler om röstningen",
+          "kind": "bonus",
+          "value": 2,
+          "uses": 1
+        }
+      ]
+    }
+  ],
+  "event_cards": [
+    {
+      "title": "Falska sms om röstlokaler",
+      "text": "Hundratals invånare får sms om att deras röstlokal har flyttats.",
+      "modifier": -1,
+      "actor": "Sundby kommun"
+    },
+    {
+      "title": "Hetsig kvällsdebatt",
+      "text": "Ett möte i Norra stadsdelen avbryts efter hätska tillrop som filmas.",
+      "modifier": 1,
+      "actor": "Påverkansnätverket"
+    },
+    {
+      "title": "Originalklippet hittas",
+      "text": "En student på Campus visar exakt hur talet har klippts om.",
+      "modifier": 1,
+      "actor": "Sundby-Posten"
+    },
+    {
+      "title": "Plattformen dröjer",
+      "text": "En stor social plattform avstår från att ta ned inläggen före helgen.",
+      "modifier": -1,
+      "actor": "Analysmyndigheten"
+    },
+    {
+      "title": "Företag hotar lämna",
+      "text": "Investeraren varnar offentligt för att stämningen i Sundby skrämmer bort kapital.",
+      "modifier": 0,
+      "actor": null
+    },
+    {
+      "title": "Enad vädjan från föreningslivet",
+      "text": "Idrottsklubbar och kyrkor uppmanar till saklig debatt och högt valdeltagande.",
+      "modifier": 1,
+      "actor": null
+    },
+    {
+      "title": "Krav på bojkott",
+      "text": "En högljudd grupp uppmanar väljare att bojkotta omröstningen som \"riggad\".",
+      "modifier": -1,
+      "actor": null
+    },
+    {
+      "title": "Riksmedia plockar upp bråket",
+      "text": "Tv-inslag sätter strålkastarljuset på konflikten i Sundby.",
+      "modifier": 0,
+      "actor": null
+    },
+    {
+      "title": "Förtidsröstningen slår rekord",
+      "text": "Många invånare köar lugnt för att rösta redan på onsdagen.",
+      "modifier": 1,
+      "actor": "Sundby kommun"
+    }
+  ],
+  "indicators": [
+    {
+      "name": "Tillit till omröstningen",
+      "description": "Hur mycket invånarna litar på att omröstningen går rätt till.",
+      "start_value": 6,
+      "higher_is_better": true
+    },
+    {
+      "name": "Polarisering",
+      "description": "Hur hårda och oförsonliga motsättningarna är i staden.",
+      "start_value": 5,
+      "higher_is_better": false
+    },
+    {
+      "name": "Ryktenas spridning",
+      "description": "Hur stort fäste de falska påståendena har fått i samtalet.",
+      "start_value": 4,
+      "higher_is_better": false
+    }
+  ],
+  "start_facts": [
+    "Folkomröstningen hålls om fem dagar",
+    "Ett manipulerat filmklipp sprids i lokala grupper",
+    "Etableringsfrågan delar redan staden"
+  ],
+  "tokens": [
+    {
+      "label": "Valledning",
+      "actor": "Sundby kommun",
+      "zone": "Stadshuset",
+      "confirmed": true,
+      "x": 44,
+      "y": 48
+    },
+    {
+      "label": "Redaktion",
+      "actor": "Sundby-Posten",
+      "zone": "Stadshuset",
+      "confirmed": true,
+      "x": 45,
+      "y": 58
+    },
+    {
+      "label": "Kampanjgrupp",
+      "actor": "Medborgarinitiativet",
+      "zone": "Norra stadsdelen",
+      "confirmed": true,
+      "x": 32,
+      "y": 20
+    },
+    {
+      "label": "Analysteam",
+      "actor": "Analysmyndigheten",
+      "zone": "Campus & näringsliv",
+      "confirmed": true,
+      "x": 20,
+      "y": 50
+    },
+    {
+      "label": "Trollnätverk",
+      "actor": "Påverkansnätverket",
+      "zone": "Södra villastaden",
+      "confirmed": false,
+      "x": 34,
+      "y": 80
+    },
+    {
+      "label": "Agitator",
+      "actor": "Påverkansnätverket",
+      "zone": "Hamnbron",
+      "confirmed": false,
+      "x": 67,
+      "y": 50
+    },
+    {
+      "label": "Manifestation",
+      "actor": null,
+      "zone": "Hamnbron",
+      "confirmed": true,
+      "x": 67,
+      "y": 42
+    }
+  ],
+  "ai_background": "Sundby är en fiktiv svensk kommun. Kommunen och statliga myndigheter lyder under saklighets- och opartiskhetskrav och får inte censurera laglig politisk debatt. Tryck- och yttrandefriheten är stark. Samtidigt får myndigheter rätta sakfel om valförfarandet och varna för samordnad otillbörlig påverkan.",
+  "ai_criteria": "Starka argument respekterar demokratiska spelregler, visar konkreta och verifierbara fakta, skiljer mellan legitim sakopinion och desinformation, och bygger trovärdighet via samverkan. Svaga argument föreslår censur eller förutsätter att ett enkelt pressmeddelande omedelbart stoppar virala rykten."
+}
