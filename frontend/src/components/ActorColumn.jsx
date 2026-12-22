@@ -25,6 +25,8 @@ import { describeZone, zoneAt } from './zoneAt.js'
 // första handlingen som inte är klar får huvudknappen.
 // slot är huvudknappens plats, se mainSlot.js, eller null när det är en annan aktör som gäller.
 // formStatus och formHint visas bredvid huvudknappen när aktören ska lägga sin handling.
+// waitForPlayer är true i flerskärmsläge för aktörer med egen spelarskärm: döljer formuläret bakom
+// en reservknapp så att spelledaren/sekreteraren ser ett lugnt vänteläge i stället.
 function ActorColumn({
   actor,
   actors = [],
@@ -43,16 +45,19 @@ function ActorColumn({
   countering = false,
   hideDecision = false,
   deciding = false,
+  waitForPlayer = false,
   slot = null,
   formStatus,
   formHint,
   onCreateAction,
   onRestoreCapability,
 }) {
+  const [manualEntry, setManualEntry] = useState(false)
   const [addingExtra, setAddingExtra] = useState(false)
   const [gmDraft, setGmDraft] = useState(null) // osparad text om aktören lämnar in från mobilen samtidigt
   const cardEffect = cardEffectFor(actor.id, cards)
-  const showForm = actions.length === 0 || addingExtra
+  const showForm = (actions.length === 0 && (!waitForPlayer || manualEntry)) || addingExtra
+  const showWaiting = actions.length === 0 && waitForPlayer && !manualEntry && !countering
   const current = deciding
     ? (actions.find((action) => !isDecided(action)) ?? actions.find((action) => !action.narrative))
     : undefined
@@ -73,6 +78,7 @@ function ActorColumn({
   async function handleCreate(fields) {
     const saved = await onCreateAction({ actor_id: actor.id, ...fields })
     if (saved) {
+      setManualEntry(false)
       setAddingExtra(false)
       setGmDraft(null)
     }
@@ -142,6 +148,18 @@ function ActorColumn({
             onDismiss={() => setGmDraft(null)}
           />
         )}
+        {showWaiting && (
+          <div className="space-y-3 border-t border-line pt-4">
+            <p className="text-muted">
+              {deciding
+                ? 'Ingen handling inlämnad i det här draget.'
+                : 'Väntar på inlämning från aktörens skärm.'}
+            </p>
+            <Button secondary type="button" onClick={() => setManualEntry(true)}>
+              Skriv in handling åt {actor.name}
+            </Button>
+          </div>
+        )}
         {showForm && (
           <div hidden={countering}>
             <MainSlot value={current ? null : slot}>
@@ -154,9 +172,10 @@ function ActorColumn({
                 onSave={handleCreate}
                 onDraftChange={setGmDraft}
                 onCancel={
-                  addingExtra
+                  addingExtra || manualEntry
                     ? () => {
                         setAddingExtra(false)
+                        setManualEntry(false)
                         setGmDraft(null)
                       }
                     : undefined
@@ -165,7 +184,7 @@ function ActorColumn({
             </MainSlot>
           </div>
         )}
-        {!showForm && !countering && (
+        {!showForm && !showWaiting && !countering && (
           <Button secondary onClick={() => setAddingExtra(true)}>
             Lägg till en handling till
           </Button>

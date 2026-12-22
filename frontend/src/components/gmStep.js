@@ -55,7 +55,14 @@ export function nextOpen(scenario, open, actorId) {
 // skip är ett mindre val bredvid, för den som vill gå vidare utan att allt är klart.
 // Med asButton visas det som en diskret knapp.
 // step är steget som gäller, view steget som visas och shown aktören som visas.
-export function mainChoice({ scenario, turnActions, step, view, shown }) {
+export function mainChoice({
+  scenario,
+  turnActions,
+  step,
+  view,
+  shown,
+  waitForPlayers = false,
+}) {
   if (scenario.status === 'finished') {
     return {
       status: 'Spelet är slut.',
@@ -97,10 +104,23 @@ export function mainChoice({ scenario, turnActions, step, view, shown }) {
       }
     }
     const total = scenario.actors.length
+    // I flerskärmsläge föreslår huvudknappen bara nästa aktör som spelledaren själv styr.
+    const nextGm = waitForPlayers
+      ? nextOpen(
+          scenario,
+          open.filter((actor) => actor.gm_controlled),
+          shown?.id,
+        )
+      : next
+    let action = {}
+    if (!waitForPlayers) action = toNext ?? {}
+    else if (nextGm && nextGm !== shown) {
+      action = { label: `Nästa: ${nextGm.name}`, run: { actor: nextGm.id } }
+    }
     return {
       status: `${total - open.length} av ${total} har lämnat in.`,
       hint: `Väntar på: ${namesOf(open)}`,
-      ...toNext,
+      ...action,
       skip: turnActions.length > 0 && { label: 'Visa handlingarna ändå', run: { reveal: true } },
     }
   }

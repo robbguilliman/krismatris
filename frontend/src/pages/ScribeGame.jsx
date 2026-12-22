@@ -37,6 +37,7 @@ import EventCard from '../components/EventCard.jsx'
 import Feature from '../components/Feature.jsx'
 import GmEvents from '../components/GmEvents.jsx'
 import IndicatorMeters from '../components/IndicatorMeters.jsx'
+import InputModeToggle from '../components/InputModeToggle.jsx'
 import InsightButton from '../components/InsightButton.jsx'
 import Map from '../components/Map.jsx'
 import MissingRun from '../components/MissingRun.jsx'
@@ -47,6 +48,7 @@ import SituationBar from '../components/SituationBar.jsx'
 import SituationFacts from '../components/SituationFacts.jsx'
 import TurnStepper from '../components/TurnStepper.jsx'
 import { INSIGHT_KINDS } from '../components/insightKinds.js'
+import { useInputMode } from '../components/inputMode.js'
 import { withLabels } from '../components/moveLabels.js'
 import { isRevealed, phaseOf } from '../components/turnPhase.js'
 import { ModeContext } from '../features.js'
@@ -78,6 +80,8 @@ function ScribeGame({ scenarioId }) {
   const [drawing, setDrawing] = useState(false)
   const [actionError, setActionError] = useState(null)
   const [report, setReport] = useState(null)
+  const [inputMode, setInputMode] = useInputMode(scenarioId)
+  const waitForPlayers = inputMode === 'own'
 
   const revision = scenario?.revision
   const loadReport = useCallback(async () => {
@@ -216,35 +220,38 @@ function ScribeGame({ scenarioId }) {
             }`}
           >
             <div className="space-y-4">
-              <div className="flex flex-wrap gap-2" role="tablist" aria-label="Aktörer">
-                {scenario.actors.map((actor) => {
-                  const count = turnActions.filter((action) => action.actor_id === actor.id).length
-                  const missingNarrative = turnActions.some(
-                    (action) =>
-                      action.actor_id === actor.id && action.success !== null && !action.narrative,
-                  )
-                  const selected = currentActor?.id === actor.id
-                  return (
-                    <button
-                      key={actor.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={selected}
-                      onClick={() => setActiveActorId(actor.id)}
-                      className={`border-l-4 px-3 py-2 text-left font-mono text-sm ${
-                        selected
-                          ? 'bg-panel font-bold text-ink ring-1 ring-accent'
-                          : 'bg-night/70 text-muted hover:text-ink'
-                      }`}
-                      style={{ borderColor: actor.color }}
-                    >
-                      {actor.name}
-                      <span className="ml-2 text-xs text-accent">
-                        {missingNarrative ? 'berättelse saknas' : count > 0 ? `${count}` : 'väntar'}
-                      </span>
-                    </button>
-                  )
-                })}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap gap-2" role="tablist" aria-label="Aktörer">
+                  {scenario.actors.map((actor) => {
+                    const count = turnActions.filter((action) => action.actor_id === actor.id).length
+                    const missingNarrative = turnActions.some(
+                      (action) =>
+                        action.actor_id === actor.id && action.success !== null && !action.narrative,
+                    )
+                    const selected = currentActor?.id === actor.id
+                    return (
+                      <button
+                        key={actor.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={selected}
+                        onClick={() => setActiveActorId(actor.id)}
+                        className={`border-l-4 px-3 py-2 text-left font-mono text-sm ${
+                          selected
+                            ? 'bg-panel font-bold text-ink ring-1 ring-accent'
+                            : 'bg-night/70 text-muted hover:text-ink'
+                        }`}
+                        style={{ borderColor: actor.color }}
+                      >
+                        {actor.name}
+                        <span className="ml-2 text-xs text-accent">
+                          {missingNarrative ? 'berättelse saknas' : count > 0 ? `${count}` : 'väntar'}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+                {!finished && <InputModeToggle value={inputMode} onChange={setInputMode} />}
               </div>
 
               {scenario.actors.map((actor) => (
@@ -262,6 +269,7 @@ function ScribeGame({ scenarioId }) {
                     selection={selection}
                     onSelect={setSelection}
                     canAdjudicate={revealed}
+                    waitForPlayer={waitForPlayers && !actor.gm_controlled}
                     indicators={scenario.indicators}
                     tools={cardTools}
                     onCreateAction={(action) => run(() => createOwnAction(scenarioId, action))}
