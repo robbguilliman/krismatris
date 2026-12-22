@@ -168,7 +168,7 @@ def test_the_zip_has_the_app_and_no_secrets(tmp_path: Path) -> None:
     root = tmp_path / "app"
     tracked = ["starta.bat", "starta.command", "README.md", "backend/main.py", "backend/tests/test_x.py"]
     local = ["backend/wargame.db", "backend/.env", "HISTORIK.md"]  # finns på disken men inte i git
-    built = ["frontend/dist/index.html", "wheelhouse/paket.whl"]
+    built = ["frontend/dist/index.html", "python/python.exe", "python/inbaddad.txt"]
     for name in [*tracked, *local, *built]:
         (root / name).parent.mkdir(parents=True, exist_ok=True)
         (root / name).write_bytes(b"a\r\nb\n")
@@ -192,44 +192,59 @@ def test_a_secret_in_git_stops_the_build(tmp_path: Path, name: str) -> None:
         bygg_release.pick_files(tmp_path, [name])
 
 
-def test_the_zip_has_packages_for_both_python_versions(
+def test_embedded_python_is_detected(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    embed = tmp_path / "python"
+    embed.mkdir()
+    monkeypatch.setattr(start, "EMBEDDED_PYTHON", embed)
+    monkeypatch.setattr(start.sys, "prefix", str(embed))
+    assert start.is_embedded() is False
+    (embed / "inbaddad.txt").write_text("3.14.0 ok\n", encoding="utf-8")
+    assert start.is_embedded() is True
+
+
+def test_the_zip_checks_embedded_python_and_packages(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Låtsas hämta paketen, packar zip-filen och läser vad som ligger i den."""
+    """Låtsas hämta inbäddad Python och paket, packar zip-filen och kontrollerar innehållet."""
     requirements = (ROOT / "backend" / "requirements.txt").read_text(encoding="utf-8")
-    compiled = ("jiter", "lxml", "pillow", "pydantic_core")  # har en fil per Python-version
     (tmp_path / "backend").mkdir()
     (tmp_path / "backend" / "requirements.txt").write_text(requirements, encoding="utf-8")
 
-    def download(command: list[str], check: bool) -> None:
-        tag = "cp" + command[command.index("--python-version") + 1].replace(".", "")
-        (tmp_path / "wheelhouse").mkdir(exist_ok=True)
-        for package, version in re.findall(r"^([\w-]+)==(.+)$", requirements, re.MULTILINE):
-            ending = f"{tag}-{tag}-win_amd64" if package in compiled else "py3-none-any"
-            name = f"{package.replace('-', '_')}-{version}-{ending}.whl"
-            (tmp_path / "wheelhouse" / name).write_bytes(b"")
+    # Bygg en minimal fejklad python-embed.zip
+    fake_embed = tmp_path / "fake.zip"
+    with zipfile.ZipFile(fake_embed, "w") as archive:
+        archive.writestr("python.exe", b"MZ")
+        archive.writestr("python314.zip", b"PK")
 
-    monkeypatch.setattr(bygg_release.subprocess, "run", download)
-    bygg_release.download_packages(tmp_path)
+    def fake_pip(command: list[str], check: bool) -> None:
+        if "install" in command:
+            target_dir = Path(command[command.index("--target") + 1])
+            for package, version in re.findall(r"^([\w-]+)==(.+)$", requirements, re.MULTILINE):
+                dist = target_dir / f"{package.replace('-', '_')}-{version}.dist-info"
+                dist.mkdir(parents=True, exist_ok=True)
+                (dist / "METADATA").write_text(f"Name: {package}\n", encoding="utf-8")
+
+    monkeypatch.setattr(bygg_release.subprocess, "run", fake_pip)
+    bygg_release.prepare_embedded_python(tmp_path, embed_zip_bytes=fake_embed.read_bytes())
     target = tmp_path / "krigsspelsledaren-1.0.zip"
     bygg_release.write_zip(tmp_path, bygg_release.pick_files(tmp_path, []), target)
     with zipfile.ZipFile(target) as archive:
         names = [name.partition("/")[2] for name in archive.namelist()]
-    assert bygg_release.PYTHONS == ("3.14", "3.15")
-    assert bygg_release.missing_wheels(requirements, names) == []
-    without = [name for name in names if not ("pillow" in name and "cp315" in name)]
-    assert bygg_release.missing_wheels(requirements, without) == ["pillow 13.0.0 för Python 3.15"]
+        pth = archive.read("krigsspelsledaren-1.0/python/python314._pth").decode("utf-8")
+    assert "Lib\\site-packages" in pth and "..\\backend" in pth
+    assert bygg_release.missing_embedded_packages(requirements, names) == []
+    without = [name for name in names if "pillow" not in name.lower()]
+    assert bygg_release.missing_embedded_packages(requirements, without) == ["pillow 13.0.0"]
 
 
-def test_the_readme_names_the_offline_versions() -> None:
+def test_the_readme_explains_zero_install_on_windows() -> None:
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert f"Python {' eller '.join(bygg_release.PYTHONS)}" in readme
+    assert "utan att installera Python" in readme or "Python följer med" in readme
 
 
-def test_github_tries_the_same_python_versions() -> None:
+def test_github_tests_the_zip_without_system_python() -> None:
     workflow = (ROOT / ".github" / "workflows" / "kontroll.yml").read_text(encoding="utf-8")
-    versions = ", ".join(f'"{python}"' for python in bygg_release.PYTHONS)
-    assert workflow.count(f"python: [{versions}]") == 2  # testerna och startprovet
+    assert "prova_zip.py release/krigsspelsledaren-kontroll.zip" in workflow
 
 
 def test_every_listed_file_exists() -> None:

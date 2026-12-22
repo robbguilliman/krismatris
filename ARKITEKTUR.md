@@ -172,9 +172,10 @@ En ny router läggs till i `ROUTERS` i `routers/__init__.py`. Testerna läser sa
 `starta.bat` och `starta.command` kör `backend/start.py`. Med `--med-spelare` når hela nätverket appen, annars bara den
 egna datorn.
 
-1. **Första gången** skapas `backend/.venv` och paketen installeras, från `wheelhouse/` om den finns och annars från
-   internet. Det görs om när `requirements.txt` eller Python byts. Därför får filen bara importera standardbiblioteket
-   högst upp.
+1. **I Windows-zippen** följer en egen inbäddad Python (`python/python.exe`) med alla paket färdiginstallerade i
+   `python/Lib/site-packages/`. `starta.bat` kör den direkt och `start.py` hoppar över `.venv` (start på några
+   sekunder utan installation eller internet). På Mac eller vid start direkt ur källkoden skapas `backend/.venv` första
+   gången i stället. Därför får `start.py` bara importera standardbiblioteket högst upp.
 2. **Spelledarkoden** skapas i `.env` om den saknas. Webbläsaren öppnas på `#/start/<kod>`, som sparar koden och tar bort
    den ur adressfältet. Det efter `#` skickas aldrig till någon server och hamnar inte i någon logg.
 3. **Porten** är den första lediga från 8000 till 8010.
@@ -184,9 +185,10 @@ egna datorn.
 `website.py` gör inget när `frontend/dist` saknas. Har du byggt den visar även `uvicorn` den på port 8000, men den följer
 inte med när du ändrar i koden. Använd port 5173 under utveckling.
 
-**Ge ut en ny version:** committa, och kör `backend/.venv/Scripts/python scripts/bygg_release.py 1.1`. Skriptet bygger
-webbsidan, hämtar paketen för Windows och varje Python-version i `PYTHONS`, och skriver zip-filen och dess
-kontrollsumma till `release/`. Saknas ett paket för någon version stannar bygget.
+**Ge ut en ny version:** committa, och kör `backend/.venv/Scripts/python scripts/bygg_release.py 1.7`. Skriptet bygger
+webbsidan, hämtar det officiella Windows embeddable-paketet från python.org (kontrollerat mot låst SHA-256), installerar
+alla låsta Windows-paket direkt in i `python/Lib/site-packages/` utan `.pyc`-filer, och skriver zip-filen och dess
+kontrollsumma till `release/`.
 Det tar bara med filer som finns i git, så databasen, `.env` och egna anteckningar kan inte följa med. Ladda upp båda
 filerna under Releases.
 
@@ -199,7 +201,7 @@ anropar aldrig AI:n. Resultatet syns under **Actions** och som ett märke övers
 |---|---|---|
 | Tester | `pytest` på Windows med Python 3.14 och 3.15 | Läs vilket test som föll, och kör det lokalt |
 | Webbsidan och zip-filen | `npm ci`, lint, bygge och `bygg_release.py` | Kör `npm run lint` och `npm run build` i `frontend` |
-| Starta zip-filen utan internet | `prova_zip.py` packar upp och kör `starta.bat` utan internet, på båda versionerna | Texten från det svarta fönstret står sist i loggen |
+| Starta zip-filen utan Python och utan internet | `prova_zip.py` packar upp och kör `starta.bat` utan internet och med systemets Python bortrensad ur `PATH` | Texten från det svarta fönstret står sist i loggen |
 | Kända sårbarheter | `pip-audit` och `npm audit` | Uppdatera paketet som nämns, och kör testerna. Det kan hända utan att koden har ändrats |
 
 Ändras `PYTHONS` i `bygg_release.py` ska versionerna i kontrollfilen också ändras.

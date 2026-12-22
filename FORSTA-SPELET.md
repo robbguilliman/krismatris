@@ -25,9 +25,7 @@ Planera för tre drag och en halvtimmes genomgång efteråt. Det första draget 
 
 Packa upp zip-filen i en vanlig mapp, till exempel Dokument. Kör inte startfilen inne i zip-filen.
 
-Installera Python från python.org om datorn saknar det, och kryssa i **Add python.exe to PATH**.
-
-Dubbelklicka på `starta.bat`. Första gången tar det ett par minuter. Om Windows varnar klickar du på Mer information och Kör ändå.
+Dubbelklicka på `starta.bat`. Python och alla paket följer med i mappen på Windows, så inget behöver installeras och appen startar på några sekunder. Om Windows varnar klickar du på Mer information och Kör ändå.
 
 Webbläsaren öppnas och du är inloggad som spelledare. Klicka på **Spela exemplet: Stormen över Västerö** och prova ett drag själv i tio minuter. Det gör att du känner igen skärmen när gruppen sitter där.
 

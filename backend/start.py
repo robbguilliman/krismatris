@@ -22,6 +22,7 @@ from settings import read_setting, write_setting
 BACKEND = Path(__file__).resolve().parent
 ROOT = BACKEND.parent
 VENV = BACKEND / ".venv"
+EMBEDDED_PYTHON = ROOT / "python"  # agy: medföljande Python i Windows-zippen
 REQUIREMENTS = BACKEND / "requirements.txt"
 WHEELS = ROOT / "wheelhouse"  # paketen i zip-filen, så att första starten går utan internet
 DIST = ROOT / "frontend" / "dist"
@@ -36,6 +37,14 @@ class StartError(Exception):
 
 
 # --- Första starten ---
+
+
+def is_embedded() -> bool:
+    """agy: True när appen körs med den inbäddade Python-miljön i zip-filen (alla paket redan klara)."""
+    return (
+        Path(sys.prefix).resolve() == EMBEDDED_PYTHON.resolve()
+        and (EMBEDDED_PYTHON / "inbaddad.txt").exists()
+    )
 
 
 def venv_python(venv: Path) -> Path:
@@ -128,7 +137,9 @@ def open_when_ready(port: int, url: str) -> None:
 
 
 def run_app(with_players: bool, open_browser: bool) -> None:
-    import uvicorn  # finns först i .venv
+    if str(BACKEND) not in sys.path:
+        sys.path.insert(0, str(BACKEND))
+    import uvicorn  # finns i .venv eller i inbäddad Python
 
     if not (DIST / "index.html").exists():
         raise StartError(
@@ -170,7 +181,7 @@ def main() -> int:
             raise StartError(
                 f"Appen behöver Python {wanted} eller senare. Hämta den på https://www.python.org/downloads/"
             )
-        if Path(sys.prefix).resolve() != VENV.resolve():
+        if not is_embedded() and Path(sys.prefix).resolve() != VENV.resolve():
             python = prepare_venv()
             return subprocess.call([str(python), str(Path(__file__).resolve()), *sys.argv[1:]])
         run_app(options.med_spelare, not options.utan_webblasare)

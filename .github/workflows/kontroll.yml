@@ -73,26 +73,22 @@ jobs:
           if-no-files-found: error
 
   start:
-    name: Starta zip-filen utan internet, Python ${{ matrix.python }}
+    name: Starta zip-filen utan Python och utan internet
     needs: webbsidan
     runs-on: windows-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        python: ["3.14", "3.15"]
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: ${{ matrix.python }}
+          python-version: "3.14"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: zip-fil
           path: release
-      - run: python scripts/prova_zip.py release/krigsspelsledaren-kontroll.zip ${{ matrix.python }}
+      - run: python scripts/prova_zip.py release/krigsspelsledaren-kontroll.zip
         env:
           PYTHONUTF8: "1"
 

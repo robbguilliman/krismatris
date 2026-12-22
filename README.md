@@ -16,7 +16,7 @@ rykten sprids samtidigt.
 |---|---|
 | **Vilka** | En spelledare och 2–6 aktörer. En aktör kan vara en person eller en grupp |
 | **Var** | Alla i samma rum, gärna med en projektor |
-| **Vad ni behöver** | En dator med Python. Spelarna kan använda egna mobiler, men måste inte |
+| **Vad ni behöver** | En Windows-dator (Python följer med i zip-filen, inget behöver installeras). Spelarna kan använda egna mobiler, men måste inte |
 | **Vad ni får** | En färdig efterhandsanalys som presentation, PDF, PowerPoint, Markdown eller CSV |
 
 ## Ett spel, tre skärmar
@@ -148,23 +148,22 @@ Hela spelet fungerar utan AI. Den som vill kan låta Claude hjälpa till att ski
 
 ### För spelledare
 
-Bara spelledarens dator behöver appen. Spelarna behöver bara en webbläsare.
+Bara spelledarens dator behöver appen, och på Windows startar zip-filen direkt **utan att installera Python** (Python och
+alla paket följer med). Spelarna behöver bara en webbläsare.
 
-1. **Installera Python** från [python.org](https://www.python.org/downloads/) om datorn saknar det, och kryssa i
-   **Add python.exe to PATH**. Med Python 3.14 eller 3.15 på Windows startar appen utan internet; med 3.12 eller 3.13
-   behövs internet första gången.
-2. **Ladda ner** `krigsspelsledaren-<version>.zip` under
-   [Releases](https://github.com/robbguilliman/krismatris/releases). Högerklicka på filen och välj **Extrahera alla**.
-   Vill ni kontrollera att filen är äkta, [jämför kontrollsumman](SÄKERHET.md#kontrollera-nedladdningen) först.
-3. **Dubbelklicka på en startfil:**
+1. **Ladda ner** `krigsspelsledaren-<version>.zip` under
+   [Releases](https://github.com/robbguilliman/krismatris/releases). Högerklicka på filen och välj **Extrahera alla**
+   (till exempel i Dokument). Vill ni kontrollera att filen är äkta,
+   [jämför kontrollsumman](SÄKERHET.md#kontrollera-nedladdningen) först.
+2. **Dubbelklicka på en startfil:**
 
    | Fil | När |
    |---|---|
    | `starta.bat` | Ni spelar på en enda dator |
    | `starta-med-spelare.bat` | Spelarna ansluter med mobil eller egen dator |
 
-   Varnar Windows klickar ni på **Mer information** och **Kör ändå**. Första starten tar ett par minuter.
-4. Webbläsaren öppnas och ni är inloggade som spelledare. Klicka på **Spela exemplet: Stormen över Västerö**.
+   Varnar Windows klickar ni på **Mer information** och **Kör ändå**. Appen startar utan internet på några sekunder.
+3. Webbläsaren öppnas och ni är inloggade som spelledare. Klicka på **Spela exemplet: Stormen över Västerö**.
 
 Stäng det svarta fönstret när ni är klara. Allt sparas lokalt i `backend/wargame.db`.
 
