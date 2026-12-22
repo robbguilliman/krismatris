@@ -153,6 +153,13 @@ GM_WRITES = [
     ("POST", "/api/scenarios", "start", {"title": "Nytt"}, {}),
     ("POST", "/api/scenarios/import", "start", db.read_example() | {"title": "Egen"}, {}),
     ("POST", "/api/scenarios/import/preview", "start", db.read_example() | {"title": "Egen"}, {}),
+    (
+        "POST",
+        "/api/scenarios/restore",
+        "start",
+        {"format": "krismatris-omgang", "version": 1, "scenario": {"title": "Återställd"}},
+        {},
+    ),
     ("POST", "/api/templates/{key}/start", "start", {}, {}),
     ("PATCH", "/api/settings/ai", "start", {"enabled": True}, {}),
     ("POST", "/api/qr", "start", {"text": "http://192.168.1.20:8000/#/spela/abc"}, {}),

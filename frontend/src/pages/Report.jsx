@@ -11,6 +11,7 @@ import {
 import { AiContext, isAiOff } from '../aiContext.js'
 import ActionItemList from '../components/ActionItemList.jsx'
 import AnalysisPanel from '../components/AnalysisPanel.jsx'
+import BackupRun from '../components/BackupRun.jsx'
 import Closing from '../components/Closing.jsx'
 import ConclusionsForm from '../components/ConclusionsForm.jsx'
 import DeckPanel from '../components/DeckPanel.jsx'
@@ -90,20 +91,23 @@ function Report({ scenarioId }) {
     <ModeContext value={scenario.mode}>
       <main className="space-y-8">
         <SituationBar label="AAR" scenario={scenario}>
-          <a
-            href={`#/scenarios/${scenarioId}`}
-            onClick={(event) => {
-              if (
-                unsavedConclusions &&
-                !window.confirm('Du har osparade slutsatser. Vill du lämna efterhandsanalysen ändå?')
-              ) {
-                event.preventDefault()
-              }
-            }}
-            className="font-mono text-sm text-accent underline underline-offset-4"
-          >
-            Tillbaka till spelet
-          </a>
+          <div className="flex flex-wrap items-center gap-4">
+            <a
+              href={`#/scenarios/${scenarioId}`}
+              onClick={(event) => {
+                if (
+                  unsavedConclusions &&
+                  !window.confirm('Du har osparade slutsatser. Vill du lämna efterhandsanalysen ändå?')
+                ) {
+                  event.preventDefault()
+                }
+              }}
+              className="font-mono text-sm text-accent underline underline-offset-4"
+            >
+              Tillbaka till spelet
+            </a>
+            <BackupRun scenarioId={scenario.id} />
+          </div>
         </SituationBar>
 
         {!finished && (

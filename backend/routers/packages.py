@@ -6,7 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from db import mark_changed, open_db
-from models import MAX_CARDS, Card, CardCreate, Template
+from models import MAX_CARDS, Card, CardCreate, Scenario, Template
 from package_map import preview_package
 from packages import (
     MAX_PACKAGE_BYTES,
@@ -20,6 +20,12 @@ from queries import build_template, fetch_actor, fetch_card, fetch_scenario, fet
 from roles import GM_ONLY
 from routers.cards import require_no_locked_assessment
 from rules import RuleCheck, log_intervention, require_feature, require_turn_open
+from run_backup import (
+    MAX_BACKUP_BYTES,
+    BackupError,
+    export_run_backup,
+    restore_run_backup,
+)
 from templates import BuiltInTemplateExists, require_own_title, save_template
 
 router = APIRouter()
@@ -31,6 +37,16 @@ async def read_package_body(request: Request) -> bytes:
     async for part in request.stream():
         content += part
         if len(content) > MAX_PACKAGE_BYTES:
+            break
+    return content
+
+
+async def read_backup_body(request: Request) -> bytes:
+    """Läser en säkerhetskopia av en omgång, med tak på 10 MB."""
+    content = b""
+    async for part in request.stream():
+        content += part
+        if len(content) > MAX_BACKUP_BYTES:
             break
     return content
 
@@ -78,6 +94,24 @@ def get_package(scenario_id: int) -> ScenarioPackage:
             raise HTTPException(
                 status_code=400, detail=f"Scenariot går inte att exportera än.\n{error}"
             ) from error
+
+
+@router.get("/api/scenarios/{scenario_id}/backup", dependencies=GM_ONLY)
+def get_run_backup(scenario_id: int) -> dict:
+    """Säkerhetskopia av hela den spelade omgången, utan åtkomstkoder."""
+    with open_db() as connection:
+        return export_run_backup(connection, scenario_id)
+
+
+@router.post("/api/scenarios/restore", status_code=201, dependencies=GM_ONLY)
+def restore_run(content: Annotated[bytes, Depends(read_backup_body)]) -> Scenario:
+    """Återställer en säkerhetskopia som en ny omgång med färska åtkomstkoder."""
+    with open_db() as connection:
+        try:
+            scenario_id = restore_run_backup(connection, content)
+        except BackupError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error
+        return Scenario(**fetch_scenario(connection, scenario_id))
 
 
 @router.post("/api/scenarios/{scenario_id}/cards", status_code=201, dependencies=GM_ONLY)
