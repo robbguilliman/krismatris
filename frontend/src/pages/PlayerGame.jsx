@@ -8,6 +8,7 @@ import {
 } from '../api.js'
 import ActionForm from '../components/ActionForm.jsx'
 import Background from '../components/Background.jsx'
+import Button from '../components/Button.jsx'
 import CapabilityHand from '../components/CapabilityHand.jsx'
 import DecisionTimer from '../components/DecisionTimer.jsx' // agy: mjuk beslutstimer
 import EventCard from '../components/EventCard.jsx'
@@ -18,6 +19,7 @@ import GoalResult from '../components/GoalResult.jsx'
 import HowToPlay from '../components/HowToPlay.jsx'
 import IndicatorMeters from '../components/IndicatorMeters.jsx'
 import Map from '../components/Map.jsx'
+import MapModal from '../components/MapModal.jsx'
 import MissingRun from '../components/MissingRun.jsx'
 import OwnMap from '../components/OwnMap.jsx'
 import OtherActor from '../components/OtherActor.jsx'
@@ -56,6 +58,7 @@ function PlayerGame({ actorId, scenarioId, readOnly = false }) {
   const [actionDraft, setActionDraft] = useState(null) // { turn, fields } om draget visas medan spelaren skriver
   const [tab, setTab] = useState('nu') // fliken på en smal skärm
   const [scenarioOpen, setScenarioOpen] = useState(false)
+  const [bigMap, setBigMap] = useState(false)
 
   // Sparar, visar det nya läget direkt och svarar om det gick bra.
   async function save(place, change) {
@@ -389,7 +392,16 @@ function PlayerGame({ actorId, scenarioId, readOnly = false }) {
 
             {scenario.has_map && (
               <section className={on('karta')}>
-                <SectionTitle>Karta</SectionTitle>
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <h2 className="flex flex-1 items-center gap-3 font-mono text-xl font-bold tracking-widest uppercase">
+                    <span className="h-5 w-1.5 bg-accent" />
+                    Karta
+                    <span className="h-px flex-1 bg-line" />
+                  </h2>
+                  <Button secondary type="button" onClick={() => setBigMap(true)}>
+                    Förstora
+                  </Button>
+                </div>
                 <Map
                   tokens={scenario.tokens}
                   annotations={scenario.annotations}
@@ -408,6 +420,26 @@ function PlayerGame({ actorId, scenarioId, readOnly = false }) {
                       ' Är ramen streckad är markören dold för de andra.'}
                   </p>
                 )}
+                <MapModal open={bigMap} title="Karta" onClose={() => setBigMap(false)}>
+                  <Map
+                    tokens={scenario.tokens}
+                    annotations={scenario.annotations}
+                    actors={scenario.actors}
+                    zones={scenario.zones}
+                    mapTemplate={scenario.map_template}
+                    mapImageId={scenario.map_image_id}
+                    mapOverlay={scenario.map_overlay}
+                    zoneHelp
+                    ownActorId={actorId}
+                  />
+                  {places.length > 0 && (
+                    <p className="text-sm text-muted">
+                      {readOnly ? 'Lagets markörer har vit ram.' : 'Dina markörer har vit ram.'}
+                      {places.some((place) => !place.confirmed) &&
+                        ' Är ramen streckad är markören dold för de andra.'}
+                    </p>
+                  )}
+                </MapModal>
               </section>
             )}
 
