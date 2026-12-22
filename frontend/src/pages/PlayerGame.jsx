@@ -75,7 +75,7 @@ function PlayerGame({ actorId, scenarioId }) {
     return saved
   }
 
-  if (gone) return <MissingRun />
+  if (gone) return <MissingRun forPlayer />
   if (!scenario) {
     return (
       <p className={error ? 'text-red-400' : 'text-muted'}>{error?.message ?? 'Hämtar läget'}</p>
@@ -135,7 +135,10 @@ function PlayerGame({ actorId, scenarioId }) {
 
         <header className="actor-surface flex flex-wrap items-center justify-between gap-x-8 gap-y-2 px-6 py-4 max-lg:px-4 max-lg:py-3">
           <div className="min-w-0">
-            <p className="font-mono text-sm tracking-widest text-accent uppercase max-lg:hidden">Du spelar</p>
+            <p className="font-mono text-xs tracking-widest text-accent uppercase">
+              <span className="max-lg:hidden">Du spelar · </span>
+              {scenario.title}
+            </p>
             <h1 className="font-mono text-3xl font-bold wrap-anywhere max-lg:text-xl">{me.name}</h1>
             {me.goal && <p className="text-muted max-lg:hidden">{me.goal}</p>}
           </div>
@@ -171,16 +174,27 @@ function PlayerGame({ actorId, scenarioId }) {
           </Feature>
         )}
 
-        {scenario.question && (
+        {(scenario.question || scenario.time_scale || scenario.background) && (
           <div className={on('laget')}>
-            <Question text={scenario.question}>
-              {scenario.time_scale && (
-                <p className="mt-2 font-mono text-sm text-muted">
-                  <strong className="text-ink">Tidsram:</strong> {scenario.time_scale}
-                </p>
-              )}
-              {scenario.background && <Background text={scenario.background} />}
-            </Question>
+            {scenario.question ? (
+              <Question text={scenario.question}>
+                {scenario.time_scale && (
+                  <p className="mt-2 font-mono text-sm text-muted">
+                    <strong className="text-ink">Tidsram:</strong> {scenario.time_scale}
+                  </p>
+                )}
+                {scenario.background && <Background text={scenario.background} />}
+              </Question>
+            ) : (
+              <div className="panel px-6 py-4">
+                {scenario.time_scale && (
+                  <p className="font-mono text-sm text-muted">
+                    <strong className="text-ink">Tidsram:</strong> {scenario.time_scale}
+                  </p>
+                )}
+                {scenario.background && <Background text={scenario.background} />}
+              </div>
+            )}
           </div>
         )}
 
@@ -193,7 +207,7 @@ function PlayerGame({ actorId, scenarioId }) {
                 <SectionTitle>Steg i draget</SectionTitle>
               </div>
             </Feature>
-            <TurnStepper phase={phaseOf(scenario)} />
+            <TurnStepper phase={phaseOf(scenario)} instruction={playerTask(scenario, me)} />
           </div>
         )}
 

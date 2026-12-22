@@ -336,7 +336,7 @@ def test_details_become_parts_that_can_be_saved(monkeypatch: pytest.MonkeyPatch)
     package = answer["package"]
     assert (package["title"], package["default_mode"]) == ("Strejken", "grund")
     assert package["ai_criteria"] == "Starkt när det räknar med tiden"
-    assert len(request("GET", "/api/templates", GM)[1]) == 6  # inget är sparat
+    assert len(request("GET", "/api/templates", GM)[1]) == 8  # inget är sparat
     assert request("POST", "/api/scenarios/import", GM, package)[0] == 201
 
 

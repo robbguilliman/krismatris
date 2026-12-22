@@ -198,7 +198,7 @@
     },
     {
       "title": "Stormen bedarrar",
-      "text": "Reparationer får +1 nästa drag.",
+      "text": "Vinden mojnar tillfälligt under några timmar. Reparationsarbete utomhus blir lättare att genomföra.",
       "modifier": 0,
       "actor": null,
       "drawn_turn": null
@@ -332,14 +332,14 @@
       "confirmed": 0
     },
     {
-      "label": "Strömavbrott",
+      "label": "Strömavbrott (norr)",
       "actor": null,
       "x": 43.0,
       "y": 25.0,
       "confirmed": 1
     },
     {
-      "label": "Strömavbrott",
+      "label": "Strömavbrott (hamn)",
       "actor": null,
       "x": 43.0,
       "y": 87.0,

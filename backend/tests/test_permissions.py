@@ -441,3 +441,14 @@ def test_older_database_gets_the_new_column() -> None:
         connection.execute("ALTER TABLE actions DROP COLUMN chosen_capability_ids")
     db.init_db()
     assert gm("GET", "/api/scenarios/1")["actions"][0]["chosen_capability_ids"] == []
+
+
+def test_player_cannot_submit_duplicate_action_in_same_turn() -> None:
+    """Delad spelarkod får inte skapa dubbletthandlingar i samma drag, men spelledaren får lägga till extra."""
+    code = player_codes()[0]
+    assert request("POST", "/api/scenarios/1/actions", code, action_of(1))[0] == 201
+    status, body = request("POST", "/api/scenarios/1/actions", code, action_of(1))
+    assert status == 409
+    assert "redan lämnat in" in body["detail"]
+    # Spelledaren kan fortfarande lägga en extra handling åt samma aktör.
+    assert request("POST", "/api/scenarios/1/actions", GM, action_of(1))[0] == 201

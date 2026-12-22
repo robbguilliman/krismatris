@@ -131,8 +131,10 @@ def test_hidden_token_is_seen_by_the_gm_and_the_owner_only() -> None:
 def test_hidden_neutral_token_is_for_the_gm_only() -> None:
     gm("POST", "/api/tokens/6/hide")
     for code in (None, *player_codes()):
-        assert labels_seen_by(code).count("Strömavbrott") == 1
-    assert labels_seen_by(GM).count("Strömavbrott") == 2
+        assert "Strömavbrott (norr)" not in labels_seen_by(code)
+        assert "Strömavbrott (hamn)" in labels_seen_by(code)
+    assert "Strömavbrott (norr)" in labels_seen_by(GM)
+    assert "Strömavbrott (hamn)" in labels_seen_by(GM)
 
 
 def test_moves_are_filtered_like_the_tokens() -> None:

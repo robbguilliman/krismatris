@@ -66,7 +66,14 @@ def test_number_is_shown_to_all_but_not_the_assessment():
     body |= {"gm_adjustment": -1, "decision_reason": "Hemlig motivering"}
     locked = gm("POST", LOCK, body, 200)
     value = locked["announced"]["capabilities"]
-    parts = {"argument": 1, "card": 0, "capabilities": value, "gm": -1, "total": value}
+    parts = {
+        "argument": 1,
+        "card": 0,
+        "capabilities": value,
+        "coordination": 0,
+        "gm": -1,
+        "total": value,
+    }
     assert locked["announced"] == parts
     assert locked["assessment"]["strong_pro"] == 2
     for code in (None, *player_codes()):

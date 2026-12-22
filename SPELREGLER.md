@@ -51,7 +51,7 @@ som bara hjälper tempot och aldrig låser inlämningen. Varje drag har fem steg
 <td width="50%"><img src="screenshots/mobil-motargument.png" alt="Mobilen i steget Motargument: en annan aktörs handling och ett fält för motargument"></td>
 </tr>
 <tr>
-<td><b>Handlingar:</b> skriv vad du gör, vad du vill uppnå och varför det borde lyckas. Klicka <b>Lämna in handlingen</b>. Du kan
+<td><b>Handlingar:</b> skriv vad du gör och varför det borde lyckas (och i fullt läge vad du vill uppnå). Klicka <b>Lämna in handlingen</b>. Du kan
 ändra den tills alla handlingar visas.</td>
 <td><b>Motargument:</b> läs de andras handlingar och klicka <b>Skriv motargument</b>. Bara du och spelledaren ser texten tills
 handlingen är avgjord.</td>

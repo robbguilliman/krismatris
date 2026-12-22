@@ -2,6 +2,7 @@
   "title": "Oljan vid Klippevik",
   "background": "Ett lastfartyg har gått på grund utanför den fiktiva kuststaden Klippevik. Olja läcker ut och driver mot land. Hamnen är stadens största arbetsgivare, och om två veckor börjar turistsäsongen.",
   "question": "Hur prioriterar en kuststad mellan miljö, hamn och turism när resurserna inte räcker till allt?",
+  "time_scale": "Varje drag motsvarar 1 dygn. Drag 1: dag 1, några timmar efter grundstötningen.",
   "map_template": "coast",
   "zones": [
     {
