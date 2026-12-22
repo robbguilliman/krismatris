@@ -53,9 +53,9 @@
         {
           "name": "Öppen logg",
           "text": "Handlingar som visar fakta om felet",
-          "kind": "bonus",
+          "kind": "privileged",
           "value": 1,
-          "uses": 1
+          "uses": null
         }
       ]
     },
@@ -69,7 +69,7 @@
           "name": "Stor kund",
           "text": "Handlingar som sätter press på bolaget",
           "kind": "bonus",
-          "value": 1,
+          "value": 2,
           "uses": 1
         },
         {
@@ -134,6 +134,18 @@
       "text": "En uppdatering gör felet värre.",
       "modifier": -1,
       "actor": null
+    },
+    {
+      "title": "Branschorganisationen stöder kravet",
+      "text": "Flera andra kedjor ställer sig bakom kravet på snabb ersättning och besked.",
+      "modifier": 1,
+      "actor": "Butikskedjan"
+    },
+    {
+      "title": "Kritik mot tillsynen",
+      "text": "Medierna frågar hur bolaget kunde godkännas i våras utan anmärkning.",
+      "modifier": -1,
+      "actor": "Tillsynen"
     }
   ],
   "indicators": [
