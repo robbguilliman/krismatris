@@ -1,6 +1,6 @@
 import { HiddenIcon } from './icons.jsx'
 
-const NEUTRAL_COLOR = '#e8f2f7'
+const NEUTRAL_COLOR = '#7c8fa3'
 
 // En markör. x och y är procent av kartans storlek och pekar på symbolens mitt.
 // Storleken följer kartans faktiska bredd (@container i Map/PlacePicker/ScenarioReview) med fasta
@@ -58,9 +58,9 @@ function Token({
     >
       <span className="flex h-(--dot) w-(--dot) shrink-0 items-center justify-center">
         <span
-          className={`h-[9px] w-[9px] rotate-45 border-[1.5px] border-white @min-[460px]:h-[12px] @min-[460px]:w-[12px] @min-[460px]:border-2 @min-[680px]:h-[15px] @min-[680px]:w-[15px] ${
-            selected ? 'motion-safe:animate-pulse' : ''
-          }`}
+          className={`h-[9px] w-[9px] rotate-45 border-[1.5px] @min-[460px]:h-[12px] @min-[460px]:w-[12px] @min-[460px]:border-2 @min-[680px]:h-[15px] @min-[680px]:w-[15px] ${
+            actor ? 'border-white' : 'border-[#9fb3c8]'
+          } ${selected ? 'motion-safe:animate-pulse' : ''}`}
           style={{
             backgroundColor: actor ? color : 'var(--color-night)',
             boxShadow: `0 0 ${selected ? '14px 4px' : '6px 1px'} ${color}`,
@@ -71,7 +71,7 @@ function Token({
         className={`token-label flex max-w-[105px] items-center gap-1 px-1 py-0 group-hover:max-w-none group-focus-visible:max-w-none @min-[460px]:max-w-[140px] @min-[460px]:px-1.5 @min-[460px]:py-[1px] @min-[680px]:max-w-none @min-[680px]:py-0.5 ${
           token.confirmed ? 'border' : 'border-2 border-dashed'
         } ${near ? 'bg-accent text-night' : 'bg-night/85 text-ink'} ${
-          selected || own ? 'outline-2 outline-white' : ''
+          selected || own ? 'outline-2 outline-offset-1 outline-white' : ''
         }`}
         style={{ borderColor: color }}
       >
