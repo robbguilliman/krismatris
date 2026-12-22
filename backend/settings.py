@@ -3,7 +3,11 @@
 import os
 from pathlib import Path
 
-ENV_PATH = Path(__file__).parent / ".env"
+ENV_PATH = (
+    Path(os.environ["KRISMATRIS_DATA_DIR"])
+    if os.environ.get("KRISMATRIS_DATA_DIR")
+    else Path(__file__).parent
+) / ".env"
 
 
 def read_setting(name: str, path: Path | None = None) -> str:
