@@ -211,10 +211,10 @@
       "drawn_turn": null
     },
     {
-      "title": "Stormens öga",
-      "text": "Vinden mojnar tillfälligt.",
-      "modifier": 1,
-      "actor": null,
+      "title": "Isbildning på ledningarna",
+      "text": "Underkylt regn tynger ner luftledningarna i Norra byarna och försvårar lagningen.",
+      "modifier": -1,
+      "actor": "Kraftbolaget",
       "drawn_turn": null
     },
     {
@@ -313,15 +313,15 @@
     {
       "label": "Reparationslag 2",
       "actor": "Kraftbolaget",
-      "x": 43.0,
-      "y": 80.0,
+      "x": 38.0,
+      "y": 76.0,
       "confirmed": 1
     },
     {
       "label": "Reporter",
       "actor": "Lokalredaktionen",
       "x": 47.0,
-      "y": 58.0,
+      "y": 59.0,
       "confirmed": 1
     },
     {
@@ -341,8 +341,8 @@
     {
       "label": "Strömavbrott (hamn)",
       "actor": null,
-      "x": 43.0,
-      "y": 87.0,
+      "x": 56.0,
+      "y": 86.0,
       "confirmed": 1
     }
   ],

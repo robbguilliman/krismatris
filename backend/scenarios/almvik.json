@@ -238,6 +238,12 @@
       "text": "Många har arbetat dubbla skift utan ordinarie stödverktyg.",
       "modifier": -1,
       "actor": null
+    },
+    {
+      "title": "Anhöriga samlas vid äldreboendet",
+      "text": "Oroliga anhöriga vill få besked om att medicinlistor och trygghetslarm fungerar.",
+      "modifier": 0,
+      "actor": null
     }
   ],
   "indicators": [
@@ -323,6 +329,6 @@
       "y": 72
     }
   ],
-  "ai_background": "Almvik är en fiktiv svensk medelstor kommun. Enligt svensk praxis betalar offentliga aktörer inte lösensummor. Omsorgen har lagkrav på patientsäkerhet och personuppgifter omfattas av dataskyddsregler (anmälan till IMY inom 72 timmar). Kommunen har visst samarbete med CERT-SE och grannkommuner, men begränsad egen IT-bemanning.",
-  "ai_criteria": "Starka argument bygger på konkret prioritering mellan liv/hälsa och teknisk säkerhet, tydlig ansvarsfördelning, fungerande reservrutiner och samverkan mellan förvaltningar och CERT. Svaga argument antar att krypterade system magiskt återställs på några timmar."
+  "ai_background": "Organisation och regelverk: Almvik är en fiktiv svensk kommun med 45 000 invånare. Enligt svensk praxis och rekommendationer betalar offentliga aktörer inte lösensummor. Omsorgen har lagkrav på patientsäkerhet och bemanning, och röjda personuppgifter måste anmälas till Integritetsskyddsmyndigheten (IMY) inom 72 timmar.\n\nTeknik och återhämtning: Centrala IT-system, journalsystem för hemtjänst och delar av telefoni och larm är krypterade. En säker återställning kräver att intrångsvägen först isoleras så att krypteringen inte slår till igen mot nystartade servrar. Kommunen har begränsad egen IT-personal men kan samverka med CERT-SE och grannkommuner.\n\nTid och bemanning: Varje drag motsvarar sex timmar och utpressarna har satt en 24-timmarsfrist. Manuella pappersrutiner och telefonkedjor fungerar kortsiktigt men sliter hårt på omsorgspersonalen och kräver omfördelning från andra förvaltningar.",
+  "ai_criteria": "Ett argument är starkt när det:\n- prioriterar konkret mellan liv/hälsa i omsorgen och säker teknisk återstart\n- tar hänsyn till 6-timmarsfönstret, begränsad IT-bemanning och att backups måste verifieras innan driftstart\n- bygger på samverkan mellan förvaltningar, kommunledning och CERT eller på realistisk kriskommunikation\n- för utpressargruppen: utnyttjar tidsbrist, medietryck eller brister i segmentering\n\nEtt argument är svagt när det:\n- antar att krypterade kärnsystem återställs komplett på några timmar utan forensisk kontroll\n- ignorerar att omsorgen saknar digitala journaler och trygghetslarm\n- bortser från lagkrav på patientsäkerhet, dataskydd eller att offentliga aktörer inte betalar lösen"
 }

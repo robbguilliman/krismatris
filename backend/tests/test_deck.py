@@ -436,3 +436,14 @@ def test_map_slide_supports_custom_image_and_omits_when_no_map() -> None:
     texts = [shape.text_frame.text for shape in map_page.shapes if shape.has_text_frame]
     assert "Sjöväg" in texts
     assert "Hamnen" in texts
+
+
+def test_coast_backdrop_has_sea_left_and_land_right() -> None:
+    """Kustkartan i PowerPoint-exporten måste matcha CoastSvg: hav till vänster, inland till höger."""
+    from deck_map import render_builtin_backdrop
+
+    img = render_builtin_backdrop("coast", [])
+    sea_pixel = img.getpixel((180, 410))
+    land_pixel = img.getpixel((780, 410))
+    assert sea_pixel == (11, 22, 34, 255)
+    assert land_pixel == (22, 52, 68, 255)

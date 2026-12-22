@@ -3,6 +3,9 @@
   "background": "Ett fiktivt företag som sköter betalningar för tusentals butiker har fått ett allvarligt systemfel. Det är oklart om det är ett misstag eller ett angrepp. Kartan visar delar av verksamheten, inte platser.",
   "question": "När ska en organisation berätta öppet om ett fel som den ännu inte förstår?",
   "time_scale": "Varje drag motsvarar 4 timmar. Drag 1: torsdag förmiddag när avbrottet blir akut.",
+  "ai_background": "Verksamhet och beroenden: Betalbolaget hanterar kortbetalningar för tusentals butiker och står nu inför ett totalt avbrott mitt i veckohandeln. Det är ännu oklart om orsaken är en misslyckad uppdatering eller ett intrång med möjlig dataläcka. Kartan visar sex verksamhetsområden: Ledningen, Driften, Leverantörerna, Kunderna, Medierna och Myndigheterna.\n\nAnsvar och regelverk: Betalbolaget har skyldighet att anmäla allvarliga incidenter och misstänkta personuppgiftsincidenter till tillsynsmyndigheten inom strikta tidsgränser (72 timmar enligt dataskyddsregler, och skyndsamt vid kritisk betalinfrastruktur). Butikskedjan kan inte laga tekniken men har avtalskrav på tillgänglighet, skadestånd och alternativa betallösningar. Tillsynen kan kräva ut loggar, göra förelägganden och besluta om sanktioner, men bär också ansvar för sin tidigare granskning.\n\nTid och förtroende: Varje drag är fyra timmar. Utan tydliga besked fylls vakuumet snabbt av rykten i medierna, samtidigt som för tidiga gissningar kan visa sig felaktiga.",
+  "ai_criteria": "Ett argument är starkt när det:\n- väger samman teknisk felsökning, juridiska anmälningskrav och kundernas förtroende\n- bygger på faktisk närvaro och befogenheter i berörda delar av verksamheten\n- visar hur osäkerhet hanteras ansvarsfullt inom fyra timmar utan att lova mer än man vet\n- knyter an till tidigare fynd, loggar eller parternas avtalsrelationer\n\nEtt argument är svagt när det:\n- påstår att felet är löst eller helt utesluter dataläcka utan teknisk verifiering\n- antar att tillsynen eller butikskedjan saknar egna incitament eller krav\n- förlitar sig på tystnad eller ett vagt uttalande för att stoppa mediedrev\n- upprepar målet utan att visa konkret metod",
+  "default_mode": "full",
   "map_template": "grid",
   "zones": [
     {
@@ -56,6 +59,13 @@
           "kind": "privileged",
           "value": 1,
           "uses": null
+        },
+        {
+          "name": "Reservväxling",
+          "text": "Dirigera om betaltrafik via reservsystem",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
         }
       ]
     },
@@ -78,6 +88,13 @@
           "kind": "privileged",
           "value": 1,
           "uses": null
+        },
+        {
+          "name": "Nödrutiner i kassa",
+          "text": "Swish, faktura eller offline-läge i varuhusen",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
         }
       ]
     },
@@ -99,6 +116,13 @@
           "text": "Handlingar som kräver teknisk kunskap",
           "kind": "bonus",
           "value": 2,
+          "uses": 1
+        },
+        {
+          "name": "Föreläggande",
+          "text": "Tvinga fram åtgärder eller tidsgränser med vite",
+          "kind": "bonus",
+          "value": 1,
           "uses": 1
         }
       ]
@@ -146,6 +170,24 @@
       "text": "Medierna frågar hur bolaget kunde godkännas i våras utan anmärkning.",
       "modifier": -1,
       "actor": "Tillsynen"
+    },
+    {
+      "title": "Riksmedia ringer ledningen",
+      "text": "En stor ekonomiredaktion begär intervju om avbrottet före kvällssändningen.",
+      "modifier": 0,
+      "actor": null
+    },
+    {
+      "title": "Leverantör erbjuder reservkapacitet",
+      "text": "En extern driftpartner kan tillfälligt ta över delar av korttrafiken.",
+      "modifier": 1,
+      "actor": "Betalbolaget"
+    },
+    {
+      "title": "Kunder lämnar fulla vagnar",
+      "text": "Köerna växer i butikerna och färskvaror riskerar att behöva kasseras.",
+      "modifier": -1,
+      "actor": "Butikskedjan"
     }
   ],
   "indicators": [
@@ -160,11 +202,18 @@
       "description": "Hur säkert man vet vad som orsakade felet.",
       "start_value": 2,
       "higher_is_better": true
+    },
+    {
+      "name": "Läckagerisk och rykten",
+      "description": "Risken att kunddata har läckt och hur snabbt spekulationer sprids.",
+      "start_value": 5,
+      "higher_is_better": false
     }
   ],
   "start_facts": [
     "Kortbetalningar fungerar inte",
-    "Orsaken till felet är okänd"
+    "Orsaken till felet är okänd",
+    "Det är oklart om felet är ett tekniskt misstag eller ett angrepp"
   ],
   "tokens": [
     {

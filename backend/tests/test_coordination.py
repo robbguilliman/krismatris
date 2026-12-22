@@ -143,3 +143,43 @@ def test_coordination_is_disabled_in_basic_mode() -> None:
     status, err = lay(a_id, partner_id=b_id, scenario_id=sid)
     assert status == 409
     assert "Samordning" in err["detail"]
+
+
+def test_breaking_coordination_unlocks_stale_assessment_and_blocks_improvised_draw() -> None:
+    _, a1 = lay(1, partner_id=2)
+    _, a2 = lay(2, partner_id=1)
+    lay(3)
+    lay(4)
+    assert request("POST", "/api/scenarios/1/reveal-actions", GM)[0] == 200
+
+    # Lås bedömning med samordning +1 på aktör 1
+    status, locked = request(
+        "POST",
+        f"/api/actions/{a1['id']}/assessment",
+        GM,
+        {"strong_pro": 1, "strong_counter": 0, "coordination_bonus": True},
+    )
+    assert status == 200
+    assert locked["announced"]["coordination"] == 1
+
+    # Improviserat händelsekort med draw=True ska nekas medan bedömning är låst
+    status, _ = request(
+        "POST",
+        "/api/scenarios/1/cards",
+        GM,
+        {"title": "Plötsligt skifte", "text": "Text", "modifier": -1, "draw": True, "reason": "Test"},
+    )
+    assert status == 409
+
+    # Om aktör 2 redigeras bort från samordning ska aktör 1:s ogiltiga låsning rensas
+    status, _ = request(
+        "PUT",
+        f"/api/actions/{a2['id']}",
+        GM,
+        {"coordinated_with_actor_id": None},
+    )
+    assert status == 200
+    _, detail = request("GET", "/api/scenarios/1", GM)
+    updated_a1 = next(item for item in detail["actions"] if item["id"] == a1["id"])
+    assert updated_a1["assessment"] is None
+    assert updated_a1["announced"] is None

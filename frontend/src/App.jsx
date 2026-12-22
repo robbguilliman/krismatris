@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { saveGmCode } from './accessCode.js'
 import { setCodeQuestion, setReasonQuestion } from './api.js'
 import AiSettingsButton from './components/AiSettingsButton.jsx'
@@ -6,14 +6,17 @@ import Crosshair from './components/Crosshair.jsx'
 import GmCodeDialog from './components/GmCodeDialog.jsx'
 import OverrideDialog from './components/OverrideDialog.jsx'
 import SoundToggle from './components/SoundToggle.jsx'
-import FirstGame from './pages/FirstGame.jsx' // agy
-import NewScenario from './pages/NewScenario.jsx'
-import Player from './pages/Player.jsx'
-import Presentation from './pages/Presentation.jsx'
-import Projector from './pages/Projector.jsx'
-import Report from './pages/Report.jsx'
-import ScenarioList from './pages/ScenarioList.jsx'
-import ScenarioView from './pages/ScenarioView.jsx'
+
+const FirstGame = lazy(() => import('./pages/FirstGame.jsx')) // agy
+const NewScenario = lazy(() => import('./pages/NewScenario.jsx'))
+const Player = lazy(() => import('./pages/Player.jsx'))
+const Presentation = lazy(() => import('./pages/Presentation.jsx'))
+const Projector = lazy(() => import('./pages/Projector.jsx'))
+const Report = lazy(() => import('./pages/Report.jsx'))
+const ScenarioList = lazy(() => import('./pages/ScenarioList.jsx'))
+const ScenarioView = lazy(() => import('./pages/ScenarioView.jsx'))
+
+const LOADING = <p className="p-6 text-muted">Hämtar sidan</p>
 
 // Adressens #-del avgör vilken sida som visas, så att F5 och bakåtknappen fungerar:
 //   #/             scenariolistan
@@ -71,14 +74,22 @@ function App() {
   if (startCode) return null
 
   // Projektorvyn har inget sidhuvud, och bara ljudets knappar.
-  if (subpage === '/projektor') return <Projector key={scenarioId} scenarioId={scenarioId} />
+  if (subpage === '/projektor') {
+    return (
+      <Suspense fallback={LOADING}>
+        <Projector key={scenarioId} scenarioId={scenarioId} />
+      </Suspense>
+    )
+  }
 
   // Spelarvyn har inget sidhuvud, för det leder till spelledarens sidor.
   const playerLink = hash.match(/^#\/spela(?:\/([\w-]+))?$/)
   if (playerLink) {
     return (
       <div className="p-4 text-ink sm:p-6">
-        <Player code={playerLink[1]} />
+        <Suspense fallback={LOADING}>
+          <Player code={playerLink[1]} />
+        </Suspense>
       </div>
     )
   }
@@ -116,7 +127,7 @@ function App() {
           </div>
         )}
       </header>
-      {page}
+      <Suspense fallback={LOADING}>{page}</Suspense>
       {question && <GmCodeDialog onDone={handleCode} />}
       {override && <OverrideDialog message={override.message} onDone={handleReason} />}
     </div>

@@ -44,6 +44,16 @@ function Report({ scenarioId }) {
     getAiStatus(scenarioId).then(setAiStatus, () => {})
   }, [scenarioId])
 
+  useEffect(() => {
+    if (!unsavedConclusions) return undefined
+    const warn = (event) => {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [unsavedConclusions])
+
   const refreshAi = () => getAiStatus(scenarioId).then(setAiStatus, () => {})
 
   // Gör en ändring och hämtar rapporten på nytt. Ett fel visas av den som anropar.
@@ -82,6 +92,14 @@ function Report({ scenarioId }) {
         <SituationBar label="AAR" scenario={scenario}>
           <a
             href={`#/scenarios/${scenarioId}`}
+            onClick={(event) => {
+              if (
+                unsavedConclusions &&
+                !window.confirm('Du har osparade slutsatser. Vill du lämna efterhandsanalysen ändå?')
+              ) {
+                event.preventDefault()
+              }
+            }}
             className="font-mono text-sm text-accent underline underline-offset-4"
           >
             Tillbaka till spelet

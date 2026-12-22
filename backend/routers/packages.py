@@ -18,6 +18,7 @@ from packages import (
 )
 from queries import build_template, fetch_actor, fetch_card, fetch_scenario, fetch_template
 from roles import GM_ONLY
+from routers.cards import require_no_locked_assessment
 from rules import RuleCheck, log_intervention, require_feature, require_turn_open
 from templates import BuiltInTemplateExists, require_own_title, save_template
 
@@ -95,6 +96,7 @@ def create_card(scenario_id: int, card: CardCreate) -> Card:
                 )
         rules = RuleCheck(card)
         if card.draw:
+            require_no_locked_assessment(connection, scenario)
             rules.check(require_turn_open, connection, scenario)
         else:
             require_room_in_deck(connection, scenario_id)

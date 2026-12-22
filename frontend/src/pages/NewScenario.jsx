@@ -62,21 +62,51 @@ import {
 } from '../components/setupSuggestions.js'
 
 const LAST_STEP = SETUP_STEPS.length
+const DRAFT_STORAGE_KEY = 'krismatris-nytt-utkast'
 
-// Finns kvar när man går till en annan sida och tillbaka, men inte när sidan laddas om.
+// Finns kvar när man går till en annan sida och tillbaka, och överlever även sidomladdning via sessionStorage.
 // null = inget är ifyllt.
 let keptDraft = null
 let keptHistory = [] // se setupHistory.js
 
+function loadStoredDraft() {
+  if (keptDraft) return keptDraft
+  try {
+    const raw = sessionStorage.getItem(DRAFT_STORAGE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    if (parsed && typeof parsed === 'object') {
+      keptDraft = { ...newDraft(), ...parsed }
+      return keptDraft
+    }
+  } catch {
+    // Privat läge eller ogiltig JSON: börja tomt.
+  }
+  return null
+}
+
+function saveStoredDraft(draft) {
+  try {
+    sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft))
+  } catch {
+    // Ignorera lagringskvot eller privat läge.
+  }
+}
+
 function forgetDraft() {
   keptDraft = null
   keptHistory = []
+  try {
+    sessionStorage.removeItem(DRAFT_STORAGE_KEY)
+  } catch {
+    // Ignorera.
+  }
 }
 
 // Förberedelserna för ett nytt scenario, i fem steg. Inget sparas förrän spelet startas eller
 // scenariot sparas som mall. wantedStep kommer från adressen, så att bakåtknappen går ett steg bakåt.
 function NewScenario({ wantedStep }) {
-  const [draft, setDraft] = useState(() => keptDraft ?? newDraft())
+  const [draft, setDraft] = useState(() => loadStoredDraft() ?? newDraft())
   const [lastChange, setLastChange] = useState(() => keptHistory.at(-1) ?? null) // går att ångra
   const [maps, setMaps] = useState([])
   const [busy, setBusy] = useState(false)
@@ -101,6 +131,7 @@ function NewScenario({ wantedStep }) {
   function show(next, history) {
     keptDraft = next
     keptHistory = history
+    saveStoredDraft(next)
     setDraft(next)
     setLastChange(history.at(-1) ?? null)
     setError(null)

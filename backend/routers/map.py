@@ -1,9 +1,11 @@
 """Kartmallarna, egna kartbilder, och kartans markörer: lägga till, flytta, bekräfta och dölja."""
 
+import io
 import secrets
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
+from PIL import Image, UnidentifiedImageError
 
 from db import insert_token, mark_changed, open_db
 from models import (
@@ -61,17 +63,28 @@ def list_map_templates() -> list[MapTemplate]:
 @router.post("/api/map-images", status_code=201, dependencies=GM_ONLY)
 async def upload_map_image(request: Request) -> MapImage:
     """agy: Laddar upp en egen kartbild (PNG, JPG eller WebP, högst 5 MB)."""
-    data = await request.body()
+    chunks = bytearray()
+    async for part in request.stream():
+        chunks.extend(part)
+        if len(chunks) > MAX_MAP_IMAGE_BYTES:
+            raise HTTPException(status_code=400, detail="Bilden är för stor, högst 5 MB")
+    data = bytes(chunks)
     if not data:
         raise HTTPException(status_code=400, detail="Bildfilen är tom")
-    if len(data) > MAX_MAP_IMAGE_BYTES:
-        raise HTTPException(status_code=400, detail="Bilden är för stor, högst 5 MB")
     mime = detect_image_mime(data)
     if mime is None:
         raise HTTPException(
             status_code=400,
             detail="Filtypen stöds inte. Välj en PNG-, JPG- eller WebP-bild (inte SVG)",
         )
+    try:
+        with Image.open(io.BytesIO(data)) as verified:
+            verified.verify()
+    except (UnidentifiedImageError, OSError, ValueError) as error:
+        raise HTTPException(
+            status_code=400,
+            detail="Bildfilen gick inte att läsa. Välj en giltig PNG-, JPG- eller WebP-bild",
+        ) from error
     image_id = secrets.token_hex(8)
     with open_db() as connection:
         connection.execute(
@@ -185,6 +198,8 @@ def hide_token(token_id: int) -> Token:
 def set_confirmed(token_id: int, confirmed: bool) -> Token:
     with open_db() as connection:
         token = fetch_token(connection, token_id)
+        if not confirmed:
+            require_feature(fetch_scenario(connection, token["scenario_id"]), "hidden_tokens")
         connection.execute("UPDATE tokens SET confirmed = ? WHERE id = ?", (confirmed, token_id))
         mark_changed(connection, token["scenario_id"])
         return Token(**fetch_token(connection, token_id))

@@ -154,6 +154,7 @@ def build_prompt(
     tokens: list[str],
     facts: list[str],
     supporting_facts: list[str],
+    coordination: str = "",
 ) -> str:
     """Sätter ihop underlaget: scenariot, läget och handlingen som ska bedömas."""
     # Den tredje delen är funktionen som rubriken hör till. Är den avslagen utelämnas rubriken.
@@ -173,6 +174,8 @@ def build_prompt(
         ("Fakta som aktören hänvisar till", "\n".join(supporting_facts), "facts"),
         ("Motargument", action["counter_arguments"], None),
     ]
+    if coordination:
+        sections.append(("Samordning", coordination, "coordination"))
     return "\n\n".join(
         f"## {title}\n{text or '(tomt)'}"
         for title, text, feature in sections
@@ -196,9 +199,23 @@ def ask_advisor(question: Question) -> Reply[Advice]:
     return Reply(summarize(reply.answer), reply.usage)
 
 
-def draft_narrative(question: Question, success: bool) -> Reply[NarrativeDraft]:
+GRADE_TEXT = {
+    "strong_success": "Handlingen lyckades – klar framgång (slag + modifierare 10 eller mer).",
+    "success": "Handlingen lyckades (slag + modifierare 8–9).",
+    "partial_success": "Handlingen lyckades med förbehåll (slag + modifierare 7 – målet nås med begränsning eller följdkostnad).",
+    "failure": "Handlingen misslyckades (slag + modifierare 5–6).",
+    "setback": "Handlingen misslyckades – bakslag (slag + modifierare 4 eller mindre – något går påtagligt snett).",
+}
+
+
+def draft_narrative(
+    question: Question, success: bool, grade: str | None = None
+) -> Reply[NarrativeDraft]:
     """Ber om ett utkast till vad som hände. Utfallet är redan avgjort."""
-    outcome = "Handlingen lyckades." if success else "Handlingen misslyckades."
+    if grade in GRADE_TEXT:
+        outcome = GRADE_TEXT[grade]
+    else:
+        outcome = "Handlingen lyckades." if success else "Handlingen misslyckades."
     prompt = f"{question.prompt}\n\n## Utfall\n{outcome}"
     return ask_claude("narrative", question._replace(prompt=prompt), NarrativeDraft)
 
