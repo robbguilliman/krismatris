@@ -1,5 +1,7 @@
 # Drift på egen server (Docker och HTTPS)
 
+> **Är du spelledare utan servervana?** Då behöver du inte den här sidan — ladda i stället ner den färdiga zip-filen under [Releases](https://github.com/robbguilliman/krismatris/releases) och dubbelklicka på `starta.bat` eller `starta-med-spelare.bat` (se [FORSTA-SPELET.md](FORSTA-SPELET.md)). Den här guiden är skriven för en IT-avdelning eller drifttekniker, så du kan helt enkelt skicka länken vidare till dem om ni vill köra appen på en egen server.
+
 Krigsspelsledaren är byggd för att kunna köras både lokalt på en vanlig laptop (`starta.bat`) och på en egen server eller tillfällig molninstans via Docker. Serverdrift passar särskilt bra för kommuner, myndigheter och företag där arbetsplatsens Wi-Fi blockerar enheter från att prata direkt med en lokal laptop (*client isolation*).
 
 ---
