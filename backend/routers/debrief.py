@@ -30,6 +30,7 @@ from queries import (
     fetch_scenario,
 )
 from roles import (
+    FACILITATORS,
     GM_ONLY,
     PARTICIPANTS,
     PLAYERS_ONLY,
@@ -167,9 +168,14 @@ def find_lesson(
     raise HTTPException(status_code=400, detail="Lärdomen finns inte, eller är inte godkänd")
 
 
-@router.post("/api/scenarios/{scenario_id}/action-items", status_code=201, dependencies=GM_ONLY)
-def create_action_item(scenario_id: int, item: ActionItemCreate) -> ActionItem:
+@router.post(
+    "/api/scenarios/{scenario_id}/action-items", status_code=201, dependencies=FACILITATORS
+)
+def create_action_item(
+    scenario_id: int, item: ActionItemCreate, role: CurrentRole
+) -> ActionItem:
     """Sparar en åtgärd, med eller utan en lärdom som grund."""
+    require_own_scenario(role, scenario_id)
     check_owner(item.owner_role)
     with open_db() as connection:
         scenario = fetch_scenario(connection, scenario_id)
@@ -197,12 +203,15 @@ def create_action_item(scenario_id: int, item: ActionItemCreate) -> ActionItem:
         return fetch_action_item(connection, new_id)
 
 
-@router.patch("/api/action-items/{item_id}", dependencies=GM_ONLY)
-def update_action_item(item_id: int, fields: ActionItemFields) -> ActionItem:
+@router.patch("/api/action-items/{item_id}", dependencies=FACILITATORS)
+def update_action_item(
+    item_id: int, fields: ActionItemFields, role: CurrentRole
+) -> ActionItem:
     """Ändrar åtgärden. Lärdomen den bygger på står kvar."""
     check_owner(fields.owner_role)
     with open_db() as connection:
         item = fetch_action_item(connection, item_id)
+        require_own_scenario(role, item.scenario_id)
         scenario = fetch_scenario(connection, item.scenario_id)
         require_feature(scenario, "action_items")
         turns = item.turns if fields.turns is None else check_turns(fields.turns, scenario)
@@ -214,11 +223,12 @@ def update_action_item(item_id: int, fields: ActionItemFields) -> ActionItem:
         return fetch_action_item(connection, item_id)
 
 
-@router.delete("/api/action-items/{item_id}", dependencies=GM_ONLY)
-def delete_action_item(item_id: int) -> ActionItem:
+@router.delete("/api/action-items/{item_id}", dependencies=FACILITATORS)
+def delete_action_item(item_id: int, role: CurrentRole) -> ActionItem:
     """Tar bort en åtgärd och returnerar den."""
     with open_db() as connection:
         item = fetch_action_item(connection, item_id)
+        require_own_scenario(role, item.scenario_id)
         require_feature(fetch_scenario(connection, item.scenario_id), "action_items")
         connection.execute("DELETE FROM action_items WHERE id = ?", (item_id,))
         mark_changed(connection, item.scenario_id)

@@ -25,7 +25,7 @@ def seeded_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def add_insight(text: str, kind: str = "insikt", action_id: int | None = None) -> Insight:
-    return create_insight(1, InsightCreate(kind=kind, text=text, action_id=action_id))
+    return create_insight(1, InsightCreate(kind=kind, text=text, action_id=action_id), GM)
 
 
 def add_actions() -> list[int]:
@@ -66,12 +66,12 @@ def test_wrong_scenario_is_refused() -> None:
     other = create_scenario(ScenarioCreate(title="Eget"))
     insight = InsightCreate(kind="insikt", text="Fel", action_id=add_actions()[0])
     with pytest.raises(HTTPException, match="annat scenario") as error:
-        create_insight(other.id, insight)
+        create_insight(other.id, insight, GM)
     assert error.value.status_code == 400
     for scenario_id, action_id in [(99, None), (1, 999)]:
         with pytest.raises(HTTPException) as error:
             create_insight(
-                scenario_id, InsightCreate(kind="insikt", text="Fel", action_id=action_id)
+                scenario_id, InsightCreate(kind="insikt", text="Fel", action_id=action_id), GM
             )
         assert error.value.status_code == 404
     assert get_scenario(1, GM).insights == []
@@ -89,16 +89,16 @@ def test_invalid_insight_is_refused(wrong: dict[str, str]) -> None:
 
 def test_delete_insight() -> None:
     first, second = add_insight("Första"), add_insight("Andra")
-    assert delete_insight(first.id) == first
+    assert delete_insight(first.id, GM) == first
     assert get_scenario(1, GM).insights == [second]
     with pytest.raises(HTTPException) as error:
-        delete_insight(first.id)
+        delete_insight(first.id, GM)
     assert error.value.status_code == 404
 
 
 def test_reset_clears_only_this_scenario() -> None:
     other = create_scenario(ScenarioCreate(title="Eget"))
-    kept = create_insight(other.id, InsightCreate(kind="risk", text="Kvar"))
+    kept = create_insight(other.id, InsightCreate(kind="risk", text="Kvar"), GM)
     add_insight("Bort", action_id=add_actions()[0])
     reset(1)
     assert get_scenario(1, GM).insights == []

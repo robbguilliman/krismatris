@@ -41,7 +41,7 @@ def facts() -> list[Fact]:
 
 
 def add_fact(text: str, action_id: int | None = None) -> Fact:
-    return create_fact(1, FactCreate(text=text, source_action_id=action_id))
+    return create_fact(1, FactCreate(text=text, source_action_id=action_id), GM)
 
 
 def add_actions(fact_ids: list[int] | None = None) -> list[int]:
@@ -100,7 +100,7 @@ def test_fact_from_a_successful_action(monkeypatch: pytest.MonkeyPatch) -> None:
     assert_refused(lambda: add_fact("Nej", 999), "finns inte", 404)
     other = create_scenario(ScenarioCreate(title="Eget"))
     wrong = FactCreate(text="Nej", source_action_id=won)
-    assert_refused(lambda: create_fact(other.id, wrong), "annat scenario")
+    assert_refused(lambda: create_fact(other.id, wrong, GM), "annat scenario")
 
 
 @pytest.mark.parametrize("text", ["", "   ", "x" * 121])
@@ -117,12 +117,12 @@ def test_revoke_and_reset(monkeypatch: pytest.MonkeyPatch) -> None:
     start = facts()[0]
     add_fact("Elen är tillbaka", won)
     assert_refused(
-        lambda: revoke_fact(start.id, FactRevoke(action_id=lost)), "lyckad handling", 409
+        lambda: revoke_fact(start.id, GM, FactRevoke(action_id=lost)), "lyckad handling", 409
     )
-    revoked = revoke_fact(start.id, FactRevoke(action_id=won))
+    revoked = revoke_fact(start.id, GM, FactRevoke(action_id=won))
     assert (revoked.revoked_turn, revoked.revoked_by_action_id) == (1, won)
-    assert_refused(lambda: revoke_fact(start.id), "redan upphävt")
-    assert revoke_fact(facts()[1].id).revoked_by_action_id is None  # av spelledaren
+    assert_refused(lambda: revoke_fact(start.id, GM), "redan upphävt")
+    assert revoke_fact(facts()[1].id, GM).revoked_by_action_id is None  # av spelledaren
     reset(1)
     assert [(fact.text, fact.revoked_turn, fact.revoked_by_action_id) for fact in facts()] == [
         (text, None, None) for text in START_FACTS
@@ -131,7 +131,7 @@ def test_revoke_and_reset(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_supporting_facts_must_be_valid() -> None:
     power, bridge, _ = facts()
-    revoke_fact(power.id)
+    revoke_fact(power.id, GM)
     assert_refused(lambda: add_actions([power.id]), "upphävt")
     assert_refused(lambda: add_actions([999]), "finns inte i scenariot")
     action_id = add_actions([bridge.id])[0]
@@ -141,7 +141,7 @@ def test_supporting_facts_must_be_valid() -> None:
         "upphävt",
     )
     # Upphävs faktumet senare finns hänvisningen kvar, och andra fält går att ändra.
-    revoke_fact(bridge.id)
+    revoke_fact(bridge.id, GM)
     changed = update_action(action_id, ActionUpdate(counter_arguments="Nej"), GM)
     assert changed.supporting_fact_ids == [bridge.id]
     changed = update_action(action_id, ActionUpdate(supporting_fact_ids=[]), GM)
@@ -150,26 +150,26 @@ def test_supporting_facts_must_be_valid() -> None:
 
 def test_facts_from_another_scenario_are_refused() -> None:
     other = create_scenario(ScenarioCreate(title="Eget"))
-    foreign = create_fact(other.id, FactCreate(text="Annat spel"))
+    foreign = create_fact(other.id, FactCreate(text="Annat spel"), GM)
     assert_refused(lambda: add_actions([foreign.id]), "finns inte i scenariot")
 
 
 def test_delete_only_in_the_current_turn(monkeypatch: pytest.MonkeyPatch) -> None:
-    assert_refused(lambda: delete_fact(facts()[0].id), "aktuella draget")
+    assert_refused(lambda: delete_fact(facts()[0].id, GM), "aktuella draget")
     old, typo, used = add_fact("Gammalt"), add_fact("Felskrivt"), add_fact("Används")
-    assert delete_fact(typo.id) == typo
+    assert delete_fact(typo.id, GM) == typo
     assert typo not in facts()
     for action_id in add_actions([used.id]):
         decide(monkeypatch, action_id, 12)
-    assert_refused(lambda: delete_fact(used.id), "hänvisar till")
+    assert_refused(lambda: delete_fact(used.id, GM), "hänvisar till")
     next_turn(1)
-    assert_refused(lambda: delete_fact(old.id), "aktuella draget")
+    assert_refused(lambda: delete_fact(old.id, GM), "aktuella draget")
 
 
 def test_report_has_new_and_revoked_facts_per_turn(monkeypatch: pytest.MonkeyPatch) -> None:
     first = add_fact("Nytt i drag 1")
     play_turn(monkeypatch)
-    revoked = revoke_fact(first.id)
+    revoked = revoke_fact(first.id, GM)
     second = add_fact("Nytt i drag 2")
     report = get_report(1, GM)
     assert [(turn.turn, turn.new_facts, turn.revoked_facts) for turn in report.turns] == [
@@ -185,7 +185,7 @@ def test_advisor_gets_the_facts_of_the_turn(monkeypatch: pytest.MonkeyPatch) -> 
     for pending in get_scenario(1, GM).actions:
         decide(monkeypatch, pending.id, 12)
     next_turn(1)
-    revoke_fact(bridge.id)
+    revoke_fact(bridge.id, GM)
     add_fact("Hamnen har ström")
     with db.open_db() as connection:
         action = fetch_action(connection, action_id)

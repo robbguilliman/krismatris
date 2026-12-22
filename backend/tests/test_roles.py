@@ -16,9 +16,25 @@ from roles import PUBLIC, Role, find_role
 from routers import ROUTERS
 from routers.actions import create_action, create_counter, delete_counter, update_action
 from routers.actors import create_actor
-from routers.debrief import get_reflections, save_reflection
+from routers.debrief import (
+    create_action_item,
+    delete_action_item,
+    get_reflections,
+    save_reflection,
+    update_action_item,
+)
 from routers.gm import get_me
 from routers.guides import get_first_game_guide, get_player_sheet  # agy
+from routers.map import (
+    clear_annotations,
+    confirm_token,
+    create_annotation,
+    delete_annotation,
+    get_map_image,
+    hide_token,
+    list_map_templates,
+    update_token,
+)
 from routers.scenarios import (
     create_scenario,
     get_health,
@@ -27,9 +43,23 @@ from routers.scenarios import (
     get_scenario,
     list_scenarios,
     reset,
+    update_scenario,
+)
+from routers.situation import (
+    create_fact,
+    create_indicator_change,
+    create_insight,
+    create_note,
+    delete_fact,
+    delete_indicator_change,
+    delete_insight,
+    delete_note,
+    restore_fact,
+    revoke_fact,
+    update_insight,
+    update_note,
 )
 from settings import read_setting
-from routers.map import get_map_image, list_map_templates
 from routers.templates import list_templates
 from vastero import TITLE, start_vastero
 
@@ -109,27 +139,61 @@ def test_every_endpoint_is_locked_or_open_on_purpose() -> None:
         get_reflections,
         save_reflection,
     }
+    facilitator_endpoints = {
+        update_scenario,
+        update_token,
+        confirm_token,
+        hide_token,
+        create_annotation,
+        delete_annotation,
+        clear_annotations,
+        create_insight,
+        update_insight,
+        delete_insight,
+        create_note,
+        update_note,
+        delete_note,
+        create_fact,
+        revoke_fact,
+        restore_fact,
+        delete_fact,
+        create_indicator_change,
+        delete_indicator_change,
+        create_action_item,
+        update_action_item,
+        delete_action_item,
+    }
     unlocked = {}
     for router in ROUTERS:
         for route in router.routes:
             if isinstance(route, APIRoute):
-                checks = [part.call for part in route.dependant.dependencies]
+                checks = set(part.call for part in route.dependant.dependencies)
                 if roles.require_gm not in checks:
-                    unlocked[route.endpoint] = bool(
-                        {roles.require_participant, roles.require_player} & set(checks)
-                    )
-    assert unlocked.keys() == open_endpoints | player_endpoints
-    assert {endpoint for endpoint, checked in unlocked.items() if checked} == player_endpoints
+                    if roles.require_facilitator in checks:
+                        unlocked[route.endpoint] = "facilitator"
+                    elif {roles.require_participant, roles.require_player} & checks:
+                        unlocked[route.endpoint] = "player"
+                    else:
+                        unlocked[route.endpoint] = "open"
+    assert unlocked.keys() == open_endpoints | player_endpoints | facilitator_endpoints
+    assert {e for e, kind in unlocked.items() if kind == "player"} == player_endpoints
+    assert {e for e, kind in unlocked.items() if kind == "facilitator"} == facilitator_endpoints
 
 
 def test_player_codes_never_leak() -> None:
+    with db.open_db() as connection:
+        scribe_codes = [
+            row["scribe_code"]
+            for row in connection.execute("SELECT scribe_code FROM scenarios")
+            if row["scribe_code"]
+        ]
     answers = [
         get_scenario(1, GM_ROLE).model_dump_json(),
         get_scenario(1, PUBLIC).model_dump_json(),
         get_report(1, GM_ROLE).model_dump_json(),
         *(scenario.model_dump_json() for scenario in list_scenarios()),
     ]
-    assert not any(code in answer for code in player_codes() for answer in answers)
+    assert not any(code in answer for code in (*player_codes(), *scribe_codes) for answer in answers)
 
 
 def test_new_actors_get_their_own_code_and_reset_keeps_it() -> None:

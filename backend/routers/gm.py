@@ -17,6 +17,7 @@ from models import (
     QrRequest,
     Scenario,
     ScenarioName,
+    ScribeInvite,
 )
 from queries import fetch_actor, fetch_actors, fetch_missing_actors, fetch_scenario
 from roles import GM_ONLY, CurrentRole, local_addresses
@@ -30,6 +31,12 @@ router = APIRouter()
 @router.get("/api/me")
 def get_me(role: CurrentRole) -> Me:
     """Vem är jag? Svaret beror på koden i X-Access-Code."""
+    if role.name == "scribe":
+        with open_db() as connection:
+            return Me(
+                role=role.name,
+                scenario=ScenarioName(**fetch_scenario(connection, role.scenario_id)),
+            )
     if role.name != "player":
         return Me(role=role.name)
     with open_db() as connection:
@@ -77,6 +84,14 @@ def list_invites(scenario_id: int) -> list[Invite]:
             for actor in fetch_actors(connection, scenario_id)
             if not actor["gm_controlled"]
         ]
+
+
+@router.get("/api/scenarios/{scenario_id}/scribe-invite", dependencies=GM_ONLY)
+def get_scribe_invite(scenario_id: int) -> ScribeInvite:
+    """Sekreterarens personliga länk till just den här omgången. Endast för spelledaren."""
+    with open_db() as connection:
+        scenario = fetch_scenario(connection, scenario_id)
+        return ScribeInvite(path=f"/#/sekreterare/{scenario['scribe_code']}")
 
 
 @router.post("/api/scenarios/{scenario_id}/reveal-actions", dependencies=GM_ONLY)

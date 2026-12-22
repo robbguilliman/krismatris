@@ -91,9 +91,9 @@ class ScenarioName(BaseModel):
 
 
 class Me(BaseModel):
-    """Vem koden hör till. Bara en spelare har aktör och scenario."""
+    """Vem koden hör till. Spelare har aktör och scenario; sekreterare har scenario."""
 
-    role: Literal["gm", "player", "public"]
+    role: Literal["gm", "scribe", "player", "public"]
     actor: ActorName | None = None
     scenario: ScenarioName | None = None
 
@@ -103,6 +103,10 @@ class Invite(BaseModel):
     name: str
     color: str
     path: str  # spelarlänken utan adress, till exempel /#/spela/kod
+
+
+class ScribeInvite(BaseModel):
+    path: str  # sekreterarens länk utan adress, till exempel /#/sekreterare/kod
 
 
 class Network(BaseModel):

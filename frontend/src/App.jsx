@@ -15,6 +15,7 @@ const Projector = lazy(() => import('./pages/Projector.jsx'))
 const Report = lazy(() => import('./pages/Report.jsx'))
 const ScenarioList = lazy(() => import('./pages/ScenarioList.jsx'))
 const ScenarioView = lazy(() => import('./pages/ScenarioView.jsx'))
+const Scribe = lazy(() => import('./pages/Scribe.jsx'))
 
 const LOADING = <p className="p-6 text-muted">Hämtar sidan</p>
 
@@ -89,6 +90,18 @@ function App() {
       <div className="p-4 text-ink sm:p-6">
         <Suspense fallback={LOADING}>
           <Player code={playerLink[1]} />
+        </Suspense>
+      </div>
+    )
+  }
+
+  // Sekreterarvyn är låst till en omgång och har inget sidhuvud till startsidan eller mallar.
+  const scribeLink = hash.match(/^#\/sekreterare(?:\/([\w-]+))?$/)
+  if (scribeLink) {
+    return (
+      <div className="p-4 text-ink sm:p-6">
+        <Suspense fallback={LOADING}>
+          <Scribe code={scribeLink[1]} />
         </Suspense>
       </div>
     )

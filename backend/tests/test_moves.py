@@ -35,7 +35,7 @@ def token_id(label: str = "Reparationslag 1") -> int:
 
 
 def move(position: dict[str, float], action_id: int | None = None) -> Token:
-    return update_token(token_id(), TokenUpdate(**position, action_id=action_id))
+    return update_token(token_id(), TokenUpdate(**position, action_id=action_id), GM)
 
 
 def add_actions(scenario_id: int = 1) -> list[int]:
@@ -81,7 +81,7 @@ def test_move_before_decision_is_refused() -> None:
 def test_neutral_tokens_follow_the_same_rule() -> None:
     add_actions()
     with pytest.raises(HTTPException):
-        update_token(token_id("Strömavbrott (norr)"), TokenUpdate(**NORTH))
+        update_token(token_id("Strömavbrott (norr)"), TokenUpdate(**NORTH), GM)
 
 
 def test_move_after_decision_is_logged_with_zones() -> None:
@@ -153,11 +153,11 @@ def test_neutral_token_can_move_in_step_1_of_next_turn() -> None:
     next_turn(1)
     # Aktörsmarkörer är fortfarande låsta, men neutral markör får flyttas och loggas i drag 2.
     assert_refused(NORTH, None, "efter att en handling har avgjorts", 409)
-    moved = update_token(token_id("Strömavbrott (norr)"), TokenUpdate(**HARBOUR))
+    moved = update_token(token_id("Strömavbrott (norr)"), TokenUpdate(**HARBOUR), GM)
     assert moved.y == 85
     moves = get_scenario(1, GM).moves
     assert len(moves) == 1 and moves[0].turn == 2 and moves[0].action_id is None
     # Så snart dragets handlingar börjat läggas följer neutrala markörer vanliga flyttregeln igen.
     add_actions()
     with pytest.raises(HTTPException):
-        update_token(token_id("Strömavbrott (norr)"), TokenUpdate(**NORTH))
+        update_token(token_id("Strömavbrott (norr)"), TokenUpdate(**NORTH), GM)

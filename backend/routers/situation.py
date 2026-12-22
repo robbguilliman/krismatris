@@ -34,7 +34,7 @@ from queries import (
     fetch_note,
     fetch_scenario,
 )
-from roles import GM_ONLY
+from roles import FACILITATORS, GM_ONLY, CurrentRole, require_own_scenario
 from rules import (
     RuleCheck,
     log_intervention,
@@ -120,9 +120,10 @@ def create_event(scenario_id: int, event: GmEventCreate) -> GmEvent:
         return GmEvent(id=event_id, turn=scenario["current_turn"], text=event.text)
 
 
-@router.post("/api/scenarios/{scenario_id}/insights", status_code=201, dependencies=GM_ONLY)
-def create_insight(scenario_id: int, insight: InsightCreate) -> Insight:
+@router.post("/api/scenarios/{scenario_id}/insights", status_code=201, dependencies=FACILITATORS)
+def create_insight(scenario_id: int, insight: InsightCreate, role: CurrentRole) -> Insight:
     """Sparar en lärdom i det aktuella draget."""
+    require_own_scenario(role, scenario_id)
     with open_db() as connection:
         scenario = fetch_scenario(connection, scenario_id)
         require_feature(scenario, "insights")
@@ -141,11 +142,12 @@ def create_insight(scenario_id: int, insight: InsightCreate) -> Insight:
         return Insight(**fetch_insight(connection, new_id))
 
 
-@router.patch("/api/insights/{insight_id}", dependencies=GM_ONLY)
-def update_insight(insight_id: int, update: InsightUpdate) -> Insight:
+@router.patch("/api/insights/{insight_id}", dependencies=FACILITATORS)
+def update_insight(insight_id: int, update: InsightUpdate, role: CurrentRole) -> Insight:
     """Ändrar texten eller typen på en insikt."""
     with open_db() as connection:
         insight = fetch_insight(connection, insight_id)
+        require_own_scenario(role, insight["scenario_id"])
         require_feature(fetch_scenario(connection, insight["scenario_id"]), "insights")
         connection.execute(
             "UPDATE insights SET kind = ?, text = ? WHERE id = ?",
@@ -155,20 +157,22 @@ def update_insight(insight_id: int, update: InsightUpdate) -> Insight:
         return Insight(**fetch_insight(connection, insight_id))
 
 
-@router.delete("/api/insights/{insight_id}", dependencies=GM_ONLY)
-def delete_insight(insight_id: int) -> Insight:
+@router.delete("/api/insights/{insight_id}", dependencies=FACILITATORS)
+def delete_insight(insight_id: int, role: CurrentRole) -> Insight:
     """Tar bort en insikt och returnerar den."""
     with open_db() as connection:
         insight = Insight(**fetch_insight(connection, insight_id))
+        require_own_scenario(role, insight.scenario_id)
         require_feature(fetch_scenario(connection, insight.scenario_id), "insights")
         connection.execute("DELETE FROM insights WHERE id = ?", (insight_id,))
         mark_changed(connection, insight.scenario_id)
         return insight
 
 
-@router.post("/api/scenarios/{scenario_id}/notes", status_code=201, dependencies=GM_ONLY)
-def create_note(scenario_id: int, note: GmNoteFields) -> GmNote:
-    """Sparar en anteckning i det aktuella draget. Bara spelledaren ser den."""
+@router.post("/api/scenarios/{scenario_id}/notes", status_code=201, dependencies=FACILITATORS)
+def create_note(scenario_id: int, note: GmNoteFields, role: CurrentRole) -> GmNote:
+    """Sparar en anteckning i det aktuella draget. Bara spelledaren och sekreteraren ser den."""
+    require_own_scenario(role, scenario_id)
     with open_db() as connection:
         scenario = fetch_scenario(connection, scenario_id)
         new_id = connection.execute(
@@ -179,33 +183,36 @@ def create_note(scenario_id: int, note: GmNoteFields) -> GmNote:
         return GmNote(**fetch_note(connection, new_id))
 
 
-@router.patch("/api/notes/{note_id}", dependencies=GM_ONLY)
-def update_note(note_id: int, note: GmNoteFields) -> GmNote:
+@router.patch("/api/notes/{note_id}", dependencies=FACILITATORS)
+def update_note(note_id: int, note: GmNoteFields, role: CurrentRole) -> GmNote:
     """Ändrar texten i en anteckning. Draget den skrevs i står kvar."""
     with open_db() as connection:
         scenario_id = fetch_note(connection, note_id)["scenario_id"]
+        require_own_scenario(role, scenario_id)
         connection.execute("UPDATE gm_notes SET text = ? WHERE id = ?", (note.text, note_id))
         mark_changed(connection, scenario_id)
         return GmNote(**fetch_note(connection, note_id))
 
 
-@router.delete("/api/notes/{note_id}", dependencies=GM_ONLY)
-def delete_note(note_id: int) -> GmNote:
+@router.delete("/api/notes/{note_id}", dependencies=FACILITATORS)
+def delete_note(note_id: int, role: CurrentRole) -> GmNote:
     """Tar bort en anteckning och returnerar den."""
     with open_db() as connection:
         note = GmNote(**fetch_note(connection, note_id))
+        require_own_scenario(role, note.scenario_id)
         connection.execute("DELETE FROM gm_notes WHERE id = ?", (note_id,))
         mark_changed(connection, note.scenario_id)
         return note
 
 
-@router.post("/api/scenarios/{scenario_id}/facts", status_code=201, dependencies=GM_ONLY)
-def create_fact(scenario_id: int, fact: FactCreate) -> Fact:
+@router.post("/api/scenarios/{scenario_id}/facts", status_code=201, dependencies=FACILITATORS)
+def create_fact(scenario_id: int, fact: FactCreate, role: CurrentRole) -> Fact:
     """Lägger till ett faktum i det aktuella draget."""
+    require_own_scenario(role, scenario_id)
     with open_db() as connection:
         scenario = fetch_scenario(connection, scenario_id)
         require_feature(scenario, "facts")
-        rules = RuleCheck(fact)
+        rules = RuleCheck(fact, role)
         if fact.source_action_id is not None:
             action = require_decided_action(connection, scenario_id, fact.source_action_id)
             rules.check(require_success, action)
@@ -216,16 +223,17 @@ def create_fact(scenario_id: int, fact: FactCreate) -> Fact:
         return Fact(**fetch_fact(connection, new_id))
 
 
-@router.post("/api/facts/{fact_id}/revoke", dependencies=GM_ONLY)
-def revoke_fact(fact_id: int, revoke: FactRevoke = FactRevoke()) -> Fact:
+@router.post("/api/facts/{fact_id}/revoke", dependencies=FACILITATORS)
+def revoke_fact(fact_id: int, role: CurrentRole, revoke: FactRevoke = FactRevoke()) -> Fact:
     """Upphäver ett faktum som inte stämmer längre. Det finns kvar i historiken."""
     with open_db() as connection:
         fact = fetch_fact(connection, fact_id)
+        require_own_scenario(role, fact["scenario_id"])
         scenario = fetch_scenario(connection, fact["scenario_id"])
         require_feature(scenario, "facts")
         if fact["revoked_turn"] is not None:
             raise HTTPException(status_code=400, detail="Faktumet är redan upphävt")
-        rules = RuleCheck(revoke)
+        rules = RuleCheck(revoke, role)
         if revoke.action_id is not None:
             action = require_decided_action(connection, scenario["id"], revoke.action_id)
             rules.check(require_success, action)
@@ -239,11 +247,12 @@ def revoke_fact(fact_id: int, revoke: FactRevoke = FactRevoke()) -> Fact:
         return Fact(**fetch_fact(connection, fact_id))
 
 
-@router.post("/api/facts/{fact_id}/restore", dependencies=GM_ONLY)
-def restore_fact(fact_id: int) -> Fact:
+@router.post("/api/facts/{fact_id}/restore", dependencies=FACILITATORS)
+def restore_fact(fact_id: int, role: CurrentRole) -> Fact:
     """Ångrar ett upphävande från det aktuella draget, så att faktumet gäller igen."""
     with open_db() as connection:
         fact = fetch_fact(connection, fact_id)
+        require_own_scenario(role, fact["scenario_id"])
         scenario = fetch_scenario(connection, fact["scenario_id"])
         require_feature(scenario, "facts")
         if fact["revoked_turn"] != scenario["current_turn"]:
@@ -258,11 +267,12 @@ def restore_fact(fact_id: int) -> Fact:
         return Fact(**fetch_fact(connection, fact_id))
 
 
-@router.delete("/api/facts/{fact_id}", dependencies=GM_ONLY)
-def delete_fact(fact_id: int) -> Fact:
+@router.delete("/api/facts/{fact_id}", dependencies=FACILITATORS)
+def delete_fact(fact_id: int, role: CurrentRole) -> Fact:
     """Tar bort ett felskrivet faktum från det aktuella draget och returnerar det."""
     with open_db() as connection:
         fact = Fact(**fetch_fact(connection, fact_id))
+        require_own_scenario(role, fact.scenario_id)
         scenario = fetch_scenario(connection, fact.scenario_id)
         require_feature(scenario, "facts")
         if fact.created_turn != scenario["current_turn"]:
@@ -305,11 +315,16 @@ def create_indicator(scenario_id: int, indicator: IndicatorCreate) -> Indicator:
         return build_indicators(connection, scenario_id)[-1]  # den senast tillagda
 
 
-@router.post("/api/indicators/{indicator_id}/changes", status_code=201, dependencies=GM_ONLY)
-def create_indicator_change(indicator_id: int, change: IndicatorChangeCreate) -> IndicatorChange:
+@router.post(
+    "/api/indicators/{indicator_id}/changes", status_code=201, dependencies=FACILITATORS
+)
+def create_indicator_change(
+    indicator_id: int, change: IndicatorChangeCreate, role: CurrentRole
+) -> IndicatorChange:
     """Flyttar indikatorn ett eller två steg i det aktuella draget."""
     with open_db() as connection:
         indicator = fetch_indicator(connection, indicator_id)
+        require_own_scenario(role, indicator["scenario_id"])
         scenario = fetch_scenario(connection, indicator["scenario_id"])
         require_feature(scenario, "indicators")
         if change.action_id is not None:
@@ -325,12 +340,13 @@ def create_indicator_change(indicator_id: int, change: IndicatorChangeCreate) ->
         return IndicatorChange(**fetch_indicator_change(connection, new_id))
 
 
-@router.delete("/api/indicator-changes/{change_id}", dependencies=GM_ONLY)
-def delete_indicator_change(change_id: int) -> IndicatorChange:
+@router.delete("/api/indicator-changes/{change_id}", dependencies=FACILITATORS)
+def delete_indicator_change(change_id: int, role: CurrentRole) -> IndicatorChange:
     """Tar bort en felklickad ändring från det aktuella draget och returnerar den."""
     with open_db() as connection:
         change = IndicatorChange(**fetch_indicator_change(connection, change_id))
         indicator = fetch_indicator(connection, change.indicator_id)
+        require_own_scenario(role, indicator["scenario_id"])
         scenario = fetch_scenario(connection, indicator["scenario_id"])
         require_feature(scenario, "indicators")
         if change.turn != scenario["current_turn"]:

@@ -20,7 +20,7 @@ from queries import (
     is_revealed,
     is_spent,
 )
-from roles import GM, Role
+from roles import GM, Role, is_facilitator
 
 
 CAN_FORCE = "X-Can-Force"
@@ -168,8 +168,8 @@ def require_counters_open(
 
 
 def require_gm_fields(role: Role, fields: Set[str]) -> None:
-    """Motargumenten kommer från de andra aktörerna, och berättelsen är spelledarens."""
-    if role.name != "gm" and fields & {"counter_arguments", "narrative"}:
+    """Motargumenten kommer från de andra aktörerna, och berättelsen är spelledarens/sekreterarens."""
+    if not is_facilitator(role) and fields & {"counter_arguments", "narrative"}:
         raise HTTPException(
             status_code=403, detail="Motargument och berättelse skrivs av spelledaren"
         )
@@ -209,7 +209,7 @@ def require_success(action: sqlite3.Row) -> None:
 
 def require_not_revealed(scenario: sqlite3.Row, role: Role) -> None:
     """Simultana drag: en spelare får inte ändra sig efter att ha sett de andras handlingar."""
-    if role.name != "gm" and is_revealed(scenario):
+    if not is_facilitator(role) and is_revealed(scenario):
         raise HTTPException(
             status_code=400,
             detail="Handlingarna är visade för alla. Be spelledaren om något måste rättas",
