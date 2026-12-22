@@ -103,6 +103,7 @@ def test_full_mode_has_every_slide_in_order() -> None:
         "scenario",
         "actors",
         "turn",
+        "map",
         "turning_points",
         "goals",
         "indicators",
@@ -354,3 +355,84 @@ def test_shorten_cuts_between_words() -> None:
 def test_the_deck_is_plain_json() -> None:
     play_turn()
     assert json.loads(raw(DECK))["title"] == gm("GET", GAME)["title"]
+
+
+def test_map_slide_with_annotations_exports_to_json_pptx_and_markdown() -> None:
+    play_turn()
+    for kind, label in (
+        ("arrow", "Elledning"),
+        ("line", "Bron avstängd"),
+        ("circle", "Strömlöst"),
+        ("cross", "Skadad mast"),
+    ):
+        gm(
+            "POST",
+            GAME + "/annotations",
+            {"kind": kind, "x1": 25, "y1": 30, "x2": 65, "y2": 55, "color": "#ef4444", "label": label},
+        )
+
+    # Före avslöjade mål är dolda markörer dolda på kartbilden i bildleken
+    before_tokens = slide_of("map")["blocks"][0]["tokens"]
+    assert all(token["confirmed"] for token in before_tokens)
+
+    gm("POST", GAME + "/reveal-goals")
+    map_slide = slide_of("map")
+    block = map_slide["blocks"][0]
+    assert block["type"] == "map"
+    assert len(block["annotations"]) == 4
+    assert any(not token["confirmed"] for token in block["tokens"])
+
+    # PowerPoint innehåller slutkartan med bild och redigerbara etiketter för ritningar och markörer
+    pptx = Presentation(BytesIO(raw(DECK + ".pptx")))
+    map_page = next(page for page in pptx.slides if page.shapes.title.text == "Kartans läge")
+    texts = [shape.text_frame.text for shape in map_page.shapes if shape.has_text_frame]
+    assert "Bron avstängd" in texts
+    assert "Strömlöst" in texts
+    assert "Elledning" in texts
+    assert "Skadad mast" in texts
+    assert "Krisledning" in texts
+
+    # Markdown har tabell med markörer och lista med ritningar
+    md = raw(DECK + ".md").decode("utf-8")
+    assert "## Kartans läge" in md
+    assert "**Ritningar på kartan:**" in md
+    assert "Spärrlinje: Bron avstängd" in md
+    assert "Område: Strömlöst" in md
+
+
+def test_map_slide_supports_custom_image_and_omits_when_no_map() -> None:
+    # Scenario utan karta i appen får ingen tom kartbild i bildleken
+    no_map = gm("POST", "/api/templates/vastero/start", {"with_map": False})["id"]
+    no_map_kinds = [slide["kind"] for slide in gm("GET", f"/api/scenarios/{no_map}/deck")["slides"]]
+    assert "map" not in no_map_kinds
+
+    # Scenario med egen uppladdad PNG-karta och rutnät exporteras rent till PowerPoint
+    from PIL import Image
+
+    buf = BytesIO()
+    Image.new("RGB", (320, 200), (15, 37, 55)).save(buf, format="PNG")
+    status, img = request("POST", "/api/map-images", GM, buf.getvalue())
+    assert status == 201
+    custom = gm(
+        "POST",
+        "/api/scenarios",
+        {
+            "title": "Egen kartexport",
+            "map_image_id": img["id"],
+            "map_overlay": "blank",
+            "actors": [
+                {"name": "Hamnen", "color": "#3b82f6"},
+                {"name": "Kusten", "color": "#22c55e"},
+            ],
+        },
+    )["id"]
+    gm(
+        "POST",
+        f"/api/scenarios/{custom}/annotations",
+        {"kind": "arrow", "x1": 20, "y1": 20, "x2": 70, "y2": 70, "color": "#38bdf8", "label": "Sjöväg"},
+    )
+    pptx = Presentation(BytesIO(raw(f"/api/scenarios/{custom}/deck.pptx")))
+    map_page = next(page for page in pptx.slides if page.shapes.title.text == "Kartans läge")
+    texts = [shape.text_frame.text for shape in map_page.shapes if shape.has_text_frame]
+    assert "Sjöväg" in texts
+    assert "Hamnen" in texts

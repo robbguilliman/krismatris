@@ -162,8 +162,8 @@ Beroendena går åt ett håll: `routers` → `rules` och `templates` →
 | `ai_log.py` | sparar kostnader och bedömningar, och räknar hur ofta spelledaren håller med |
 | `scenarios/` | de inbyggda mallarna som JSON, en fil per scenario |
 | `tests/` | pytest. `fake_ai.py` svarar i stället för den riktiga AI:n |
-| `deck.py` | efterhandsanalysen som bilder, utan databas |
-| `deck_export.py` | ritar bilderna som PowerPoint och Markdown |
+| `deck.py` | efterhandsanalysen som bilder (inkl. slutkarta `MapBlock`), utan databas |
+| `deck_export.py`, `deck_map.py` | ritar bilderna (inkl. slutkarta + redigerbara ritningar) som PowerPoint och Markdown |
 
 En ny router läggs till i `ROUTERS` i `routers/__init__.py`. Testerna läser samma lista.
 

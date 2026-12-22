@@ -16,6 +16,7 @@ from typing import NamedTuple
 
 from features import MODE_NAMES, is_on
 from game_logic import outcome_grade, success_chance
+from zones import zone_name
 from models import (
     Action,
     ActionItem,
@@ -27,6 +28,8 @@ from models import (
     ChartSeries,
     Deck,
     ListBlock,
+    MapBlock,
+    MapBlockActor,
     Reflection,
     Report,
     ReportTurn,
@@ -80,6 +83,13 @@ GRADE_NAMES = {
     "setback": "Bakslag",
 }
 
+ANNOTATION_NAMES = {
+    "arrow": "Pil",
+    "line": "Spärrlinje",
+    "circle": "Område",
+    "cross": "Kryss",
+}
+
 MAX_TURNING_POINTS = 5
 CELL_LIMIT = 220  # tecken i en ruta. Hela texten står i anteckningarna
 
@@ -125,6 +135,7 @@ def build_deck(
     if has_data:
         slides += [
             *turn_slides(report),
+            *map_slides(report),
             *turning_point_slides(report),
             *goal_slides(report),
             *indicator_slides(report),
@@ -239,6 +250,43 @@ def action_note(action: Action, actor: ActorResult, report: Report) -> str:
         ("Förflyttning", "; ".join(moves)),
     ]
     return "\n".join([actor.name, *(f"{name}: {text}" for name, text in parts if text)])
+
+
+def map_slides(report: Report) -> list[Slide]:
+    """agy: Slutkartan med synliga markörer och taktiska ritningar. Tom när spelet körs utan karta."""
+    if not report.tokens and not report.annotations:
+        return []
+    scenario = report.scenario
+    actor_names = {actor.id: actor.name for actor in report.actors}
+    block = MapBlock(
+        map_template=scenario.map_template,
+        map_image_id=scenario.map_image_id,
+        map_overlay=scenario.map_overlay,
+        zones=report.zones,
+        tokens=report.tokens,
+        annotations=report.annotations,
+        actors=[
+            MapBlockActor(id=actor.id, name=actor.name, color=actor.color)
+            for actor in report.actors
+        ],
+    )
+    notes: list[str] = []
+    if report.tokens:
+        notes.append("Markörer vid spelets slut:")
+        for token in report.tokens:
+            owner = actor_names.get(token.actor_id, "Neutral")
+            place = zone_name(report.zones, token.x, token.y) if report.zones else "fri placering"
+            hidden = " (dold)" if not token.confirmed else ""
+            notes.append(f"- {token.label} ({owner}): {place}{hidden}")
+    if report.annotations:
+        if notes:
+            notes.append("")
+        notes.append("Ritningar på kartan:")
+        for item in report.annotations:
+            kind = ANNOTATION_NAMES.get(item.kind, item.kind)
+            text = f" – {item.label}" if item.label else ""
+            notes.append(f"- {kind}{text} (drag {item.created_turn})")
+    return [make_slide("map", "Kartans läge", [block], "\n".join(notes))]
 
 
 def turning_point_slides(report: Report) -> list[Slide]:
