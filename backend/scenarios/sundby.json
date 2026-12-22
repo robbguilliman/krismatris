@@ -241,9 +241,21 @@
     },
     {
       "title": "Namninsamling får stort genomslag",
-      "text": "Över tusen boende i Södra villaområdet skriver under kravet på tydligare miljöunderlag.",
+      "text": "Över tusen boende i Södra villastaden skriver under kravet på tydligare miljöunderlag.",
       "modifier": 1,
       "actor": "Medborgarinitiativet"
+    },
+    {
+      "title": "Intern spricka i initiativet",
+      "text": "Två talespersoner ger motstridiga besked om hur initiativet ser på de virala inläggen.",
+      "modifier": -1,
+      "actor": "Medborgarinitiativet"
+    },
+    {
+      "title": "Kontonätverk stängs av",
+      "text": "En grupp samordnade konton avslöjas och raderas mitt i kampanjen.",
+      "modifier": -1,
+      "actor": "Påverkansnätverket"
     }
   ],
   "indicators": [
@@ -317,18 +329,18 @@
       "actor": "Påverkansnätverket",
       "zone": "Hamnbron",
       "confirmed": false,
-      "x": 67,
-      "y": 50
+      "x": 70,
+      "y": 56
     },
     {
       "label": "Manifestation",
       "actor": null,
       "zone": "Hamnbron",
       "confirmed": true,
-      "x": 67,
-      "y": 42
+      "x": 65,
+      "y": 41
     }
   ],
-  "ai_background": "Sundby är en fiktiv svensk kommun. Kommunen och statliga myndigheter lyder under saklighets- och opartiskhetskrav och får inte censurera laglig politisk debatt. Tryck- och yttrandefriheten är stark. Samtidigt får myndigheter rätta sakfel om valförfarandet och varna för samordnad otillbörlig påverkan.",
-  "ai_criteria": "Starka argument respekterar demokratiska spelregler, visar konkreta och verifierbara fakta, skiljer mellan legitim sakopinion och desinformation, och bygger trovärdighet via samverkan. Svaga argument föreslår censur eller förutsätter att ett enkelt pressmeddelande omedelbart stoppar virala rykten."
+  "ai_background": "Demokratiskt ramverk: Sundby är en fiktiv svensk kommun fem dagar före en lokal folkomröstning om en stor industri- och energietablering. Kommunen och statliga myndigheter lyder under regeringsformens krav på saklighet och opartiskhet och får inte censurera laglig politisk debatt eller ta ställning i sakfrågan. Tryck-, yttrande- och demonstrationsfriheten är grundlagsskyddad.\n\nDesinformation och ansvar: Kommunen och valnämnden får och bör rätta sakfel om röstkort, vallokaler och rösträkning. Analysmyndigheten kan varna för samordnad otillbörlig påverkan men har begränsade verktyg mot utländska plattformar och måste skydda känsliga analysmetoder. Lokalredaktionen arbetar oberoende och faktagranskar både makten och ryktena.\n\nTid och polarisering: Varje drag är ett dygn. Etableringsfrågan har verkliga motsättningar mellan jobb och närmiljö, vilket gör att manipulerade klipp sprids lättare när de hakar i äkta oro.",
+  "ai_criteria": "Ett argument är starkt när det:\n- respekterar grundlagsskyddad yttrande- och demonstrationsfrihet samt myndigheters opartiskhet\n- skiljer tydligt mellan legitim sakopinion och samordnad desinformation\n- anger konkreta, verifierbara källor, kanaler eller fysiska mötesplatser som hinner verka på ett dygn\n- bygger trovärdighet via samverkan mellan oberoende aktörer eller för påverkansnätverket utnyttjar verkliga sprickor\n\nEtt argument är svagt när det:\n- föreslår censur, förbud mot lagliga protester eller olaglig övervakning\n- antar att ett enda pressmeddelande omedelbart stoppar virala rykten\n- bortser från att investerare, väljare och plattformar fattar egna beslut"
 }

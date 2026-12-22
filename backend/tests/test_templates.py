@@ -324,3 +324,56 @@ def test_a_run_can_be_played_on_an_own_map() -> None:
     assert gm("POST", path + "/reset")["current_turn"] == 1
     assert (gm("GET", path)["tokens"], gm("GET", path + "/report")["tokens"]) == ([], [])
     assert gm("GET", path + "/package")["tokens"] == []
+
+
+def test_all_built_in_scenarios_are_balanced_and_complete() -> None:
+    """Alla 8 inbyggda scenarier ska hålla samma speldesign- och AI-underlagsnivå."""
+    import math
+
+    from packages import parse_package
+    from zones import place_zones, zone_at
+
+    scenarios_dir = Path(__file__).resolve().parent.parent / "scenarios"
+    files = sorted(scenarios_dir.glob("*.json"))
+    assert len(files) == 8
+
+    for path in files:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        pkg = parse_package(path.read_bytes())
+        assert "default_mode" in raw, path.name
+        assert raw["default_mode"] == ("grund" if path.stem == "vastero" else "full"), path.name
+        assert len(pkg.ai_background) >= 500, path.name
+        assert len(pkg.ai_criteria) >= 300, path.name
+        assert len(pkg.indicators) == 3, path.name
+        assert any(not ind.higher_is_better for ind in pkg.indicators), path.name
+        assert len(pkg.start_facts) >= 3, path.name
+
+        for actor in pkg.actors:
+            assert actor.secret_goal.strip(), (path.name, actor.name)
+            assert len(actor.capabilities) == 3, (path.name, actor.name)
+            kinds = sorted(cap.kind for cap in actor.capabilities)
+            assert kinds == ["bonus", "bonus", "privileged"], (path.name, actor.name)
+
+        mods = [card.modifier for card in pkg.event_cards]
+        assert 10 <= len(pkg.event_cards) <= 12, path.name
+        assert sum(mods) == 0, (path.name, mods)
+        assert mods.count(0) >= 2, (path.name, mods)
+        titles = [card.title for card in pkg.event_cards]
+        assert len(titles) == len(set(titles)), (path.name, titles)
+
+        zones = place_zones(pkg.map_template, [z.model_dump() for z in pkg.zones])
+        coords = []
+        for token in pkg.tokens:
+            assert token.x is not None and token.y is not None, (path.name, token.label)
+            if token.zone is not None:
+                found = zone_at(zones, token.x, token.y)
+                assert found is not None and found.name == token.zone, (
+                    path.name,
+                    token.label,
+                    token.zone,
+                    found.name if found else None,
+                )
+            for ox, oy, olabel in coords:
+                dist = math.hypot((token.x - ox) * 10, (token.y - oy) * 8)
+                assert dist >= 70, (path.name, token.label, olabel, round(dist, 1))
+            coords.append((token.x, token.y, token.label))

@@ -42,6 +42,7 @@ from ai_settings import (
 from analysis_ai import ask_analysis, bad_turns, build_parts, read_turns
 from db import mark_changed, open_db
 from features import is_on
+from game_logic import outcome_grade
 from models import (
     AiModelOption,
     AiPrice,
@@ -160,6 +161,24 @@ def build_advice_prompt(connection: sqlite3.Connection, action: sqlite3.Row) -> 
         f"{counter.actor_name}: {counter.text}"
         for counter in fetch_counters(connection, action["id"])
     ]
+    coordination = ""
+    partner_id = action["coordinated_with_actor_id"]
+    if partner_id is not None and is_on(scenario["mode"], "coordination") and partner_id in actors:
+        partner_name = actors[partner_id]["name"]
+        partner_row = connection.execute(
+            """SELECT description, coordinated_with_actor_id FROM actions
+               WHERE scenario_id = ? AND turn = ? AND actor_id = ?
+               ORDER BY id DESC LIMIT 1""",
+            (scenario["id"], action["turn"], partner_id),
+        ).fetchone()
+        mutual = (
+            partner_row is not None
+            and partner_row["coordinated_with_actor_id"] == action["actor_id"]
+        )
+        if mutual:
+            coordination = f"Ömsesidig samordning med {partner_name}: {partner_row['description']}"
+        else:
+            coordination = f"Aktören angav samordning med {partner_name} (inte ömsesidigt bekräftad)."
     return build_prompt(
         scenario,
         actors[action["actor_id"]],
@@ -170,6 +189,7 @@ def build_advice_prompt(connection: sqlite3.Connection, action: sqlite3.Row) -> 
         tokens,
         facts,
         supporting_facts,
+        coordination=coordination,
     )
 
 
@@ -243,11 +263,17 @@ def draft_action_narrative(action_id: int) -> NarrativeAnswer:
         action = fetch_action(connection, action_id)
         if not is_adjudicated(action):
             raise HTTPException(status_code=400, detail="Handlingen är inte avgjord än")
+        scenario = fetch_scenario(connection, action["scenario_id"])
         question = build_question(connection, action, "narrative")
+        grade = (
+            outcome_grade(action["roll"], action["modifier"])
+            if action["roll"] is not None and is_on(scenario["mode"], "graded_outcome")
+            else None
+        )
     draft, usage = ask_and_log(
         action["scenario_id"],
         "narrative",
-        lambda: draft_narrative(question, bool(action["success"])),
+        lambda: draft_narrative(question, bool(action["success"]), grade=grade),
     )
     return NarrativeAnswer(narrative=draft.narrative, cost=to_sek(usage.cost))
 

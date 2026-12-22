@@ -3,6 +3,9 @@
   "background": "Ett lastfartyg har gått på grund utanför den fiktiva kuststaden Klippevik. Olja läcker ut och driver mot land. Hamnen är stadens största arbetsgivare, och om två veckor börjar turistsäsongen.",
   "question": "Hur prioriterar en kuststad mellan miljö, hamn och turism när resurserna inte räcker till allt?",
   "time_scale": "Varje drag motsvarar 1 dygn. Drag 1: dag 1, några timmar efter grundstötningen.",
+  "ai_background": "Geografi och sjöfart: Klippevik ligger vid en öppen kust där oljehamnen är stadens största arbetsgivare och knutpunkt för bränsle och saneringsutrustning. Fartyget har gått på grund i farleden utanför hamnen; vind och strömmar driver oljebältet mot Fågelskären i norr och Badstranden i söder. Mindre båtar kan verka nära kusten i måttlig sjö, men tung bärgning och läktring kräver specialfartyg och godkännande från sjöfartsmyndigheter.\n\nAnsvar och regler: Kustkommunen ansvarar för stränder, kommunal räddningstjänst och lokal information men kan inte styra rederiet till sjöss. Rederiet bär kostnads- och bärgningsansvar enligt sjörättsliga regler men söker ofta ansvarsbegränsning via försäkring och farledsgranskning. Yrkesfiskarna känner vattnen och grunden men drabbas direkt av fiskestopp och ryktesskador. Miljögruppen saknar myndighetsmakt men påverkar opinion, medier och tillsyn.\n\nTid och resurser: Saneringslänsor och bemanning räcker inte för både Fågelskären, Badstranden och hamninloppet samtidigt. Om två veckor börjar turistsäsongen, och varje dygn som oljan driver in mot land fördubblar saneringstiden.",
+  "ai_criteria": "Ett argument är starkt när det:\n- utgår från sjöväder, strömmar, båtkapacitet och var länsor eller lag faktiskt befinner sig\n- visar vilken resurs, laglig befogenhet eller lokal kunskap aktören har\n- tar hänsyn till prioriteringen mellan miljö, hamndrift och turism inom ett dygn per drag\n- bygger på tidigare händelser eller samordning mellan parter på plats\n\nEtt argument är svagt när det:\n- antar att hela kusten kan saneras eller spärras av samtidigt utan brist på utrustning\n- bortser från vind, våghöjd eller att tung bärgning tar tid\n- påstår att aktören kan ge order till parter utanför sitt mandat\n- bara upprepar målet utan konkret plan för genomförandet",
+  "default_mode": "full",
   "map_template": "coast",
   "zones": [
     {
@@ -51,6 +54,13 @@
           "kind": "privileged",
           "value": 1,
           "uses": null
+        },
+        {
+          "name": "Hamnens kranar",
+          "text": "Logistik, länsor och sjösättning från oljehamnen",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
         }
       ]
     },
@@ -73,6 +83,13 @@
           "kind": "privileged",
           "value": 1,
           "uses": null
+        },
+        {
+          "name": "Sjörättsjurister",
+          "text": "Handlingar som gäller ansvar, utredning och avtal",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
         }
       ]
     },
@@ -94,6 +111,13 @@
           "text": "Handlingar som kräver många båtar",
           "kind": "bonus",
           "value": 2,
+          "uses": 1
+        },
+        {
+          "name": "Fiskelagets röst",
+          "text": "Sätta lokal press i närings- och ersättningsfrågor",
+          "kind": "bonus",
+          "value": 1,
           "uses": 1
         }
       ]
@@ -117,6 +141,13 @@
           "kind": "privileged",
           "value": 1,
           "uses": null
+        },
+        {
+          "name": "Miljöjuridik",
+          "text": "Överklaga tillstånd och ställa krav på tillsyn",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
         }
       ]
     }
@@ -169,6 +200,18 @@
       "text": "Vågorna lägger sig och länsorna håller bättre längs kusten.",
       "modifier": 1,
       "actor": null
+    },
+    {
+      "title": "Skrovet spricker ytterligare",
+      "text": "En ny spricka i tanken ökar läckaget vid fartyget och försvårar läktringen.",
+      "modifier": -1,
+      "actor": "Rederiet"
+    },
+    {
+      "title": "Avbokningar strömmar in",
+      "text": "Hotell och campingplatser larmar om snabba avbokningar inför turistsäsongen.",
+      "modifier": -1,
+      "actor": "Kustkommunen"
     }
   ],
   "indicators": [
@@ -183,11 +226,18 @@
       "description": "Hur många invånare som vill behålla oljetrafiken.",
       "start_value": 6,
       "higher_is_better": true
+    },
+    {
+      "name": "Oljans spridning",
+      "description": "Hur stort område i vattnet och längs stränderna som drabbas av utsläppet.",
+      "start_value": 5,
+      "higher_is_better": false
     }
   ],
   "start_facts": [
     "Fartyget läcker olja",
-    "Fisket är tillfälligt stoppat"
+    "Fisket är tillfälligt stoppat",
+    "Turistsäsongen börjar om två veckor och vindarna driver oljan mot land"
   ],
   "tokens": [
     {

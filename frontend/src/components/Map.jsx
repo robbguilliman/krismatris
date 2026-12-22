@@ -333,7 +333,6 @@ function Map({
           <Token
             key={token.id}
             token={token}
-            small={compact}
             actor={actors.find((actor) => actor.id === token.actor_id)}
             selected={!isDrawing && token.id === selectedId}
             near={!isDrawing && near.includes(token)}

@@ -194,6 +194,21 @@ def update_action(action_id: int, update: ActionUpdate, role: CurrentRole) -> Ac
             connection.execute(
                 f"UPDATE actions SET {column} = ? WHERE id = ?", (value, action_id)
             )
+        if "coordinated_with_actor_id" in changes:
+            # Om en samordning bryts får ingen låst bedömning i draget stå kvar med ogiltig +1.
+            locked_rows = connection.execute(
+                """SELECT * FROM actions
+                   WHERE scenario_id = ? AND turn = ? AND assessment IS NOT NULL""",
+                (action["scenario_id"], action["turn"]),
+            ).fetchall()
+            for locked in locked_rows:
+                saved = json.loads(locked["assessment"])
+                if saved.get("coordination_bonus") and not is_mutual_coordination(
+                    connection, locked
+                ):
+                    connection.execute(
+                        "UPDATE actions SET assessment = NULL WHERE id = ?", (locked["id"],)
+                    )
         mark_changed(connection, action["scenario_id"])
         return build_action(connection, fetch_action(connection, action_id))
 

@@ -3,6 +3,9 @@
   "background": "En brand i ett ställverk har gjort halva den fiktiva staden Kvarnstad strömlös. Sjukhuset ligger på andra sidan floden, och trafikljusen på den enda bron är släckta. Det är fredag kväll.",
   "question": "Hur påverkas tilliten i en stad när elen måste fördelas och inte räcker till alla?",
   "time_scale": "Varje drag motsvarar 2 timmar. Drag 1: fredag kl. 18:00 strax efter branden.",
+  "ai_background": "Geografi och infrastruktur: Kvarnstad delas av en flod med Kvarnbron som enda bilförbindelse mellan stadskärnan i väster och Sjukhussidan i öster. Ställverksbranden i Verkstadsområdet har gjort Norrhöjden och Stadskärnan strömlösa en fredagskväll. Släckta trafikljus på bron skapar snabbt flaskhalsar för ambulanser, bränsletransporter och reparationsfordon.\n\nAnsvar och prioriteringar: Staden ansvarar för trygghetspunkter, krisinformation och samordning men äger inte elnätet. Elnätsbolaget styr omkoppling och reparationer och har ekonomiska viten mot stora företagskunder i Söderkvarn. Sjukhuset har egen reservkraft men är helt beroende av kontinuerliga bränsleleveranser över Kvarnbron. Lokalradion når invånare även utan el via batteri- och bilradio.\n\nTid och resurser: Varje drag är två timmar under en mörk fredagskväll. Omkoppling av elnät och framkörning av mobila elverk tar tid, och brist på tydliga besked skapar snabbt oro och trafikstockning.",
+  "ai_criteria": "Ett argument är starkt när det:\n- tar hänsyn till flaskhalsen på Kvarnbron och avstånden mellan stadens zoner\n- redovisar konkret hur el, bränsle eller personal prioriteras inom två timmar\n- skiljer på vem som har teknisk rådighet (elnät, vård, kommun, media) och hur parter samverkar\n- visar hur information når invånare som saknar ström och internet\n\nEtt argument är svagt när det:\n- förutsätter att elen kan lagas i hela staden på en gång utan reservdelar eller omkoppling\n- ignorerar trafikkaoset på bron vid transporter till Sjukhussidan\n- låter staden beordra privata bolag eller oberoende medier utan grund\n- är vagt eller bara upprepar aktörens mål",
+  "default_mode": "full",
   "map_template": "city",
   "zones": [
     {
@@ -56,6 +59,13 @@
           "kind": "privileged",
           "value": 1,
           "uses": null
+        },
+        {
+          "name": "Trafikdirigering",
+          "text": "Hålla Kvarnbron och utryckningsvägar fria",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
         }
       ]
     },
@@ -78,6 +88,13 @@
           "kind": "privileged",
           "value": 1,
           "uses": null
+        },
+        {
+          "name": "Jourlag",
+          "text": "Snabba omkopplingar i delstationer",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
         }
       ]
     },
@@ -100,6 +117,13 @@
           "kind": "privileged",
           "value": 1,
           "uses": null
+        },
+        {
+          "name": "Katastrofplan",
+          "text": "Omfördela vårdplatser och ambulanser i kris",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
         }
       ]
     },
@@ -121,6 +145,13 @@
           "text": "Handlingar som granskar någon",
           "kind": "bonus",
           "value": 2,
+          "uses": 1
+        },
+        {
+          "name": "Utereporter",
+          "text": "Verifiera läget direkt på plats i stadsdelarna",
+          "kind": "bonus",
+          "value": 1,
           "uses": 1
         }
       ]
@@ -174,6 +205,18 @@
       "text": "Extra väktare och mobila strålkastare når staden.",
       "modifier": 1,
       "actor": null
+    },
+    {
+      "title": "Akuten blir överfull",
+      "text": "Fall- och trafikolyckor i mörkret ökar trycket på sjukhusets akutmottagning.",
+      "modifier": -1,
+      "actor": "Sjukhuset"
+    },
+    {
+      "title": "Trygghetspunkterna fylls",
+      "text": "Invånare utan värme och belysning söker sig till skolor och samlingslokaler.",
+      "modifier": 0,
+      "actor": null
     }
   ],
   "indicators": [
@@ -188,11 +231,18 @@
       "description": "Hur väl sjukhuset klarar att ge vård.",
       "start_value": 5,
       "higher_is_better": true
+    },
+    {
+      "name": "Oro och oordning",
+      "description": "Hur mycket oro, trafikproblem och incidenter mörkret skapar i staden.",
+      "start_value": 5,
+      "higher_is_better": false
     }
   ],
   "start_facts": [
     "Norrhöjden och Stadskärnan saknar ström",
-    "Sjukhuset går på reservkraft"
+    "Sjukhuset går på reservkraft",
+    "Trafikljusen på Kvarnbron är släckta och köer växer i fredagstrafiken"
   ],
   "tokens": [
     {

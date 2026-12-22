@@ -19,12 +19,21 @@ function Presentation({ scenarioId, include }) {
   const [error, setError] = useState(null)
   const [index, setIndex] = useState(0)
   const [scale, setScale] = useState(readScale)
-  const last = deck ? deck.slides.length - 1 : 0
+  const last = deck ? Math.max(deck.slides.length - 1, 0) : 0
+  const safeIndex = Math.min(index, last)
 
   useEffect(() => {
+    let active = true
     getDeck(scenarioId, include)
-      .then(setDeck)
-      .catch((err) => setError(err.message))
+      .then((next) => {
+        if (!active) return
+        setDeck(next)
+        setIndex((old) => Math.min(old, Math.max(next.slides.length - 1, 0)))
+      })
+      .catch((err) => active && setError(err.message))
+    return () => {
+      active = false
+    }
   }, [scenarioId, include])
 
   const close = useCallback(() => {
@@ -32,7 +41,7 @@ function Presentation({ scenarioId, include }) {
     const fromProjector = sessionStorage.getItem(PRESENTATION_RETURN_KEY) === 'projector'
     if (fromProjector) {
       sessionStorage.removeItem(PRESENTATION_RETURN_KEY)
-      window.location.hash = `#/scenarios/${scenarioId}/projector`
+      window.location.hash = `#/scenarios/${scenarioId}/projektor`
       return
     }
     window.location.hash = `#/scenarios/${scenarioId}/report`
@@ -88,19 +97,19 @@ function Presentation({ scenarioId, include }) {
   return (
     <main className="group fixed inset-0 z-40 flex items-center justify-center overflow-hidden bg-night text-ink">
       {!deck && <p className={error ? 'text-red-400' : 'text-muted'}>{error ?? 'Hämtar bilderna'}</p>}
-      {deck && (
+      {deck && deck.slides[safeIndex] && (
         <div aria-live="polite" style={{ width: 1280 * scale, height: 720 * scale }}>
           <div className="origin-top-left" style={{ transform: `scale(${scale})` }}>
-            <DeckSlide slide={deck.slides[index]} number={index + 1} count={deck.slides.length} />
+            <DeckSlide slide={deck.slides[safeIndex]} number={safeIndex + 1} count={deck.slides.length} />
           </div>
         </div>
       )}
-      {/* Knapparna syns när musen rörs över bilden eller när de har fokus. */}
-      <div className="absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
-        <button type="button" className={CORNER} onClick={() => setIndex(Math.max(index - 1, 0))}>
+      {/* Knapparna syns när musen rörs över bilden, vid fokus eller på pekskärmar. */}
+      <div className="absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-90">
+        <button type="button" className={CORNER} onClick={() => setIndex(Math.max(safeIndex - 1, 0))}>
           Föregående
         </button>
-        <button type="button" className={CORNER} onClick={() => setIndex(Math.min(index + 1, last))}>
+        <button type="button" className={CORNER} onClick={() => setIndex(Math.min(safeIndex + 1, last))}>
           Nästa
         </button>
         <button type="button" className={CORNER} onClick={close}>

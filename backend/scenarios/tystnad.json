@@ -213,8 +213,8 @@
     {
       "title": "Skadat ankare på botten",
       "text": "Spår visar att sjökabeln skadats avsiktligt. Ett oidentifierat fartyg lämnar farleden.",
-      "modifier": 1,
-      "actor": "Polis & kustbevakning"
+      "modifier": 0,
+      "actor": null
     },
     {
       "title": "Rakel håller i centralorten",
@@ -223,9 +223,9 @@
       "actor": "Regionens krisledning"
     },
     {
-      "title": "Trafikstockning vid mackarna",
-      "text": "Långa köer blockerar tillfarten till hamnterminalen när bilister försöker tanka.",
-      "modifier": -1,
+      "title": "Skolan öppnar som värmestuga",
+      "text": "Frivilliga tänder fotogenlampor, kokar soppa och tar emot nedkylda invånare i Kuststaden.",
+      "modifier": 0,
       "actor": null
     },
     {
@@ -235,10 +235,22 @@
       "actor": "Sabotageaktören"
     },
     {
-      "title": "Förstärkning från grannregion",
-      "text": "Två extra tankbilar med diesel och en mobil mast når riksvägen söderifrån.",
+      "title": "Reservtransformator klar",
+      "text": "En mobil kopplingsenhet i depån visar sig oskadd av intrånget och kan köras ut.",
       "modifier": 1,
-      "actor": null
+      "actor": "Energibolaget Kustnät"
+    },
+    {
+      "title": "Satellitlänk etablerad",
+      "text": "En reservlänk via satellit kopplar upp larmcentralen i Kuststaden för 112-samtal.",
+      "modifier": 1,
+      "actor": "Teleoperatören"
+    },
+    {
+      "title": "Kameraspår i mörkret",
+      "text": "En privat åtelkamera fångar rörelser längs kraftledningsgatan mot kusten.",
+      "modifier": -1,
+      "actor": "Sabotageaktören"
     }
   ],
   "indicators": [
@@ -330,16 +342,8 @@
       "confirmed": false,
       "x": 22,
       "y": 62
-    },
-    {
-      "label": "Drönarspaning",
-      "actor": "Sabotageaktören",
-      "zone": "Södra master & väg",
-      "confirmed": false,
-      "x": 48,
-      "y": 86
     }
   ],
-  "ai_background": "Nordkusten är en fiktiv svensk kustregion i hård vinterkyla. Utan el stannar cirkulationspumpar, bränslepumpar och basstationer efter att batteribackuperna laddat ur (ofta 1–4 timmar). Sjukhus har reservkraft men behöver kontinuerlig bränsleförsörjning och fungerande larmvägar. Polisen leder brottsbekämpning och skyddsobjekt, medan energibolag och teleoperatörer är privata/kommunala med egna tekniska resurser.",
-  "ai_criteria": "Starka argument tar hänsyn till fysisk verklighet (kyla, mörker, trasiga mobilnät, långa avstånd), konkret samordning mellan blåljus, el och tele samt prioritering av liv och sjukvård. För sabotageaktören är starka argument sådana som utnyttjar blinda fläckar, beroenden och tidsfönster innan bevakning hinner på plats."
+  "ai_background": "Geografi och vinterförhållanden: Nordkusten är en fiktiv svensk kustregion i −11 °C och novembermörker. Utan el stannar cirkulationspumpar, bränslepumpar, fjärrvärme och mobilmaster när batteribackuperna laddat ur (ofta inom 1–4 timmar). Avstånden mellan Norra ställverket, Hamnterminalen, Södra master och Kuststaden gör att tekniker och patruller inte kan vara på flera platser samtidigt.\n\nInfrastruktur och ansvar: Kustsjukhuset går på reservkraft men behöver kontinuerlig diesel från Hamnterminalen och fungerande larmvägar. Regionens krisledning ansvarar för sjukvård, värmepunkter och VMA via radio. Polisen och kustbevakningen leder skydd av skyddsobjekt, brottsbekämpning och sjöövervakning. Energibolaget Kustnät och Teleoperatören äger och lagar sina nät men saknar polisiära befogenheter.\n\nHotbild: Sabotaget kombinerar intrång i elnätets fjärrstyrning (SCADA) med fysiska angrepp mot kabel, master och ställverk. Manuell omkoppling på plats är möjlig men kräver både fälttekniker och fysisk bevakning.",
+  "ai_criteria": "Ett argument är starkt när det:\n- räknar med fysisk verklighet: kyla (−11 °C), mörker, döda mobilnät, bränsleåtgång och körtider inom 4 timmar\n- visar konkret samordning mellan blåljus, elbolag, teleoperatör och sjukvård\n- skyddar kritiska beroenden (diesel till sjukhus, bevakning vid manuell ö-drift, reservsamband för 112)\n- för sabotageaktören: utnyttjar blinda fläckar, långa avstånd och tidsfönster innan bevakning hinner fram\n\nEtt argument är svagt när det:\n- förlitar sig på mobiltelefoner eller fjärrstyrning i områden där näten ligger nere\n- låter ett litet lag skydda eller laga flera zoner samtidigt\n- bortser från risken för följdskador om SCADA startas om utan isolering"
 }

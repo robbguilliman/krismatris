@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react' // agy: useState för förstorad karta
+import { useEffect, useRef, useState } from 'react' // agy: useState/useRef för förstorad karta
 import { getProjectorScenario } from '../api.js'
 import Button from '../components/Button.jsx' // agy
 import DecisionTimer from '../components/DecisionTimer.jsx' // agy: mjuk beslutstimer
@@ -35,6 +35,7 @@ function Projector({ scenarioId }) {
   const { scenario, news, error, gone } = usePolledScenario(scenarioId, getProjectorScenario)
   const [bigMap, setBigMap] = useState(false) // agy: förstorad karta i helskärm på projektorn
   const [imageRatio, setImageRatio] = useState(1.25) // agy: egen kartbilds bredd/höjd-förhållande
+  const closeBigMapRef = useRef(null)
   useRoomSound(scenario, PROJECTOR)
 
   useEffect(() => {
@@ -46,12 +47,14 @@ function Projector({ scenarioId }) {
   useEffect(() => {
     const channel = openPresentationChannel()
     if (!channel) return undefined
+    let handoff = false
     channel.onmessage = (event) => {
       const msg = event.data
       if (!msg || String(msg.scenarioId) !== String(scenarioId)) return
       if (msg.type === 'ping') {
         channel.postMessage({ type: 'pong', scenarioId })
       } else if (msg.type === 'present' && msg.include) {
+        handoff = true
         channel.postMessage({ type: 'ack', scenarioId })
         sessionStorage.setItem(PRESENTATION_RETURN_KEY, 'projector')
         window.location.hash = `#/scenarios/${scenarioId}/presentation/${msg.include}`
@@ -59,14 +62,15 @@ function Projector({ scenarioId }) {
     }
     channel.postMessage({ type: 'pong', scenarioId })
     return () => {
-      channel.postMessage({ type: 'bye', scenarioId })
+      if (!handoff) channel.postMessage({ type: 'bye', scenarioId })
       channel.close()
     }
   }, [scenarioId])
 
-  // agy: stäng förstorad karta med Escape
+  // agy: stäng förstorad karta med Escape och flytta fokus in i dialogen
   useEffect(() => {
     if (!bigMap) return
+    closeBigMapRef.current?.focus()
     const onKey = (event) => event.key === 'Escape' && setBigMap(false)
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -145,16 +149,18 @@ function Projector({ scenarioId }) {
                     Förstora
                   </Button>
                 </div>
-                <Map
-                  tokens={scenario.tokens}
-                  annotations={scenario.annotations}
-                  actors={scenario.actors}
-                  zones={scenario.zones}
-                  mapTemplate={scenario.map_template}
-                  mapImageId={scenario.map_image_id}
-                  mapOverlay={scenario.map_overlay}
-                  hideAnnotationToggle
-                />
+                {!bigMap && (
+                  <Map
+                    tokens={scenario.tokens}
+                    annotations={scenario.annotations}
+                    actors={scenario.actors}
+                    zones={scenario.zones}
+                    mapTemplate={scenario.map_template}
+                    mapImageId={scenario.map_image_id}
+                    mapOverlay={scenario.map_overlay}
+                    hideAnnotationToggle
+                  />
+                )}
               </section>
             )}
           </div>
@@ -248,7 +254,7 @@ function Projector({ scenarioId }) {
                 Karta
                 <span className="h-px flex-1 bg-line" />
               </h2>
-              <Button secondary type="button" onClick={() => setBigMap(false)}>
+              <Button ref={closeBigMapRef} secondary type="button" onClick={() => setBigMap(false)}>
                 Förminska
               </Button>
             </div>

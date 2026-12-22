@@ -1,9 +1,11 @@
 # agy
 """Tester för uppladdning och visning av egen kartbild (PNG, JPG, WebP) med valfritt rutnät."""
 
+import io
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
 import db
 import roles
@@ -12,9 +14,18 @@ from routers.map import MAX_MAP_IMAGE_BYTES
 from vastero import start_vastero
 
 GM = "spelledarens-kod"
-PNG_BYTES = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
-JPG_BYTES = b"\xff\xd8\xff\xe0" + b"\x00" * 32
-WEBP_BYTES = b"RIFF\x24\x00\x00\x00WEBP" + b"\x00" * 24
+
+
+def _sample_image(fmt: str) -> bytes:
+    buf = io.BytesIO()
+    Image.new("RGB", (4, 4), (24, 60, 90)).save(buf, format=fmt)
+    return buf.getvalue()
+
+
+PNG_BYTES = _sample_image("PNG")
+JPG_BYTES = _sample_image("JPEG")
+WEBP_BYTES = _sample_image("WEBP")
+CORRUPT_PNG_BYTES = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 
 
 @pytest.fixture(autouse=True)
@@ -63,6 +74,7 @@ def test_upload_and_read_valid_map_images(data: bytes, mime: str) -> None:
         (b"", "tom"),
         (b"<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>", "SVG"),
         (b"<html><body>hej</body></html>", "PNG"),
+        (CORRUPT_PNG_BYTES, "läsa"),
         (PNG_BYTES + b"\x00" * MAX_MAP_IMAGE_BYTES, "5 MB"),
     ],
 )
@@ -156,3 +168,10 @@ def test_custom_map_template_cleanup_and_ongoing_switch() -> None:
     assert raw_request("GET", f"/api/map-images/{image_id}")[0] == 200  # används av mallen än
     gm("DELETE", f"/api/templates/{tpl['key']}")
     assert raw_request("GET", f"/api/map-images/{image_id}")[0] == 404
+
+
+def test_hide_token_requires_hidden_tokens_feature() -> None:
+    run = gm("POST", "/api/templates/vastero/start", {"mode": "grund"})
+    token_id = gm("GET", f"/api/scenarios/{run['id']}")["tokens"][0]["id"]
+    status, _ = request("POST", f"/api/tokens/{token_id}/hide", GM)
+    assert status == 409

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { getAiStatus, getRevision, getScenario, refreshScenario } from './api.js'
 import { POLL_TIME } from './usePolledScenario.js'
 
@@ -7,33 +7,56 @@ export function useGmScenario(scenarioId) {
   const [scenario, setScenario] = useState(null) // null = inte hämtat än
   const [error, setError] = useState(null)
   const [gone, setGone] = useState(false) // sant när omgången är borttagen
+  const requestSeq = useRef(0)
 
   useEffect(() => {
+    let stopped = false
+    const seq = ++requestSeq.current
     getScenario(scenarioId)
-      .then(setScenario)
-      .catch((err) => (err.status === 404 ? setGone(true) : setError(err.message)))
+      .then((next) => {
+        if (!stopped && seq === requestSeq.current) setScenario(next)
+      })
+      .catch((err) => {
+        if (stopped) return
+        if (err.status === 404) setGone(true)
+        else setError(err.message)
+      })
+    return () => {
+      stopped = true
+    }
   }, [scenarioId])
 
   // Spelarna skriver på sina egna datorer, så vyn frågar efter ändringar var tredje sekund.
-  // Det du håller på att skriva finns kvar, för formulären sparar sin text själva.
+  // Rekursiv setTimeout + sekvensnummer förhindrar överlappande anrop och att sena svar skriver över nyare.
   const shownRevision = scenario?.revision
   useEffect(() => {
     if (shownRevision === undefined || gone) return
-    let stopped = false // true när ett nyare läge visas eller sidan stängs
-    const timer = setInterval(async () => {
+    let stopped = false
+    let timer = null
+
+    async function poll() {
+      const seq = ++requestSeq.current
       try {
         const { revision } = await getRevision(scenarioId)
-        if (stopped || revision === shownRevision) return
-        const next = await refreshScenario(scenarioId)
-        if (!stopped) setScenario(next)
+        if (stopped || seq !== requestSeq.current) return
+        if (revision !== shownRevision) {
+          const next = await refreshScenario(scenarioId)
+          if (!stopped && seq === requestSeq.current) setScenario(next)
+          return
+        }
       } catch (err) {
-        if (!stopped && err.status === 404) setGone(true) // då slutar frågorna
-        // Annars kommer nästa försök om tre sekunder. Egna ändringar visar sina fel själva.
+        if (!stopped && err.status === 404) {
+          setGone(true)
+          return
+        }
       }
-    }, POLL_TIME)
+      if (!stopped) timer = setTimeout(poll, POLL_TIME)
+    }
+
+    timer = setTimeout(poll, POLL_TIME)
     return () => {
       stopped = true
-      clearInterval(timer)
+      clearTimeout(timer)
     }
   }, [scenarioId, shownRevision, gone])
 
@@ -42,7 +65,9 @@ export function useGmScenario(scenarioId) {
     setError(null)
     try {
       await change()
-      setScenario(await getScenario(scenarioId))
+      const seq = ++requestSeq.current
+      const next = await getScenario(scenarioId)
+      if (seq === requestSeq.current) setScenario(next)
       return true
     } catch (err) {
       setError(err.message)
@@ -53,18 +78,31 @@ export function useGmScenario(scenarioId) {
   return { scenario, error, setError, gone, runAndReload }
 }
 
-// Modellen och kostnaden till AiContext. Hämtas på nytt när revision ändras och efter varje fråga.
+// Modellen och kostnaden till AiContext. Hämtas vid start, efter AI-anrop och vid ändringar när AI är på.
 // revision är undefined tills scenariot är hämtat.
 export function useAiStatus(scenarioId, revision) {
   const [status, setStatus] = useState(null)
   const [calls, setCalls] = useState(0) // ökar efter varje fråga till AI:n
-  const refresh = useCallback(() => setCalls((count) => count + 1), [])
+  const offGlobally = useRef(false)
+  const refresh = useCallback(() => {
+    offGlobally.current = false
+    setCalls((count) => count + 1)
+  }, [])
+
+  useEffect(() => {
+    offGlobally.current = false
+  }, [scenarioId])
 
   useEffect(() => {
     if (revision === undefined) return
+    if (offGlobally.current && calls === 0) return
     let stopped = false
     getAiStatus(scenarioId)
-      .then((next) => !stopped && setStatus(next))
+      .then((next) => {
+        if (stopped) return
+        offGlobally.current = Boolean(next?.off_reason)
+        setStatus(next)
+      })
       .catch(() => {}) // priset saknas då, men spelet fungerar
     return () => {
       stopped = true

@@ -113,12 +113,23 @@ def render_builtin_backdrop(template: str, zones: list[Zone]) -> Image.Image:
         draw.ellipse((890, 260, 1080, 620), fill=land_fill, outline=land_edge, width=2)
         draw.line((805, 425, 905, 425), fill=(232, 242, 247, 220), width=6)
     elif template == "coast":
+        # Havet ligger till vänster (sea) och inlandet till höger (inland), som i CoastSvg.jsx.
+        shore = [
+            (350, 0),
+            (355, 200),
+            (365, 300),
+            (440, 360),
+            (440, 440),
+            (362, 505),
+            (350, 680),
+            (345, 800),
+        ]
         draw.polygon(
-            [(0, 0), (470, 0), (430, 240), (485, 480), (410, 800), (0, 800)],
+            shore + [(w, h), (w, 0)],
             fill=land_fill,
             outline=land_edge,
         )
-        draw.line((470, 0, 430, 240, 485, 480, 410, 800), fill=land_edge, width=3)
+        draw.line(shore, fill=land_edge, width=3)
     elif template == "city":
         draw.rounded_rectangle((70, 65, 930, 735), radius=26, fill=land_fill, outline=land_edge, width=3)
         draw.rectangle((610, 40, 675, 760), fill=water, outline=land_edge, width=2)

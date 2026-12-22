@@ -59,6 +59,13 @@
           "kind": "bonus",
           "value": 2,
           "uses": 1
+        },
+        {
+          "name": "Lokal närvaro",
+          "text": "Handlingar där ministrar eller myndigheter möter invånare direkt i Haldmark.",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
         }
       ]
     },
@@ -80,6 +87,13 @@
           "text": "Handlingar som bygger på stöd från Dorvakiens egen befolkning och stärker ledningens ton.",
           "kind": "bonus",
           "value": 2,
+          "uses": 1
+        },
+        {
+          "name": "Handelstryck",
+          "text": "Handlingar som använder gränskontroller, tullar eller leveranser som påtryckning.",
+          "kind": "bonus",
+          "value": 1,
           "uses": 1
         }
       ]
@@ -103,6 +117,13 @@
           "kind": "bonus",
           "value": 2,
           "uses": 1
+        },
+        {
+          "name": "Säkerhetsgaranti",
+          "text": "Handlingar som erbjuder politiskt stöd eller övervakade överenskommelser.",
+          "kind": "bonus",
+          "value": 1,
+          "uses": 1
         }
       ]
     },
@@ -124,6 +145,13 @@
           "text": "Handlingar där företrädarna lägger fram egna berättelser inför Samrådet och pressen.",
           "kind": "bonus",
           "value": 2,
+          "uses": 1
+        },
+        {
+          "name": "Lokala protester",
+          "text": "Handlingar som samlar invånare i skolkvarteren och gränsbyarna.",
+          "kind": "bonus",
+          "value": 1,
           "uses": 1
         }
       ]
@@ -177,6 +205,18 @@
       "text": "En internationell granskning ställer skarpa frågor om minoritetens villkor i gränsregionen.",
       "modifier": -1,
       "actor": "Velmarks regering"
+    },
+    {
+      "title": "Grannländer uttalar stöd",
+      "text": "Flera grannländer markerar tydligt stöd för Velmarks suveränitet och fredlig dialog.",
+      "modifier": 1,
+      "actor": "Velmarks regering"
+    },
+    {
+      "title": "Stora manifestationer i Dorvakien",
+      "text": "Stödmöten i Dorvakiens huvudstad ger ledningen medvind i hemmaopinionen.",
+      "modifier": 1,
+      "actor": "Dorvakiens ledning"
     }
   ],
   "indicators": [
@@ -216,30 +256,48 @@
       "label": "Velmarks krisstab",
       "actor": "Velmarks regering",
       "zone": "Haldmarks rådhus",
+      "x": 24,
+      "y": 28,
       "confirmed": true
     },
     {
       "label": "Velmarks gränsförvaltning",
       "actor": "Velmarks regering",
       "zone": "Gränsövergången Norrvall",
+      "x": 45,
+      "y": 62,
       "confirmed": true
     },
     {
       "label": "Dorvakiens delegation",
       "actor": "Dorvakiens ledning",
       "zone": "Gränsövergången Norrvall",
+      "x": 55,
+      "y": 76,
+      "confirmed": true
+    },
+    {
+      "label": "Gränskö",
+      "actor": null,
+      "zone": "Gränsövergången Norrvall",
+      "x": 45,
+      "y": 88,
       "confirmed": true
     },
     {
       "label": "Dorvakiska kontaktnät",
       "actor": "Dorvakiens ledning",
       "zone": "Gränsbyarna",
+      "x": 50,
+      "y": 26,
       "confirmed": false
     },
     {
       "label": "Samrådets medlare",
       "actor": "Nordliga Samrådet",
       "zone": "Samrådets medlingshus",
+      "x": 78,
+      "y": 28,
       "confirmed": true
     },
     {
@@ -254,12 +312,16 @@
       "label": "Minoritetens talespersoner",
       "actor": "Minoritetens företrädare",
       "zone": "Skolkvarteren",
+      "x": 24,
+      "y": 72,
       "confirmed": true
     },
     {
       "label": "Hemliga kontakter med Dorvakien",
       "actor": "Minoritetens företrädare",
       "zone": "Handelshamnen",
+      "x": 78,
+      "y": 72,
       "confirmed": false
     }
   ]

@@ -42,20 +42,25 @@ function DecisionTimer({ scenario, onChange }) {
 
   if (!onChange) {
     if (left === null) return null
+    const statusText = expired ? 'Tiden är ute' : paused ? 'Nedräkning pausad' : 'Nedräkning pågår'
     return (
-      <p
-        aria-live="polite"
-        className={`inline-flex items-center gap-2 border px-3 py-1 font-mono text-sm font-bold ${
-          expired
-            ? 'border-amber-400 bg-amber-500/15 text-amber-300'
-            : paused
-              ? 'border-line bg-night/70 text-muted'
-              : 'border-accent/70 bg-accent/10 text-accent'
-        }`}
-      >
-        <span>{expired ? 'Tiden är ute' : paused ? 'Pausad' : 'Tid kvar'}</span>
-        <strong className="text-base tabular-nums">{formatClock(left)}</strong>
-      </p>
+      <>
+        <p
+          className={`inline-flex items-center gap-2 border px-3 py-1 font-mono text-sm font-bold ${
+            expired
+              ? 'border-amber-400 bg-amber-500/15 text-amber-300'
+              : paused
+                ? 'border-line bg-night/70 text-muted'
+                : 'border-accent/70 bg-accent/10 text-accent'
+          }`}
+        >
+          <span>{expired ? 'Tiden är ute' : paused ? 'Pausad' : 'Tid kvar'}</span>
+          <strong className="text-base tabular-nums">{formatClock(left)}</strong>
+        </p>
+        <span className="sr-only" aria-live="polite">
+          {statusText}
+        </span>
+      </>
     )
   }
 

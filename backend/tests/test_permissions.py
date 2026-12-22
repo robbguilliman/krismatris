@@ -133,6 +133,17 @@ IDS = {
     "item_id": 1,
     "capability_id": 1,
 }
+import io
+
+from PIL import Image
+
+
+def _tiny_png() -> bytes:
+    buf = io.BytesIO()
+    Image.new("RGB", (2, 2), (12, 30, 44)).save(buf, format="PNG")
+    return buf.getvalue()
+
+
 OWN = {"scenario_id": 2}  # det egna scenariot har plats för fler aktörer och indikatorer
 ACTION = "/api/actions/{action_id}"
 SCENARIO = "/api/scenarios/{scenario_id}"
@@ -145,7 +156,7 @@ GM_WRITES = [
     ("POST", "/api/templates/{key}/start", "start", {}, {}),
     ("PATCH", "/api/settings/ai", "start", {"enabled": True}, {}),
     ("POST", "/api/qr", "start", {"text": "http://192.168.1.20:8000/#/spela/abc"}, {}),
-    ("POST", "/api/map-images", "start", b"\x89PNG\r\n\x1a\n" + b"\x00" * 16, {}),
+    ("POST", "/api/map-images", "start", _tiny_png(), {}),
     ("DELETE", "/api/templates/{key}", "template", {}, {"key": "egen"}),
     ("POST", SCENARIO + "/cards", "start", {"title": "Nytt", "text": "X"}, {}),
     (

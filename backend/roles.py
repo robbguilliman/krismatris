@@ -54,7 +54,7 @@ def get_role(request: Request, x_access_code: Annotated[str | None, Header()] = 
     """FastAPI läser headern X-Access-Code och skickar in den här. Den som gissar koder spärras."""
     if not x_access_code or from_this_computer(request):
         return find_role(x_access_code)
-    device = request.client.host
+    device = request.client.host if request.client else "unknown"
     if guard.is_blocked(device, x_access_code):
         raise HTTPException(
             status_code=429, detail="För många felaktiga koder. Vänta tio minuter och försök igen"

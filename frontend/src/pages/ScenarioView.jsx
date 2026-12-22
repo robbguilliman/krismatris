@@ -485,7 +485,7 @@ function ScenarioView({ scenarioId }) {
               }}
             />
             {/* relative: rutan till Inställningar och Timer placeras under raden */}
-            <div className="relative flex items-center gap-3 max-lg:basis-full lg:ml-auto">
+            <div className="relative flex flex-wrap items-center gap-3 max-lg:basis-full lg:ml-auto">
               {!finished && (
                 <DecisionTimer
                   scenario={scenario}

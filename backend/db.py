@@ -386,10 +386,32 @@ def read_example() -> dict:
     return json.loads(EXAMPLE_PATH.read_text(encoding="utf-8"))
 
 
+INDEXES = """
+CREATE INDEX IF NOT EXISTS idx_actors_scenario ON actors(scenario_id);
+CREATE INDEX IF NOT EXISTS idx_actions_scenario_turn ON actions(scenario_id, turn);
+CREATE INDEX IF NOT EXISTS idx_actions_actor ON actions(actor_id);
+CREATE INDEX IF NOT EXISTS idx_tokens_scenario ON tokens(scenario_id);
+CREATE INDEX IF NOT EXISTS idx_zones_scenario ON zones(scenario_id);
+CREATE INDEX IF NOT EXISTS idx_cards_scenario ON cards(scenario_id);
+CREATE INDEX IF NOT EXISTS idx_capabilities_scenario ON capabilities(scenario_id);
+CREATE INDEX IF NOT EXISTS idx_action_capabilities_action ON action_capabilities(action_id);
+CREATE INDEX IF NOT EXISTS idx_player_counters_action ON player_counters(action_id);
+CREATE INDEX IF NOT EXISTS idx_facts_scenario ON facts(scenario_id);
+CREATE INDEX IF NOT EXISTS idx_indicators_scenario ON indicators(scenario_id);
+CREATE INDEX IF NOT EXISTS idx_indicator_changes_indicator ON indicator_changes(indicator_id);
+CREATE INDEX IF NOT EXISTS idx_insights_scenario ON insights(scenario_id);
+CREATE INDEX IF NOT EXISTS idx_gm_notes_scenario ON gm_notes(scenario_id);
+CREATE INDEX IF NOT EXISTS idx_gm_interventions_scenario ON gm_interventions(scenario_id);
+CREATE INDEX IF NOT EXISTS idx_moves_scenario ON moves(scenario_id);
+CREATE INDEX IF NOT EXISTS idx_map_annotations_scenario ON map_annotations(scenario_id);
+"""
+
+
 def get_connection() -> sqlite3.Connection:
     """Öppnar databasen. Den som anropar ansvarar för att stänga anslutningen."""
-    connection = sqlite3.connect(DB_PATH)
+    connection = sqlite3.connect(DB_PATH, timeout=10.0)
     connection.row_factory = sqlite3.Row  # gör att kolumner nås med namn: row["title"]
+    connection.execute("PRAGMA busy_timeout = 10000")
     connection.execute("PRAGMA foreign_keys = ON")  # är avstängt som standard i SQLite
     return connection
 
@@ -405,7 +427,9 @@ def open_db() -> Iterator[sqlite3.Connection]:
 def init_db() -> None:
     """Skapar de tabeller och kolumner som saknas. Sparade spel finns kvar."""
     with closing(get_connection()) as connection:
+        connection.execute("PRAGMA journal_mode = WAL")
         connection.executescript(SCHEMA)
+        connection.executescript(INDEXES)
     with open_db() as connection:
         added = {table: add_missing_columns(connection, table) for table in MIGRATED_TABLES}
         if "revealed_turn" in added["scenarios"]:

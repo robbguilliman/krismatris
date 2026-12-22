@@ -17,13 +17,23 @@ function Closing({ report, onFinish, onReveal }) {
 
   useEffect(() => {
     let active = true
+    let timer = null
     // Utan kontakt med servern står det senaste antalet kvar.
-    const ask = () => getReflections(scenario.id).then((status) => active && setAnswers(status), () => {})
+    async function ask() {
+      try {
+        const status = await getReflections(scenario.id)
+        if (active) setAnswers(status)
+      } catch {
+        // Behåll senaste antalet vid tillfälligt avbrott.
+      }
+      if (active && finished && !locked) {
+        timer = setTimeout(ask, ASK_EVERY)
+      }
+    }
     ask()
-    const timer = finished && !locked ? setInterval(ask, ASK_EVERY) : null
     return () => {
       active = false
-      clearInterval(timer)
+      clearTimeout(timer)
     }
   }, [scenario.id, finished, locked])
 
