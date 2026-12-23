@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { startTemplate } from '../api.js'
 import Button from './Button.jsx'
 
-// Visas när ett nytt scenario är sparat som mall.
-function SavedTemplate({ template }) {
+// Visas när ett nytt scenario är sparat som mall, eller när en redigerad mall är sparad (changed).
+function SavedTemplate({ template, changed = false }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
 
@@ -21,10 +21,17 @@ function SavedTemplate({ template }) {
 
   return (
     <div role="status" className="space-y-4">
-      <p>
-        Mallen <strong>{template.title}</strong> är sparad. Den finns på startsidan och går att spela
-        flera gånger.
-      </p>
+      {changed ? (
+        <p>
+          Ändringarna i mallen <strong>{template.title}</strong> är sparade. Nya omgångar får dem.
+          Omgångar som redan är startade ändras inte.
+        </p>
+      ) : (
+        <p>
+          Mallen <strong>{template.title}</strong> är sparad. Den finns på startsidan och går att
+          spela flera gånger.
+        </p>
+      )}
       {error && <p className="text-red-400">{error}</p>}
       <div className="flex flex-wrap gap-3">
         <Button type="button" disabled={busy} onClick={start}>
