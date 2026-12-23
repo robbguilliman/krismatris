@@ -33,7 +33,8 @@ npm run test:e2e
 ## Kärnbegrepp
 
 - **Mall:** ett orört scenariopaket i `scenario_templates`. Inbyggda mallar läses från
-  `backend/scenarios/` vid varje start, egna skapas med import.
+  `backend/scenarios/` vid varje start. Egna skapas i Nytt scenario, med Anpassa som eget scenario eller med import, och
+  ändras med Redigera (`PUT /api/templates/{key}`).
 - **Omgång:** ett spelat scenario, en egen kopia av mallen i `scenarios` (`template_key` och
   `run_number`). Allt annat hör till ett scenario.
 - **Aktör:** en part i spelet (2–6 aktörer per scenario), med mål, dolt mål och egna förmågekort.
@@ -198,12 +199,19 @@ egna datorn.
 `website.py` gör inget när `frontend/dist` saknas. Har du byggt den visar även `uvicorn` den på port 8000, men den följer
 inte med när du ändrar i koden. Använd port 5173 under utveckling.
 
-**Ge ut en ny version:** committa, och kör `backend/.venv/Scripts/python scripts/bygg_release.py 1.9`. Skriptet bygger
+**Ge ut en ny version:** committa, och kör `backend/.venv/Scripts/python scripts/bygg_release.py <version>`. Versionerna
+räknas upp med en decimal i taget: 1.9, 2.0, 2.1. Skriptet bygger
 webbsidan, hämtar det officiella Windows embeddable-paketet från python.org (kontrollerat mot låst SHA-256), installerar
 alla låsta Windows-paket direkt in i `python/Lib/site-packages/` utan `.pyc`-filer, och skriver zip-filen och dess
 kontrollsumma till `release/`.
 Det tar bara med filer som finns i git, så databasen, `.env` och egna anteckningar kan inte följa med. Ladda upp båda
 filerna under Releases.
+
+**Skärmbilderna:** `scripts/ta_skarmbilder.mjs` tar alla bilder i `screenshots/` utom `ai-analys.png`. Bygg först
+frontend med `npm run build`, kör sedan `node scripts/ta_skarmbilder.mjs`. Skriptet startar en egen server på port 8176
+med en tillfällig databas och `.env`, spelar två drag i Västerö genom API:t och webbläsaren (Playwright), och
+komprimerar bilderna med Pillow. Anrop till AI:n stoppas, så skriptet kostar inget. En annan mapp som argument sparar
+bilderna där i stället.
 
 **Docker och egen server:** `Dockerfile` (tvåstegsbygge `node:22-slim` → `python:3.14-slim`, kör som icke-root `app`
 med `HIDE_DOCS=1`) och `docker-compose.yml` lagrar databas och `.env` i volymen `/data` via miljövariabeln

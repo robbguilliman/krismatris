@@ -10,81 +10,91 @@ Spelledaren bedömer argumenten, två tärningar avgör, och appen sammanställe
 Ingen vinner. Målet är att få svar på en **analysfråga**, till exempel hur en kommun klarar ett strömavbrott när falska
 rykten sprids samtidigt.
 
-**[Kom igång](#kom-igång)** · **[Ditt första spel](FORSTA-SPELET.md)** · **[Spelregler](SPELREGLER.md)** · **[Guide för spelledaren](SPELGUIDE.md)** · **[Drift med Docker](DRIFT.md)** · **[Säkerhet](SÄKERHET.md)**
+**[Kom igång](#kom-igång)** · **[Ditt första spel](FORSTA-SPELET.md)** · **[Spelregler](SPELREGLER.md)** ·
+**[Guide för spelledaren](SPELGUIDE.md)** · **[Drift med Docker](DRIFT.md)** · **[Säkerhet](SÄKERHET.md)**
 
 | | |
 |---|---|
-| **Vilka** | En spelledare (plus valfri sekreterare om ni är två som leder övningen) och 2–6 aktörer. En aktör kan vara en person eller ett lag |
+| **Vilka** | En spelledare och 2–6 aktörer. En aktör kan vara en person eller ett lag. Är ni två som leder kan den andra vara sekreterare |
 | **Var** | Alla i samma rum, gärna med en projektor |
-| **Vad ni behöver** | En Windows-dator (Python följer med i zip-filen, inget behöver installeras) eller egen server med Docker. Spelarna kan använda egna mobiler eller datorer, men måste inte |
-| **Vad ni får** | En färdig efterhandsanalys som presentation, PDF, PowerPoint, Markdown eller CSV, samt möjlighet att säkerhetskopiera och återställa hela den spelade omgången |
+| **Vad ni behöver** | En Windows-dator, eller en egen server med Docker. Python följer med i zip-filen. Spelarna kan använda mobiler eller datorer, men måste inte |
+| **Vad ni får** | En efterhandsanalys som presentation, PDF, PowerPoint och Markdown, och en åtgärdslista som CSV |
 
-## Ett spel, flera roller och skärmar
+## Ett spel, flera skärmar
 
-**Spelledaren** ser allt och leder spelet. Aktörerna och verktygen ligger till vänster, kartan (med **Rita** och
-**Förstora**) och läget till höger, och knappen längst ned till höger säger alltid vad som är nästa steg. I sidhuvudet
-finns även en valfri nedräkningstimer och tidsetikett för draget.
-
-Är ni två som leder övningen kan en valfri **sekreterare** ansluta på en egen dator (`#/sekreterare/<kod>`) och sköta
-text, berättelser, fakta, indikatorer, insikter, delade anteckningar och kartan, medan spelledaren leder samtalet, byter
-steg, avslöjar handlingar och slår tärning.
+**Spelledaren** ser allt och leder spelet. Till vänster finns aktörerna och verktygen, i mitten det steg som gäller och
+till höger kartan och läget. Knappen längst ned till höger säger alltid vad som kommer härnäst.
 
 ![Spelledarens vy: stegen, tidsetiketten och timern överst, aktörer och verktyg till vänster, en avgjord samordnad handling i mitten, karta med ritningar, fakta och indikatorer till höger](screenshots/spelledarvy.png)
 
 <table>
 <tr>
-<td width="68%"><img src="screenshots/projektor.png" alt="Projektorn: dragnummer, tidsetikett, nedräkningstimer, stegen i draget, fakta och indikatorer"></td>
-<td width="32%"><img src="screenshots/mobil-handling.png" alt="Spelarens mobil: aktörshuvud med timer och ljud, samt fält för handling, önskat resultat och argument för"></td>
+<td width="68%"><img src="screenshots/projektor.png" alt="Projektorn: draget, tidsetiketten, timern, stegen, fakta, indikatorer och aktörerna"></td>
+<td width="32%"><img src="screenshots/mobil-handling.png" alt="Spelarens mobil: aktören, draget och timern överst, och fälten för handling, önskat resultat och argument"></td>
 </tr>
 <tr>
-<td><b>Projektorn</b> visar det gemensamma läget, eventuell tidsetikett, nedräkning och kartan med ritningar i helskärm.</td>
-<td><b>Spelarens mobil eller dator</b> visar aktörens eget mål, kort, karta (med <b>Förstora</b>) och inlämningsformulär. Övriga medlemmar i samma lag kan öppna lagets <b>läslänk</b> (<code>#/lag</code>) för egen skärm i rent läsläge.</td>
+<td><b>Projektorn</b> visar läget för hela rummet: draget, fakta, indikatorer och kartan.</td>
+<td><b>Spelarens mobil</b> visar aktörens mål, kort och karta, och där lämnar spelaren in sin handling.</td>
 </tr>
 </table>
 
-<p align="center"><img src="screenshots/spelarvy.png" width="760" alt="Spelarvyn på dator i fullt läge: aktörshuvud överst, ihopfällda referensrader för bakgrund och regler, handlingsformulär till vänster samt dolt mål, förmågekort och karta med Förstora till höger"></p>
+Varje aktör får en **spelarlänk**. Fler i samma lag kan följa spelet med **lagets läslänk**, som bara visar. Den som är
+sekreterare får en egen **sekreterarlänk** och skriver in text, fakta och ritningar på kartan, medan spelledaren byter
+steg, avslöjar handlingarna och slår tärningarna.
+
+<p align="center"><img src="screenshots/spelarvy.png" width="760" alt="Spelarvyn på dator i fullt läge: händelsekortet och formuläret till vänster, dolt mål, förmågekort och karta till höger"></p>
 
 ## Ett drag i fem steg
 
 | Steg | Vad som händer |
 |---|---|
-| **1. Läget** | Spelledaren läser upp läget, kan sätta en tidsetikett för draget och dra ett händelsekort |
-| **2. Handlingar** | Alla aktörer skriver samtidigt vad de gör och varför det borde lyckas (spelledaren växlar med ett klick mellan **Egna skärmar** och **Skriv på denna skärm**). I fullt läge kan två aktörer prata kort ihop sig i rummet och välja varandra under **Samordning** (högst en partner per drag). En valfri mjuk timer kan räkna ned utan att låsa inlämningen. Sedan visas allt på en gång |
-| **3. Motargument** | De andra letar efter svagheter. Här syns direkt vilka aktörer som samordnade ömsesidigt – och var samordningen brast |
-| **4. Avgör** | Starka argument ger +1, starka motargument −1 och godkänd ömsesidig samordning +1. Två tärningar plus summan: **7 eller mer lyckas** |
+| **1. Läget** | Spelledaren läser upp läget och kan dra ett händelsekort |
+| **2. Handlingar** | Alla aktörer skriver samtidigt vad de gör och varför det borde lyckas. Sedan visas allt på en gång |
+| **3. Motargument** | De andra letar efter svagheter, en handling i taget |
+| **4. Avgör** | Starka argument ger +1 och starka motargument −1. Två tärningar plus summan: **7 eller mer lyckas** |
 | **5. Klart** | Utfallet är det nya läget, och nästa drag bygger vidare på det |
 
 <table>
 <tr>
-<td width="50%"><img src="screenshots/steg1-laget.png" alt="Steg 1: tid i krisen, händelsekortet Viralt filmklipp och kartan"></td>
-<td width="50%"><img src="screenshots/steg3-motargument.png" alt="Steg 3: kommunens samordnade handling med argument för och motargument"></td>
+<td width="50%"><img src="screenshots/steg1-laget.png" alt="Steg 1: tidsetiketten för draget, händelsekortet Förstärkning från fastlandet och kartan"></td>
+<td width="50%"><img src="screenshots/steg2-handlingar.png" alt="Steg 2: kommunens inlämnade handling, växeln Egna skärmar och Skriv på denna skärm, och raden 2 av 4 har lämnat in"></td>
 </tr>
 <tr>
-<td><b>1. Läget:</b> händelsekort och tidsangivelse sätter ramarna.</td>
-<td><b>3. Motargument:</b> en handling i taget – vad talar emot?</td>
+<td><b>1. Läget:</b> tidsetiketten och händelsekortet sätter ramarna.</td>
+<td><b>2. Handlingar:</b> alla skriver samtidigt, och spelledaren ser vilka som är klara.</td>
 </tr>
 <tr>
-<td><img src="screenshots/steg4-avgor.png" alt="Steg 4: antal starka argument, godkänd samordning +1 och summan bredvid knappen Slå tärningarna"></td>
-<td><img src="screenshots/steg5-klart.png" alt="Steg 5: sammanfattning av draget med graderade utfall, kartritningar och knappen Starta drag 2"></td>
+<td><img src="screenshots/steg3-motargument.png" alt="Steg 3: kommunens samordnade handling med argumentet för och två motargument från spelarna"></td>
+<td><img src="screenshots/steg4-avgor.png" alt="Steg 4: antalet starka argument, godkänd samordning och vad som behövs på tärningarna"></td>
 </tr>
 <tr>
-<td><b>4. Avgör:</b> argument, samordning och summa syns tydligt före slaget.</td>
-<td><b>5. Klart:</b> sammanfattning av draget innan nästa tar vid.</td>
+<td><b>3. Motargument:</b> en handling i taget. Vad talar emot?</td>
+<td><b>4. Avgör:</b> argumenten och summan syns innan tärningarna slås.</td>
+</tr>
+<tr>
+<td><img src="screenshots/steg5-klart.png" alt="Steg 5: dragets fyra handlingar med sina utfall, och knappen Starta drag 3"></td>
+<td></td>
+</tr>
+<tr>
+<td><b>5. Klart:</b> hela draget samlat innan nästa börjar.</td>
+<td></td>
 </tr>
 </table>
 
-Slå i appen eller med fysiska tärningar på bordet. I **grundläge** blir varje slag lyckat eller misslyckat. I **fullt
-läge** visar appen efter slaget en femgradig utfallsskala – från **Bakslag** (≤ 4) till **Klar framgång** (10+) – som
-visar vad som tillförs i sammanfattningen utan att ändra tärningsreglerna:
+Slå i appen eller med vanliga tärningar på bordet. I **grundläge** blir varje slag lyckat eller misslyckat. I
+**fullt läge** visar appen ett **graderat utfall** i fem nivåer, från **Bakslag** (4 eller mindre) till **Klar framgång** (10
+eller mer). Graderingen ändrar inte vad som lyckas, den hjälper spelledaren att beskriva utfallet. I fullt läge kan två
+aktörer också **samordna** sina handlingar, och väljer de varandra ger det +1. Allt om reglerna finns i
+[SPELREGLER.md](SPELREGLER.md).
 
-<p align="center"><img src="screenshots/utfall.png" width="660" alt="Utfall i fullt läge: slag 6 + 1 = 7 ger stämpeln LYCKAD MED FÖRBEHÅLL, med femstegsskalan upplyst och konkret vägledning till spelledaren"></p>
+<p align="center"><img src="screenshots/utfall.png" width="660" alt="Slag 6, plus 1 för samordning, blir 7: stämpeln LYCKAD MED FÖRBEHÅLL, skalan med fem nivåer och vad spelledaren gör nu"></p>
 
-Händer något som scenariot inte räknade med lägger spelledaren till det med **Ingrip** (ny händelse, markör, aktör eller
-spelledarhändelse). Regler går att gå förbi, men varje ingrepp kräver en motivering som syns i analysen.
+Händer något som scenariot inte räknade med lägger spelledaren till det med **Ingrip**. Reglerna går att gå förbi, men
+varje ingrepp kräver en motivering, och den syns i analysen.
 
 ## Scenarier och kartor
 
-Appen innehåller åtta färdiga scenarier, och ni kan skapa egna för 2–6 aktörer.
+Appen har åtta färdiga scenarier, och ni kan göra egna för 2–6 aktörer.
 
 | Scenario | Handlar om |
 |---|---|
@@ -97,45 +107,42 @@ Appen innehåller åtta färdiga scenarier, och ni kan skapa egna för 2–6 akt
 | **Oljan vid Klippevik** | Miljö, hamn och turism när resurserna inte räcker |
 | **Spänning vid Norrvallsgränsen** | En gränskris som växer |
 
-**Grundläget** går att förklara på en minut (handlingar, motargument, tärning, dolda mål och karta). **Fullt läge**
+**Grundläget** går att förklara på en minut: handlingar, motargument, tärningar, dolda mål och karta. **Fullt läge**
 lägger till graderat utfall, samordning, händelsekort, förmågekort, fakta, indikatorer och insikter. Reglerna är
-desamma, och ni kan byta från grundläge till fullt läge mitt i spelet.
+desamma, och ni kan byta till fullt läge mitt i spelet.
 
-Egna scenarier bygger ni i fem steg i appen (för hand eller med AI-hjälp), utgår från en befintlig mall via
-**Anpassa som eget scenario** på valfritt mallkort eller importerar från en vanlig textfil. Egna mallar går att
-**Redigera** i samma fem steg. Ni
-kan välja mellan sju inbyggda kartor, ladda upp en **egen kartbild** (PNG, JPG eller WebP med valfritt rutnät,
-hexagonnät eller fri yta) eller spela med en fysisk karta på bordet. Under spelet kan spelledaren (och sekreteraren) i båda lägena rita
-skarpa **taktiska markeringar** direkt på kartan (**Pil**, **Spärrlinje**, **Område** och **Kryss ✕** med kort etikett)
-som synkas till projektorn, spelarskärmarna och slutkartan i efterhandsanalysen.
+Ett eget scenario bygger ni i fem steg i appen, för hand eller med AI-hjälp. Ni kan också utgå från en färdig mall med
+**Anpassa som eget scenario**, eller importera ett underlag i vanlig text. En egen mall går att ändra senare med
+**Redigera**.
+
+Välj en av sju inbyggda kartor, ladda upp en **egen kartbild** eller spela med en fysisk karta på bordet. Under spelet
+kan spelledaren och sekreteraren rita pilar, linjer, områden och kryss på kartan. Ritningarna syns direkt på alla
+skärmar och kommer med i analysen.
 
 <table>
 <tr>
-<td width="50%"><img src="screenshots/projektor-karta.png" alt="Förstorad karta på projektorn med taktiska ritningar: strömlöst område, kö vid bron och elledning"></td>
-<td width="50%"><img src="screenshots/egen-karta.png" alt="Egen uppladdad kustkarta i förstorad projektorvy med rutnät A1–H6 och aktörsmarkörer"></td>
+<td width="50%"><img src="screenshots/projektor-karta.png" alt="Den förstorade kartan på projektorn med ritningar: strömlöst område, kö vid bron, matning och vårdcentralen"></td>
+<td width="50%"><img src="screenshots/egen-karta.png" alt="En egen kustkarta förstorad på projektorn, med rutnätet A1–H6 och aktörernas markörer"></td>
 </tr>
 <tr>
-<td><b>Taktisk kartritning:</b> pilar, spärrlinjer, områden och kryss synkas direkt till hela rummet.</td>
-<td><b>Egen kartbild:</b> ladda upp en karta och lägg på rutnät, hexagonnät eller fri placering.</td>
+<td><b>Ritningar på kartan</b> syns direkt för hela rummet.</td>
+<td><b>En egen kartbild</b> med rutnät, hexagoner eller fri placering.</td>
 </tr>
 </table>
 
 ## Efter spelet: analysen
 
 Efterhandsanalysen är spelets egentliga resultat. Allt är redan sparat, så ingen behöver föra protokoll. Spelarna svarar
-på tre frågor på sina skärmar, de dolda målen avslöjas och gruppen bedömer tillsammans om de nåddes. Slutkartan med
-taktiska ritningar, samordnade drag och alla argument finns med.
+på tre frågor, de dolda målen avslöjas och gruppen bedömer tillsammans om de nåddes.
 
 ![Utfall per aktör: lyckade och misslyckade handlingar, det dolda målet och om det uppnåddes](screenshots/aar.png)
 
-Lärdomarna görs till konkreta åtgärder med en ansvarig roll (aldrig personnamn). Hela analysen går att visa i helskärm
-och spara som **PDF, PowerPoint, Markdown** och **CSV** (för åtgärdslistan). Hela den spelade omgången kan dessutom
-arkiveras med **Säkerhetskopiera omgång** (JSON utan åtkomstkoder) och senare läsas in igen via **Återställ
-säkerhetskopia** på startsidan.
+Lärdomarna blir åtgärder med en ansvarig roll, aldrig ett namn. Analysen går att visa i helskärm och spara som PDF,
+PowerPoint och Markdown, och åtgärdslistan som CSV.
 
 <table>
 <tr>
-<td width="50%"><img src="screenshots/presentation-indikatorer.png" alt="Bild ur presentationen: diagram över hur indikatorerna ändrades under spelet"></td>
+<td width="50%"><img src="screenshots/presentation-indikatorer.png" alt="Bild ur presentationen: hur indikatorerna ändrades från start till drag 2"></td>
 <td width="50%"><img src="screenshots/presentation-vandpunkter.png" alt="Bild ur presentationen: tabell med spelets vändpunkter"></td>
 </tr>
 </table>
@@ -145,10 +152,10 @@ säkerhetskopia** på startsidan.
 Hela spelet fungerar utan AI. Den som vill kan låta Claude hjälpa till att skissa scenarier, föreslå vilka argument som
 är starka, skriva utkast till berättelser och göra en efterhandsanalys.
 
-- **AI:n avgör aldrig något.** Spelledaren granskar, godkänner, ändrar eller stryker varje del.
-- **Kostar bara per klick**, och ungefärligt pris visas bredvid varje AI-knapp. Se [KOSTNADER.md](KOSTNADER.md).
-- **Aktiveras med egen nyckel** från Anthropic under **AI-inställningar** längst upp på startsidan (eller direkt i *Nytt scenario*).
-- **Kan stängas av eller låsas** helt i appen eller via miljövariabel. Se [SÄKERHET.md](SÄKERHET.md).
+- **AI:n avgör aldrig något.** Spelledaren godkänner, ändrar eller stryker varje del.
+- **Det kostar per klick**, och priset står bredvid knappen. Se [KOSTNADER.md](KOSTNADER.md).
+- **Nyckeln läggs in i appen**, under **AI-inställningar** längst upp på startsidan.
+- **AI:n går att stänga av**, eller låsa helt. Se [SÄKERHET.md](SÄKERHET.md#stänga-av-eller-låsa-ain).
 
 <p align="center"><img src="screenshots/ai-analys.png" width="640" alt="AI-analysen som utkast med hänvisningar till drag och knapparna Godkänn, Ändra och Stryk"></p>
 
@@ -158,8 +165,8 @@ Hela spelet fungerar utan AI. Den som vill kan låta Claude hjälpa till att ski
 
 ### För spelledare
 
-Bara spelledarens dator behöver appen, och på Windows startar zip-filen direkt **utan att installera Python** (Python och
-alla paket följer med). Spelarna behöver bara en webbläsare.
+Bara spelledarens dator behöver appen. Python och alla paket följer med i zip-filen, så inget behöver installeras.
+Spelarna behöver bara en webbläsare.
 
 1. **Ladda ner** `krigsspelsledaren-<version>.zip` under
    [Releases](https://github.com/robbguilliman/krismatris/releases). Högerklicka på filen och välj **Extrahera alla**
@@ -175,23 +182,19 @@ alla paket följer med). Spelarna behöver bara en webbläsare.
    Varnar Windows klickar ni på **Mer information** och **Kör ändå**. Appen startar utan internet på några sekunder.
 3. Webbläsaren öppnas och ni är inloggade som spelledare. Klicka på **Spela exemplet: Stormen över Västerö**.
 
-Stäng det svarta fönstret när ni är klara. Allt sparas lokalt i `backend/wargame.db`.
+Stäng det svarta fönstret när ni är klara. Allt sparas på datorn, i `backend/wargame.db`.
 
-| Bra att veta | Gör så här |
-|---|---|
-| **Skol- eller jobbnätverk** | Blockerar nätverket spelarnas mobiler, dela internet (hotspot) från en mobil och anslut datorn och mobilerna dit |
-| **Webbläsartillägg** | Ser sidan trasig ut (t.ex. stora ikoner eller vita knappar längst ned, främst i Firefox), stäng av tillägget för sidan eller öppna i ett privat/inkognito-fönster |
-| **AI-nyckel** | Valfritt. Läggs in under **AI-inställningar** på startsidan med en API-nyckel från Anthropic (`console.anthropic.com`) |
+På Mac heter startfilerna `starta.command` och `starta-med-spelare.command`. De är inte provade på en riktig Mac.
 
-På Mac heter startfilerna `starta.command` och `starta-med-spelare.command` (inte provade på en riktig Mac). Är
-Releases tom, använd stegen [för utvecklare](#för-utvecklare). Mer om rum, projektor, mobiler och felsökning finns i
-[SPELGUIDE.md](SPELGUIDE.md#1-förbered-rummet) och [FORSTA-SPELET.md](FORSTA-SPELET.md).
+Ska spelarna ansluta med mobiler? Läs [Förbered rummet](SPELGUIDE.md#1-förbered-rummet) först. Där står vad ni gör om
+skolans eller jobbets nätverk stoppar mobilerna. Ser något konstigt ut, läs
+[Om något krånglar](SPELGUIDE.md#8-om-något-krånglar).
 
-### På egen server (Docker och HTTPS)
+### På egen server
 
-För organisationer där arbetsplatsens Wi-Fi blockerar trafik till en lokal laptop följer det med en färdig
-[Dockerfile](Dockerfile) och [docker-compose.yml](docker-compose.yml). Appen använder då automatiskt er HTTPS-adress i
-spelarlänkar och QR-koder. Se [DRIFT.md](DRIFT.md).
+Vill ni köra appen på en server i stället för på en dator i rummet finns en [Dockerfile](Dockerfile) och en
+[docker-compose.yml](docker-compose.yml). Spelarlänkarna och QR-koderna får då serverns HTTPS-adress. Se
+[DRIFT.md](DRIFT.md).
 
 ### För utvecklare
 
@@ -229,18 +232,25 @@ npm run dev -- --host
 
 **4. Öppna** <http://localhost:5173>.
 
-Backend-testerna körs med `pytest` i mappen `backend` och webbläsartesterna (Playwright E2E) körs med
-`npm run test:e2e` i mappen `frontend`. Release-zippen för spelledare byggs med `scripts/bygg_release.py` (se
-[ARKITEKTUR.md](ARKITEKTUR.md)):
+Testerna för backend körs med `pytest` i mappen `backend`, och webbläsartesterna med `npm run test:e2e` i mappen
+`frontend`. Zip-filen till spelledare byggs med `scripts/bygg_release.py`, se [ARKITEKTUR.md](ARKITEKTUR.md):
 
 ```bash
-backend/.venv/Scripts/python scripts/bygg_release.py 1.9
+backend/.venv/Scripts/python scripts/bygg_release.py <version>
+```
+
+Skärmbilderna i dokumenten tas om med ett skript, som spelar exemplet på en egen server:
+
+```bash
+cd frontend && npm run build && cd ..
+node scripts/ta_skarmbilder.mjs
 ```
 
 ## Säkerhet
 
-Spelen, kartritningar och uppladdade kartbilder sparas lokalt på spelledarens dator, utan konton och molntjänst. Plats och kamera i uppladdade foton tas bort.
-Använder ni AI:n skickas texterna om spelet (aldrig kartbilder, ritningar, koder eller anteckningar) till Anthropic.
+Spelen sparas på spelledarens dator, utan konton och utan molntjänst. Ur uppladdade kartbilder tas uppgifter om plats och
+kamera bort. Använder ni AI:n skickas texterna om spelet till Anthropic, men aldrig kartbilder, ritningar, koder eller
+anteckningar.
 **Appen är inte avsedd för säkerhetsskyddsklassificerade uppgifter.** Läs mer i [SÄKERHET.md](SÄKERHET.md).
 
 ## Dokumenten
@@ -272,6 +282,6 @@ taggen [hackathon-2026-12-18](https://github.com/robbguilliman/krismatris/tree/h
 
 **Arbetssättet.** Appen är utvecklad med AI-kodagenter som programmerare. robbguilliman har stått för idén,
 speldesignen, kraven i varje steg och granskningen av resultatet med tester och säkerhetskontroller.
-Utvecklad med Claude Code och Antigravity. Commit-meddelanden märkta [agy] kommer från Antigravity.
+Appen är utvecklad med Claude Code och Antigravity. Commit-meddelanden märkta [agy] kommer från Antigravity.
 
 Byggd med React, FastAPI och SQLite. Licens: [MIT](LICENSE).

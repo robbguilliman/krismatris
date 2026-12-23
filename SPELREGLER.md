@@ -3,7 +3,8 @@
 För alla som ska spela. Läs **Grunderna** före första spelet. **Fullt läge** behövs bara om ni spelar med det.
 Hur man leder spelet står i [SPELGUIDE.md](SPELGUIDE.md).
 
-**På en rad:** skriv i hemlighet → visa samtidigt → säg emot → slå två tärningar, 7 eller mer lyckas → berätta vad som hände.
+**På en rad:** skriv i hemlighet, visa samtidigt, säg emot, slå två tärningar (7 eller mer lyckas) och berätta vad som
+hände.
 
 # Grunderna
 
@@ -20,7 +21,7 @@ Ingen vinner. Spelet har lyckats när ni har hittat risker och samband som ni in
 | Roll | Gör |
 |---|---|
 | **Spelledare** | leder spelet, bedömer argumenten, slår tärning och berättar vad som händer |
-| **Sekreterare** *(valfri)* | hjälper spelledaren vid större övningar med text, karta, fakta, indikatorer och anteckningar |
+| **Sekreterare** (valfri) | skriver in text, fakta och indikatorer och ritar på kartan, när två leder spelet |
 | **Aktörer**, 2–6 | spelar varsin part, en person eller ett litet lag var |
 | **Publik** | följer med på projektorn |
 
@@ -28,9 +29,9 @@ Alla sitter i samma rum. Prata med varandra. Det är samtalet som ger analysen, 
 
 ## Ett drag
 
-Spelet består av flera drag. Spelledaren säger gärna i början hur många och vilken tidsram varje drag motsvarar. På
-projektorn och mobilerna kan det också visas en tidsetikett (till exempel *Dag 1, 14:00*) och en frivillig nedräkning
-som bara hjälper tempot och aldrig låser inlämningen. Varje drag har fem steg:
+Spelet består av flera drag. Spelledaren säger gärna i början hur många och hur lång tid i krisen ett drag motsvarar.
+Bredvid dragnumret kan det stå en tidsetikett, till exempel *Dag 1, kl. 14*. Ibland räknar en timer ned. Den hjälper
+tempot, men låser ingenting. Varje drag har fem steg:
 
 | Steg | Vad ni gör |
 |---|---|
@@ -44,28 +45,27 @@ som bara hjälper tempot och aldrig låser inlämningen. Varje drag har fem steg
 
 ## Så gör du på din skärm
 
-Öppna länken du har fått av spelledaren och kontrollera att rätt aktör står överst. Direkt under aktörshuvudet finns två
-hopfällda rader — **Analysfrågan & bakgrund** och **Så spelar ni** (där bland annat **Tärning & utfall** ligger) — och
-under dem raden **Nu**, som alltid säger vad du ska göra. På dator ser du dina skrivboxar till vänster och mål, kort,
-karta (med **Förstora**), fakta och indikatorer direkt till höger.
+Öppna spelarlänken du har fått av spelledaren och kontrollera att rätt aktör står överst. Under aktören finns två rader
+som går att fälla ut, **Analysfrågan & bakgrund** och **Så spelar ni**, och raden **Nu**, som alltid säger vad du ska
+göra. På en dator skriver du till vänster och ser mål, kort, karta, fakta och indikatorer till höger. På en mobil byter
+du mellan dem med flikarna längst ned.
 
 <table>
 <tr>
-<td width="50%"><img src="screenshots/mobil-handling.png" alt="Mobilen i steget Handlingar: aktörshuvud med timer och ljud samt fält för handling, önskat resultat och argument för"></td>
+<td width="50%"><img src="screenshots/mobil-handling.png" alt="Mobilen i steget Handlingar: aktören, draget och timern överst, och fälten för handling, önskat resultat och argument"></td>
 <td width="50%"><img src="screenshots/mobil-motargument.png" alt="Mobilen i steget Motargument: en annan aktörs handling och ett fält för motargument"></td>
 </tr>
 <tr>
-<td><b>Handlingar:</b> skriv vad du gör och varför det borde lyckas (och i fullt läge vad du vill uppnå). Klicka <b>Lämna in handlingen</b>. Du kan
-ändra den tills alla handlingar visas.</td>
-<td><b>Motargument:</b> när handlingarna avslöjas lyfts de andras handlingar upp överst. Klicka <b>Skriv motargument</b>. Bara du och spelledaren ser texten tills
-handlingen är avgjord.</td>
+<td><b>Handlingar:</b> skriv vad du gör, vad du vill uppnå och varför det borde lyckas. Klicka <b>Lämna in
+handlingen</b>. Du kan ändra den tills alla handlingar visas.</td>
+<td><b>Motargument:</b> när handlingarna visas ligger de andras handlingar överst. Klicka <b>Skriv motargument</b>. Bara
+du och spelledaren ser texten tills handlingen är avgjord.</td>
 </tr>
 </table>
 
-**Flera personer i samma lag?** Utse en **skrivare** i laget som använder den vanliga spelarlänken. Övriga lagmedlemmar
-kan öppna lagets **läslänk** (`#/lag/...`) och se samma dolda mål, förmågekort, dolda markörer, karta och handlingar på
-egna skärmar utan skrivformulär, så att ni pratar ihop er runt bordet. Har du ingen egen skärm alls säger du allt högt,
-så skriver spelledaren in det.
+**Flera i samma lag?** En person skriver med spelarlänken. De andra kan öppna **lagets läslänk** och se samma mål,
+kort, karta och handlingar på egen skärm, men inte skriva. Har du ingen skärm alls säger du allt högt, så skriver
+spelledaren in det.
 
 ## Lyckas handlingen?
 
@@ -106,9 +106,12 @@ Svaga argument ger varken plus eller minus. Fråga "varför?" tills argumentet b
 
 ## Karta och dolda mål
 
-- **Kartan** kan vara en inbyggd karta, en uppladdad egen kartbild (med rutnät, hexagonnät eller fri yta) eller en fysisk karta på bordet. Den visar var alla är. Klicka på **Förstora** vid kartan om du vill se zoner och markörer i full storlek. Platsen ger inga plus av sig själv, men den är ett bra argument.
-- **Markörer** flyttas av spelledaren som en följd av en avgjord handling, inte som ett eget drag. Dina egna markörer har en vit ytterram (streckad om markören är dold för de andra), medan neutrala händelser på kartan är grå.
-- **Ritningar på kartan:** spelledaren kan märka ut riktningar, avspärrningar, drabbade områden och skadade punkter med enkla vektorformer (**Pil**, **Spärrlinje**, **Område**, **Kryss ✕**) som syns på projektorn, mobilerna och slutkartan efter spelet.
+- **Kartan** visar var alla är. Den kan vara en inbyggd karta, en egen kartbild eller en fysisk karta på bordet.
+  **Förstora** visar den större. Platsen ger inga plus av sig själv, men den är ett bra argument.
+- **Markörer** flyttas av spelledaren som en följd av en avgjord handling, inte som ett eget drag. Dina markörer har vit
+  ram, streckad om de är dolda för de andra. Neutrala markörer är grå.
+- **Ritningar:** spelledaren kan rita pilar, spärrlinjer, områden och kryss på kartan. De syns för alla och kommer med i
+  analysen.
 - **Dolt mål:** en aktör kan ha ett mål som bara den och spelledaren känner till. Säg det inte under spelet, men låt
   det styra era val.
 
@@ -134,8 +137,8 @@ Reglerna ovan gäller fortfarande. Fullt läge lägger till sju saker.
 
 | Nytt | Vad det är | Påverkar slaget? |
 |---|---|---|
-| **Graderat utfall** | Slutsumman (2T6 + modifierare) ger fem nivåer från Bakslag till Klar framgång | Nej, den bygger på slaget |
-| **Samordning** | Välj högst en annan aktör i draget. Väljer ni varandra kan spelledaren godkänna +1 | Ja: +1 vid godkänd ömsesidig samordning |
+| **Graderat utfall** | Slutsumman ger en av fem nivåer, från Bakslag till Klar framgång | Nej, den bygger på slaget |
+| **Samordning** | Välj en annan aktör i draget. Väljer ni varandra kan spelledaren godkänna +1 | Ja: +1 |
 | **Händelsekort** | Något oväntat som spelledaren kan dra i steget Läget. Gäller en aktör eller alla | Ja, om kortet säger det: −2 till +2 |
 | **Förmågekort** | Det en aktör är särskilt bra på | Ja: +1 till +3 |
 | **Fakta** | Det som är sant just nu, under rubriken Fakta | Bara som del av ett starkt argument |
@@ -144,36 +147,37 @@ Reglerna ovan gäller fortfarande. Fullt läge lägger till sju saker.
 
 ## Graderat utfall
 
-I fullt läge visar slutsumman (**två tärningar + modifierare**) efter slaget inte bara om handlingen lyckades, utan vad som
-tillförs i sammanfattningen av utfallet. **Tabellen ändrar aldrig hur slaget räknas ut före kastet och ger inga egna plus eller
-minus.** **7 eller mer lyckas fortfarande** (och ger fortfarande rätt att skapa eller upphäva fakta):
+Slutsumman är tärningarna plus summan av plus och minus. I fullt läge säger den inte bara om handlingen lyckades, utan
+också vad berättelsen ska ta med. Nivån ger inga egna plus eller minus, och **7 eller mer lyckas fortfarande**. Bara en
+lyckad handling kan skapa eller upphäva fakta.
 
-| Slutsumma (2T6 + modifierare) | Utfall | Vad som tillförs i sammanfattningen |
+| Slutsumma | Utfall | Vad berättelsen tar med |
 |---|---|---|
-| **10 eller mer** | **Klar framgång** | Lyckad (kan skapa faktum). Lägg till en extra fördel eller starkare effekt. |
-| **8–9** | **Lyckad** | Lyckad (kan skapa faktum). Går igenom enligt plan – inget extra läggs till. |
-| **7** | **Lyckad med förbehåll** | Lyckad (kan skapa faktum), men lägg till en kostnad, försening eller bieffekt. |
-| **5–6** | **Misslyckad** | Misslyckad (skapar inget faktum). Når inte fram, men inget extra bakslag. |
-| **4 eller mindre** | **Bakslag** | Misslyckad (skapar inget faktum) – lägg dessutom till en negativ följd eller motreaktion. |
+| **10 eller mer** | **Klar framgång** | Lyckas, och ger en extra fördel eller en starkare effekt |
+| **8–9** | **Lyckad** | Lyckas enligt plan |
+| **7** | **Lyckad med förbehåll** | Lyckas, men med en kostnad, en försening eller en bieffekt |
+| **5–6** | **Misslyckad** | Når inte fram, men inget värre händer |
+| **4 eller mindre** | **Bakslag** | Misslyckas, och något går dessutom fel: en negativ följd eller en motreaktion |
 
-<p align="center"><img src="screenshots/utfall.png" width="640" alt="Utfall i fullt läge: slag 6 + 1 = 7 ger LYCKAD MED FÖRBEHÅLL, med den femgradiga skalan och vägledning"></p>
+<p align="center"><img src="screenshots/utfall.png" width="640" alt="Slag 6, plus 1 för samordning, blir 7: stämpeln LYCKAD MED FÖRBEHÅLL och skalan med fem nivåer"></p>
 
-Vid **avgörande utan tärning** visas bara Lyckad eller Misslyckad, och spelledaren beskriver själv styrkan i berättelsen. I **grundläge** används alltid bara Lyckad och Misslyckad.
+Avgör spelledaren utan tärning blir det bara Lyckad eller Misslyckad, och spelledaren beskriver resten i berättelsen.
+I grundläge blir det alltid bara Lyckad eller Misslyckad.
 
 ## Samordning
 
-Vill två aktörer samordna sina drag pratar de först kort ihop sig i rummet under steget **Handlingar** (högst en
-partner per drag). Sedan väljer båda varandra under **Samordning** i handlingsformuläret innan de lämnar in — appen
-skickar ingen avisering till den andra spelaren, och valet förblir hemligt tills draget avslöjas.
+Vill två aktörer samordna sina handlingar pratar de ihop sig i rummet i steget **Handlingar**. Sedan väljer båda
+varandra under **Samordning** innan de lämnar in. Varje aktör kan välja en partner per drag. Appen säger inget till den
+andra, och valet är hemligt tills handlingarna visas.
 
-- **Båda valde varandra:** när handlingarna visas kan spelledaren godkänna **+1 för samordning** om handlingarna
-  faktiskt drar åt samma håll i sak (räknas in i samma −3 till +3-tak).
-- **Bara en valde den andra:** bonusen uteblir och glappet syns tydligt när handlingarna avslöjas.
+- **Båda valde varandra:** spelledaren kan godkänna **+1 för samordning**, om handlingarna verkligen drar åt samma håll.
+  Det räknas in i samma gräns, −3 till +3.
+- **Bara den ena valde:** inget plus, och alla ser att samordningen brast.
 
 ## Förmågekort
 
-Önska de kort som passar när ni lägger handlingen. Spelledaren avgör om de gäller. Kort med **blixt** tar slut, oftast efter en
-gång. Kort med **sköld** går att använda flera gånger.
+Önska de kort som passar när ni lägger handlingen. Spelledaren avgör om de gäller. Kort med **blixt** tar slut, oftast
+efter en gång. Kort med **sköld** går att använda flera gånger.
 
 ## Fakta och indikatorer
 
@@ -185,8 +189,8 @@ bli ett nytt faktum.
 
 ## Räkna ihop allt
 
-Lägg ihop starka argument, starka motargument, händelsekort, förmågekort, godkänd samordning (+1) och spelledarens justering (−3 till +3).
-Begränsa sedan summan **en gång**, till mellan −3 och +3.
+Lägg ihop starka argument, starka motargument, händelsekort, förmågekort, godkänd samordning och spelledarens
+justering. Begränsa sedan summan **en gång**, till mellan −3 och +3.
 
 > **Exempel:** Kommunen har två starka argument (+2). Händelsekortet Orkanbyar ger −1 och förmågekortet
 > Frivilligorganisation +1. Summan är +2. Tärningarna visar 7, och 7 + 2 = **9** (**Lyckad**). Hade tärningarna
