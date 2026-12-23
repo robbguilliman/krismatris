@@ -20,7 +20,7 @@ class Modifier:
     uncapped: int  # summan före begränsning
     total: int  # summan som läggs till slaget, -3..+3
     gm: int = 0  # spelledarens justering
-    coordination: int = 0  # agy: +1 vid godkänd ömsesidig samordning
+    coordination: int = 0  # +1 vid godkänd ömsesidig samordning
 
 
 def limit_modifier(modifier: int) -> int:
@@ -84,7 +84,7 @@ def adjudicate(roll: int, modifier: int) -> bool:
 
 
 def outcome_grade(roll: int, modifier: int) -> OutcomeGrade:
-    """agy: Graderat utfall i fullt läge utifrån 2T6 + modifierare.
+    """Graderat utfall i fullt läge utifrån 2T6 + modifierare.
 
     10 eller mer = klar framgång, 8–9 = lyckad, 7 = lyckad med förbehåll,
     5–6 = misslyckad, 4 eller mindre = bakslag.

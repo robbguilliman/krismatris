@@ -10,7 +10,7 @@ import ActionForm from '../components/ActionForm.jsx'
 import Background from '../components/Background.jsx'
 import Button from '../components/Button.jsx'
 import CapabilityHand from '../components/CapabilityHand.jsx'
-import DecisionTimer from '../components/DecisionTimer.jsx' // agy: mjuk beslutstimer
+import DecisionTimer from '../components/DecisionTimer.jsx' // mjuk beslutstimer
 import EventCard from '../components/EventCard.jsx'
 import FactList from '../components/FactList.jsx'
 import Feature from '../components/Feature.jsx'

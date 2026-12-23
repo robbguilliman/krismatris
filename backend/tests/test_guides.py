@@ -1,4 +1,3 @@
-# agy
 """Tester för Ditt första spel (FORSTA-SPELET.md) och spelarbladet (SPELARBLAD.md)."""
 
 import json

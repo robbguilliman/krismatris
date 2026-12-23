@@ -105,6 +105,16 @@ def save_template(connection: sqlite3.Connection, package: ScenarioPackage) -> s
     return key
 
 
+def update_template(connection: sqlite3.Connection, key: str, package: ScenarioPackage) -> None:
+    """Skriver över en egen mall. Nyckeln behålls, så omgångarna och AI-statistiken hänger kvar.
+    Omgångar som redan är startade har sin egen kopia och ändras inte."""
+    require_own_title(connection, package.title)
+    connection.execute(
+        "UPDATE scenario_templates SET title = ?, package = ? WHERE key = ?",
+        (package.title, package.model_dump_json(), key),
+    )
+
+
 def read_template_package(template: sqlite3.Row) -> ScenarioPackage:
     try:
         return ScenarioPackage.model_validate_json(template["package"])

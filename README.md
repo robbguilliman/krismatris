@@ -102,7 +102,8 @@ lägger till graderat utfall, samordning, händelsekort, förmågekort, fakta, i
 desamma, och ni kan byta från grundläge till fullt läge mitt i spelet.
 
 Egna scenarier bygger ni i fem steg i appen (för hand eller med AI-hjälp), utgår från en befintlig mall via
-**Anpassa som eget scenario** på valfritt mallkort eller importerar från en vanlig textfil. Ni
+**Anpassa som eget scenario** på valfritt mallkort eller importerar från en vanlig textfil. Egna mallar går att
+**Redigera** i samma fem steg. Ni
 kan välja mellan sju inbyggda kartor, ladda upp en **egen kartbild** (PNG, JPG eller WebP med valfritt rutnät,
 hexagonnät eller fri yta) eller spela med en fysisk karta på bordet. Under spelet kan spelledaren (och sekreteraren) i båda lägena rita
 skarpa **taktiska markeringar** direkt på kartan (**Pil**, **Spärrlinje**, **Område** och **Kryss ✕** med kort etikett)
@@ -194,7 +195,7 @@ spelarlänkar och QR-koder. Se [DRIFT.md](DRIFT.md).
 
 ### För utvecklare
 
-Installera Python 3.14, Node 22 och Git. Kommandona nedan är för Git Bash i Windows.
+Installera Python 3.14 eller 3.15, Node 22 och Git. Kommandona nedan är för Git Bash i Windows.
 
 **1. Hämta koden**
 
@@ -238,7 +239,7 @@ backend/.venv/Scripts/python scripts/bygg_release.py 1.9
 
 ## Säkerhet
 
-Spelen, kartritningar och uppladdade kartbilder sparas lokalt på spelledarens dator, utan konton och molntjänst.
+Spelen, kartritningar och uppladdade kartbilder sparas lokalt på spelledarens dator, utan konton och molntjänst. Plats och kamera i uppladdade foton tas bort.
 Använder ni AI:n skickas texterna om spelet (aldrig kartbilder, ritningar, koder eller anteckningar) till Anthropic.
 **Appen är inte avsedd för säkerhetsskyddsklassificerade uppgifter.** Läs mer i [SÄKERHET.md](SÄKERHET.md).
 
@@ -271,5 +272,6 @@ taggen [hackathon-2026-12-18](https://github.com/robbguilliman/krismatris/tree/h
 
 **Arbetssättet.** Appen är utvecklad med AI-kodagenter som programmerare. robbguilliman har stått för idén,
 speldesignen, kraven i varje steg och granskningen av resultatet med tester och säkerhetskontroller.
+Utvecklad med Claude Code och Antigravity. Commit-meddelanden märkta [agy] kommer från Antigravity.
 
 Byggd med React, FastAPI och SQLite. Licens: [MIT](LICENSE).

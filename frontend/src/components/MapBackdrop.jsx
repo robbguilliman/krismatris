@@ -15,7 +15,7 @@ function hexCorners({ x, y, width, height }) {
     .join(' ')
 }
 
-// agy: Ritar antingen en av de 7 inbyggda SVG-kartorna eller en uppladdad egen kartbild
+// Ritar antingen en av de 7 inbyggda SVG-kartorna eller en uppladdad egen kartbild
 // (med valfritt rutnät eller hexagonnät A1–H6 ovanpå). Bilden visas i sina riktiga proportioner.
 function MapBackdrop({
   mapTemplate,

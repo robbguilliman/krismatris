@@ -193,3 +193,33 @@ def test_invalid_backups_return_422_and_save_nothing(payload: bytes) -> None:
     assert status == 422
     assert isinstance(body["detail"], str) and body["detail"]
     assert len(gm("GET", "/api/scenarios")) == before
+
+
+def _restore_with_image(data: bytes) -> bytes:
+    """Säkerhetskopierar omgång 1 med den här kartbilden, återställer och ger den sparade bilden."""
+    with db.open_db() as connection:
+        connection.execute(
+            "INSERT INTO map_images (id, mime_type, data) VALUES ('test', 'image/png', ?)", (data,)
+        )
+    gm("PATCH", "/api/scenarios/1", {"map_image_id": "test", "map_overlay": "none"})
+    backup = gm("GET", "/api/scenarios/1/backup")
+    restored = gm("POST", "/api/scenarios/restore", json.dumps(backup).encode("utf-8"))
+    image_id = gm("GET", f"/api/scenarios/{restored['id']}")["map_image_id"]
+    status, stored = raw_request("GET", f"/api/map-images/{image_id}")
+    assert status == 200
+    return stored
+
+
+def test_backup_with_large_image_restores_as_before() -> None:
+    buffer = io.BytesIO()
+    Image.new("L", (6100, 10)).save(buffer, format="PNG")
+    assert _restore_with_image(buffer.getvalue()) == buffer.getvalue()
+
+
+def test_restored_photo_loses_its_gps() -> None:
+    exif = Image.Exif()
+    exif[0x8825] = {1: "N", 2: (59.0, 20.0, 0.0)}
+    buffer = io.BytesIO()
+    Image.new("RGB", (8, 8)).save(buffer, format="PNG", exif=exif)
+    with Image.open(io.BytesIO(_restore_with_image(buffer.getvalue()))) as image:
+        assert not image.getexif() and image.size == (8, 8)

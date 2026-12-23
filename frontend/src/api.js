@@ -198,7 +198,7 @@ export const revealActions = (scenarioId) =>
 export const confirmToken = (tokenId) => request(`/tokens/${tokenId}/confirm`, 'POST')
 export const hideToken = (tokenId) => request(`/tokens/${tokenId}/hide`, 'POST')
 
-// agy: Taktiska ritningar på kartan (pilar, spärrlinjer, områden och kryss).
+// Taktiska ritningar på kartan (pilar, spärrlinjer, områden och kryss).
 export const createAnnotation = (scenarioId, annotation) =>
   request(`/scenarios/${scenarioId}/annotations`, 'POST', annotation)
 export const deleteAnnotation = (annotationId) => request(`/annotations/${annotationId}`, 'DELETE')
@@ -232,7 +232,7 @@ export const getJudgments = (key) => request(`/templates/${key}/advisor-export`)
 // Kartorna som ett underlag kan välja mellan, med platserna på varje karta.
 export const getMapTemplates = () => request('/map-templates')
 
-// agy: Laddar upp en egen kartbild (PNG, JPG eller WebP, högst 5 MB).
+// Laddar upp en egen kartbild (PNG, JPG eller WebP, högst 5 MB).
 export const uploadMapImage = (file) => requestWithCode('/map-images', 'POST', file)
 
 // Hur ett underlag tolkas. Inget sparas. mapId byter karta, null = ingen karta i appen och
@@ -247,6 +247,8 @@ export const previewImport = (file, mapId) =>
 // file är ett ifyllt underlag (text) eller en exporterad fil (JSON) och blir en mall. Svaret 409
 // betyder att titeln är upptagen. Det går inte att gå förbi, så request används inte här.
 export const importScenario = (file) => requestWithCode('/scenarios/import', 'POST', file)
+// Skriver över en egen mall. Startade omgångar ändras inte.
+export const updateTemplate = (key, file) => requestWithCode(`/templates/${key}`, 'PUT', file)
 
 // En textmall från frontend/public/mallar.
 export async function getTemplate(name) {
@@ -429,6 +431,6 @@ export const updateToken = (tokenId, position) => request(`/tokens/${tokenId}`, 
 
 export const drawCard = (scenarioId) => request(`/scenarios/${scenarioId}/draw-card`, 'POST')
 
-// agy: läsbar guide för första spelet och utskriftsvänligt spelarblad (aldrig dolda mål eller koder)
+// läsbar guide för första spelet och utskriftsvänligt spelarblad (aldrig dolda mål eller koder)
 export const getFirstGameGuide = () => send('/guides/first-game', 'GET')
 export const getPlayerSheet = (scenarioId) => send(`/scenarios/${scenarioId}/player-sheet`, 'GET')

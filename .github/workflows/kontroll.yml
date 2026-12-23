@@ -134,7 +134,10 @@ jobs:
         with:
           node-version: "22"
       - run: python -m pip install pip-audit==2.10.1
-      - run: pip-audit -r backend/requirements.txt --no-deps --disable-pip
+      # CVE-2026-137940 finns bara i Pillows ImageMath, som appen aldrig använder (se
+      # backend/tests/test_pillow_usage.py). Ta bort undantaget och uppgradera Pillow när en
+      # rättad version finns.
+      - run: pip-audit -r backend/requirements.txt --no-deps --disable-pip --ignore-vuln CVE-2026-137940
       - name: npm audit
         if: always() # visa även webbsidans paket när Python-paketen har en brist
         run: npm audit --omit=dev

@@ -1,4 +1,3 @@
-// agy
 import { useEffect, useState } from 'react'
 import { getFirstGameGuide } from '../api.js'
 import Button from '../components/Button.jsx'

@@ -20,7 +20,7 @@ function formatClock(seconds) {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
 }
 
-// agy: Mjuk beslutstimer för tidspress i rummet. Låser aldrig inlämningen vid 00:00.
+// Mjuk beslutstimer för tidspress i rummet. Låser aldrig inlämningen vid 00:00.
 // Utan onChange (projektor och spelarvy) visas bara en kompakt ruta när timern är igång eller pausad.
 // Med onChange (spelledarvy) visas en Popover-knapp för att starta, pausa och nollställa.
 function DecisionTimer({ scenario, onChange }) {

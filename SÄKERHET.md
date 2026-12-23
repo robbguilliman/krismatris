@@ -6,13 +6,17 @@ sköter datorn.
 **Appen är inte avsedd för säkerhetsskyddsklassificerade uppgifter.** Använd påhittade, öppna scenarier. Skriv inga
 personnamn, riktiga planer eller sårbarheter i spelet.
 
+**I rum där sändande utrustning inte får finnas fungerar appen inte.** Den bygger på wifi och på att spelarna har sina mobiler
+eller datorer, och de är sändande. Spela då ett analogt spel med papper, kort och tärningar. Spelarbladet (SPELARBLAD.md) och
+spelreglerna (SPELREGLER.md) fungerar även utan appen.
+
 ## Kort
 
 | Fråga | Svar |
 |---|---|
 | Var sparas spelet? | I en lokal SQLite-fil på spelledarens dator (eller i Docker-volymen `/data` vid serverdrift). Ingen molntjänst, inga konton |
 | Lämnar något datorn? | Bara om ni har lagt in en API-nyckel och klickar på en AI-knapp |
-| Vem når appen? | Med `starta` bara er egen dator. Med `starta-med-spelare` alla i samma nätverk. På egen server de som når er HTTPS-adress |
+| Vem når appen? | Med `starta` bara er egen dator. Med `starta-med-spelare` alla i samma nätverk. På egen server bara servern själv, tills ni ställer en HTTPS-proxy framför den (se [DRIFT.md](DRIFT.md)) |
 | Är trafiken krypterad? | Nej vid lokal körning med startfilerna (använd ett nätverk ni litar på). Ja vid serverdrift bakom HTTPS-proxy, se [DRIFT.md](DRIFT.md) |
 | Samlar appen in statistik? | Nej |
 
@@ -67,6 +71,10 @@ vara helt säkra spärrar ni även `api.anthropic.com` i brandväggen.
   Visa aldrig någon av dessa QR-koder på projektorn.
 - **Startsidan, projektorn, kartritningar och uppladdade kartbilder är öppna** för alla i nätverket. De visar aldrig dolda mål före avslöjandet, anteckningar eller
   handlingar (och samordningsval) som inte är avslöjade. Ladda bara upp öppna, påhittade eller skissade kartbilder — aldrig skyddade kartor, anläggningsritningar eller personuppgifter. Appen accepterar bara PNG, JPG och WebP (verifierat via filhuvud, max 5 MB, aldrig SVG).
+- **Uppladdade kartbilder kan hämtas av alla som når appen**, med bildens adress. Därför rensas metadata automatiskt: ett
+  foto med EXIF eller XMP (ofta mobil- och drönarfoton) vänds rätt och sparas om utan metadata, så att plats, kamera och
+  tidpunkt inte följer med. Färgprofilen och upplösningen behålls. Bilder utan metadata sparas precis som de är. Samma rensning
+  görs när en säkerhetskopia återställs. Bilder som redan var uppladdade innan rensningen infördes har inte ändrats: ladda upp dem igen om de är foton.
 - **API-nyckeln** går bara att spara på spelledarens dator och visas aldrig igen.
 
 Koderna skyddar mot misstag och enklare försök, inte mot en angripare med tid och verktyg. Öppna aldrig appen direkt med oskyddad HTTP mot internet.
@@ -95,6 +103,15 @@ npm audit --omit=dev
 ```
 
 Samma kontroll körs automatiskt i GitHub Actions vid varje push, så eventuella nyupptäckta brister i beroenden syns direkt under **Actions**.
+
+**Ett känt undantag: Pillow 13.0.0 och CVE-2026-137940.** Kontrollen i GitHub hoppar över just den sårbarheten
+(`--ignore-vuln CVE-2026-137940`), eftersom den är ofarlig för appen:
+
+- Felet finns bara i Pillows `ImageMath` (heltalsdivision i bildberäkningar), och appen använder aldrig `ImageMath`. Ett test
+  (`backend/tests/test_pillow_usage.py`) ser till att den inte importeras någonstans i backend.
+- Felet kräver dessutom en TIFF-bild med 32-bitars pixlar, och appen tar bara emot PNG, JPG och WebP.
+
+Kör du kontrollen själv visar den sårbarheten. Undantaget tas bort och Pillow uppgraderas när en rättad version finns.
 
 ## Rapportera en sårbarhet
 

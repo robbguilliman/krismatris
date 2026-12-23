@@ -6,7 +6,7 @@ import Button from './Button.jsx'
 // AI-rutan överst i steg 1 till 4 i Nytt scenario. children är det som ska stå ovanför knapparna, och
 // resten av fälten hör till AiButtons. note är vad AI:n gjorde senast.
 // onOpen hämtar priserna. Det kräver spelledarkoden, så det görs först när någon vill ha hjälp.
-// onSettings öppnar AI-inställningar direkt när bara API-nyckeln saknas (agy).
+// onSettings öppnar AI-inställningar direkt när bara API-nyckeln saknas.
 function SetupAi({ title, note, onOpen, onSettings, children, ...buttons }) {
   const { status } = useAi()
   const [busy, setBusy] = useState(false)
@@ -25,7 +25,7 @@ function SetupAi({ title, note, onOpen, onSettings, children, ...buttons }) {
     setBusy(false)
   }
 
-  // agy: visa en diskret genväg när bara API-nyckeln saknas, men fortsätt dölja helt om AI:n är av/låst.
+  // visa en diskret genväg när bara API-nyckeln saknas, men fortsätt dölja helt om AI:n är av/låst.
   if (status?.off_reason === 'API-nyckel saknas' && onSettings) {
     return (
       <section className="flex flex-wrap items-center justify-between gap-3 border border-dashed border-line px-4 py-3 text-sm">

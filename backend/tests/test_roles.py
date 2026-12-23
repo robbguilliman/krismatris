@@ -24,7 +24,7 @@ from routers.debrief import (
     update_action_item,
 )
 from routers.gm import get_me
-from routers.guides import get_first_game_guide, get_player_sheet  # agy
+from routers.guides import get_first_game_guide, get_player_sheet
 from routers.map import (
     clear_annotations,
     confirm_token,
@@ -129,14 +129,14 @@ def test_every_endpoint_is_locked_or_open_on_purpose() -> None:
         get_health,
         list_scenarios,
         list_map_templates,
-        get_map_image,  # agy: uppladdad kartbild, öppen för projektor och spelare
+        get_map_image,  # uppladdad kartbild, öppen för projektor och spelare
         list_templates,  # aldrig paketet, se test_templates.py
         get_scenario,  # filtreras efter roll, se test_permissions.py
         get_report,
         get_revision,
         get_me,
-        get_first_game_guide,  # agy
-        get_player_sheet,  # agy
+        get_first_game_guide,
+        get_player_sheet,
     }
     player_endpoints = {
         create_action,

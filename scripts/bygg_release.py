@@ -19,7 +19,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-# agy: Officiellt signerat Windows Embeddable Package från python.org (låst version + SHA-256).
+# Officiellt signerat Windows Embeddable Package från python.org (låst version + SHA-256).
 EMBED_PYTHON_VERSION = "3.14.0"
 EMBED_PYTHON_SHORT = "3.14"
 EMBED_PYTHON_URL = (
@@ -35,8 +35,8 @@ APP_FILES = (
     "starta.command",
     "starta-med-spelare.command",
     "README.md",
-    "FORSTA-SPELET.md",  # agy
-    "SPELARBLAD.md",  # agy
+    "FORSTA-SPELET.md",
+    "SPELARBLAD.md",
     "SPELREGLER.md",
     "SPELGUIDE.md",
     "SÄKERHET.md",
@@ -145,7 +145,7 @@ def build_website(root: Path) -> None:
 
 
 def fetch_embed_python() -> bytes:
-    """agy: Hämtar det officiella Windows embeddable-paketet och verifierar SHA-256."""
+    """Hämtar det officiella Windows embeddable-paketet och verifierar SHA-256."""
     with urllib.request.urlopen(EMBED_PYTHON_URL, timeout=60) as response:
         data = response.read()
     digest = hashlib.sha256(data).hexdigest()
@@ -158,7 +158,7 @@ def fetch_embed_python() -> bytes:
 
 
 def prepare_embedded_python(root: Path, embed_zip_bytes: bytes | None = None) -> None:
-    """agy: Skapar python/ med inbäddad Windows-Python och alla beroenden färdiginstallerade."""
+    """Skapar python/ med inbäddad Windows-Python och alla beroenden färdiginstallerade."""
     embed = root / EMBED_DIR
     shutil.rmtree(embed, ignore_errors=True)
     embed.mkdir(parents=True)
@@ -243,7 +243,7 @@ def prepare_embedded_python(root: Path, embed_zip_bytes: bytes | None = None) ->
 
 
 def missing_embedded_packages(requirements: str, names: list[str]) -> list[str]:
-    """agy: Kontrollerar att inbäddad python.exe, ._pth och varje låst paket finns i zip-filen."""
+    """Kontrollerar att inbäddad python.exe, ._pth och varje låst paket finns i zip-filen."""
     missing = []
     if f"{EMBED_DIR}/python.exe" not in names:
         missing.append("python/python.exe")

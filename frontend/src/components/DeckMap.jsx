@@ -3,7 +3,7 @@ import MapAnnotations from './MapAnnotations.jsx'
 import MapBackdrop from './MapBackdrop.jsx'
 import Token from './Token.jsx'
 
-// agy: Slutkartan i bildleken (Presentera i helskärm och Spara som PDF).
+// Slutkartan i bildleken (Presentera i helskärm och Spara som PDF).
 // Återanvänder exakt samma kartbakgrund, taktiska ritningar och markörer som spelet.
 function DeckMap({ block }) {
   const [imageRatio, setImageRatio] = useState(1.25)

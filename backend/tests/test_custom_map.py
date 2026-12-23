@@ -1,11 +1,10 @@
-# agy
 """Tester för uppladdning och visning av egen kartbild (PNG, JPG, WebP) med valfritt rutnät."""
 
 import io
 from pathlib import Path
 
 import pytest
-from PIL import Image
+from PIL import Image, ImageCms, PngImagePlugin
 
 import db
 import roles
@@ -175,3 +174,81 @@ def test_hide_token_requires_hidden_tokens_feature() -> None:
     token_id = gm("GET", f"/api/scenarios/{run['id']}")["tokens"][0]["id"]
     status, _ = request("POST", f"/api/tokens/{token_id}/hide", GM)
     assert status == 409
+
+
+# Metadata i foton: plats och kamera ska inte följa med, eftersom alla som når appen kan hämta
+# kartbilden. Bilder utan metadata sparas orörda.
+
+
+def _photo_with_gps() -> tuple[bytes, bytes]:
+    """En liggande JPEG (40 x 20) med GPS, kameranamn, färgprofil och orientering 6 (vrid 90°)."""
+    icc = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+    image = Image.new("RGB", (40, 20), (200, 10, 10))
+    image.paste((10, 200, 10), (0, 0, 10, 10))  # grön ruta uppe till vänster
+    exif = Image.Exif()
+    exif[0x0112] = 6  # orientering: vrid 90° medurs vid visning
+    exif[0x010F] = "Kameratillverkaren"
+    exif[0x8825] = {1: "N", 2: (59.0, 20.0, 0.0), 3: "E", 4: (18.0, 4.0, 0.0)}
+    buffer = io.BytesIO()
+    image.save(buffer, format="JPEG", exif=exif, icc_profile=icc, quality=90)
+    return buffer.getvalue(), icc
+
+
+def _stored(image_id: str) -> bytes:
+    status, data = raw_request("GET", f"/api/map-images/{image_id}", None)
+    assert status == 200
+    return data
+
+
+@pytest.mark.parametrize("data", [PNG_BYTES, JPG_BYTES, WEBP_BYTES])
+def test_image_without_metadata_is_stored_byte_for_byte(data: bytes) -> None:
+    uploaded = gm("POST", "/api/map-images", data)
+    assert _stored(uploaded["id"]) == data
+    assert uploaded["warning"] is None
+
+
+def test_photo_loses_gps_and_is_turned_upright() -> None:
+    photo, icc = _photo_with_gps()
+    uploaded = gm("POST", "/api/map-images", photo)
+    stored = _stored(uploaded["id"])
+    assert uploaded["mime_type"] == "image/jpeg"
+    assert b"Kameratillverkaren" not in stored
+    with Image.open(io.BytesIO(stored)) as image:
+        assert image.format == "JPEG"
+        assert not image.getexif() and "exif" not in image.info
+        # Rättvänd: bredd och höjd har bytt plats, antalet pixlar är detsamma.
+        assert image.size == (20, 40)
+        # Den gröna rutan ligger nu uppe till höger, som i en bildvisare som följer EXIF.
+        red, green, _ = image.getpixel((15, 5))
+        assert green > 150 and red < 60
+        assert image.info.get("icc_profile") == icc
+
+
+def test_png_with_xmp_loses_it_but_keeps_transparency() -> None:
+    info = PngImagePlugin.PngInfo()
+    info.add_itxt("XML:com.adobe.xmp", "<x:xmpmeta>plats</x:xmpmeta>")
+    buffer = io.BytesIO()
+    Image.new("P", (4, 4), 0).save(buffer, format="PNG", pnginfo=info, transparency=0)
+    stored = _stored(gm("POST", "/api/map-images", buffer.getvalue())["id"])
+    assert b"xmpmeta" not in stored
+    with Image.open(io.BytesIO(stored)) as image:
+        assert image.size == (4, 4)
+        assert image.info.get("transparency") == 0
+
+
+def test_decompression_bomb_gives_400_not_500(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Gränsen sänks bara i testet. Över dubbla gränsen kastar Pillow DecompressionBombError.
+    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 100)
+    buffer = io.BytesIO()
+    Image.new("RGB", (20, 20)).save(buffer, format="PNG")
+    status, body = request("POST", "/api/map-images", GM, buffer.getvalue())
+    assert status == 400
+    assert "för många pixlar" in body["detail"]
+
+
+def test_very_large_image_is_saved_with_a_warning() -> None:
+    buffer = io.BytesIO()
+    Image.new("L", (6100, 10)).save(buffer, format="PNG")
+    uploaded = gm("POST", "/api/map-images", buffer.getvalue())
+    assert uploaded["warning"] == "Bilden är mycket stor och kan bli trög i mobilerna."
+    assert _stored(uploaded["id"]) == buffer.getvalue()

@@ -1,4 +1,4 @@
-import { useEffect } from 'react' // agy
+import { useEffect } from 'react'
 import Feature from './Feature.jsx'
 import SelectField from './SelectField.jsx'
 import TextField from './TextField.jsx'
@@ -16,7 +16,7 @@ function ImproviseEvent({ fields, indicators, onChange }) {
   const steps = indicator ? stepsFor(indicator) : []
   const validDelta = steps.includes(fields.delta) ? fields.delta : (steps.at(-1) ?? null)
 
-  // agy: synka steget om indikatorns värde ändrats medan Ingrip-rutan var stängd
+  // synka steget om indikatorns värde ändrats medan Ingrip-rutan var stängd
   useEffect(() => {
     if (indicator && fields.delta !== validDelta) {
       onChange({ ...fields, delta: validDelta })

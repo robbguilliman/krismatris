@@ -1,4 +1,3 @@
-# agy
 """Tester för Master/Servant-spelledare: sekreterarrollen (scribe)."""
 
 from pathlib import Path

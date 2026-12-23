@@ -2,7 +2,7 @@ import MapBackdrop from './MapBackdrop.jsx'
 import Token from './Token.jsx'
 import { zoneAt } from './zoneAt.js'
 
-// agy: kläm till 0..100 precis som i Map.jsx så klick på ramen inte ger 422
+// kläm till 0..100 precis som i Map.jsx så klick på ramen inte ger 422
 const toPercent = (pixels, size) =>
   Math.min(100, Math.max(0, Math.round((pixels / size) * 1000) / 10))
 

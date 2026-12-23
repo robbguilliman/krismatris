@@ -78,7 +78,7 @@ def require_fields_on(scenario: sqlite3.Row, fields: dict[str, object]) -> None:
 def require_coordination_target(
     actor_ids: set[int], actor_id: int, target_id: int | None
 ) -> None:
-    """agy: Kontrollerar att vald samordningspartner finns i scenariot och är en annan aktör."""
+    """Kontrollerar att vald samordningspartner finns i scenariot och är en annan aktör."""
     if target_id is None:
         return
     if target_id == actor_id:
@@ -88,7 +88,7 @@ def require_coordination_target(
 
 
 def is_mutual_coordination(connection: sqlite3.Connection, action: sqlite3.Row) -> bool:
-    """agy: True när båda aktörerna har valt varandra i samma drag."""
+    """True när båda aktörerna har valt varandra i samma drag."""
     target_id = action["coordinated_with_actor_id"]
     if target_id is None:
         return False

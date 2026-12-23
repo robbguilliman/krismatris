@@ -5,7 +5,6 @@ import StatusLamp from './StatusLamp.jsx'
 function ActorList({ actors, actionsOf, shownId, onPick }) {
   return (
     <section aria-label="Aktörer">
-      {/* agy */}
       <h2 className="mb-1.5 font-mono text-xs font-bold tracking-widest text-muted uppercase">
         Aktörer
       </h2>

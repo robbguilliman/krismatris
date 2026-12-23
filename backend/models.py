@@ -19,7 +19,7 @@ from features import Mode
 from zones import Zone
 
 MIN_ACTORS = 2
-MAX_ACTORS = 6  # agy: stöd för upp till sex aktörer
+MAX_ACTORS = 6  # stöd för upp till sex aktörer
 MAX_TOKEN_LABEL = 40  # tecken
 MAX_INDICATORS = 3
 MAX_CAPABILITIES = 4  # per aktör
@@ -135,11 +135,12 @@ MapOverlay = Literal["none", "blank", "hex"]
 
 
 class MapImage(BaseModel):
-    """agy: En uppladdad egen kartbild (PNG, JPG eller WebP)."""
+    """En uppladdad egen kartbild (PNG, JPG eller WebP)."""
 
     id: str
     url: str
     mime_type: str
+    warning: str | None = None  # mycket stor bild, den sparas ändå
 
 
 class ZoneCreate(BaseModel):
@@ -165,10 +166,10 @@ class ScenarioCreate(BaseModel):
     title: RequiredText
     background: str = ""
     question: str = ""
-    time_scale: str = ""  # agy: valfri tidsram för scenariot
+    time_scale: str = ""  # valfri tidsram för scenariot
     map_template: str | None = None  # None = ingen karta i appen
-    map_image_id: str | None = None  # agy: uppladdad egen kartbild
-    map_overlay: MapOverlay = "none"  # agy: rutnät/hexagonnät ovanpå egen bild
+    map_image_id: str | None = None  # uppladdad egen kartbild
+    map_overlay: MapOverlay = "none"  # rutnät/hexagonnät ovanpå egen bild
     zones: list[ZoneCreate] = []
     mode: Mode = "full"
     actors: list[ActorSetup] = []  # tom = läggs till efteråt
@@ -193,14 +194,14 @@ class Scenario(BaseModel):
     revealed_turn: int  # handlingarna är avslöjade till och med det här draget
     revision: int  # ökar vid varje ändring i scenariot
     map_template: str  # vilken karta som ritas, se MAP_TEMPLATES i zones.py
-    map_image_id: str | None = None  # agy: uppladdad egen kartbild
-    map_overlay: MapOverlay = "none"  # agy: rutnät/hexagonnät ovanpå egen bild
+    map_image_id: str | None = None  # uppladdad egen kartbild
+    map_overlay: MapOverlay = "none"  # rutnät/hexagonnät ovanpå egen bild
     mode: Mode  # vilka funktioner som är på, se features.py
     start_mode: Mode  # dit nollställningen går tillbaka
-    time_scale: str = ""  # agy: valfri grundtidsram för scenariot
-    turn_labels: dict[str, str] = {}  # agy: dragnummer (str) -> kort tidsetikett
-    timer_ends_at: str | None = None  # agy: UTC ISO-tidpunkt när en mjuk timer slutar
-    timer_paused_left: int | None = None  # agy: återstående sekunder när timern är pausad
+    time_scale: str = ""  # valfri grundtidsram för scenariot
+    turn_labels: dict[str, str] = {}  # dragnummer (str) -> kort tidsetikett
+    timer_ends_at: str | None = None  # UTC ISO-tidpunkt när en mjuk timer slutar
+    timer_paused_left: int | None = None  # återstående sekunder när timern är pausad
     template_key: str | None  # None = skapad utan mall
     run_number: int | None
 
@@ -232,7 +233,7 @@ class Template(BaseModel):
     actors: list[ActorLabel]
     map_template: str
     map_name: str | None  # None = mallen saknar karta, eftersom den inte har några markörer
-    map_image_id: str | None = None  # agy: egen kartbild i mallen
+    map_image_id: str | None = None  # egen kartbild i mallen
     map_overlay: MapOverlay = "none"
     zones: list[Zone]  # till bilden av kartan
 
@@ -302,7 +303,7 @@ class ScenarioUpdate(BaseModel):
 
 
 class NextTurnRequest(Override):
-    """agy: Nästa drag kan valfritt ta en kort tidsetikett för det nya draget."""
+    """Nästa drag kan valfritt ta en kort tidsetikett för det nya draget."""
 
     turn_label: Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)] | None = None
 
@@ -494,7 +495,7 @@ class ActionCreate(Override):
     counter_arguments: str = ""
     supporting_fact_ids: list[int] = []  # fakta som argumenten bygger på
     chosen_capability_ids: list[int] = []  # en önskan, spelledaren väljer vid avgörandet
-    coordinated_with_actor_id: int | None = None  # agy: valfri samordningspartner i draget
+    coordinated_with_actor_id: int | None = None  # valfri samordningspartner i draget
 
 
 class ActionUpdate(BaseModel):
@@ -506,7 +507,7 @@ class ActionUpdate(BaseModel):
     counter_arguments: str = ""
     supporting_fact_ids: list[int] = []
     chosen_capability_ids: list[int] = []
-    coordinated_with_actor_id: int | None = None  # agy
+    coordinated_with_actor_id: int | None = None
     narrative: str = ""
 
 
@@ -518,7 +519,7 @@ class Assessment(Override):
     strong_pro: int = Field(default=0, ge=0)
     strong_counter: int = Field(default=0, ge=0)
     capability_ids: list[int] = []
-    coordination_bonus: bool = False  # agy: +1 vid godkänd ömsesidig samordning
+    coordination_bonus: bool = False  # +1 vid godkänd ömsesidig samordning
     gm_adjustment: Literal[-3, -2, -1, 1, 2, 3] | None = None
     decision_reason: Reason | None = None
     # Varför spelledaren ändrade AI:ns förslag. Bara mätdata, visas inte i rapporten.
@@ -557,7 +558,7 @@ class AnnouncedModifier(BaseModel):
     card: int
     capabilities: int
     gm: int
-    coordination: int = 0  # agy: +1 vid godkänd ömsesidig samordning
+    coordination: int = 0  # +1 vid godkänd ömsesidig samordning
     total: int
 
 
@@ -587,8 +588,8 @@ class Action(BaseModel):
     counter_arguments: str
     supporting_fact_ids: list[int]
     chosen_capability_ids: list[int]  # tom om den som frågar inte får se den
-    coordinated_with_actor_id: int | None = None  # agy: None före avslöjande för andra
-    coordination_modifier: int = 0  # agy: +1 vid godkänd ömsesidig samordning
+    coordinated_with_actor_id: int | None = None  # None före avslöjande för andra
+    coordination_modifier: int = 0  # +1 vid godkänd ömsesidig samordning
     # None tills handlingen är avgjord. modifier är summan, begränsad till -3..+3.
     # De tre andra och gm_modifier är delarna före begränsningen.
     modifier: int | None
@@ -649,7 +650,7 @@ class Move(BaseModel):
     to_zone: str
 
 
-# agy: Taktiska ritningar på kartan (pilar, spärrlinjer, områden och kryss).
+# Taktiska ritningar på kartan (pilar, spärrlinjer, områden och kryss).
 MAX_ANNOTATIONS = 15
 MAX_ANNOTATION_LABEL = 24
 AnnotationKind = Literal["arrow", "line", "circle", "cross"]
@@ -949,7 +950,7 @@ class ScenarioDetail(Scenario):
     actions: list[Action]
     tokens: list[Token]
     moves: list[Move]
-    annotations: list[MapAnnotation] = []  # agy: ritningar på kartan
+    annotations: list[MapAnnotation] = []  # ritningar på kartan
     notes: list[GmNote]  # tom för alla utom spelledaren
     insights: list[Insight]
     facts: list[Fact]  # även upphävda
@@ -987,7 +988,7 @@ class Report(BaseModel):
     actors: list[ActorResult]
     turns: list[ReportTurn]
     tokens: list[Token]
-    annotations: list[MapAnnotation] = []  # agy: ritningar på slutkartan
+    annotations: list[MapAnnotation] = []  # ritningar på slutkartan
     zones: list[Zone]
     facts: list[Fact]  # alla, även startläget
     indicators: list[IndicatorResult]
@@ -1036,7 +1037,7 @@ class ChartBlock(BaseModel):
 
 
 class MapBlockActor(BaseModel):
-    """agy: Aktörens id, namn och färg för slutkartan i bildleken."""
+    """Aktörens id, namn och färg för slutkartan i bildleken."""
 
     id: int
     name: str
@@ -1044,7 +1045,7 @@ class MapBlockActor(BaseModel):
 
 
 class MapBlock(BaseModel):
-    """agy: Slutkartan med zoner, synliga markörer och taktiska ritningar."""
+    """Slutkartan med zoner, synliga markörer och taktiska ritningar."""
 
     type: Literal["map"] = "map"
     map_template: str

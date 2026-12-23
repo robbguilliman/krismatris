@@ -3,7 +3,7 @@ import { OUTCOME_GRADES } from './modifier.js'
 // Samma fem nivåer från sämst till bäst för den vågräta skalan efter ett slag.
 const LOW_TO_HIGH = [...OUTCOME_GRADES].reverse()
 
-// agy: Visar de fem utfallsnivåerna i fullt läge.
+// Visar de fem utfallsnivåerna i fullt läge.
 // Skalan ändrar aldrig tärningsslaget eller modifieraren – den används efter slaget för att visa
 // vad som tillförs i sammanfattningen av utfallet.
 // - activeId: visas direkt efter slaget i Outcome, med den aktuella nivån tydligt upplyst.

@@ -1,4 +1,3 @@
-<!-- agy -->
 # Ditt första spel som spelledare
 
 Den här guiden tar dig från nedladdad zip-fil till avslutad genomgång. Du behöver varken teknisk vana eller tidigare erfarenhet av matrisspel.

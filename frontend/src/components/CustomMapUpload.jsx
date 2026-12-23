@@ -9,7 +9,7 @@ const OVERLAYS = [
   { id: 'none', name: 'Fri karta (inget rutnät)', hint: 'Bara bilden. Markörer placeras helt fritt.' },
 ]
 
-// agy: Uppladdning och förhandsvisning av egen kartbild (PNG, JPG eller WebP, max 5 MB) med val
+// Uppladdning och förhandsvisning av egen kartbild (PNG, JPG eller WebP, max 5 MB) med val
 // av rutnät/hexagonnät ovanpå. Används både i Nytt scenario (steg 2) och under Inställningar i spelet.
 function CustomMapUpload({
   imageId,
@@ -21,6 +21,7 @@ function CustomMapUpload({
 }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  const [warning, setWarning] = useState(null)
   const fileRef = useRef(null)
 
   async function handleFile(event) {
@@ -28,9 +29,11 @@ function CustomMapUpload({
     event.target.value = ''
     if (!file) return
     setError(null)
+    setWarning(null)
     setBusy(true)
     try {
       const saved = await uploadMapImage(file)
+      setWarning(saved.warning ?? null)
       await onChange({ mapImageId: saved.id, mapOverlay: overlay })
     } catch (err) {
       setError(err.message)
@@ -55,7 +58,7 @@ function CustomMapUpload({
         <p className="font-mono text-sm font-bold text-accent">Egen kartbild</p>
         <p className="text-sm text-muted">
           Välj en PNG-, JPG- eller WebP-bild (högst 5 MB), till exempel en skärmdump av en karta,
-          ett sjökort eller en planritning. SVG tillåts inte.
+          ett sjökort eller en planritning. SVG tillåts inte. Plats och kamera i foton tas bort.
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <input
@@ -84,6 +87,7 @@ function CustomMapUpload({
             {error}
           </p>
         )}
+        {warning && !error && <p className="text-sm text-amber-300">{warning}</p>}
       </div>
 
       <fieldset>

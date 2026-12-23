@@ -74,7 +74,7 @@ INTERVENTION_NAMES = {
     "läge": "Byte av läge",
 }
 GOAL_RESULTS = {"uppnått": "Uppnått", "delvis": "Delvis uppnått", "inte": "Inte uppnått"}
-# agy: Fem nivåer i fullt läge, se outcome_grade i game_logic.py.
+# Fem nivåer i fullt läge, se outcome_grade i game_logic.py.
 GRADE_NAMES = {
     "strong_success": "Klar framgång",
     "success": "Lyckad",
@@ -253,7 +253,7 @@ def action_note(action: Action, actor: ActorResult, report: Report) -> str:
 
 
 def map_slides(report: Report) -> list[Slide]:
-    """agy: Slutkartan med synliga markörer och taktiska ritningar. Tom när spelet körs utan karta."""
+    """Slutkartan med synliga markörer och taktiska ritningar. Tom när spelet körs utan karta."""
     if not report.tokens and not report.annotations:
         return []
     scenario = report.scenario

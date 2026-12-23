@@ -313,6 +313,13 @@ vilande tills någon behöver det.
 - **Inbyggda mallar** läses in från `backend/scenarios/` vid varje start, så en ändring i databasen skrivs över.
 - **Egna mallar** sparas av `save_template`. Den skriver aldrig över en mall: samma titel ger en ny nyckel med ett nummer.
   En egen mall får inte heta som en inbyggd (`require_own_title`, 409), och det prövas redan i förhandsvisningen.
+- **Redigera** (bara egna mallar) öppnar mallen i Nytt scenario med `editing` i utkastet och sparar med
+  `PUT /api/templates/{key}` (`update_template`). Samma kontroller som en import, nyckeln behålls och startade omgångar
+  ändras inte. Inbyggda mallar ger 400.
+- **Paket → utkast → paket ska vara utan förlust.** `fromPackage` sparar zonernas ordning (`zoneOrder`) och markörernas
+  platser (`at`, gäller så länge kartan och zonen är desamma), så att en mall som öppnas och sparas utan ändringar blir
+  likadan. `test_draft_roundtrip.py` kör alla inbyggda mallar genom `setupDraft.js` i Node och jämför. Nytt fält i
+  ScenarioPackage: lägg det i både `fromPackage` och `toPackage`, annars faller testet.
 - **Nyckeln (`key`)** binder mallen till sina omgångar och till statistiken om AI-rådgivaren. Den ska vara densamma även om
   titeln ändras.
 - **En omgång är en kopia.** Det som händer med mallen efteråt påverkar den inte.
@@ -330,7 +337,7 @@ Komponenterna ligger i `frontend/src/components/`, sidorna i `frontend/src/pages
 | Del | Router | Frontend |
 |---|---|---|
 | Scenario, drag, rapport | `scenarios.py` | `ScenarioView`, `StepPath`, `InputModeToggle` (`inputMode.js`), `DecisionTimer`, `TurnTimeEditor`, `ActorList`, `ToolList`, `ToolDialog`, `SituationSummary`, `TurnSummary`, `GmMenu`, `Report`, `TurnStepper` |
-| Mallar, omgångar | `templates.py` | `TemplateCard` (inkl. *Anpassa som eget scenario* via `fromPackage` i `setupDraft.js`), `PlayIntro`, `ScenarioCard` |
+| Mallar, omgångar | `templates.py` | `TemplateCard` (*Anpassa som eget scenario* och *Redigera* via `fromPackage` i `setupDraft.js`), `PlayIntro`, `ScenarioCard` |
 | Import, export och säkerhetskopia | `packages.py`, `package_map.py`, `run_backup.py` | `ImportScenario`, `ImportReview`, `ScenarioReview` och `MaterialReview` (delas med Nytt scenario), `ImportChecklist`, `AiInstruction`, `ExportScenario`, `BackupRun`, `RestoreBackup` |
 | Nytt scenario | `scenarios.py` | `NewScenario`, `SetupActors`, `SetupDetails` (med `DetailRows`), `SetupReview`, `SavedTemplate` |
 | AI-hjälp i Nytt scenario | `ai.py` (med `scenario_ai.py`) | `SetupAi`, `AiButtons`, `DetailsPlan` |

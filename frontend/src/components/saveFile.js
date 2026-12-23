@@ -9,6 +9,6 @@ export function saveFile(name, content, type) {
   link.href = url
   link.download = name
   link.click()
-  // agy: dröj lite innan URL:en frigörs så Firefox alltid hinner starta nedladdningen
+  // dröj lite innan URL:en frigörs så Firefox alltid hinner starta nedladdningen
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

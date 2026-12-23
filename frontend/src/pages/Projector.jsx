@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react' // agy: useState/useRef för förstorad karta
+import { useEffect, useRef, useState } from 'react' // useState/useRef för förstorad karta
 import { getProjectorScenario } from '../api.js'
-import Button from '../components/Button.jsx' // agy
-import DecisionTimer from '../components/DecisionTimer.jsx' // agy: mjuk beslutstimer
+import Button from '../components/Button.jsx'
+import DecisionTimer from '../components/DecisionTimer.jsx' // mjuk beslutstimer
 import EventCard from '../components/EventCard.jsx'
 import FactList from '../components/FactList.jsx'
 import Feature from '../components/Feature.jsx'
@@ -33,8 +33,8 @@ import { usePolledScenario } from '../usePolledScenario.js'
 // Det gemensamma läget för den delade skärmen. Bara läsning: spelledaren styr allt i sin vy.
 function Projector({ scenarioId }) {
   const { scenario, news, error, gone } = usePolledScenario(scenarioId, getProjectorScenario)
-  const [bigMap, setBigMap] = useState(false) // agy: förstorad karta i helskärm på projektorn
-  const [imageRatio, setImageRatio] = useState(1.25) // agy: egen kartbilds bredd/höjd-förhållande
+  const [bigMap, setBigMap] = useState(false) // förstorad karta i helskärm på projektorn
+  const [imageRatio, setImageRatio] = useState(1.25) // egen kartbilds bredd/höjd-förhållande
   const closeBigMapRef = useRef(null)
   useRoomSound(scenario, PROJECTOR)
 
@@ -67,7 +67,7 @@ function Projector({ scenarioId }) {
     }
   }, [scenarioId])
 
-  // agy: stäng förstorad karta med Escape och flytta fokus in i dialogen
+  // stäng förstorad karta med Escape och flytta fokus in i dialogen
   useEffect(() => {
     if (!bigMap) return
     closeBigMapRef.current?.focus()
@@ -138,7 +138,7 @@ function Projector({ scenarioId }) {
             ))}
             {hasMap && (
               <section>
-                {/* agy: Förstora-knapp bredvid rubriken för tydlig kartvisning på projektorn */}
+                {/* Förstora-knapp bredvid rubriken för tydlig kartvisning på projektorn */}
                 <div className="mb-4 flex items-center gap-3">
                   <h2 className="flex flex-1 items-center gap-3 font-mono text-xl font-bold tracking-widest uppercase">
                     <span className="h-5 w-1.5 bg-accent" />
@@ -239,7 +239,7 @@ function Projector({ scenarioId }) {
           />
         </Feature>
         <ProjectorSound />
-        {/* agy: förstorad karta över projektorskärmen, stängs med Förminska, klick utanför eller Esc */}
+        {/* förstorad karta över projektorskärmen, stängs med Förminska, klick utanför eller Esc */}
         {hasMap && bigMap && (
           <div
             role="dialog"

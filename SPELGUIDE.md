@@ -112,6 +112,14 @@ Klicka på ett kort för att öppna det. Där väljer ni läge och startar — e
 om ni vill utgå från mallen, byta orts- eller aktörsnamn och lägga in er egen organisations kontext direkt i
 femstegsguiden.
 
+**Ändra en egen mall:** egna mallar har knappen **Redigera**. Mallen öppnas i samma fem steg med allt ifyllt. I sista
+steget sparar **Spara ändringarna** över mallen, och **Spara som ny mall** behåller originalet. Bara nya omgångar får
+ändringarna. Omgångar som redan är startade ändras inte, och de hör fortfarande till mallen även om ni byter titel. Starta
+ett nytt spel från mallkortet när ändringarna är sparade. Inbyggda mallar går inte att ändra, men Anpassa ger en egen kopia
+som ni sedan kan redigera.
+
+![Ett öppet kort för en egen mall med knapparna Redigera, Anpassa som eget scenario, Exportera mall och Ta bort mall](screenshots/egen-mall.png)
+
 Börja med **Stormen över Västerö** (intro i grundläge). Övriga mallar täcker allt från kortare övningar (**Systemfelet**,
 **Mörkt i Kvarnstad**, **Oljan vid Klippevik**) till större scenarier gjorda för fullt läge (**Låsta system i Almvik**,
 **Brus före beslutet**, **Tystnad i nätet** och **Spänning vid Norrvallsgränsen**).
@@ -130,7 +138,7 @@ Börja med **Stormen över Västerö** (intro i grundläge). Övriga mallar täc
 | Steg | Vad ni fyller i |
 |---|---|
 | 1 Scenario | Titel, bakgrund, analysfråga och valfri tidsram (t.ex. hur långt ett drag är). Bara titeln krävs |
-| 2 Karta | Välj en av de sju inbyggda kartorna (och namnge zonerna), ladda upp en **egen kartbild** (PNG, JPG eller WebP, max 5 MB, med rutnät A1–H6, hexagonnät A1–H6 eller fri yta), eller välj ingen karta |
+| 2 Karta | Välj en av de sju inbyggda kartorna (och namnge zonerna), ladda upp en **egen kartbild** (PNG, JPG eller WebP, max 5 MB, med rutnät A1–H6, hexagonnät A1–H6 eller fri yta), eller välj ingen karta. Plats och kamera i ett foto tas bort. Är bilden längre än 6000 px på någon led varnar appen för att den kan bli trög i mobilerna, men sparar den ändå |
 | 3 Aktörer | Två till sex aktörer med mål, dolda mål och förmågekort |
 | 4 Detaljer | Händelsekort, indikatorer, startfakta, markörer och underlag till AI-rådgivaren. Allt är valfritt |
 | 5 Granska och starta | Läs igenom allt och välj läge. Klicka **Starta spelet**, eller **Spara som mall** för att kunna spela flera gånger |

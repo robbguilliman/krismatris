@@ -41,7 +41,7 @@ def get_deck(scenario_id: int, include: Include = "data") -> Deck:
 
 
 def load_map_images(deck: Deck) -> dict[str, bytes]:
-    """agy: Hämtar eventuella egna kartbilder som behövs för PowerPoint-exporten."""
+    """Hämtar eventuella egna kartbilder som behövs för PowerPoint-exporten."""
     ids = {
         block.map_image_id
         for slide in deck.slides

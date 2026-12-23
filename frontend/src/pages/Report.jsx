@@ -84,7 +84,7 @@ function Report({ scenarioId }) {
   // Ett drag kan ha insikter utan att något annat har hänt.
   const playedTurns = turns.filter(
     ({ actions, cards, events, moves }) =>
-      actions.length + cards.length + events.length + moves.length > 0, // agy
+      actions.length + cards.length + events.length + moves.length > 0,
   )
 
   return (

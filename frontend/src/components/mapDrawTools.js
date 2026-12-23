@@ -1,4 +1,4 @@
-// agy: Verktyg, färger och maxgräns för taktisk kartritning.
+// Verktyg, färger och maxgräns för taktisk kartritning.
 
 export const DRAW_TOOLS = [
   { id: 'arrow', label: 'Pil', hint: 'Dra från start till mål på kartan.' },

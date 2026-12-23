@@ -191,7 +191,7 @@ def fetch_moves(connection: sqlite3.Connection, scenario_id: int) -> list[sqlite
 
 
 def fetch_annotations(connection: sqlite3.Connection, scenario_id: int) -> list[MapAnnotation]:
-    """agy: Hämtar alla kartritningar i omgången i ritordning."""
+    """Hämtar alla kartritningar i omgången i ritordning."""
     rows = connection.execute(
         "SELECT * FROM map_annotations WHERE scenario_id = ? ORDER BY id", (scenario_id,)
     ).fetchall()
@@ -199,7 +199,7 @@ def fetch_annotations(connection: sqlite3.Connection, scenario_id: int) -> list[
 
 
 def fetch_annotation(connection: sqlite3.Connection, annotation_id: int) -> sqlite3.Row:
-    """agy: Hämtar en kartritning, eller svarar 404 om den inte finns."""
+    """Hämtar en kartritning, eller svarar 404 om den inte finns."""
     row = connection.execute(
         "SELECT * FROM map_annotations WHERE id = ?", (annotation_id,)
     ).fetchone()

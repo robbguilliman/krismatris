@@ -277,7 +277,7 @@ def test_a_chosen_map_and_own_zones_are_kept(monkeypatch: pytest.MonkeyPatch) ->
 def test_untouched_zone_does_not_duplicate_an_own_zone_name(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """agy: om spelledaren ger en zon samma namn som en annan zons standardnamn får ingen dubblett skapas."""
+    """om spelledaren ger en zon samma namn som en annan zons standardnamn får ingen dubblett skapas."""
     ai_answer = MapAnswer(
         map="kust",
         reason="",

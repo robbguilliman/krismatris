@@ -1,4 +1,3 @@
-// agy
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import GuideContent from './GuideContent.jsx'

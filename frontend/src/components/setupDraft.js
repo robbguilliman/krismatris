@@ -1,7 +1,7 @@
 // Utkastet till ett nytt scenario. Det finns bara i webbläsaren tills spelet startas.
 
 export const MIN_ACTORS = 2
-export const MAX_ACTORS = 6 // agy: upp till sex aktörer
+export const MAX_ACTORS = 6 // upp till sex aktörer
 export const MAX_CAPABILITIES = 4 // samma gräns som i backend
 const MIN_ZONES = 3 // samma gräns som i backend
 
@@ -11,7 +11,7 @@ export const ACTOR_COLORS = ['#3b82f6', '#eab308', '#22c55e', '#ef4444', '#a855f
 export const MAX_CARDS = 15
 export const MAX_INDICATORS = 3
 export const MAX_FACTS = 6
-export const MAX_OWN_TOKENS = 14 // agy: med en automatisk per aktör (högst 6) blir det högst 20, som i backend
+export const MAX_OWN_TOKENS = 14 // med en automatisk per aktör (högst 6) blir det högst 20, som i backend
 
 export const SETUP_STEPS = ['Scenario', 'Karta', 'Aktörer', 'Detaljer', 'Granska och starta']
 
@@ -45,11 +45,11 @@ export const newDraft = () => ({
   title: '',
   background: '',
   question: '',
-  timeScale: '', // agy: valfri grundtidsram för scenariot
+  timeScale: '', // valfri grundtidsram för scenariot
   map: null, // kartmallen från backend, null = ingen karta i appen
-  customMap: false, // agy: true när spelledaren valt Egen kartbild
-  mapImageId: null, // agy: id från POST /api/map-images
-  mapOverlay: 'blank', // agy: 'blank' (rutnät), 'hex' (hexagonnät) eller 'none' (fri karta)
+  customMap: false, // true när spelledaren valt Egen kartbild
+  mapImageId: null, // id från POST /api/map-images
+  mapOverlay: 'blank', // 'blank' (rutnät), 'hex' (hexagonnät) eller 'none' (fri karta)
   mapChosen: false, // false = inget aktivt val, så AI:n får föreslå
   mapByAi: false, // AI:n valde kartan, så då får den välja en annan när den gör om
   zones: [], // { slot, place, name, supports }, se ZoneFields
@@ -60,6 +60,8 @@ export const newDraft = () => ({
   indicators: [], // se newIndicator
   facts: [], // texter
   tokens: [], // se newToken. En aktör utan egen markör får en, se placeTokens
+  zoneOrder: [], // zonernas ordning i mallen som redigeras, så att den sparas likadant. Tom = kartans ordning
+  editing: null, // { key, title } för den egna mall som redigeras, null = ett nytt scenario
   aiBackground: '',
   aiCriteria: '',
 })
@@ -104,6 +106,16 @@ export function startZone(actor, index, zones) {
 
 const round = (value) => Math.round(value * 10) / 10
 
+// Vilken karta markörernas sparade platser gäller. Byts kartan räknas platserna ut på nytt.
+export const mapKeyOf = (draft) =>
+  draft.customMap && draft.mapImageId
+    ? `egen:${draft.mapImageId}:${draft.mapOverlay}`
+    : (draft.map?.id ?? null)
+
+// En markör från en mall har kvar sin plats (at) så länge kartan och zonen är desamma.
+const keptPlace = (token, key, slot) =>
+  token.at && token.at.map === key && token.at.slot === slot ? token.at : null
+
 // Aktörerna som inte har en egen markör i steg 4. De får en med sitt namn.
 export const actorsWithoutToken = (draft) =>
   chosenActors(draft).filter((_, index) => !draft.tokens.some((token) => token.actor === index))
@@ -122,19 +134,37 @@ export function tokenSlot(token, draft) {
 export function placeTokens(draft) {
   const zones = usedZones(draft)
   const actors = chosenActors(draft)
+  const key = mapKeyOf(draft)
+  const isOwn = (token) => token.label.trim() && (token.actor ?? 0) < actors.length
   if (draft.customMap && draft.mapImageId && draft.mapOverlay === 'none') {
-    return actors.map((actor, index) => ({
-      label: actor.name.trim().slice(0, 40),
-      actor: index,
-      zone: null,
-      x: round(18 + index * 12),
-      y: index % 2 === 0 ? 32 : 64,
-      confirmed: true,
-    }))
+    // Utan rutnät finns inga zoner. Markörer från en mall står kvar där de stod.
+    const own = draft.tokens.filter(isOwn).map((token, index) => {
+      const kept = keptPlace(token, key, null)
+      return {
+        label: token.label,
+        actor: token.actor,
+        zone: null,
+        x: kept ? kept.x : round(18 + (index % 7) * 12),
+        y: kept ? kept.y : index % 2 === 0 ? 32 : 64,
+        confirmed: token.confirmed,
+      }
+    })
+    const automatic = actorsWithoutToken(draft).map((actor) => {
+      const index = actors.indexOf(actor)
+      return {
+        label: actor.name.trim().slice(0, 40),
+        actor: index,
+        zone: null,
+        x: round(18 + index * 12),
+        y: index % 2 === 0 ? 32 : 64,
+        confirmed: true,
+      }
+    })
+    return [...own, ...automatic]
   }
   if (zones.length === 0) return []
   const own = draft.tokens
-    .filter((token) => token.label.trim() && (token.actor ?? 0) < actors.length)
+    .filter(isOwn)
     .map((token) => ({ ...token, slot: tokenSlot(token, draft) }))
   const automatic = actorsWithoutToken(draft).map((actor) => {
     const index = actors.indexOf(actor)
@@ -150,6 +180,8 @@ export function placeTokens(draft) {
     const isBeside = (other) => other.slot === token.slot
     const before = tokens.slice(0, index).filter(isBeside).length
     const zone = zones.find(({ slot }) => slot === token.slot)
+    const kept = keptPlace(token, key, token.slot)
+    if (kept) return { ...token, zone: zone?.name ?? null, x: kept.x, y: kept.y }
     // Utanför zonerna står de i kartans vänstra kant, som i package_text.py.
     if (!zone) return { ...token, zone: null, x: 5, y: 93 - 8 * (before % 11) }
     const together = tokens.filter(isBeside).length
@@ -223,7 +255,7 @@ export function problemIn(step, draft) {
   if (twice) return `Två aktörer heter ${twice}. Byt namn på den ena`
   const cardless = actors.find((actor) => actor.capabilities.some((card) => !card.name.trim()))
   if (cardless) return `Ett förmågekort hos ${cardless.name.trim()} behöver ett namn`
-  // agy: kontrollera antal gånger för bonuskort så att steg 4 och 5 inte öppnas med ogiltigt antal
+  // kontrollera antal gånger för bonuskort så att steg 4 och 5 inte öppnas med ogiltigt antal
   for (const actor of actors) {
     const bad = actor.capabilities.find((card) => {
       if (card.kind !== 'bonus') return false
@@ -247,6 +279,15 @@ export const toCapability = (card) => ({
   uses: card.kind === 'bonus' ? Number(card.uses) : null,
 })
 
+// Zonerna i mallens ordning, och nya zoner sist i kartans ordning.
+function inOrder(zones, order) {
+  const rank = (zone) => {
+    const index = order.indexOf(zone.slot)
+    return index < 0 ? order.length : index
+  }
+  return [...zones].sort((a, b) => rank(a) - rank(b)) // sort är stabil, så kartans ordning står kvar
+}
+
 // Hela scenariot i samma format som ScenarioPackage i backend. Det används både när spelet startar
 // och när det sparas som mall, så att båda alltid får med allt.
 export function toPackage(draft) {
@@ -265,7 +306,11 @@ export function toPackage(draft) {
     zones:
       hasCustom || draft.map?.fixed
         ? []
-        : usedZones(draft).map(({ slot, name, supports }) => ({ slot, name, supports })),
+        : inOrder(usedZones(draft), draft.zoneOrder ?? []).map(({ slot, name, supports }) => ({
+            slot,
+            name,
+            supports,
+          })),
     actors: chosenActors(draft).map(({ name, goal, secret_goal, color, capabilities }) => ({
       name,
       goal,
@@ -308,14 +353,16 @@ export function stepOfError(message) {
 }
 
 // Gör om ett befintligt scenariopaket (t.ex. en inbyggd eller egen mall) till ett redigerbart
-// utkast för 5-stegsguiden Nytt scenario.
-export function fromPackage(pkg, maps, { copyTitle = false } = {}) {
+// utkast för 5-stegsguiden Nytt scenario. Med keepTitle (Redigera) behålls titeln, annars får
+// kopian ett tillägg. Sparas utkastet utan ändringar blir paketet likadant, se test_draft_roundtrip.py.
+export function fromPackage(pkg, maps, { copyTitle = false, keepTitle = false } = {}) {
   const base = newDraft()
   const rawTitle = (pkg.title ?? '').trim()
   const suffix = copyTitle ? ' (egen)' : ' (kopia)'
-  const title = rawTitle.endsWith(suffix)
-    ? rawTitle
-    : `${rawTitle.slice(0, 120 - suffix.length).trimEnd()}${suffix}`
+  const title =
+    keepTitle || rawTitle.endsWith(suffix)
+      ? rawTitle
+      : `${rawTitle.slice(0, 120 - suffix.length).trimEnd()}${suffix}`
 
   const customMap = Boolean(pkg.map_image_id)
   const mapOverlay = customMap ? (pkg.map_overlay ?? 'blank') : 'blank'
@@ -324,7 +371,10 @@ export function fromPackage(pkg, maps, { copyTitle = false } = {}) {
       ? null
       : mapOverlay
     : (pkg.map_template ?? null)
-  const map = mapId ? (maps.find((option) => option.id === mapId) ?? null) : null
+  const found = mapId ? (maps.find((option) => option.id === mapId) ?? null) : null
+  // En karta med namngivna zoner men inga zoner i mallen betyder ingen karta.
+  const map = found && !customMap && !found.fixed && !(pkg.zones ?? []).length ? null : found
+  const mapKey = customMap ? `egen:${pkg.map_image_id}:${mapOverlay}` : (map?.id ?? null)
 
   const bySlot = new Map((pkg.zones ?? []).map((zone) => [zone.slot, zone]))
   const zones =
@@ -357,6 +407,13 @@ export function fromPackage(pkg, maps, { copyTitle = false } = {}) {
     slot: token.zone ? (zoneSlotByName.get(token.zone) ?? null) : null,
     confirmed: token.confirmed ?? true,
   }))
+  // Platsen i mallen följer med, så att markören står kvar där den stod (se placeTokens).
+  tokens.forEach((token, index) => {
+    const { x, y } = pkg.tokens[index]
+    if (typeof x === 'number' && typeof y === 'number') {
+      token.at = { map: mapKey, slot: token.slot, x, y }
+    }
+  })
 
   const actors = ACTOR_COLORS.map((fallbackColor, index) => {
     const src = sourceActors[index]
@@ -392,6 +449,7 @@ export function fromPackage(pkg, maps, { copyTitle = false } = {}) {
     mapChosen: true,
     mapByAi: false,
     zones,
+    zoneOrder: (pkg.zones ?? []).map((zone) => zone.slot),
     actorCount: sourceActors.length >= MIN_ACTORS ? sourceActors.length : null,
     actors,
     cards: (pkg.event_cards ?? []).slice(0, MAX_CARDS).map((card) => ({

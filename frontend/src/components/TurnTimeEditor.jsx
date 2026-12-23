@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Button from './Button.jsx'
 
-// agy: Valfri tidsetikett för det aktuella draget och grundtidsram i Steg 1 (Läget).
+// Valfri tidsetikett för det aktuella draget och grundtidsram i Steg 1 (Läget).
 // Lämnas fältet tomt syns inget extra i sidhuvudet, på projektorn eller i efterhandsanalysen.
 function TurnTimeEditor({ scenario, onSave }) {
   const currentLabel = scenario.turn_labels?.[String(scenario.current_turn)] ?? ''

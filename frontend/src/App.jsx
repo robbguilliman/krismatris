@@ -7,7 +7,7 @@ import GmCodeDialog from './components/GmCodeDialog.jsx'
 import OverrideDialog from './components/OverrideDialog.jsx'
 import SoundToggle from './components/SoundToggle.jsx'
 
-const FirstGame = lazy(() => import('./pages/FirstGame.jsx')) // agy
+const FirstGame = lazy(() => import('./pages/FirstGame.jsx'))
 const NewScenario = lazy(() => import('./pages/NewScenario.jsx'))
 const Player = lazy(() => import('./pages/Player.jsx'))
 const Presentation = lazy(() => import('./pages/Presentation.jsx'))
@@ -109,14 +109,14 @@ function App() {
   }
 
   const setup = hash.match(/^#\/nytt(?:\/([1-5]))?$/)
-  const firstGame = hash === '#/forsta-spelet' // agy
+  const firstGame = hash === '#/forsta-spelet'
 
   // Spelledarvyn fyller hela skärmen på en dator och har ett eget sidhuvud. Ljudet ligger under
   // Inställningar.
   const inGame = scenarioId && !subpage
 
   let page = <ScenarioList />
-  if (firstGame) page = <FirstGame /> // agy
+  if (firstGame) page = <FirstGame />
   else if (setup) page = <NewScenario wantedStep={Number(setup[1] ?? 1)} />
   else if (include)
     page = <Presentation key={scenarioId} scenarioId={scenarioId} include={include} />

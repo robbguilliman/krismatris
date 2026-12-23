@@ -377,3 +377,54 @@ def test_all_built_in_scenarios_are_balanced_and_complete() -> None:
                 dist = math.hypot((token.x - ox) * 10, (token.y - oy) * 8)
                 assert dist >= 70, (path.name, token.label, olabel, round(dist, 1))
             coords.append((token.x, token.y, token.label))
+
+
+def test_an_own_template_can_be_changed_without_touching_its_runs() -> None:
+    own = gm("POST", IMPORT, OWN_TEXT)["key"]
+    old_run = gm("POST", f"/api/templates/{own}/start")
+    changed = OWN_TEXT.replace("Strejk på Åsö", "Strejken").replace("Namn: Chefen", "Namn: Ledningen")
+    template = gm("PUT", f"/api/templates/{own}", changed)
+    # Nyckeln behålls, så omgångarna hör fortfarande till mallen.
+    assert (template["key"], template["title"]) == (own, "Strejken")
+    assert [a["name"] for a in gm("GET", f"/api/scenarios/{old_run['id']}")["actors"]] == [
+        "Facket",
+        "Chefen",
+    ]
+    new_run = gm("POST", f"/api/templates/{own}/start")
+    assert [a["name"] for a in gm("GET", f"/api/scenarios/{new_run['id']}")["actors"]] == [
+        "Facket",
+        "Ledningen",
+    ]
+    assert {run["template_key"] for run in gm("GET", "/api/scenarios")} == {own}
+
+
+def test_a_template_saved_unchanged_stays_exactly_the_same() -> None:
+    own = gm("POST", IMPORT, db.read_example() | {"title": "Egen"})["key"]
+    before = stored_package(own)
+    gm("PUT", f"/api/templates/{own}", gm("GET", f"/api/templates/{own}/package"))
+    assert stored_package(own) == before
+
+
+def test_changing_a_template_is_checked_like_an_import() -> None:
+    own = gm("POST", IMPORT, OWN_TEXT)["key"]
+    before = stored_package(own)
+    for body, status in [
+        ("", 422),
+        ("TITEL\nUtan aktörer\n", 422),
+        (OWN_TEXT.replace("Strejk på Åsö", TITLE), 409),
+    ]:
+        answer = request("PUT", f"/api/templates/{own}", GM, body)
+        assert answer[0] == status, answer
+    assert stored_package(own) == before
+
+
+def test_built_in_templates_cannot_be_changed() -> None:
+    before = stored_package("vastero")
+    status, answer = request("PUT", "/api/templates/vastero", GM, OWN_TEXT)
+    assert status == 400 and "Anpassa som eget scenario" in answer["detail"]
+    assert stored_package("vastero") == before
+    assert request("PUT", "/api/templates/finns-inte", GM, OWN_TEXT)[0] == 404
+    own = gm("POST", IMPORT, OWN_TEXT)["key"]
+    start_full()  # så att det finns en spelarkod att prova med
+    for code in (None, player_codes()[0]):
+        assert request("PUT", f"/api/templates/{own}", code, OWN_TEXT)[0] == 403
