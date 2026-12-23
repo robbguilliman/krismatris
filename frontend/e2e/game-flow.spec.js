@@ -70,6 +70,13 @@ test('fullt flöde med spelledare, spelare, lagmedlem (läsvy), sekreterare, pro
       'aria-pressed',
       'true',
     )
+    // Sekreteraren kan förstora kartan och rita på den.
+    await scribePage.getByRole('button', { name: 'Förstora' }).click()
+    await expect(scribePage.getByRole('button', { name: 'Förminska' })).toBeVisible()
+    await scribePage.getByRole('button', { name: 'Rita' }).click()
+    await expect(scribePage.getByRole('group', { name: 'Ritverktyg' })).toBeVisible()
+    await scribePage.getByRole('button', { name: 'Klar' }).click()
+    await scribePage.getByRole('button', { name: 'Förminska' }).click()
 
     await projectorPage.goto(`/#/scenarios/${scenarioId}/projektor`)
     await expect(projectorPage.getByText(/DRAG 1/)).toBeVisible()
@@ -155,6 +162,20 @@ test('fullt flöde med spelledare, spelare, lagmedlem (läsvy), sekreterare, pro
         data: { narrative: `Utfall sparat för handling ${action.id}.` },
       })
     }
+
+    // Sekreteraren flyttar en markör från ett handlingskort. Flytten hör till handlingen i loggen.
+    await scribePage.getByRole('button', { name: 'Draget & karta' }).click()
+    await scribePage.getByRole('button', { name: 'Flytta markör' }).first().click()
+    const pickToken = scribePage.getByText('Vilken markör ska flyttas?')
+    if (await pickToken.isVisible()) {
+      await pickToken.locator('..').getByRole('button').first().click()
+    }
+    await expect(scribePage.getByRole('button', { name: 'Avbryt flytten' })).toBeVisible()
+    await scribePage.locator('[class*="@container"]').first().click({ position: { x: 12, y: 12 } })
+    await expect(scribePage.getByRole('button', { name: 'Avbryt flytten' })).toHaveCount(0)
+    const afterMove = await apiJson(request, 'GET', `/api/scenarios/${scenarioId}`)
+    expect(afterMove.moves.length).toBeGreaterThan(0)
+    expect(afterMove.moves.at(-1).action_id).not.toBeNull()
 
     // Spelledaren går till Klart och avslutar spelet.
     await expect(gmPage.getByText('Alla handlingar är avgjorda.')).toBeVisible()

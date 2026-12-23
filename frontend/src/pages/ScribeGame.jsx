@@ -78,6 +78,7 @@ function ScribeGame({ scenarioId }) {
   const [activeActorId, setActiveActorId] = useState(null)
   const [selection, setSelection] = useState(null)
   const [drawing, setDrawing] = useState(false)
+  const [bigMap, setBigMap] = useState(false)
   const [actionError, setActionError] = useState(null)
   const [report, setReport] = useState(null)
   const [inputMode, setInputMode] = useInputMode(scenarioId)
@@ -216,7 +217,11 @@ function ScribeGame({ scenarioId }) {
 
           <div
             className={`grid items-start gap-6 ${
-              scenario.has_map ? 'lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : ''
+              !scenario.has_map
+                ? ''
+                : bigMap
+                  ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]'
+                  : 'lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'
             }`}
           >
             <div className="space-y-4">
@@ -280,7 +285,29 @@ function ScribeGame({ scenarioId }) {
 
             {scenario.has_map && (
               <section className="space-y-3">
-                <SectionTitle>Karta</SectionTitle>
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="font-mono font-bold">Karta</h2>
+                  <div className="flex items-center gap-2">
+                    {!drawing && (
+                      <Button
+                        secondary
+                        type="button"
+                        onClick={() => {
+                          setDrawing(true)
+                          setSelection(null)
+                          setBigMap(true)
+                        }}
+                      >
+                        Rita
+                      </Button>
+                    )}
+                    <div className="max-lg:hidden">
+                      <Button secondary type="button" onClick={() => setBigMap(!bigMap)}>
+                        {bigMap ? 'Förminska' : 'Förstora'}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
                 <Map
                   tokens={scenario.tokens}
                   annotations={scenario.annotations}
@@ -293,12 +320,14 @@ function ScribeGame({ scenarioId }) {
                   neutralOpen={neutralOpen}
                   selection={selection}
                   onSelect={setSelection}
-                  onMoveToken={(tokenId, position) =>
-                    run(async () => {
-                      await moveScribeToken(tokenId, position)
+                  onMoveToken={(tokenId, position) => {
+                    // Flytten från ett handlingskort hör till den handlingen i loggen.
+                    const actionId = selection?.tokenId === tokenId ? selection.actionId : null
+                    return run(async () => {
+                      await moveScribeToken(tokenId, { ...position, action_id: actionId })
                       setSelection(null)
                     })
-                  }
+                  }}
                   onConfirmToken={(tokenId, confirmed) =>
                     run(() => (confirmed ? confirmScribeToken(tokenId) : hideScribeToken(tokenId)))
                   }
