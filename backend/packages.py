@@ -124,13 +124,13 @@ class ScenarioPackage(PackagePart):
     title: required(120)
     background: text(5_000) = ""
     question: text(500) = ""
-    time_scale: text(300) = ""  # agy: valfri tidsram för scenariot
+    time_scale: text(300) = ""  # valfri tidsram för scenariot
     ai_background: text(20_000) = ""
     ai_criteria: text(2_000) = ""
     default_mode: Mode = "full"  # läget som är förvalt när en omgång startas
     map_template: str = DEFAULT_MAP
-    map_image_id: str | None = None  # agy: uppladdad egen kartbild
-    map_overlay: MapOverlay = "none"  # agy: rutnät/hexagonnät ovanpå egen bild
+    map_image_id: str | None = None  # uppladdad egen kartbild
+    map_overlay: MapOverlay = "none"  # rutnät/hexagonnät ovanpå egen bild
     zones: list[PackageZone] = []
     actors: list[PackageActor] = Field(min_length=MIN_ACTORS, max_length=MAX_ACTORS)
     event_cards: list[PackageCard] = Field(default=[], max_length=MAX_CARDS)

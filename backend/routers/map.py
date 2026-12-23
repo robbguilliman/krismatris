@@ -42,7 +42,7 @@ MAX_MAP_IMAGE_BYTES = 5 * 1024 * 1024  # 5 MB
 
 
 def detect_image_mime(data: bytes) -> str | None:
-    """agy: Kontrollerar filens riktiga filhuvud (magic bytes). Tillåter aldrig SVG."""
+    """Kontrollerar filens riktiga filhuvud (magic bytes). Tillåter aldrig SVG."""
     if data.startswith(b"\x89PNG\r\n\x1a\n"):
         return "image/png"
     if data.startswith(b"\xff\xd8\xff"):
@@ -60,7 +60,7 @@ def list_map_templates() -> list[MapTemplate]:
 
 @router.post("/api/map-images", status_code=201, dependencies=GM_ONLY)
 async def upload_map_image(request: Request) -> MapImage:
-    """agy: Laddar upp en egen kartbild (PNG, JPG eller WebP, högst 5 MB)."""
+    """Laddar upp en egen kartbild (PNG, JPG eller WebP, högst 5 MB)."""
     chunks = bytearray()
     async for part in request.stream():
         chunks.extend(part)
@@ -95,7 +95,7 @@ async def upload_map_image(request: Request) -> MapImage:
 
 @router.get("/api/map-images/{image_id}")
 def get_map_image(image_id: str) -> Response:
-    """agy: Hämtar en uppladdad kartbild. Öppen för projektor och spelare, precis som kartmallarna."""
+    """Hämtar en uppladdad kartbild. Öppen för projektor och spelare, precis som kartmallarna."""
     with open_db() as connection:
         row = connection.execute(
             "SELECT mime_type, data FROM map_images WHERE id = ?", (image_id,)
@@ -210,7 +210,7 @@ def set_confirmed(token_id: int, confirmed: bool, role: CurrentRole) -> Token:
 def create_annotation(
     scenario_id: int, annotation: MapAnnotationCreate, role: CurrentRole
 ) -> MapAnnotation:
-    """agy: Sparar en taktisk ritning (pil, linje, område eller kryss) på kartan."""
+    """Sparar en taktisk ritning (pil, linje, område eller kryss) på kartan."""
     require_own_scenario(role, scenario_id)
     with open_db() as connection:
         scenario = fetch_scenario(connection, scenario_id)
@@ -246,7 +246,7 @@ def create_annotation(
 
 @router.delete("/api/annotations/{annotation_id}", dependencies=FACILITATORS)
 def delete_annotation(annotation_id: int, role: CurrentRole) -> MapAnnotation:
-    """agy: Tar bort en enskild kartritning."""
+    """Tar bort en enskild kartritning."""
     with open_db() as connection:
         row = fetch_annotation(connection, annotation_id)
         require_own_scenario(role, row["scenario_id"])
@@ -258,7 +258,7 @@ def delete_annotation(annotation_id: int, role: CurrentRole) -> MapAnnotation:
 
 @router.delete("/api/scenarios/{scenario_id}/annotations", dependencies=FACILITATORS)
 def clear_annotations(scenario_id: int, role: CurrentRole) -> list[MapAnnotation]:
-    """agy: Rensar alla kartritningar i omgången."""
+    """Rensar alla kartritningar i omgången."""
     require_own_scenario(role, scenario_id)
     with open_db() as connection:
         fetch_scenario(connection, scenario_id)

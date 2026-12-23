@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getMapTemplates } from '../api.js'
 import Button from './Button.jsx'
-import CustomMapUpload from './CustomMapUpload.jsx' // agy: egen kartbild vid import
+import CustomMapUpload from './CustomMapUpload.jsx' // egen kartbild vid import
 import MapPicker from './MapPicker.jsx'
 import MaterialReview from './MaterialReview.jsx'
 import ScenarioReview from './ScenarioReview.jsx'

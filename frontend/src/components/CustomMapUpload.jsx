@@ -9,7 +9,7 @@ const OVERLAYS = [
   { id: 'none', name: 'Fri karta (inget rutnät)', hint: 'Bara bilden. Markörer placeras helt fritt.' },
 ]
 
-// agy: Uppladdning och förhandsvisning av egen kartbild (PNG, JPG eller WebP, max 5 MB) med val
+// Uppladdning och förhandsvisning av egen kartbild (PNG, JPG eller WebP, max 5 MB) med val
 // av rutnät/hexagonnät ovanpå. Används både i Nytt scenario (steg 2) och under Inställningar i spelet.
 function CustomMapUpload({
   imageId,

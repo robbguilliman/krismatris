@@ -8,7 +8,7 @@ from routers import (
     debrief,
     deck,
     gm,
-    guides,  # agy
+    guides,
     packages,
     scenarios,
     situation,
@@ -21,7 +21,7 @@ ROUTERS = [
     packages.router,
     scenarios.router,
     gm.router,
-    guides.router,  # agy
+    guides.router,
     actors.router,
     actions.router,
     situation.router,

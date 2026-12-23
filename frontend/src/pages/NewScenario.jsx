@@ -11,10 +11,10 @@ import {
   previewImport,
   suggestMap,
 } from '../api.js'
-import AiSettings from '../components/AiSettings.jsx' // agy
+import AiSettings from '../components/AiSettings.jsx'
 import Button from '../components/Button.jsx'
 import ConfirmButton from '../components/ConfirmButton.jsx'
-import CustomMapUpload from '../components/CustomMapUpload.jsx' // agy: egen kartbild
+import CustomMapUpload from '../components/CustomMapUpload.jsx' // egen kartbild
 import DetailsPlan from '../components/DetailsPlan.jsx'
 import MapPicker from '../components/MapPicker.jsx'
 import ModePicker from '../components/ModePicker.jsx'
@@ -26,7 +26,7 @@ import SetupDetails from '../components/SetupDetails.jsx'
 import SetupReview from '../components/SetupReview.jsx'
 import SetupSteps from '../components/SetupSteps.jsx'
 import TextField from '../components/TextField.jsx'
-import ToolDialog from '../components/ToolDialog.jsx' // agy
+import ToolDialog from '../components/ToolDialog.jsx'
 import ZoneFields from '../components/ZoneFields.jsx'
 import { fileName, saveFile } from '../components/saveFile.js'
 import {
@@ -78,7 +78,7 @@ function NewScenario({ wantedStep }) {
   const [problem, setProblem] = useState(null) // { part, text }, det som stoppade steg 4
   const [template, setTemplate] = useState(null) // mallen när den är sparad
   const [aiSetup, setAiSetup] = useState(null) // modeller och priser, null = inte hämtat
-  const [aiSettingsOpen, setAiSettingsOpen] = useState(false) // agy
+  const [aiSettingsOpen, setAiSettingsOpen] = useState(false)
   const [notes, setNotes] = useState({}) // vad AI:n gjorde senast i varje steg och del
   const formRef = useRef(null)
 
@@ -570,7 +570,7 @@ function NewScenario({ wantedStep }) {
               : 'Inget sparas förrän ni startar spelet eller sparar en mall i sista steget. Laddar ni om sidan innan dess försvinner texten.'}
           </p>
         </form>
-        {/* agy: ligger utanför formuläret så att AI-nyckelns formulär inte nästlas */}
+        {/* ligger utanför formuläret så att AI-nyckelns formulär inte nästlas */}
         <ToolDialog
           label="AI-inställningar"
           open={aiSettingsOpen}

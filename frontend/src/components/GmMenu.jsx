@@ -10,7 +10,7 @@ import { GM_VIEW, PROJECTOR, setSoundPlace, useSoundPlace } from './soundSetting
 import { canSwitchToFull, modeName } from '../features.js'
 
 // Det som spelledaren sällan ändrar under ett drag. onTool(id) öppnar en ruta, se ToolDialog.
-// loadPackage hämtar filen till exporten. onPrintSheet skriver ut spelarbladet (agy).
+// loadPackage hämtar filen till exporten. onPrintSheet skriver ut spelarbladet.
 function GmMenu({ scenario, onTool, onSwitchMode, loadPackage, onPrintSheet, onReset }) {
   const [open, setOpen] = useState(false)
   const soundHere = useSoundPlace() === GM_VIEW
@@ -25,7 +25,6 @@ function GmMenu({ scenario, onTool, onSwitchMode, loadPackage, onPrintSheet, onR
     setOpen(false)
   }
 
-  // agy
   async function handlePrintSheet() {
     setOpen(false)
     await onPrintSheet()
@@ -37,7 +36,7 @@ function GmMenu({ scenario, onTool, onSwitchMode, loadPackage, onPrintSheet, onR
         <Button secondary type="button" onClick={() => openTool('ai')}>
           AI och kostnad
         </Button>
-        {/* agy: ladda upp eller byt egen kartbild direkt i en pågående omgång */}
+        {/* ladda upp eller byt egen kartbild direkt i en pågående omgång */}
         <Button secondary type="button" onClick={() => openTool('egen-karta')}>
           Egen kartbild
         </Button>
@@ -56,7 +55,6 @@ function GmMenu({ scenario, onTool, onSwitchMode, loadPackage, onPrintSheet, onR
             <span className="block text-sm text-muted">Annars spelas ljuden från projektorn.</span>
           </span>
         </label>
-        {/* agy */}
         {onPrintSheet && (
           <Button secondary type="button" onClick={handlePrintSheet}>
             Skriv ut spelarblad

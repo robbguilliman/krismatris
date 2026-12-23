@@ -1,4 +1,3 @@
-# agy
 """Tester för taktisk kartritning (pilar, spärrlinjer, områden och kryss)."""
 
 from pathlib import Path

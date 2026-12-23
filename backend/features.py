@@ -10,8 +10,8 @@ Mode = Literal["grund", "full"]
 
 FEATURES: dict[str, list[Mode]] = {
     "desired_result": ["full"],  # fältet Önskat resultat på handlingen
-    "graded_outcome": ["full"],  # agy: fem nivåer på tärningsslaget i fullt läge
-    "coordination": ["full"],  # agy: samordnade handlingar (+1 vid godkänd ömsesidig samordning)
+    "graded_outcome": ["full"],  # fem nivåer på tärningsslaget i fullt läge
+    "coordination": ["full"],  # samordnade handlingar (+1 vid godkänd ömsesidig samordning)
     "capabilities": ["full"],  # förmågekort
     "facts": ["full"],  # Läget: fakta och stödjande fakta
     "indicators": ["full"],

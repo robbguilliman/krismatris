@@ -11,7 +11,6 @@ const TOOLS = [
 function ToolList({ noteCount, onOpen }) {
   return (
     <section aria-label="Verktyg">
-      {/* agy */}
       <h2 className="mb-1.5 font-mono text-xs font-bold tracking-widest text-muted uppercase">
         Verktyg
       </h2>

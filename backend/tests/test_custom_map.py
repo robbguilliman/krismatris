@@ -1,4 +1,3 @@
-# agy
 """Tester för uppladdning och visning av egen kartbild (PNG, JPG, WebP) med valfritt rutnät."""
 
 import io

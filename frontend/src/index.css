@@ -229,7 +229,7 @@ body {
   }
 }
 
-/* agy: utskriftsvänligt spelarblad (1 stående A4) och guideutskrift (max 4 stående A4). */
+/* utskriftsvänligt spelarblad (1 stående A4) och guideutskrift (max 4 stående A4). */
 .print-sheet {
   display: none;
 }

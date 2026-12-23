@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react' // agy: useCallback för utskrift av spelarblad
+import { useCallback, useRef, useState } from 'react' // useCallback för utskrift av spelarblad
 import { AiContext } from '../aiContext.js'
 import {
   adjudicateAction,
@@ -21,7 +21,7 @@ import {
   deleteNote,
   drawCard,
   getPackage,
-  getPlayerSheet, // agy
+  getPlayerSheet,
   hideToken,
   lockAssessment,
   nextTurn,
@@ -47,8 +47,8 @@ import ActorList from '../components/ActorList.jsx'
 import AiPanel from '../components/AiPanel.jsx'
 import Background from '../components/Background.jsx'
 import Crosshair from '../components/Crosshair.jsx'
-import CustomMapUpload from '../components/CustomMapUpload.jsx' // agy: egen kartbild i omgången
-import DecisionTimer from '../components/DecisionTimer.jsx' // agy: mjuk beslutstimer
+import CustomMapUpload from '../components/CustomMapUpload.jsx' // egen kartbild i omgången
+import DecisionTimer from '../components/DecisionTimer.jsx' // mjuk beslutstimer
 import EventDeck from '../components/EventDeck.jsx'
 import FinishGame from '../components/FinishGame.jsx'
 import Feature from '../components/Feature.jsx'
@@ -69,7 +69,7 @@ import MainLine from '../components/MainLine.jsx'
 import Map from '../components/Map.jsx'
 import MissingRun from '../components/MissingRun.jsx'
 import OwnMap from '../components/OwnMap.jsx'
-import PrintSheet from '../components/PrintSheet.jsx' // agy
+import PrintSheet from '../components/PrintSheet.jsx'
 import Question from '../components/Question.jsx'
 import SituationFacts from '../components/SituationFacts.jsx'
 import SituationSummary from '../components/SituationSummary.jsx'
@@ -80,7 +80,7 @@ import Timeline from '../components/Timeline.jsx'
 import ToolDialog from '../components/ToolDialog.jsx'
 import ToolList from '../components/ToolList.jsx'
 import TurnSummary from '../components/TurnSummary.jsx'
-import TurnTimeEditor from '../components/TurnTimeEditor.jsx' // agy: valfri tidsetikett per drag
+import TurnTimeEditor from '../components/TurnTimeEditor.jsx' // valfri tidsetikett per drag
 import SectionTitle from '../components/SectionTitle.jsx'
 import {
   currentStep,
@@ -134,16 +134,16 @@ function ScenarioView({ scenarioId }) {
   const [lookBack, setLookBack] = useState(null) // ett tidigare steg som visas, annars null
   const [tool, setTool] = useState(null) // rutan som är öppen, se ToolDialog
   const [bigMap, setBigMap] = useState(false)
-  const [drawingMap, setDrawingMap] = useState(false) // agy: ritläge på kartan
+  const [drawingMap, setDrawingMap] = useState(false) // ritläge på kartan
   const [slotElement, setSlotElement] = useState(null) // huvudknappens plats, se MainAction
   const [armed, setArmed] = useState(null) // skydd mot oavsiktligt dubbelklick på oåterkalleliga övergångar
   const [mainBusy, setMainBusy] = useState(false)
   const [tab, setTab] = useState('draget') // fliken på en smal skärm
-  const [playerSheet, setPlayerSheet] = useState(null) // agy: spelarbladet som skrivs ut
-  const [nextTurnLabel, setNextTurnLabel] = useState('') // agy: valfri tidsetikett för nästa drag
+  const [playerSheet, setPlayerSheet] = useState(null) // spelarbladet som skrivs ut
+  const [nextTurnLabel, setNextTurnLabel] = useState('') // valfri tidsetikett för nästa drag
   const [inputMode, setInputMode] = useInputMode(scenarioId, { detectLocalOnly: true })
   const waitForPlayers = inputMode === 'own'
-  const closePlayerSheet = useCallback(() => setPlayerSheet(null), []) // agy
+  const closePlayerSheet = useCallback(() => setPlayerSheet(null), [])
   const workRef = useRef(null)
   const mapRef = useRef(null)
 
@@ -514,7 +514,6 @@ function ScenarioView({ scenarioId }) {
                 onSwitchMode={(reason) => runAndReload(() => switchToFullMode(scenarioId, reason))}
                 loadPackage={() => getPackage(scenarioId)}
                 onPrintSheet={async () => {
-                  // agy
                   setError(null)
                   try {
                     setPlayerSheet(await getPlayerSheet(scenarioId))
@@ -838,7 +837,7 @@ function ScenarioView({ scenarioId }) {
               <p className="text-sm text-muted">
                 En lärdom, risk eller fråga. Insikterna kommer med i efterhandsanalysen.
               </p>
-              {/* agy: relative så att Popover öppnas under knappen, inte nedanför dialogen */}
+              {/* relative så att Popover öppnas under knappen, inte nedanför dialogen */}
               <div className="relative">
                 <InsightButton onAdd={handleAddInsight} />
               </div>
@@ -944,7 +943,6 @@ function ScenarioView({ scenarioId }) {
               />
             </ToolDialog>
           )}
-          {/* agy */}
           {playerSheet && <PrintSheet sheet={playerSheet} onDone={closePlayerSheet} />}
         </main>
       </ModeContext>

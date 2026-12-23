@@ -1,4 +1,3 @@
-# agy
 """Ritar slutkartan (bakgrund, zoner, taktiska ritningar och markörer) som bild + redigerbara former i PowerPoint."""
 
 import math

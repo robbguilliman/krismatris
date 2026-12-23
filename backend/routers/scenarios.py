@@ -99,7 +99,7 @@ def list_scenarios() -> list[ScenarioSummary]:
 
 
 def require_map_image(connection, image_id: str | None) -> None:
-    """agy: Kontrollerar att den angivna uppladdade kartbilden finns."""
+    """Kontrollerar att den angivna uppladdade kartbilden finns."""
     if image_id is None:
         return
     row = connection.execute("SELECT 1 FROM map_images WHERE id = ?", (image_id,)).fetchone()
@@ -269,7 +269,7 @@ def get_revision(scenario_id: int) -> Revision:
 def apply_timer_action(
     scenario: dict, action: str | None, seconds: int | None
 ) -> dict[str, object]:
-    """agy: Räknar ut timer_ends_at och timer_paused_left utifrån spelledarens val."""
+    """Räknar ut timer_ends_at och timer_paused_left utifrån spelledarens val."""
     if action is None:
         return {}
     now = datetime.now(UTC)
@@ -465,7 +465,7 @@ def get_report(scenario_id: int, role: CurrentRole) -> Report:
         {action.turn for action in actions}
         | {card.drawn_turn for card in cards}
         | {event.turn for event in events}
-        | {move.turn for move in moves}  # agy: ta även med drag som bara har en markörflytt
+        | {move.turn for move in moves}  # ta även med drag som bara har en markörflytt
         | {insight.turn for insight in insights}
         | {fact.created_turn for fact in facts if fact.created_turn > 0}
         | {fact.revoked_turn for fact in facts if fact.revoked_turn is not None}

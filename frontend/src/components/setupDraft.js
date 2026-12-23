@@ -1,7 +1,7 @@
 // Utkastet till ett nytt scenario. Det finns bara i webbläsaren tills spelet startas.
 
 export const MIN_ACTORS = 2
-export const MAX_ACTORS = 6 // agy: upp till sex aktörer
+export const MAX_ACTORS = 6 // upp till sex aktörer
 export const MAX_CAPABILITIES = 4 // samma gräns som i backend
 const MIN_ZONES = 3 // samma gräns som i backend
 
@@ -11,7 +11,7 @@ export const ACTOR_COLORS = ['#3b82f6', '#eab308', '#22c55e', '#ef4444', '#a855f
 export const MAX_CARDS = 15
 export const MAX_INDICATORS = 3
 export const MAX_FACTS = 6
-export const MAX_OWN_TOKENS = 14 // agy: med en automatisk per aktör (högst 6) blir det högst 20, som i backend
+export const MAX_OWN_TOKENS = 14 // med en automatisk per aktör (högst 6) blir det högst 20, som i backend
 
 export const SETUP_STEPS = ['Scenario', 'Karta', 'Aktörer', 'Detaljer', 'Granska och starta']
 
@@ -45,11 +45,11 @@ export const newDraft = () => ({
   title: '',
   background: '',
   question: '',
-  timeScale: '', // agy: valfri grundtidsram för scenariot
+  timeScale: '', // valfri grundtidsram för scenariot
   map: null, // kartmallen från backend, null = ingen karta i appen
-  customMap: false, // agy: true när spelledaren valt Egen kartbild
-  mapImageId: null, // agy: id från POST /api/map-images
-  mapOverlay: 'blank', // agy: 'blank' (rutnät), 'hex' (hexagonnät) eller 'none' (fri karta)
+  customMap: false, // true när spelledaren valt Egen kartbild
+  mapImageId: null, // id från POST /api/map-images
+  mapOverlay: 'blank', // 'blank' (rutnät), 'hex' (hexagonnät) eller 'none' (fri karta)
   mapChosen: false, // false = inget aktivt val, så AI:n får föreslå
   mapByAi: false, // AI:n valde kartan, så då får den välja en annan när den gör om
   zones: [], // { slot, place, name, supports }, se ZoneFields
@@ -223,7 +223,7 @@ export function problemIn(step, draft) {
   if (twice) return `Två aktörer heter ${twice}. Byt namn på den ena`
   const cardless = actors.find((actor) => actor.capabilities.some((card) => !card.name.trim()))
   if (cardless) return `Ett förmågekort hos ${cardless.name.trim()} behöver ett namn`
-  // agy: kontrollera antal gånger för bonuskort så att steg 4 och 5 inte öppnas med ogiltigt antal
+  // kontrollera antal gånger för bonuskort så att steg 4 och 5 inte öppnas med ogiltigt antal
   for (const actor of actors) {
     const bad = actor.capabilities.find((card) => {
       if (card.kind !== 'bonus') return false

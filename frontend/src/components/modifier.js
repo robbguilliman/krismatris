@@ -83,7 +83,7 @@ export function describeModifier(argument, card, capabilities, gm = 0, coordinat
   return `${parts.join(' · ')} = ${formatModifier(uncapped)}${capped}`
 }
 
-// agy: Fem nivåer för graderat utfall i fullt läge. Speglar outcome_grade i backend/game_logic.py.
+// Fem nivåer för graderat utfall i fullt läge. Speglar outcome_grade i backend/game_logic.py.
 // Påverkar aldrig slaget eller modifieraren — visar bara vad som beskrivs och justeras efter slaget.
 export const OUTCOME_GRADES = [
   {

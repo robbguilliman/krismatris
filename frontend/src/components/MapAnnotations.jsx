@@ -1,4 +1,4 @@
-// agy: Taktiskt ritlager ovanpå kartan (under markörerna).
+// Taktiskt ritlager ovanpå kartan (under markörerna).
 // Renderar skarpa vektorformer (pil, spärrlinje, område, kryss) i procentkoordinater (0–100 %)
 // med proportionell viewBox så pilar, cirklar och kryss aldrig dras ut på avlånga kartor.
 // Etiketter ritas i HTML-skyltar i samma stil som aktörsmarkörerna för skarp läsbarhet.

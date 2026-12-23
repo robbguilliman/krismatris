@@ -1,4 +1,4 @@
-// agy: Hjälpfunktion för samordnade handlingar i ett drag.
+// Hjälpfunktion för samordnade handlingar i ett drag.
 // Returnerar null om handlingen inte har valt någon samordningspartner.
 // Annars { target, mutual }:
 //   - target: aktörsobjektet som valdes

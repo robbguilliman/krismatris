@@ -1,4 +1,3 @@
-# agy
 """Tester för samordnade handlingar (+1 vid godkänd ömsesidig samordning i fullt läge)."""
 
 from pathlib import Path

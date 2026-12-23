@@ -31,7 +31,7 @@ function CapabilityFields({ number, capability, onChange, onRemove }) {
             value={capability.kind}
             onChange={(event) => {
               const kind = event.target.value
-              // agy: ett privilegierat kort har uses: null — sätt 1 vid byte till bonus
+              // ett privilegierat kort har uses: null — sätt 1 vid byte till bonus
               onChange({
                 ...capability,
                 kind,

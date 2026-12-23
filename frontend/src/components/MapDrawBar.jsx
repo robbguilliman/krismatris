@@ -2,7 +2,7 @@ import Button from './Button.jsx'
 import ConfirmButton from './ConfirmButton.jsx'
 import { DRAW_COLORS, DRAW_TOOLS, MAX_ANNOTATIONS } from './mapDrawTools.js'
 
-// agy: Kompakt ritverktygsrad för spelledaren ovanpå kartan.
+// Kompakt ritverktygsrad för spelledaren ovanpå kartan.
 // Håller kartan ren som en stabskarta: bara fyra vektorformer, fyra färger, kort etikett och lätt att städa.
 
 function MapDrawBar({

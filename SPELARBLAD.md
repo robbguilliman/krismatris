@@ -1,4 +1,3 @@
-<!-- agy -->
 # Spelarblad
 
 Det här spelet handlar inte om att vinna. Målet är att testa hur våra roller och beslut samspelar i en kris, och hitta risker innan de händer på riktigt.

@@ -1,4 +1,3 @@
-# agy
 """Guider som läses från projektets Markdown-filer: Ditt första spel och Spelarbladet."""
 
 import re

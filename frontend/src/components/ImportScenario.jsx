@@ -20,7 +20,7 @@ function ImportScenario({ focusCount, onSaved, onStart, onClose }) {
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState(null) // mallen som just skapades
   const [review, setReview] = useState(null) // { content, preview } medan underlaget granskas
-  const [customMap, setCustomMap] = useState(null) // agy: { imageId, overlay } vid egen kartbild
+  const [customMap, setCustomMap] = useState(null) // { imageId, overlay } vid egen kartbild
   const panelRef = useRef(null)
   const fileRef = useRef(null)
 
@@ -76,7 +76,7 @@ function ImportScenario({ focusCount, onSaved, onStart, onClose }) {
     setBusy(false)
   }
 
-  // agy: Uppdaterar egen kartbild och/eller rutnätslager i importgranskningen.
+  // Uppdaterar egen kartbild och/eller rutnätslager i importgranskningen.
   async function handleCustomMap({ mapImageId, mapOverlay }) {
     setError(null)
     setBusy(true)

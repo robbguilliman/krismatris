@@ -54,7 +54,7 @@ function Narrative({ actionId, narrative, onSave }) {
           secondary
           type="button"
           onClick={() => {
-            setText(narrative) // agy: läs alltid in senaste sparade texten
+            setText(narrative) // läs alltid in senaste sparade texten
             setError(null)
             setEditing(true)
           }}
@@ -97,7 +97,7 @@ function Narrative({ actionId, narrative, onSave }) {
         >
           Spara berättelse
         </MainAction>
-        {/* agy: gör det möjligt att avbryta redigering av en befintlig berättelse */}
+        {/* gör det möjligt att avbryta redigering av en befintlig berättelse */}
         {narrative && (
           <Button
             secondary

@@ -1,4 +1,3 @@
-// agy
 import { Fragment } from 'react'
 
 // Enkel Markdown-visning utan externa bibliotek, så att säkerhetspolicyn (CSP) alltid hålls.

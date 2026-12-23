@@ -1,4 +1,3 @@
-# agy
 """Tester för scenariotid (tidsram + tidsetiketter per drag) och mjuk beslutstimer."""
 
 from pathlib import Path

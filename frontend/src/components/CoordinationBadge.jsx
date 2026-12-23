@@ -1,6 +1,6 @@
 import { coordinationInfo } from './coordination.js'
 
-// agy: Visar samordningsstatus på ett handlingskort (spelledarvy, projektor, spelarvy och rapport).
+// Visar samordningsstatus på ett handlingskort (spelledarvy, projektor, spelarvy och rapport).
 // - Före avslöjandet: diskret påminnelse till den egna aktören/spelledaren.
 // - Efter avslöjandet, ömsesidigt: tydlig grön/cyan bricka (+1 om godkänd av spelledaren).
 // - Efter avslöjandet, ensidigt: tydlig bärnstensfärgad bricka (ej bekräftat av motparten).

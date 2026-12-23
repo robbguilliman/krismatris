@@ -33,8 +33,8 @@ CREATE TABLE IF NOT EXISTS scenarios (
     revealed_turn INTEGER NOT NULL DEFAULT 0,  -- senaste draget med avslöjade handlingar
     revision     INTEGER NOT NULL DEFAULT 0,  -- ökar vid varje ändring (se mark_changed)
     map_template TEXT NOT NULL DEFAULT 'island',  -- se MAP_TEMPLATES i zones.py
-    map_image_id TEXT,  -- agy: uppladdad egen kartbild i map_images, NULL = inbyggd karta
-    map_overlay  TEXT NOT NULL DEFAULT 'none',  -- agy: 'none', 'blank' (rutnät) eller 'hex' (hexagonnät)
+    map_image_id TEXT,  -- uppladdad egen kartbild i map_images, NULL = inbyggd karta
+    map_overlay  TEXT NOT NULL DEFAULT 'none',  -- 'none', 'blank' (rutnät) eller 'hex' (hexagonnät)
     mode         TEXT NOT NULL DEFAULT 'full',  -- 'grund' eller 'full', se features.py
     start_mode   TEXT NOT NULL DEFAULT 'full',  -- läget som omgången startades i
     ai_background TEXT NOT NULL DEFAULT '',  -- underlag till AI:n, bara för spelledaren
@@ -42,11 +42,11 @@ CREATE TABLE IF NOT EXISTS scenarios (
     ai_model     TEXT NOT NULL DEFAULT 'sonnet',  -- se MODELS i ai_cost.py. 'none' = ingen AI
     ai_summary   TEXT NOT NULL DEFAULT '',  -- äldre AI-förslag på lärdomar (Lessons), skrivs inte längre
     method_note  TEXT NOT NULL DEFAULT '',  -- texten på metodbilden. Tom = standardtexten i deck.py
-    time_scale   TEXT NOT NULL DEFAULT '',  -- agy: valfri grundtidsram (t.ex. hur långt ett drag är)
-    turn_labels  TEXT NOT NULL DEFAULT '{}',  -- agy: JSON {"1": "Dag 1, 18–22", ...}
-    timer_ends_at TEXT,  -- agy: UTC ISO-tidpunkt när en mjuk beslutstimer når 00:00
-    timer_paused_left INTEGER,  -- agy: återstående sekunder när timern är pausad
-    scribe_code  TEXT,  -- agy: hemlig kod i sekreterarens länk för just den här omgången
+    time_scale   TEXT NOT NULL DEFAULT '',  -- valfri grundtidsram (t.ex. hur långt ett drag är)
+    turn_labels  TEXT NOT NULL DEFAULT '{}',  -- JSON {"1": "Dag 1, 18–22", ...}
+    timer_ends_at TEXT,  -- UTC ISO-tidpunkt när en mjuk beslutstimer når 00:00
+    timer_paused_left INTEGER,  -- återstående sekunder när timern är pausad
+    scribe_code  TEXT,  -- hemlig kod i sekreterarens länk för just den här omgången
     template_key TEXT,  -- mallen som omgången startades från. NULL = skapad utan mall
     run_number   INTEGER  -- omgångens nummer för mallen
 );
@@ -62,7 +62,7 @@ CREATE TABLE IF NOT EXISTS scenario_templates (
     created_at   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP  -- UTC
 );
 
--- agy: Uppladdade egna kartbilder (PNG, JPG eller WebP, aldrig SVG). Delas av mallar och omgångar.
+-- Uppladdade egna kartbilder (PNG, JPG eller WebP, aldrig SVG). Delas av mallar och omgångar.
 CREATE TABLE IF NOT EXISTS map_images (
     id         TEXT PRIMARY KEY,
     mime_type  TEXT NOT NULL,
@@ -70,7 +70,7 @@ CREATE TABLE IF NOT EXISTS map_images (
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP  -- UTC
 );
 
--- agy: Taktiska ritningar på kartan (pilar, linjer, områden, kryss). Hör till omgången, inte mallen.
+-- Taktiska ritningar på kartan (pilar, linjer, områden, kryss). Hör till omgången, inte mallen.
 CREATE TABLE IF NOT EXISTS map_annotations (
     id           INTEGER PRIMARY KEY,
     scenario_id  INTEGER NOT NULL REFERENCES scenarios(id),
@@ -95,7 +95,7 @@ CREATE TABLE IF NOT EXISTS actors (
     color       TEXT NOT NULL,
     ability     TEXT NOT NULL DEFAULT '',  -- används inte längre (se capabilities)
     access_code TEXT,  -- hemlig kod i spelarens länk (se fill_access_codes)
-    view_code TEXT,  -- agy: hemlig läskod för övriga lagmedlemmar (bara läsning)
+    view_code TEXT,  -- hemlig läskod för övriga lagmedlemmar (bara läsning)
     gm_controlled INTEGER NOT NULL DEFAULT 0,  -- 1 = spelas av spelledaren, utan åtkomstkod
     improvised_turn INTEGER,
     secret_goal TEXT NOT NULL DEFAULT '',  -- dolt för de andra tills goals_revealed är 1
@@ -118,8 +118,8 @@ CREATE TABLE IF NOT EXISTS actions (
     counter_arguments TEXT NOT NULL DEFAULT '',
     supporting_fact_ids TEXT NOT NULL DEFAULT '[]',  -- JSON-lista med id från facts
     chosen_capability_ids TEXT NOT NULL DEFAULT '[]',  -- JSON-lista med korten aktören önskar
-    coordinated_with_actor_id INTEGER REFERENCES actors(id),  -- agy: vald samordningspartner i draget
-    coordination_modifier INTEGER NOT NULL DEFAULT 0,  -- agy: +1 vid godkänd ömsesidig samordning
+    coordinated_with_actor_id INTEGER REFERENCES actors(id),  -- vald samordningspartner i draget
+    coordination_modifier INTEGER NOT NULL DEFAULT 0,  -- +1 vid godkänd ömsesidig samordning
     modifier          INTEGER,
     argument_modifier INTEGER,
     card_modifier     INTEGER,
@@ -900,7 +900,7 @@ def delete_scenario(connection: sqlite3.Connection, scenario_id: int) -> None:
 
 
 def cleanup_unused_map_images(connection: sqlite3.Connection) -> None:
-    """agy: Tar bort uppladdade kartbilder som varken används av någon omgång eller någon mall."""
+    """Tar bort uppladdade kartbilder som varken används av någon omgång eller någon mall."""
     used = {
         row["map_image_id"]
         for row in connection.execute(

@@ -58,7 +58,7 @@ function InviteLinks({ scenarioId }) {
       <p className="text-sm text-muted">
         Ge varje spelare sin egen länk eller QR-kod. Där lämnar de in sina handlingar.
         {!hosted && ' Spelarens dator eller mobil måste vara på samma nätverk.'}
-        {/* agy: praktiskt tips på skol- och arbetsplatsnätverk vid lokal körning */}
+        {/* praktiskt tips på skol- och arbetsplatsnätverk vid lokal körning */}
         {!hosted &&
           !localOnly &&
           ' Blockerar skol- eller jobbnätverket? Dela internet (hotspot) från en mobil och anslut datorn och spelarnas mobiler dit.'}

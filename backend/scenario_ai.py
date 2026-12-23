@@ -68,7 +68,7 @@ class ScenarioDraft(BaseModel):
     title: text(120) = ""
     background: text(5_000) = ""
     question: text(500) = ""
-    time_scale: text(300) = ""  # agy: valfri tidsram (hur långt ett drag är)
+    time_scale: text(300) = ""  # valfri tidsram (hur långt ett drag är)
     mode: Mode = "full"
     map_template: str | None = None
     map_chosen: bool = False  # False = spelledaren har inte valt, så AI:n får föreslå
@@ -566,7 +566,7 @@ def merge_zones(
             wanted = one_line(found.name, 30)
             if not zone.own and wanted and wanted.lower() not in taken:
                 name = wanted
-        # agy: undvik dubblettnamn om en orörd zons standardnamn redan är taget av en annan zon
+        # undvik dubblettnamn om en orörd zons standardnamn redan är taget av en annan zon
         if not zone.own and name.lower() in taken:
             name = ""
         if name:

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Button from './Button.jsx'
-import MapAnnotations from './MapAnnotations.jsx' // agy: taktiska ritningar på kartan
-import MapBackdrop from './MapBackdrop.jsx' // agy: stöd för egen kartbild + inbyggda kartor
+import MapAnnotations from './MapAnnotations.jsx' // taktiska ritningar på kartan
+import MapBackdrop from './MapBackdrop.jsx' // stöd för egen kartbild + inbyggda kartor
 import MapDrawBar from './MapDrawBar.jsx'
 import { DRAW_COLORS, MAX_ANNOTATIONS } from './mapDrawTools.js'
 import RadarRing from './RadarRing.jsx'
