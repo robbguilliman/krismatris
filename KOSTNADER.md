@@ -1,6 +1,6 @@
 # Vad AI:n kostar
 
-En översikt över alla alternativ, så att ni kan välja. Skriven 2026-12-19.
+En översikt över alla alternativ, så att ni kan välja. Priserna gäller december 2026.
 
 **Det här är uppskattningar.** Priserna per token kommer från
 [Anthropics prislista](https://platform.claude.com/docs/en/about-claude/pricing). Hur långa texterna blir
@@ -12,7 +12,7 @@ Vi räknar med 10 kr per dollar, utan moms.
 - Spelet fungerar helt utan AI och kostar då ingenting.
 - Ni betalar bara när spelledaren trycker på en AI-knapp. Inget anrop görs av sig självt.
 - Med Sonnet 5.5 kostar en omgång med AI-råd, berättelser och en analys efteråt ungefär 4,72 kr.
-- Ett nytt AI-scenario kostar ungefär 72 öre med Sonnet 5.5.
+- Ett nytt AI-scenario, ett klick i vart och ett av steg 1 till 4, kostar ungefär 1 kr med Sonnet 5.5.
 
 ## Alternativ utan kostnad i appen
 
@@ -22,8 +22,8 @@ Vi räknar med 10 kr per dollar, utan moms.
 | Kopiera AI-instruktionen | Ett färdigt underlag från en egen AI-tjänst, som ni importerar | Ett konto hos en AI-tjänst och lite handarbete |
 
 Har ni Claude Max, Ultra eller Team ingår
-[API-krediter varje månad](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers)
-som ni kan hämta ut. Annars köper ni krediter i Claude Console.
+[API-krediter varje månad](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers), som ni hämtar
+ut på claude.ai. Annars köper ni krediter i Claude Console.
 
 ## Modellerna
 
@@ -52,8 +52,8 @@ som skickas in, och modellens tänkande räknas som svar.
 
 **Uppmätt 2026-12-19:** ett AI-råd om samma handling i Västerö, ett riktigt anrop per modell. Haiku 0,7 öre,
 Sonnet 15 öre (14 öre i grundläge) och Opus 39 öre. Alla tre kom fram till samma antal starka argument.
-Ett nytt scenario från ett kort tema kostade 49 öre med Sonnet, innan stegen delades upp. Efteråt, 2026-12-20, kostade aktörerna
-1,5 öre, alla detaljer 3 öre och en omgjord del 1 öre med Haiku.
+Ett nytt scenario från ett kort tema kostade 49 öre med Sonnet, innan stegen delades upp. Efteråt, 2026-12-20, kostade
+aktörerna 1,5 öre, alla detaljer 3 öre och en omgjord del 1 öre med Haiku.
 Analysen av ett kort spel med två drag kostade 56 öre med Sonnet och under 1 öre med Haiku. Längre spel kostar mer.
 
 ## Hela exempel
@@ -118,6 +118,8 @@ att den valda modellens säkerhetsfilter säger nej, kan ett klick med Opus bli 
 | Nytt scenario, steg 4 (alla detaljer) | 4000 | 4000 | 20000 |
 | Nytt scenario, steg 4 (en del) | 3000 | 1200 | 8000 |
 | Analys efter spelet | 7000 | 5000 | 20000 |
+
+Tokens in för AI-råd och berättelse räknar med Västerös underlag till AI:n.
 
 Kostnad = tokens in × priset för text in + tokens i svaret × priset för svar. Exempel, ett AI-råd med
 Sonnet: 4 000 × 2 $ + 1 200 × 10 $, delat med en miljon, blir 0,02 dollar eller 20 öre.
