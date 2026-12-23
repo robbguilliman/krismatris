@@ -1,13 +1,11 @@
 """Kartmallarna, egna kartbilder, och kartans markörer: lägga till, flytta, bekräfta och dölja."""
 
-import io
 import secrets
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
-from PIL import Image, UnidentifiedImageError
-
 from db import insert_token, mark_changed, open_db
+from map_image import MapImageError, clean_map_image
 from models import (
     MAX_ANNOTATIONS,
     MapAnnotation,
@@ -78,20 +76,21 @@ async def upload_map_image(request: Request) -> MapImage:
             detail="Filtypen stöds inte. Välj en PNG-, JPG- eller WebP-bild (inte SVG)",
         )
     try:
-        with Image.open(io.BytesIO(data)) as verified:
-            verified.verify()
-    except (UnidentifiedImageError, OSError, ValueError) as error:
-        raise HTTPException(
-            status_code=400,
-            detail="Bildfilen gick inte att läsa. Välj en giltig PNG-, JPG- eller WebP-bild",
-        ) from error
+        image = clean_map_image(data)
+    except MapImageError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
     image_id = secrets.token_hex(8)
     with open_db() as connection:
         connection.execute(
             "INSERT INTO map_images (id, mime_type, data) VALUES (?, ?, ?)",
-            (image_id, mime, data),
+            (image_id, image.mime_type, image.data),
         )
-    return MapImage(id=image_id, url=f"/api/map-images/{image_id}", mime_type=mime)
+    return MapImage(
+        id=image_id,
+        url=f"/api/map-images/{image_id}",
+        mime_type=image.mime_type,
+        warning=image.warning,
+    )
 
 
 @router.get("/api/map-images/{image_id}")

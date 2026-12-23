@@ -140,6 +140,7 @@ class MapImage(BaseModel):
     id: str
     url: str
     mime_type: str
+    warning: str | None = None  # mycket stor bild, den sparas ändå
 
 
 class ZoneCreate(BaseModel):

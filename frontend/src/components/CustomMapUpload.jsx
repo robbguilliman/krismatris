@@ -21,6 +21,7 @@ function CustomMapUpload({
 }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  const [warning, setWarning] = useState(null)
   const fileRef = useRef(null)
 
   async function handleFile(event) {
@@ -28,9 +29,11 @@ function CustomMapUpload({
     event.target.value = ''
     if (!file) return
     setError(null)
+    setWarning(null)
     setBusy(true)
     try {
       const saved = await uploadMapImage(file)
+      setWarning(saved.warning ?? null)
       await onChange({ mapImageId: saved.id, mapOverlay: overlay })
     } catch (err) {
       setError(err.message)
@@ -55,7 +58,7 @@ function CustomMapUpload({
         <p className="font-mono text-sm font-bold text-accent">Egen kartbild</p>
         <p className="text-sm text-muted">
           Välj en PNG-, JPG- eller WebP-bild (högst 5 MB), till exempel en skärmdump av en karta,
-          ett sjökort eller en planritning. SVG tillåts inte.
+          ett sjökort eller en planritning. SVG tillåts inte. Plats och kamera i foton tas bort.
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <input
@@ -84,6 +87,7 @@ function CustomMapUpload({
             {error}
           </p>
         )}
+        {warning && !error && <p className="text-sm text-amber-300">{warning}</p>}
       </div>
 
       <fieldset>

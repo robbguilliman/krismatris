@@ -1,23 +1,19 @@
 """Säkerhetskopiering och återställning av en hel spelad omgång (utan åtkomstkoder)."""
 
 import base64
-import io
 import json
 import sqlite3
 import uuid
 from datetime import UTC, datetime
 
-from PIL import Image, UnidentifiedImageError
-
 from db import mark_changed, new_access_code
+from map_image import MapImageError, clean_map_image
 from queries import fetch_scenario
 
 BACKUP_FORMAT = "krismatris-omgang"
 BACKUP_VERSION = 1
 MAX_BACKUP_BYTES = 10_000_000  # 10 MB (ryms även med 5 MB egen kartbild i base64)
 MAX_IMAGE_BYTES = 5_000_000
-ALLOWED_IMAGE_MIMES = {"image/png", "image/jpeg", "image/webp"}
-IMAGE_FORMATS = {"PNG": "image/png", "JPEG": "image/jpeg", "WEBP": "image/webp"}
 
 SCENARIO_FIELDS = (
     "title",
@@ -253,18 +249,13 @@ def _store_map_image(connection: sqlite3.Connection, map_image: dict | None) -> 
     if len(raw) > MAX_IMAGE_BYTES:
         raise BackupError("Kartbilden i säkerhetskopian är för stor")
     try:
-        with Image.open(io.BytesIO(raw)) as image:
-            fmt = image.format
-            image.verify()
-    except (UnidentifiedImageError, OSError, ValueError) as error:
-        raise BackupError("Kartbilden i säkerhetskopian är inte en giltig bild") from error
-    mime = IMAGE_FORMATS.get(fmt or "")
-    if mime not in ALLOWED_IMAGE_MIMES:
-        raise BackupError("Kartbilden i säkerhetskopian har en bildtyp som inte stöds")
+        image = clean_map_image(raw)
+    except MapImageError as error:
+        raise BackupError(f"Kartbilden i säkerhetskopian: {error}") from error
     image_id = uuid.uuid4().hex
     connection.execute(
         "INSERT INTO map_images (id, mime_type, data) VALUES (?, ?, ?)",
-        (image_id, mime, raw),
+        (image_id, image.mime_type, image.data),
     )
     return image_id
 

@@ -194,7 +194,7 @@ spelarlänkar och QR-koder. Se [DRIFT.md](DRIFT.md).
 
 ### För utvecklare
 
-Installera Python 3.14, Node 22 och Git. Kommandona nedan är för Git Bash i Windows.
+Installera Python 3.14 eller 3.15, Node 22 och Git. Kommandona nedan är för Git Bash i Windows.
 
 **1. Hämta koden**
 
@@ -238,7 +238,7 @@ backend/.venv/Scripts/python scripts/bygg_release.py 1.9
 
 ## Säkerhet
 
-Spelen, kartritningar och uppladdade kartbilder sparas lokalt på spelledarens dator, utan konton och molntjänst.
+Spelen, kartritningar och uppladdade kartbilder sparas lokalt på spelledarens dator, utan konton och molntjänst. Plats och kamera i uppladdade foton tas bort.
 Använder ni AI:n skickas texterna om spelet (aldrig kartbilder, ritningar, koder eller anteckningar) till Anthropic.
 **Appen är inte avsedd för säkerhetsskyddsklassificerade uppgifter.** Läs mer i [SÄKERHET.md](SÄKERHET.md).
 
@@ -271,5 +271,6 @@ taggen [hackathon-2026-12-18](https://github.com/robbguilliman/krismatris/tree/h
 
 **Arbetssättet.** Appen är utvecklad med AI-kodagenter som programmerare. robbguilliman har stått för idén,
 speldesignen, kraven i varje steg och granskningen av resultatet med tester och säkerhetskontroller.
+Utvecklad med Claude Code och Antigravity. Commit-meddelanden märkta [agy] kommer från Antigravity.
 
 Byggd med React, FastAPI och SQLite. Licens: [MIT](LICENSE).

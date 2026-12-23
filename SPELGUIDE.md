@@ -130,7 +130,7 @@ Börja med **Stormen över Västerö** (intro i grundläge). Övriga mallar täc
 | Steg | Vad ni fyller i |
 |---|---|
 | 1 Scenario | Titel, bakgrund, analysfråga och valfri tidsram (t.ex. hur långt ett drag är). Bara titeln krävs |
-| 2 Karta | Välj en av de sju inbyggda kartorna (och namnge zonerna), ladda upp en **egen kartbild** (PNG, JPG eller WebP, max 5 MB, med rutnät A1–H6, hexagonnät A1–H6 eller fri yta), eller välj ingen karta |
+| 2 Karta | Välj en av de sju inbyggda kartorna (och namnge zonerna), ladda upp en **egen kartbild** (PNG, JPG eller WebP, max 5 MB, med rutnät A1–H6, hexagonnät A1–H6 eller fri yta), eller välj ingen karta. Plats och kamera i ett foto tas bort. Är bilden längre än 6000 px på någon led varnar appen för att den kan bli trög i mobilerna, men sparar den ändå |
 | 3 Aktörer | Två till sex aktörer med mål, dolda mål och förmågekort |
 | 4 Detaljer | Händelsekort, indikatorer, startfakta, markörer och underlag till AI-rådgivaren. Allt är valfritt |
 | 5 Granska och starta | Läs igenom allt och välj läge. Klicka **Starta spelet**, eller **Spara som mall** för att kunna spela flera gånger |
