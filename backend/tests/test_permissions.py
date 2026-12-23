@@ -165,6 +165,7 @@ GM_WRITES = [
     ("POST", "/api/qr", "start", {"text": "http://192.168.1.20:8000/#/spela/abc"}, {}),
     ("POST", "/api/map-images", "start", _tiny_png(), {}),
     ("DELETE", "/api/templates/{key}", "template", {}, {"key": "egen"}),
+    ("PUT", "/api/templates/{key}", "template", db.read_example() | {"title": "Egen"}, {"key": "egen"}),
     ("POST", SCENARIO + "/cards", "start", {"title": "Nytt", "text": "X"}, {}),
     (
         "POST",

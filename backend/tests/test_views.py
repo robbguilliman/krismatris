@@ -119,7 +119,7 @@ from routers.situation import (
     restore_fact,
     revoke_fact,
 )
-from routers.templates import delete_template, start_template
+from routers.templates import delete_template, replace_template, start_template
 from vastero import start_vastero, use_old_title
 
 SECRETS = [actor["secret_goal"] for actor in db.read_example()["actors"]]
@@ -374,6 +374,7 @@ def test_every_change_raises_the_revision(monkeypatch: pytest.MonkeyPatch) -> No
         restore_run,  # skapar en ny omgång
         start_template,
         delete_template,
+        replace_template,  # en mall, inte en omgång. Startade omgångar ändras inte
         remove_scenario,  # det finns inget kvar att räkna upp
         advise_action,
         draft_action_narrative,
