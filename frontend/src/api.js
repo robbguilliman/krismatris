@@ -247,6 +247,8 @@ export const previewImport = (file, mapId) =>
 // file är ett ifyllt underlag (text) eller en exporterad fil (JSON) och blir en mall. Svaret 409
 // betyder att titeln är upptagen. Det går inte att gå förbi, så request används inte här.
 export const importScenario = (file) => requestWithCode('/scenarios/import', 'POST', file)
+// Skriver över en egen mall. Startade omgångar ändras inte.
+export const updateTemplate = (key, file) => requestWithCode(`/templates/${key}`, 'PUT', file)
 
 // En textmall från frontend/public/mallar.
 export async function getTemplate(name) {

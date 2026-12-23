@@ -102,7 +102,8 @@ lägger till graderat utfall, samordning, händelsekort, förmågekort, fakta, i
 desamma, och ni kan byta från grundläge till fullt läge mitt i spelet.
 
 Egna scenarier bygger ni i fem steg i appen (för hand eller med AI-hjälp), utgår från en befintlig mall via
-**Anpassa som eget scenario** på valfritt mallkort eller importerar från en vanlig textfil. Ni
+**Anpassa som eget scenario** på valfritt mallkort eller importerar från en vanlig textfil. Egna mallar går att
+**Redigera** i samma fem steg. Ni
 kan välja mellan sju inbyggda kartor, ladda upp en **egen kartbild** (PNG, JPG eller WebP med valfritt rutnät,
 hexagonnät eller fri yta) eller spela med en fysisk karta på bordet. Under spelet kan spelledaren (och sekreteraren) i båda lägena rita
 skarpa **taktiska markeringar** direkt på kartan (**Pil**, **Spärrlinje**, **Område** och **Kryss ✕** med kort etikett)

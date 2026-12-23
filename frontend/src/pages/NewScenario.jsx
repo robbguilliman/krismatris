@@ -10,6 +10,7 @@ import {
   importScenario,
   previewImport,
   suggestMap,
+  updateTemplate,
 } from '../api.js'
 import AiSettings from '../components/AiSettings.jsx'
 import Button from '../components/Button.jsx'
@@ -77,6 +78,7 @@ function NewScenario({ wantedStep }) {
   const [error, setError] = useState(null)
   const [problem, setProblem] = useState(null) // { part, text }, det som stoppade steg 4
   const [template, setTemplate] = useState(null) // mallen när den är sparad
+  const [savedChanges, setSavedChanges] = useState(false) // true = en redigerad mall sparades över
   const [aiSetup, setAiSetup] = useState(null) // modeller och priser, null = inte hämtat
   const [aiSettingsOpen, setAiSettingsOpen] = useState(false)
   const [notes, setNotes] = useState({}) // vad AI:n gjorde senast i varje steg och del
@@ -261,6 +263,15 @@ function NewScenario({ wantedStep }) {
       if (!stopped) window.location.hash = `#/nytt/${step + 1}`
       return
     }
+    if (draft.editing) {
+      run(async () => {
+        setTemplate(await updateTemplate(draft.editing.key, asFile()))
+        setSavedChanges(true)
+        forgetDraft() // nu finns allt i mallen
+        window.scrollTo(0, 0)
+      })
+      return
+    }
     run(async () => {
       const scenario = await createScenario(toScenario(draft))
       forgetDraft()
@@ -279,13 +290,16 @@ function NewScenario({ wantedStep }) {
     onModel: (aiModel) => change({ aiModel }),
   }
   const errorStep = step === LAST_STEP && error ? stepOfError(error) : null
+  const { editing } = draft
 
   if (template) {
     return (
       <main className="mx-auto max-w-6xl space-y-6">
-        <h1 className="font-mono text-3xl font-bold">Nytt scenario</h1>
+        <h1 className="font-mono text-3xl font-bold">
+          {savedChanges ? 'Redigera mall' : 'Nytt scenario'}
+        </h1>
         <div className="panel p-6">
-          <SavedTemplate template={template} />
+          <SavedTemplate template={template} changed={savedChanges} />
         </div>
       </main>
     )
@@ -294,7 +308,15 @@ function NewScenario({ wantedStep }) {
   return (
     <AiContext value={{ status: aiSetup && { ...aiSetup, model: draft.aiModel } }}>
       <main className="mx-auto max-w-6xl space-y-6">
-        <h1 className="font-mono text-3xl font-bold">Nytt scenario</h1>
+        <h1 className="font-mono text-3xl font-bold">
+          {editing ? 'Redigera mall' : 'Nytt scenario'}
+        </h1>
+        {editing && (
+          <p className="text-sm text-muted">
+            Du ändrar den egna mallen <strong className="text-ink">{editing.title}</strong>.
+            Ändringarna sparas först i sista steget.
+          </p>
+        )}
         <SetupSteps step={step} openStep={openStep} />
         <form ref={formRef} onSubmit={handleSubmit} className="panel space-y-5 p-6">
           <SectionTitle>{SETUP_STEPS[step - 1]}</SectionTitle>
@@ -527,7 +549,11 @@ function NewScenario({ wantedStep }) {
           )}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line pt-5">
             <Button disabled={busy}>
-              {step === LAST_STEP ? 'Starta spelet' : `Nästa: ${SETUP_STEPS[step]}`}
+              {step < LAST_STEP
+                ? `Nästa: ${SETUP_STEPS[step]}`
+                : editing
+                  ? 'Spara ändringarna'
+                  : 'Starta spelet'}
             </Button>
             {step > 1 && (
               <Button
@@ -543,7 +569,7 @@ function NewScenario({ wantedStep }) {
             {step === LAST_STEP && (
               <>
                 <Button secondary type="button" disabled={busy} onClick={handleSave}>
-                  Spara som mall
+                  {editing ? 'Spara som ny mall' : 'Spara som mall'}
                 </Button>
                 <Button secondary type="button" disabled={busy} onClick={handleDownload}>
                   Ladda ner som text
@@ -565,9 +591,11 @@ function NewScenario({ wantedStep }) {
             </div>
           </div>
           <p className="text-sm text-muted">
-            {step === LAST_STEP
-              ? 'När spelet har startat går det inte att ändra scenariot, kartan eller aktörerna. En mall går att spela flera gånger. Textfilen innehåller de dolda målen, så dela den inte med spelarna.'
-              : 'Inget sparas förrän ni startar spelet eller sparar en mall i sista steget. Laddar ni om sidan innan dess försvinner texten.'}
+            {step === LAST_STEP && editing
+              ? 'Bara nya omgångar får ändringarna. Omgångar som redan är startade ändras inte. Starta ett nytt spel från mallen på startsidan. Spara som ny mall behåller originalet.'
+              : step === LAST_STEP
+                ? 'När spelet har startat går det inte att ändra scenariot, kartan eller aktörerna. En mall går att spela flera gånger. Textfilen innehåller de dolda målen, så dela den inte med spelarna.'
+                : 'Inget sparas förrän ni startar spelet eller sparar en mall i sista steget. Laddar ni om sidan innan dess försvinner texten.'}
           </p>
         </form>
         {/* ligger utanför formuläret så att AI-nyckelns formulär inte nästlas */}

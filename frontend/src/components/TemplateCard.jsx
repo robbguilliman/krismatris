@@ -34,7 +34,8 @@ function TemplateCard({ template, runCount, open, onToggle, onStart, onDelete })
     setBusy(false)
   }
 
-  async function handleAdapt() {
+  // Anpassa gör en kopia. Redigera (bara egna mallar) ändrar mallen själv, se updateTemplate.
+  async function openInSetup(editing) {
     if (
       hasDraft() &&
       !window.confirm(
@@ -44,7 +45,8 @@ function TemplateCard({ template, runCount, open, onToggle, onStart, onDelete })
       return
     }
     const [pkg, maps] = await Promise.all([getTemplatePackage(key), getMapTemplates()])
-    seedDraft(fromPackage(pkg, maps, { copyTitle: builtIn }))
+    const draft = fromPackage(pkg, maps, { copyTitle: builtIn, keepTitle: editing })
+    seedDraft(editing ? { ...draft, editing: { key, title } } : draft)
     window.location.hash = '#/nytt/1'
   }
 
@@ -130,7 +132,22 @@ function TemplateCard({ template, runCount, open, onToggle, onStart, onDelete })
           </Button>
         ))}
         <div className="flex flex-wrap items-center gap-3">
-          <Button secondary type="button" disabled={busy} onClick={() => run(handleAdapt)}>
+          {!builtIn && (
+            <Button
+              secondary
+              type="button"
+              disabled={busy}
+              onClick={() => run(() => openInSetup(true))}
+            >
+              Redigera
+            </Button>
+          )}
+          <Button
+            secondary
+            type="button"
+            disabled={busy}
+            onClick={() => run(() => openInSetup(false))}
+          >
             Anpassa som eget scenario
           </Button>
           <ExportScenario label="Exportera mall" load={() => getTemplatePackage(key)} />

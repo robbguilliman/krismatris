@@ -112,6 +112,14 @@ Klicka på ett kort för att öppna det. Där väljer ni läge och startar — e
 om ni vill utgå från mallen, byta orts- eller aktörsnamn och lägga in er egen organisations kontext direkt i
 femstegsguiden.
 
+**Ändra en egen mall:** egna mallar har knappen **Redigera**. Mallen öppnas i samma fem steg med allt ifyllt. I sista
+steget sparar **Spara ändringarna** över mallen, och **Spara som ny mall** behåller originalet. Bara nya omgångar får
+ändringarna. Omgångar som redan är startade ändras inte, och de hör fortfarande till mallen även om ni byter titel. Starta
+ett nytt spel från mallkortet när ändringarna är sparade. Inbyggda mallar går inte att ändra, men Anpassa ger en egen kopia
+som ni sedan kan redigera.
+
+![Ett öppet kort för en egen mall med knapparna Redigera, Anpassa som eget scenario, Exportera mall och Ta bort mall](screenshots/egen-mall.png)
+
 Börja med **Stormen över Västerö** (intro i grundläge). Övriga mallar täcker allt från kortare övningar (**Systemfelet**,
 **Mörkt i Kvarnstad**, **Oljan vid Klippevik**) till större scenarier gjorda för fullt läge (**Låsta system i Almvik**,
 **Brus före beslutet**, **Tystnad i nätet** och **Spänning vid Norrvallsgränsen**).
