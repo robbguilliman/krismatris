@@ -19,6 +19,7 @@ mobiler eller datorer, och de är sändande. Spela då med papper, kort och tär
 | Vem når appen? | Med `starta` bara er egen dator. Med `starta-med-spelare` alla i samma nätverk. På en egen server bara servern själv, tills en HTTPS-proxy står framför den, se [DRIFT.md](DRIFT.md) |
 | Är trafiken krypterad? | Nej, inte med startfilerna. Använd ett nätverk ni litar på. På en egen server bakom en HTTPS-proxy, ja |
 | Samlar appen in statistik? | Nej |
+| Frågar appen efter namn? | Nej. Aktörerna är roller, och alla kommer in med en kod. Namn finns bara om någon skriver dem i texten |
 
 ## Vad som sparas på datorn
 
@@ -30,7 +31,8 @@ mobiler eller datorer, och de är sändande. Spela då med papper, kort och tär
 | Webbläsaren | Koden för den som har loggat in, ljudinställningen och valt inmatningsläge per omgång |
 
 Filerna är inte krypterade. Slå på diskkryptering, till exempel BitLocker, och lås datorn när ni lämnar den. Tar ni bort en
-omgång försvinner den ur appen. Vill ni ta bort allt raderar ni hela mappen, och kopiorna ni har gjort.
+omgång försvinner den ur appen. Vill ni ta bort allt raderar ni hela mappen, och kopiorna ni har gjort. Vad som finns
+kvar efter en borttagning står i [Före en övning med en organisation](#före-en-övning-med-en-organisation).
 
 ## Vad som skickas till Anthropic
 
@@ -84,6 +86,44 @@ låst från början, se [DRIFT.md](DRIFT.md#4-ai-hjälpen).
 
 Koderna skyddar mot misstag och enklare försök, inte mot en angripare med tid och verktyg. Öppna aldrig appen mot
 internet med okrypterad http.
+
+## Före en övning med en organisation
+
+För en skola, myndighet eller ett företag som låter riktiga deltagare spela.
+
+**Ni som kör appen bestämmer över uppgifterna och ansvarar för dem.** Utvecklarna driver ingen tjänst, och appen skickar
+ingenting till dem. Det som sparas ligger på er dator eller er server.
+
+**Roller, inte namn.** Appen frågar aldrig efter namn, e-post eller konton. Aktörerna är roller, som "Regeringen", och
+åtgärdslistan har en ansvarig roll, aldrig en person. Alla kommer in med en kod. Personuppgifter uppstår bara om någon
+skriver dem i en text: en handling, en anteckning eller ett svar i avslutningen.
+
+### Hur länge finns uppgifterna kvar?
+
+| Vad | Finns kvar |
+|---|---|
+| Omgången, med handlingar, svar, anteckningar, ritningar, koder och AI-analys | Tills spelledaren klickar **Ta bort** på startsidan |
+| AI-rådgivarens bedömningar, med handlingens text | Även efter en nollställning, tills omgången tas bort |
+| Vad AI:n har kostat: modell, antal tokens och belopp | Alltid, men utan koppling till omgången, så att månadstaket stämmer |
+| Mallen som omgången startades från | Tills den tas bort. Inbyggda mallar finns alltid |
+| Filer ni har sparat: PDF, PowerPoint, Markdown, CSV, säkerhetskopior | Utanför appen. Ni tar bort dem själva |
+| Koderna i webbläsaren | Tills webbplatsdata rensas. Gör det på lånade datorer |
+
+En borttagen omgång kan finnas kvar i databasfilen tills utrymmet skrivs över. Ska allt bort säkert: spara det ni vill
+behålla, stäng appen och radera `wargame.db` och filerna bredvid som heter `wargame.db-wal` och `wargame.db-shm`.
+
+Med AI:n påslagen gäller Anthropics villkor för det som skickas, också hur länge det sparas där. Ska inget lämna datorn:
+lås AI:n, se [Stänga av eller låsa AI:n](#stänga-av-eller-låsa-ain).
+
+### Kom överens om detta före övningen
+
+1. **Var appen körs:** vems dator eller server, och i vilket land servern står.
+2. **AI:n:** av, låst eller på. Är den på: vems nyckel, och vem har godkänt Anthropics villkor.
+3. **Vad som får skrivas:** påhittat eller öppet scenario, inga personnamn, inga skyddsvärda uppgifter.
+4. **Spelarnas svar i avslutningen:** att de kan visas i presentationen, och att spelledaren kan utesluta ett svar.
+5. **Vem som får analysen,** och i vilket format.
+6. **När omgången tas bort,** till exempel när analysen är lämnad, och vem som tar bort sparade filer och kopior.
+7. **Hur deltagarna får veta** vad som sparas. Gå igenom punkterna ovan med gruppen innan ni börjar.
 
 ## Kontrollera nedladdningen
 
