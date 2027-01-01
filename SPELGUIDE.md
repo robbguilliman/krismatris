@@ -23,6 +23,17 @@ Mer behövs inte. Ni kan skriva in allas handlingar själva, utan spelarlänkar.
 
 ## 1. Förbered rummet
 
+### Tre sätt att spela
+
+| Sätt | Kartan och tärningarna | Handlingarna | Välj så här |
+|---|---|---|---|
+| **Allt i appen** | I appen, på projektorn | På spelarnas mobiler, eller skrivs in av er | Som vanligt |
+| **På bordet** | En tryckt karta med markörer och vanliga tärningar | I appen, från mobil eller papper | **Vi har en egen karta** när ni startar, och **Egna tärningar** i steg 4 |
+| **Utan skärmar** | På bordet | På papper | [Spelarbladet](SPELARBLAD.md) och [spelreglerna](SPELREGLER.md), utan appen |
+
+På bordet håller appen ändå ordning på draget, utfallen, fakta och analysen. Det passar en grupp som vill ha något att
+ta i, eller ett rum med en liten skärm.
+
 ### Vem ser vad?
 
 | Vem | Kommer in med | Ser och gör |

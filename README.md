@@ -42,6 +42,10 @@ Varje aktör får en **spelarlänk**. Fler i samma lag kan följa spelet med **l
 sekreterare får en egen **sekreterarlänk** och skriver in text, fakta och ritningar på kartan, medan spelledaren byter
 steg, avslöjar handlingarna och slår tärningarna.
 
+**Spela på bordet.** Kartan och tärningarna kan ligga på bordet medan appen håller ordning på handlingar, utfall och
+analys. Kryssa i **Vi har en egen karta** när ni startar och slå med egna tärningar. Spelarna lämnar in på mobilen eller
+på papper. Utan skärmar alls fungerar [spelarbladet](SPELARBLAD.md) och [spelreglerna](SPELREGLER.md) på papper.
+
 <p align="center"><img src="screenshots/spelarvy.png" width="760" alt="Spelarvyn på dator i fullt läge: händelsekortet och formuläret till vänster, dolt mål, förmågekort och karta till höger"></p>
 
 ## Ett drag i fem steg
@@ -251,7 +255,8 @@ node scripts/ta_skarmbilder.mjs
 Spelen sparas på spelledarens dator, utan konton och utan molntjänst. Ur uppladdade kartbilder tas uppgifter om plats och
 kamera bort. Använder ni AI:n skickas texterna om spelet till Anthropic, men aldrig kartbilder, ritningar, koder eller
 anteckningar.
-**Appen är inte avsedd för säkerhetsskyddsklassificerade uppgifter.** Läs mer i [SÄKERHET.md](SÄKERHET.md).
+**Appen är inte avsedd för säkerhetsskyddsklassificerade uppgifter.** Läs mer i [SÄKERHET.md](SÄKERHET.md). Där finns
+också vad en skola eller organisation bör komma överens om före en övning med riktiga deltagare.
 
 ## Dokumenten
 
@@ -283,5 +288,8 @@ taggen [hackathon-2026-12-18](https://github.com/robbguilliman/krismatris/tree/h
 **Arbetssättet.** Appen är utvecklad med AI-kodagenter som programmerare. robbguilliman har stått för idén,
 speldesignen, kraven i varje steg och granskningen av resultatet med tester och säkerhetskontroller.
 Appen är utvecklad med Claude Code och Antigravity. Commit-meddelanden märkta [agy] kommer från Antigravity.
+Koden och dokumenten är skrivna med AI, men inga bilder eller ljud är AI-genererade: kartorna ritas av koden, ljuden
+kommer från Kenney ([LJUD.md](LJUD.md)) och skärmbilderna är tagna ur appen. Inne i appen är AI:n valfri, se
+[AI är valfritt](#ai-är-valfritt).
 
 Byggd med React, FastAPI och SQLite. Licens: [MIT](LICENSE).
